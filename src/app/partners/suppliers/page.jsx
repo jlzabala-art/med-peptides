@@ -26,7 +26,7 @@ export async function generateMetadata({ searchParams }) {
     en: {
       title: `Atlas Health Services${partnerSuffixEn} • European & GCC Clinical Distribution Partner Hub`,
       description:
-        'Scale your pharmaceutical, BHRT, peptide, aesthetic, or diagnostic line across Europe and UAE/GCC with consolidated B2B POs, EU GMP & MOH traceability, role-gated pricing, and 72-hour onboarding.',
+        'Scale your pharmaceutical, BHRT, peptide, aesthetic, or preventative genomics line across Europe and UAE/GCC with consolidated B2B POs, EU GMP & MOH traceability, role-gated pricing, and 72-hour onboarding.',
     },
     es: {
       title: `Atlas Health Services${partnerSuffixEs} • Plataforma de Distribución Clínica B2B (Europa y GCC)`,

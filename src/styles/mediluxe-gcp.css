@@ -412,6 +412,376 @@
   }
 }
 
+/* ── 5-Pillar Services Grid, Visual Gallery & Ecosystem Diagram ────────────── */
+.ml-services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem;
+}
+
+.ml-visual-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.ml-visual-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ml-visual-card:hover {
+  border-color: #bdc1c6;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.ml-visual-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #f1f3f4;
+  overflow: hidden;
+}
+
+.ml-visual-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ml-visual-metric-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  backdrop-filter: blur(6px);
+}
+
+.ml-visual-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: 0.85rem 0.9rem;
+}
+
+.ml-visual-kicker {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.ml-visual-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #202124;
+  line-height: 1.3;
+}
+
+.ml-visual-desc {
+  margin: 0 0 0.75rem;
+  font-size: 0.76rem;
+  color: #5f6368;
+  line-height: 1.48;
+}
+
+.ml-visual-footer {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid #f1f3f4;
+}
+
+.ml-visual-cta {
+  width: 100%;
+  justify-content: center;
+  text-decoration: none !important;
+  min-height: 38px;
+}
+
+.ml-non-diagnostic-note {
+  margin: 0.9rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 6px;
+  background: #f8f9fa;
+  border: 1px solid #e8eaed;
+  font-size: 0.73rem;
+  color: #5f6368;
+  line-height: 1.5;
+}
+
+/* ── GCP Architecture Diagram & Allocation Chart ─────────────────────────── */
+.ml-eco-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ml-eco-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ml-eco-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #1a73e8;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.ml-eco-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #202124;
+}
+
+.ml-eco-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #3c4043;
+  background: #f1f3f4;
+  border: 1px solid #dadce0;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.ml-eco-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: stretch;
+}
+
+.ml-eco-node {
+  background: #f8f9fa;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ml-eco-node-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #3c4043;
+}
+
+.ml-eco-node-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ml-eco-chip {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #202124;
+  background: #ffffff;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+}
+
+.ml-eco-center {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ml-eco-platform {
+  display: block;
+  text-decoration: none;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 0.8rem 0.9rem;
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.ml-eco-platform:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+}
+
+.ml-eco-platform--atlas {
+  border-left-color: #003666;
+}
+
+.ml-eco-platform--eterna {
+  border-left-color: #7c3aed;
+}
+
+.ml-eco-platform-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #5f6368;
+  margin-bottom: 0.25rem;
+}
+
+.ml-eco-platform-tag {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: #003666;
+}
+
+.ml-eco-platform-tag--eterna {
+  color: #7c3aed;
+}
+
+.ml-eco-platform-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #202124;
+  margin-bottom: 0.2rem;
+}
+
+.ml-eco-platform-sub {
+  font-size: 0.74rem;
+  color: #5f6368;
+  line-height: 1.42;
+}
+
+.ml-eco-chart-box {
+  background: #f8f9fa;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+}
+
+.ml-eco-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.ml-eco-chart-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #202124;
+}
+
+.ml-eco-chart-sub {
+  font-size: 0.72rem;
+  color: #5f6368;
+}
+
+.ml-eco-stacked-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e8eaed;
+  margin-bottom: 0.8rem;
+  gap: 2px;
+}
+
+.ml-eco-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.65rem 1rem;
+}
+
+.ml-eco-legend-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  margin-bottom: 4px;
+}
+
+.ml-eco-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.ml-eco-legend-label {
+  color: #3c4043;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ml-eco-legend-val {
+  font-weight: 700;
+  color: #202124;
+  flex-shrink: 0;
+}
+
+.ml-eco-mini-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e8eaed;
+  overflow: hidden;
+}
+
+.ml-eco-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.ml-atlas-pathway-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ml-atlas-pathway-card--eterna {
+  border-top-color: #7c3aed;
+}
+
+.ml-atlas-pathway-badge--eterna {
+  background: #f5f3ff;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+
+.ml-atlas-pathway-cta--eterna:hover {
+  border-color: #7c3aed !important;
+  color: #6d28d9 !important;
+  background-color: #f5f3ff !important;
+}
+
+@media (max-width: 1100px) {
+  .ml-atlas-pathway-grid--three {
+    grid-template-columns: 1fr;
+  }
+  .ml-eco-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── Dual Atlas Pathway Cards (Doctors & Suppliers) ────────────────────────── */
 .ml-atlas-pathway-grid {
   display: grid;
