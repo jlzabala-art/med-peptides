@@ -412,7 +412,198 @@
   }
 }
 
+/* ── Dual Atlas Pathway Cards (Doctors & Suppliers) ────────────────────────── */
+.ml-atlas-pathway-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ml-atlas-pathway-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-top-width: 3px;
+  border-radius: 8px;
+  padding: 1.15rem 1.2rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ml-atlas-pathway-card:hover {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.ml-atlas-pathway-card--doctors {
+  border-top-color: #0d9488;
+}
+
+.ml-atlas-pathway-card--suppliers {
+  border-top-color: #003666;
+}
+
+.ml-atlas-pathway-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.ml-atlas-pathway-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.ml-atlas-pathway-badge--doctors {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.ml-atlas-pathway-badge--suppliers {
+  background: #eff6ff;
+  color: #003666;
+  border: 1px solid #bfdbfe;
+}
+
+.ml-atlas-pathway-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #5f6368;
+}
+
+.ml-atlas-pathway-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #202124;
+  letter-spacing: -0.01em;
+}
+
+.ml-atlas-pathway-desc {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: #5f6368;
+  line-height: 1.5;
+}
+
+.ml-atlas-pathway-footer {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f1f3f4;
+  display: flex;
+  align-items: center;
+}
+
+.ml-atlas-pathway-cta {
+  width: 100%;
+  justify-content: center;
+  text-decoration: none !important;
+  font-weight: 600 !important;
+  min-height: 44px;
+}
+
+.ml-atlas-pathway-cta--doctors:hover {
+  border-color: #0d9488 !important;
+  color: #0f766e !important;
+  background-color: #f0fdfa !important;
+}
+
+.ml-atlas-pathway-cta--suppliers:hover {
+  border-color: #1a73e8 !important;
+  color: #003666 !important;
+  background-color: #eff6ff !important;
+}
+
+.ml-atlas-bridge-strip {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #dadce0;
+  background: #f8f9fa;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.ml-atlas-bridge-strip--doctors {
+  border-left: 3px solid #0d9488;
+}
+
+.ml-atlas-bridge-strip--suppliers {
+  border-left: 3px solid #003666;
+}
+
+.ml-atlas-bridge-copy {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  color: #3c4043;
+  line-height: 1.45;
+  flex: 1 1 280px;
+}
+
+.ml-atlas-invite-box {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 8px;
+  border: 1px solid #dadce0;
+  background: #f8f9fa;
+}
+
+.ml-atlas-invite-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.ml-atlas-invite-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ml-atlas-invite-input {
+  flex: 1 1 240px;
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  font-size: 0.82rem;
+  color: #202124;
+  outline: none;
+}
+
+.ml-atlas-invite-input:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.14);
+}
+
 @media (max-width: 768px) {
+  .ml-atlas-pathway-grid {
+    grid-template-columns: 1fr;
+  }
+  .ml-atlas-invite-controls > * {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
   .ml-gcp-container {
     padding: 0 0.85rem;
   }

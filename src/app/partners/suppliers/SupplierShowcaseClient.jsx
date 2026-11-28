@@ -5,6 +5,8 @@ import Link from 'next/link';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import MobileConnectedStepper from '@/components/ui/MobileConnectedStepper';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import toast from 'react-hot-toast';
 import {
@@ -79,6 +81,7 @@ export default function SupplierShowcaseClient({
   initialLang = 'en',
   initialPartner = '',
   initialCurrency = 'EUR',
+  fromMediluxe = false,
 }) {
   const workspace = usePublicWorkspace();
   const [localLang, setLocalLang] = useState(initialLang === 'es' ? 'es' : 'en');
@@ -160,6 +163,56 @@ export default function SupplierShowcaseClient({
     kicker: isEs ? s.dayEs : s.dayEn,
     label: isEs ? s.titleEs : s.titleEn,
   }));
+
+  const [activeNavId, setActiveNavId] = useState('sup-overview');
+
+  const railNavItems = useMemo(
+    () => [
+      { id: 'sup-overview', label: isEs ? 'Resumen B2B' : 'Distribution Overview', icon: Building2 },
+      { id: 'sup-kpis', label: isEs ? 'Métricas de Tracción' : 'Traction Metrics', icon: TrendingUp },
+      { id: 'sup-pillars', label: isEs ? 'Modelo y Simulador' : 'Model & PO Simulator', icon: Layers },
+      { id: 'sup-onboarding', label: isEs ? 'Onboarding 72h' : '72h Onboarding', icon: Clock },
+      { id: 'sup-contact', label: isEs ? 'Iniciar Alianza' : 'Start Partnership', icon: MessageCircle },
+    ],
+    [isEs]
+  );
+
+  const handleSelectNav = (id) => {
+    setActiveNavId(id);
+    if (typeof document !== 'undefined') {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  useRegisterAtlasContext(
+    {
+      contextAnchor: {
+        type: 'partner_suppliers',
+        name: partnerName ? `Atlas for Suppliers × ${partnerName}` : 'Atlas European & GCC Distribution Partner Hub',
+        sectionTitle: isEs ? 'Plataforma de Distribución Clínica B2B (Europa y GCC)' : 'European & GCC Clinical Distribution Partner Hub',
+        currency,
+      },
+      bottomBar: {
+        summaryTitle: isEs ? 'Atlas para Suppliers y Fabricantes' : 'Atlas for Suppliers & Labs',
+        summarySubtitle: `${currency} · EU ↔ UAE / GCC · 72h Onboarding`,
+        atlasAiLabel: isEs ? 'Consultar a Atlas AI' : 'Ask Atlas AI',
+        secondaryAction: {
+          label: isEs ? 'Atlas Médicos' : 'For Doctors',
+          onClick: () => {
+            if (typeof window !== 'undefined') window.location.href = '/partners/doctors?from=mediluxe';
+          },
+        },
+        primaryAction: {
+          label: isEs ? 'Iniciar Onboarding' : 'Start Onboarding',
+          onClick: () => {
+            if (typeof window !== 'undefined') window.open(whatsappHref, '_blank', 'noopener,noreferrer');
+          },
+        },
+      },
+    },
+    [isEs, partnerName, currency, whatsappHref]
+  );
 
   return (
     <div className="atlas-page-bg" style={{ minHeight: '100vh', background: '#f8fafc' }}>
@@ -262,13 +315,46 @@ export default function SupplierShowcaseClient({
           hideCurrencySelector={true}
           hideAccountManager={true}
           breadcrumb={[
-            { label: 'Atlas B2B', href: '/' },
+            ...(fromMediluxe
+              ? [{ label: 'Mediluxe Health', href: '/mediluxe' }]
+              : [{ label: 'Atlas B2B', href: '/' }]),
             { label: isEs ? 'Portal para Suppliers' : 'Supplier Partner Hub' },
           ]}
         />
       </div>
 
-      <main className="sup-shell">
+      <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 1rem' }}>
+        <AtlasLeftRailLayout
+          title={isEs ? 'Atlas Suppliers' : 'Atlas for Suppliers'}
+          status="active"
+          statusLabel="EU ↔ GCC"
+          entityId={partnerName || '72h Onboarding'}
+          navTitle={isEs ? 'Secciones' : 'Sections'}
+          navItems={railNavItems}
+          activeNavId={activeNavId}
+          onSelectNav={handleSelectNav}
+          propertiesTitle={isEs ? 'Infraestructura' : 'Distribution Specs'}
+          properties={[
+            { label: isEs ? 'Corredores' : 'Corridors', value: 'EU ↔ UAE / GCC' },
+            { label: isEs ? 'Modelo PO' : 'PO Model', value: isEs ? 'POs Consolidadas' : 'Consolidated POs' },
+            { label: isEs ? 'Divisas' : 'Currencies', value: 'EUR · USD · AED' },
+            { label: isEs ? 'Protección' : 'Channel Safety', status: 'active', statusLabel: 'Role-Gated Pricing' },
+          ]}
+          links={[
+            { label: 'Mediluxe Health Solutions', href: '/mediluxe' },
+            { label: isEs ? 'Atlas para Médicos' : 'Atlas for Doctors', href: '/partners/doctors?from=mediluxe' },
+            { label: isEs ? 'Directorio de Tarifas' : 'B2B Price Schedules', href: '/pricing' },
+            { label: isEs ? 'Documentación Regulatoria' : 'Regulatory & Quality', href: '/regulatory' },
+          ]}
+          mobileTriggerLabel={isEs ? 'Secciones y Navegación' : 'Sections & Navigation'}
+          storageKey="atlas_partner_suppliers_rail"
+          primaryAction={{
+            label: isEs ? 'Iniciar Onboarding' : 'Start Onboarding',
+            icon: MessageCircle,
+            onClick: () => window.open(whatsappHref, '_blank', 'noopener,noreferrer'),
+          }}
+        >
+      <main className="sup-shell" style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
         {/* ── TOP ACTION BAR (Monochrome GCP Standard, Rules #40/#57) ── */}
         <div
           className="no-print"
@@ -368,7 +454,7 @@ export default function SupplierShowcaseClient({
         </div>
 
         {/* ── HERO: PERSONALIZABLE POR PROVEEDOR (?partner=...) ── */}
-        <section className="sup-hero">
+        <section id="sup-overview" className="sup-hero">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '5px 12px', borderRadius: '999px', background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '14px' }}>
             <Building2 size={13} />
             <span>
@@ -421,7 +507,7 @@ export default function SupplierShowcaseClient({
         </section>
 
         {/* ── 4 GCP KPI METRIC CARDS (Rule #22) ── */}
-        <section className="sup-kpi-grid" aria-label={isEs ? 'Métricas clave de tracción' : 'Key Traction Metrics'}>
+        <section id="sup-kpis" className="sup-kpi-grid" aria-label={isEs ? 'Métricas clave de tracción' : 'Key Traction Metrics'}>
           <div className="sup-card" style={{ padding: '14px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
               <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -476,7 +562,7 @@ export default function SupplierShowcaseClient({
         </section>
 
         {/* ── INTERACTIVE VOLUME & PO CONSOLIDATION SIMULATOR + CHANNEL INTEGRITY ── */}
-        <section className="sup-two-col">
+        <section id="sup-pillars" className="sup-two-col">
           {/* Left: Simulator */}
           <div className="sup-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
@@ -704,7 +790,7 @@ export default function SupplierShowcaseClient({
         </section>
 
         {/* ── LIVE INTERACTIVE SANDBOX (EXPLORE ATLAS WITHOUT LOGIN) ── */}
-        <section className="sup-card no-print" style={{ marginBottom: '1.5rem' }}>
+        <section id="sup-onboarding" className="sup-card no-print" style={{ marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
             <Sparkles size={17} color="#003666" />
             <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#0f172a' }}>
@@ -887,6 +973,7 @@ export default function SupplierShowcaseClient({
 
         {/* ── FINAL CTA FOOTER ── */}
         <section
+          id="sup-contact"
           className="sup-card"
           style={{
             display: 'flex',
@@ -929,6 +1016,8 @@ export default function SupplierShowcaseClient({
           </div>
         </section>
       </main>
+        </AtlasLeftRailLayout>
+      </div>
 
       <div className="no-print">
         <PublicUnifiedFooter />

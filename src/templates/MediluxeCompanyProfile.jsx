@@ -26,6 +26,8 @@ import {
   Printer,
   Share2,
   ShieldCheck,
+  Sparkles,
+  Stethoscope,
 } from '@/lib/icons';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -33,6 +35,7 @@ import MetricCard from '@/components/ui/MetricCard';
 import CopyableId from '@/components/ui/CopyableId';
 import DataTable from '@/components/ui/DataTable';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import GccRealisticVectorMap from '../components/corporate/GccRealisticVectorMap';
 import '../styles/mediluxe-gcp.css';
 
@@ -653,8 +656,62 @@ export default function MediluxeCompanyProfile() {
     []
   );
 
+  const [inviteRole, setInviteRole] = useState('doctors');
+  const [inviteOrgName, setInviteOrgName] = useState('');
+
+  useRegisterAtlasContext(
+    {
+      contextAnchor: {
+        type: 'corporate_profile',
+        name: 'Mediluxe Health Solutions',
+        sectionTitle: 'Mediluxe Health Solutions — Biotech, Longevity & EU↔GCC Distribution',
+        activeTab,
+      },
+      bottomBar: {
+        summaryTitle: 'Mediluxe Health Solutions',
+        summarySubtitle: 'Powered by Atlas Health · EU ↔ UAE / GCC',
+        atlasAiLabel: 'Ask Atlas AI',
+        secondaryAction: {
+          label: 'For Doctors',
+          onClick: () => {
+            if (typeof window !== 'undefined') window.location.href = '/partners/doctors?from=mediluxe';
+          },
+        },
+        primaryAction: {
+          label: 'For Suppliers',
+          onClick: () => {
+            if (typeof window !== 'undefined') window.location.href = '/partners/suppliers?from=mediluxe';
+          },
+        },
+      },
+    },
+    [activeTab]
+  );
+
+  const personalizedInviteUrl = useMemo(() => {
+    const base = 'https://www.atlashealth-services.com';
+    const trimmed = inviteOrgName.trim();
+    if (inviteRole === 'doctors') {
+      const qs = new URLSearchParams({ from: 'mediluxe' });
+      if (trimmed) qs.set('clinic', trimmed);
+      return `${base}/partners/doctors?${qs.toString()}`;
+    }
+    const qs = new URLSearchParams({ from: 'mediluxe' });
+    if (trimmed) qs.set('partner', trimmed);
+    return `${base}/partners/suppliers?${qs.toString()}`;
+  }, [inviteRole, inviteOrgName]);
+
+  const handleSharePersonalizedInvite = () => {
+    const label = inviteRole === 'doctors' ? 'Atlas for Physicians & Clinics' : 'Atlas for Suppliers & Manufacturers';
+    const orgSuffix = inviteOrgName.trim() ? ` × ${inviteOrgName.trim()}` : '';
+    const msg = `Mediluxe Health Solutions — ${label}${orgSuffix}\n${personalizedInviteUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const connectedLinks = useMemo(
     () => [
+      { label: 'Atlas for Doctors & Clinics', href: '/partners/doctors?from=mediluxe' },
+      { label: 'Atlas for Suppliers & Labs', href: '/partners/suppliers?from=mediluxe' },
       { label: 'Public Formulation Catalog', href: '/catalog' },
       { label: 'Clinical Protocol Library', href: '/proto' },
       { label: 'B2B Price Schedules', href: '/pricing' },
@@ -899,6 +956,103 @@ export default function MediluxeCompanyProfile() {
                   </div>
                 </section>
 
+                {/* ── Dual Institutional Pathway: Powered by Atlas Health Services ── */}
+                <section className="ml-gcp-section" aria-label="Explore Atlas Health Services by Role">
+                  <div className="ml-gcp-section-header">
+                    <div>
+                      <h2 className="ml-gcp-section-title">
+                        <Sparkles size={17} style={{ color: '#1a73e8' }} />
+                        <span>Powered by Atlas Health Services — Choose Your Institutional Pathway</span>
+                      </h2>
+                      <p className="ml-gcp-section-desc">
+                        Mediluxe operates its clinical supply, protocol intelligence, and EU ↔ GCC B2B distribution
+                        through the Atlas Health platform. Select your role to explore the dedicated briefing.
+                      </p>
+                    </div>
+                    <StatusBadge status="info" customLabel="2 Dedicated Hubs" />
+                  </div>
+
+                  <div className="ml-atlas-pathway-grid">
+                    {/* Card 1: Physicians & Longevity Clinics */}
+                    <article className="ml-atlas-pathway-card ml-atlas-pathway-card--doctors">
+                      <div className="ml-atlas-pathway-top">
+                        <span className="ml-atlas-pathway-badge ml-atlas-pathway-badge--doctors">
+                          <Stethoscope size={13} />
+                          <span>CLINICAL OPERATING SYSTEM</span>
+                        </span>
+                        <span className="ml-atlas-pathway-meta">580+ SKUs · 100+ Protocols</span>
+                      </div>
+                      <h3 className="ml-atlas-pathway-title">For Physicians &amp; Longevity Clinics</h3>
+                      <p className="ml-atlas-pathway-desc">
+                        Deploy evidence-tiered regenerative &amp; precision medicine with direct EU GMP fulfillment,
+                        interactive dosing calculators, and automated patient adherence.
+                      </p>
+                      <ul className="ml-gcp-bullet-list" style={{ marginBottom: '1rem' }}>
+                        <li className="ml-gcp-bullet-item">
+                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
+                          <span>EU GMP hormone pellets, clinical peptides, pre-filled pens &amp; CE-IVD genomics</span>
+                        </li>
+                        <li className="ml-gcp-bullet-item">
+                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
+                          <span>Interactive trocar &amp; U-100 dosing guides + private patient QR refill reminders</span>
+                        </li>
+                        <li className="ml-gcp-bullet-item">
+                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
+                          <span>Atlas AI clinical copilot backed by peer-reviewed PubMed citations</span>
+                        </li>
+                      </ul>
+                      <div className="ml-atlas-pathway-footer">
+                        <Link
+                          href="/partners/doctors?from=mediluxe"
+                          className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta ml-atlas-pathway-cta--doctors"
+                        >
+                          <span>Explore Atlas for Doctors</span>
+                          <ArrowRight size={15} />
+                        </Link>
+                      </div>
+                    </article>
+
+                    {/* Card 2: Manufacturers & Biotech Suppliers */}
+                    <article className="ml-atlas-pathway-card ml-atlas-pathway-card--suppliers">
+                      <div className="ml-atlas-pathway-top">
+                        <span className="ml-atlas-pathway-badge ml-atlas-pathway-badge--suppliers">
+                          <Building2 size={13} />
+                          <span>EU ↔ GCC DISTRIBUTION HUB</span>
+                        </span>
+                        <span className="ml-atlas-pathway-meta">EU + UAE · QAT · KWT · KSA</span>
+                      </div>
+                      <h3 className="ml-atlas-pathway-title">For Manufacturers &amp; Biotech Suppliers</h3>
+                      <p className="ml-atlas-pathway-desc">
+                        Scale your pharmaceutical, BHRT, peptide, aesthetic, or diagnostic portfolio across Europe
+                        and the GCC with zero channel conflict and 72-hour digital onboarding.
+                      </p>
+                      <ul className="ml-gcp-bullet-list" style={{ marginBottom: '1rem' }}>
+                        <li className="ml-gcp-bullet-item">
+                          <CheckCircle2 size={14} style={{ color: '#1a73e8', flexShrink: 0, marginTop: '2px' }} />
+                          <span>Consolidated B2B purchase orders &amp; validated cold-chain logistics (Spain ↔ UAE)</span>
+                        </li>
+                        <li className="ml-gcp-bullet-item">
+                          <CheckCircle2 size={14} style={{ color: '#1a73e8', flexShrink: 0, marginTop: '2px' }} />
+                          <span>EU GMP / MOH traceability, batch CoA governance &amp; role-gated price protection</span>
+                        </li>
+                        <li className="ml-gcp-bullet-item">
+                          <CheckCircle2 size={14} style={{ color: '#1a73e8', flexShrink: 0, marginTop: '2px' }} />
+                          <span>72-hour catalog ingestion directly into verified specialty clinic networks</span>
+                        </li>
+                      </ul>
+                      <div className="ml-atlas-pathway-footer">
+                        <Link
+                          href="/partners/suppliers?from=mediluxe"
+                          className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta ml-atlas-pathway-cta--suppliers"
+                        >
+                          <span>Explore Atlas for Suppliers</span>
+                          <ArrowRight size={15} />
+                        </Link>
+                      </div>
+                    </article>
+                  </div>
+                </section>
+
                 <section className="ml-gcp-section">
                   <div className="ml-gcp-section-header">
                     <div>
@@ -1092,6 +1246,20 @@ export default function MediluxeCompanyProfile() {
                     </div>
                   )}
                 />
+
+                <div className="ml-atlas-bridge-strip ml-atlas-bridge-strip--doctors no-print">
+                  <div className="ml-atlas-bridge-copy">
+                    <Stethoscope size={16} style={{ color: '#0d9488', flexShrink: 0 }} />
+                    <span>
+                      <strong>Are you a physician or longevity clinic?</strong> See how Atlas powers clinical protocols,
+                      interactive dosing guides, and private patient QR refills.
+                    </span>
+                  </div>
+                  <Link href="/partners/doctors?from=mediluxe" className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta--doctors">
+                    <span>Atlas for Doctors</span>
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
               </section>
             )}
 
@@ -1129,6 +1297,20 @@ export default function MediluxeCompanyProfile() {
                       </div>
                     )}
                   />
+
+                  <div className="ml-atlas-bridge-strip ml-atlas-bridge-strip--suppliers no-print">
+                    <div className="ml-atlas-bridge-copy">
+                      <Building2 size={16} style={{ color: '#1a73e8', flexShrink: 0 }} />
+                      <span>
+                        <strong>Representing a European lab or biotech manufacturer?</strong> Explore our 72-hour
+                        EU ↔ GCC distribution onboarding and consolidated PO model.
+                      </span>
+                    </div>
+                    <Link href="/partners/suppliers?from=mediluxe" className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta--suppliers">
+                      <span>Atlas for Suppliers</span>
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
                 </section>
               </>
             )}
@@ -1304,6 +1486,78 @@ export default function MediluxeCompanyProfile() {
                     <p style={{ margin: 0, fontSize: '0.75rem', color: '#5f6368', lineHeight: 1.45 }}>
                       Scan to book a meeting directly with {EXEC_NAME} ({EXEC_TITLE}) via Bigin.
                     </p>
+                  </div>
+                </div>
+
+                {/* ── 1-Click Personalized Atlas Briefing Link Generator ── */}
+                <div className="ml-atlas-invite-box no-print">
+                  <div className="ml-atlas-invite-head">
+                    <div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#202124', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <Sparkles size={15} style={{ color: '#1a73e8' }} />
+                        <span>Send Personalized Atlas Briefing Link</span>
+                      </div>
+                      <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#5f6368' }}>
+                        Generate a co-branded Atlas presentation link tailored to a specific physician, clinic, or biotech supplier.
+                      </p>
+                    </div>
+                    <div className="gcp-chip-group" role="group" aria-label="Briefing audience">
+                      <button
+                        type="button"
+                        onClick={() => setInviteRole('doctors')}
+                        className={`gcp-chip-btn ${inviteRole === 'doctors' ? 'is-active' : ''}`}
+                      >
+                        For Doctors
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInviteRole('suppliers')}
+                        className={`gcp-chip-btn ${inviteRole === 'suppliers' ? 'is-active' : ''}`}
+                      >
+                        For Suppliers
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="ml-atlas-invite-controls">
+                    <input
+                      type="text"
+                      value={inviteOrgName}
+                      onChange={(e) => setInviteOrgName(e.target.value)}
+                      placeholder={
+                        inviteRole === 'doctors'
+                          ? 'Clinic or Doctor name (e.g. Longevity Clinic Dubai)...'
+                          : 'Supplier or Lab name (e.g. Fagron, Telstar)...'
+                      }
+                      aria-label="Recipient organization name"
+                      className="ml-atlas-invite-input"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(personalizedInviteUrl, 'Personalized Atlas Link')}
+                      className="gcp-btn-secondary ml-gcp-btn-neutral"
+                    >
+                      <Copy size={14} />
+                      <span>Copy Link</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSharePersonalizedInvite}
+                      className="gcp-btn-secondary ml-gcp-btn-neutral ml-gcp-btn-wa"
+                    >
+                      <Share2 size={14} />
+                      <span>Share via WhatsApp</span>
+                    </button>
+                    <Link
+                      href={inviteRole === 'doctors'
+                        ? `/partners/doctors?from=mediluxe${inviteOrgName.trim() ? `&clinic=${encodeURIComponent(inviteOrgName.trim())}` : ''}`
+                        : `/partners/suppliers?from=mediluxe${inviteOrgName.trim() ? `&partner=${encodeURIComponent(inviteOrgName.trim())}` : ''}`}
+                      className="gcp-btn-secondary ml-gcp-btn-neutral"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <ExternalLink size={14} />
+                      <span>Preview</span>
+                    </Link>
                   </div>
                 </div>
               </section>

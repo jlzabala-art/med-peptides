@@ -42,12 +42,14 @@ export default async function SuppliersPartnerPage({ searchParams }) {
   const initialPartner = String(sp?.partner || '').trim().slice(0, 60);
   const rawCur = String(sp?.cur || sp?.currency || 'EUR').toUpperCase();
   const initialCurrency = ['EUR', 'USD', 'AED'].includes(rawCur) ? rawCur : 'EUR';
+  const fromMediluxe = String(sp?.from || '').toLowerCase() === 'mediluxe';
 
   return (
     <SupplierShowcaseClient
       initialLang={initialLang}
       initialPartner={initialPartner}
       initialCurrency={initialCurrency}
+      fromMediluxe={fromMediluxe}
     />
   );
 }

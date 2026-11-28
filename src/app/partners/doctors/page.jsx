@@ -40,12 +40,14 @@ export default async function DoctorsPartnerPage({ searchParams }) {
   const initialClinic = String(sp?.clinic || sp?.doctor || '').trim().slice(0, 60);
   const rawCur = String(sp?.cur || sp?.currency || 'EUR').toUpperCase();
   const initialCurrency = ['EUR', 'USD', 'AED'].includes(rawCur) ? rawCur : 'EUR';
+  const fromMediluxe = String(sp?.from || '').toLowerCase() === 'mediluxe';
 
   return (
     <DoctorShowcaseClient
       initialLang={initialLang}
       initialClinic={initialClinic}
       initialCurrency={initialCurrency}
+      fromMediluxe={fromMediluxe}
     />
   );
 }

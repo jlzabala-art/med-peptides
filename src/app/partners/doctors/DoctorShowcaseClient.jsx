@@ -5,6 +5,8 @@ import Link from 'next/link';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import MobileConnectedStepper from '@/components/ui/MobileConnectedStepper';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import toast from 'react-hot-toast';
 import {
@@ -70,6 +72,7 @@ export default function DoctorShowcaseClient({
   initialLang = 'en',
   initialClinic = '',
   initialCurrency = 'EUR',
+  fromMediluxe = false,
 }) {
   const workspace = usePublicWorkspace();
   const [localLang, setLocalLang] = useState(initialLang === 'es' ? 'es' : 'en');
@@ -137,6 +140,56 @@ export default function DoctorShowcaseClient({
     kicker: isEs ? s.timeEs : s.timeEn,
     label: isEs ? s.titleEs : s.titleEn,
   }));
+
+  const [activeNavId, setActiveNavId] = useState('doc-overview');
+
+  const railNavItems = useMemo(
+    () => [
+      { id: 'doc-overview', label: isEs ? 'Resumen Clínico' : 'Clinical Overview', icon: Stethoscope },
+      { id: 'doc-kpis', label: isEs ? 'Indicadores Clave' : 'Key Metrics', icon: Activity },
+      { id: 'doc-pillars', label: isEs ? 'Pilares y Simulador' : 'Pillars & Simulator', icon: Layers },
+      { id: 'doc-activation', label: isEs ? 'Activación 15 Min' : '15-Min Activation', icon: Clock },
+      { id: 'doc-contact', label: isEs ? 'Solicitar Acceso' : 'Activate Access', icon: MessageCircle },
+    ],
+    [isEs]
+  );
+
+  const handleSelectNav = (id) => {
+    setActiveNavId(id);
+    if (typeof document !== 'undefined') {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  useRegisterAtlasContext(
+    {
+      contextAnchor: {
+        type: 'partner_doctors',
+        name: clinicName ? `Atlas for Doctors × ${clinicName}` : 'Atlas for Physicians & Longevity Clinics',
+        sectionTitle: isEs ? 'Plataforma Clínica para Médicos y Clínicas' : 'Physician & Longevity Clinic Operating System',
+        currency,
+      },
+      bottomBar: {
+        summaryTitle: isEs ? 'Atlas para Médicos y Clínicas' : 'Atlas for Physicians & Clinics',
+        summarySubtitle: `${currency} · EU GMP · ${isEs ? 'Soporte PubMed AI' : 'PubMed-backed AI'}`,
+        atlasAiLabel: isEs ? 'Consultar a Atlas AI' : 'Ask Atlas AI',
+        secondaryAction: {
+          label: isEs ? 'Tarifas B2B' : 'Price Schedules',
+          onClick: () => {
+            if (typeof window !== 'undefined') window.location.href = '/pricing';
+          },
+        },
+        primaryAction: {
+          label: isEs ? 'Activar Acceso' : 'Activate Access',
+          onClick: () => {
+            if (typeof window !== 'undefined') window.open(whatsappHref, '_blank', 'noopener,noreferrer');
+          },
+        },
+      },
+    },
+    [isEs, clinicName, currency, whatsappHref]
+  );
 
   return (
     <div className="atlas-page-bg" style={{ minHeight: '100vh', background: '#f8fafc' }}>
@@ -233,13 +286,46 @@ export default function DoctorShowcaseClient({
           hideCurrencySelector={true}
           hideAccountManager={true}
           breadcrumb={[
-            { label: 'Atlas B2B', href: '/' },
+            ...(fromMediluxe
+              ? [{ label: 'Mediluxe Health', href: '/mediluxe' }]
+              : [{ label: 'Atlas B2B', href: '/' }]),
             { label: isEs ? 'Portal para Médicos y Clínicas' : 'Physician & Clinic Hub' },
           ]}
         />
       </div>
 
-      <main className="doc-shell">
+      <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 1rem' }}>
+        <AtlasLeftRailLayout
+          title={isEs ? 'Atlas Médicos' : 'Atlas for Doctors'}
+          status="active"
+          statusLabel="EU GMP"
+          entityId={clinicName || 'B2B Clinical'}
+          navTitle={isEs ? 'Secciones' : 'Sections'}
+          navItems={railNavItems}
+          activeNavId={activeNavId}
+          onSelectNav={handleSelectNav}
+          propertiesTitle={isEs ? 'Plataforma' : 'Platform Specs'}
+          properties={[
+            { label: isEs ? 'Portafolio' : 'Portfolio', value: '580+ SKUs' },
+            { label: isEs ? 'Protocolos' : 'Protocols', value: '100+ Evidence-Tiered' },
+            { label: isEs ? 'Divisas' : 'Currencies', value: 'EUR · USD · AED' },
+            { label: isEs ? 'Cumplimiento' : 'Compliance', status: 'active', statusLabel: 'EU GMP / CE-IVD' },
+          ]}
+          links={[
+            { label: 'Mediluxe Health Solutions', href: '/mediluxe' },
+            { label: isEs ? 'Atlas para Suppliers' : 'Atlas for Suppliers', href: '/partners/suppliers?from=mediluxe' },
+            { label: isEs ? 'Directorio de Tarifas' : 'B2B Price Schedules', href: '/pricing' },
+            { label: isEs ? 'Catálogo Público' : 'Public Catalog', href: '/catalog' },
+          ]}
+          mobileTriggerLabel={isEs ? 'Secciones y Navegación' : 'Sections & Navigation'}
+          storageKey="atlas_partner_doctors_rail"
+          primaryAction={{
+            label: isEs ? 'Activar Acceso' : 'Activate Access',
+            icon: MessageCircle,
+            onClick: () => window.open(whatsappHref, '_blank', 'noopener,noreferrer'),
+          }}
+        >
+      <main className="doc-shell" style={{ maxWidth: '100%', paddingLeft: 0, paddingRight: 0 }}>
         {/* ── TOP ACTION BAR (Monochrome GCP Standard) ── */}
         <div
           className="no-print"
@@ -337,7 +423,7 @@ export default function DoctorShowcaseClient({
         </div>
 
         {/* ── HERO ── */}
-        <section className="doc-hero">
+        <section id="doc-overview" className="doc-hero">
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '5px 12px', borderRadius: '999px', background: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.25)', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '14px' }}>
             <Stethoscope size={13} />
             <span>
@@ -390,7 +476,7 @@ export default function DoctorShowcaseClient({
         </section>
 
         {/* ── 4 GCP KPI CARDS (Rule #22) ── */}
-        <section className="doc-kpi-grid">
+        <section id="doc-kpis" className="doc-kpi-grid">
           <div className="doc-card" style={{ padding: '14px 16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
               <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase' }}>
@@ -445,7 +531,7 @@ export default function DoctorShowcaseClient({
         </section>
 
         {/* ── SIMULATOR + PATIENT QR VALUE ── */}
-        <section className="doc-two-col">
+        <section id="doc-pillars" className="doc-two-col">
           <div className="doc-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <Calculator size={18} color="#0d9488" />
@@ -592,7 +678,7 @@ export default function DoctorShowcaseClient({
         </section>
 
         {/* ── 3 LIVE DEMOS WITHOUT LOGIN ── */}
-        <section className="doc-card no-print" style={{ marginBottom: '1.5rem' }}>
+        <section id="doc-activation" className="doc-card no-print" style={{ marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
             <Sparkles size={17} color="#0d9488" />
             <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#0f172a' }}>
@@ -769,6 +855,7 @@ export default function DoctorShowcaseClient({
 
         {/* ── FINAL CTA ── */}
         <section
+          id="doc-contact"
           className="doc-card"
           style={{
             display: 'flex',
@@ -810,6 +897,8 @@ export default function DoctorShowcaseClient({
           </div>
         </section>
       </main>
+        </AtlasLeftRailLayout>
+      </div>
 
       <div className="no-print">
         <PublicUnifiedFooter />
