@@ -1,21 +1,19 @@
 import { NextResponse } from 'next/server';
 import { shopifyClient } from '@/services/shopify/ShopifyClient';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  try {
+export const GET = withApiHandler(
+  async ({ db }) => {
     const ping = await shopifyClient.ping();
-
-    // Query stats from Firestore
-    const productsSnap = await adminDb.collection('products').limit(300).get();
+    const productsSnap = await db.collection('products').limit(300).get();
     let totalAtlasProducts = 0;
     let retailEligible = 0;
     let syncedOnShopify = 0;
     let syncErrors = 0;
 
-    productsSnap.forEach(doc => {
+    productsSnap.forEach((doc) => {
       totalAtlasProducts++;
       const data = doc.data();
       const shopifyData = data.shopify;
@@ -41,15 +39,10 @@ export async function GET() {
         syncErrors,
         storeDomain: ping.storeDomain,
         publicDomain: ping.publicDomain,
-        currency: ping.currency
-      }
+        currency: ping.currency,
+      },
     });
-  } catch (err) {
-    console.error('[API /api/shopify/status] Error:', err);
-    return NextResponse.json(
-      { success: false, error: err.message },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { requireDb: true }
+);
 

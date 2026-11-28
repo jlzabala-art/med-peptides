@@ -87,13 +87,6 @@ function WorkplaceLoadingFallback() {
       >
         Inicializando Módulo de Trabajo...
       </span>
-      <style>{`
-        @keyframes workplace-pulse {
-          0% { transform: scale(0.92); opacity: 0.7; box-shadow: 0 0 0 0 rgba(0, 54, 102, 0.3); }
-          50% { transform: scale(1.06); opacity: 1; box-shadow: 0 0 0 12px rgba(0, 54, 102, 0); }
-          100% { transform: scale(0.92); opacity: 0.7; box-shadow: 0 0 0 0 rgba(0, 54, 102, 0); }
-        }
-      `}</style>
     </div>
   );
 }

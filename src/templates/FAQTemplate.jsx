@@ -6,6 +6,7 @@ import FAQDiscoveryView from './FAQDiscoveryView';
 import * as fb from '../firebase';
 const db = fb?.db;
 import { collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
 /**
  * FAQTemplate serves as the route-level data provider for the FAQ section.
@@ -16,6 +17,13 @@ export default function FAQTemplate({ initialProducts = [] }) {
   const topic = params?.topic;
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
+
+  // Register minimal Atlas AI context so GlobalBottomStickyBar always shows
+  // the Atlas AI button on this editorial page (Regla #69).
+  useRegisterAtlasContext(
+    { label: 'Clinical FAQ', page: 'faq', hidden: false },
+    []
+  );
 
   useEffect(() => {
     if (initialProducts && initialProducts.length > 0) return;

@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from "../../../../firebase.js";
+import { listRawProductsLimited } from '../../../../repositories/productRepository';
 
 
 import ExecutiveSummaryBar from './ExecutiveSummaryBar';
@@ -21,8 +20,7 @@ export default function CFOIntelligenceHub({ data, totalBalance }) {
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const snap = await getDocs(collection(db, 'products'));
-        const dbProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const dbProducts = await listRawProductsLimited(250);
         setProducts(dbProducts);
       } catch (err) {
         console.error("Failed to fetch products for CFO Hub:", err);
@@ -36,12 +34,8 @@ export default function CFOIntelligenceHub({ data, totalBalance }) {
   if (loading) {
     return (
       <div style={{ padding: '4rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', color: 'var(--text-muted)' }}>
-        <Loader2 size={32} className="spin" style={{ color: 'var(--primary)' }} />
+        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--primary)' }} />
         <span>Initializing CFO Intelligence Core...</span>
-        <style>{`
-          .spin { animation: spin 1s linear infinite; }
-          @keyframes spin { 100% { transform: rotate(360deg); } }
-        `}</style>
       </div>
     );
   }

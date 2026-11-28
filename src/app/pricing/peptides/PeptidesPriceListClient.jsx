@@ -2,14 +2,24 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { FileText, ChevronDown } from 'lucide-react';
+import {
+  FileText,
+  ChevronDown,
+  Tag,
+  Share2,
+  ShieldCheck,
+  CheckCircle2,
+  FlaskConical,
+  Layers,
+  Eye,
+} from '@/lib/icons';
+import { CATEGORY_ORDER } from '@/constants/peptideCategories';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import toast from 'react-hot-toast';
 import DataTable from '@/components/ui/DataTable';
 import EmptyState from '@/components/ui/EmptyState';
-import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
-import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
 
 // Extracted Domain Constants
 import {
@@ -20,10 +30,8 @@ import {
 } from '@/constants/peptideCategories';
 
 // Extracted UI Components
-import PeptidesTopAppBar from '@/components/pricing/peptides/PeptidesTopAppBar';
 import PeptidesPageHeader from '@/components/pricing/peptides/PeptidesPageHeader';
 import CatalogPricingBridgeBar from '@/components/shared/CatalogPricingBridgeBar';
-import PeptidesSidebarRail from '@/components/pricing/peptides/PeptidesSidebarRail';
 import PeptidesFilterToolbar from '@/components/pricing/peptides/PeptidesFilterToolbar';
 import PeptidesKpiSummaryBar from '@/components/pricing/peptides/PeptidesKpiSummaryBar';
 import PeptidesNavDrawer from '@/components/pricing/peptides/PeptidesNavDrawer';
@@ -615,33 +623,292 @@ export default function PeptidesPriceListClient({
     return () => window.removeEventListener('atlas-open-page-filters', handleOpenFilters);
   }, []);
 
+  const peptideRailNavItems = useMemo(() => {
+    const items = [
+      {
+        id: 'all',
+        label: isEs ? 'Todas las Formulaciones' : 'All Formulations',
+        icon: Layers,
+        badge: processedProducts.length,
+      },
+    ];
+    CATEGORY_ORDER.forEach((key) => {
+      const meta = CATEGORY_MAP[key];
+      if (!meta) return;
+      const count = processedProducts.filter((p) => p.categoryKey === key).length;
+      if (count === 0) return;
+      items.push({
+        id: key,
+        label: isEs ? meta.labelEs : meta.labelEn,
+        icon: Tag,
+        badge: count,
+      });
+    });
+    return items;
+  }, [isEs, processedProducts]);
+
   return (
-    <div className="colway-price-root atlas-page-bg peptides-b2b-portal">
-      {/* ── Unified Atlas Public Header (Same shell across all 5 clinical & pricing screens) ── */}
-      <PublicUnifiedHeader
-        brandHref="/pricing"
-        loginRedirect="/pricing/peptides"
-        lang={lang}
-        onLangChange={handleLanguageChange}
-        currency={currency}
-        onCurrencyChange={handleCurrencyChange}
-        hideAiButton={false}
-        hideContactButton={true}
-        breadcrumb={[
+    <PricingScheduleShell
+      rootClassName="colway-price-root atlas-page-bg peptides-b2b-portal"
+      mainClassName="atlas-page-shell peptides-main-container"
+      headerProps={{
+        brandHref: '/pricing',
+        loginRedirect: '/pricing/peptides',
+        lang,
+        onLangChange: handleLanguageChange,
+        currency,
+        onCurrencyChange: handleCurrencyChange,
+        hideAiButton: false,
+        hideContactButton: true,
+        breadcrumb: [
           { label: isEs ? 'Tarifas B2B' : 'B2B Schedules', href: '/pricing' },
           { label: isEs ? 'Péptidos Clínicos' : 'Clinical Peptides' },
-        ]}
-      />
+        ],
+      }}
+      topBridgeSlot={
+        <CatalogPricingBridgeBar
+          activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
+          slug="peptides"
+          lang={lang}
+          onViewModeChange={handleViewModeChange}
+        />
+      }
+      railProps={{
+        title: isEs ? 'Péptidos B2B' : 'Clinical Peptides',
+        status: 'published',
+        statusLabel: currency,
+        entityId: referralCode || 'CAT-RX-7482',
+        storageKey: 'atlas_rail_peptides_schedule',
+        navTitle: isEs ? 'Categorías Clínicas' : 'Peptide Categories',
+        navItems: peptideRailNavItems,
+        activeNavId: selectedCategory,
+        onSelectNav: (catKey) => setSelectedCategory(catKey),
+        propertiesTitle: isEs ? 'Tarifa & Corredor' : 'Schedule Context',
+        properties: [
+          { label: isEs ? 'Moneda' : 'Currency', value: currency },
+          { label: isEs ? 'Corredor' : 'Corridor', value: shippingDest },
+          { label: isEs ? 'Formulaciones' : 'Visible SKUs', value: `${filteredProducts.length} / ${processedProducts.length}` },
+          { label: isEs ? 'FDA Estatus' : 'FDA Filter', value: selectedFdaStatus },
+        ],
+        primaryAction: {
+          label: isEs ? 'Ver Pedido / Proforma' : 'Request Quote',
+          icon: FileText,
+          onClick: () => setIsInquiryDrawerOpen(true),
+        },
+        secondaryActions: [
+          {
+            label: isEs ? 'Tarifa Oficial PDF' : 'Preview PDF',
+            icon: Eye,
+            onClick: () => setIsPdfPreviewOpen(true),
+          },
+          {
+            label: copied ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share'),
+            icon: Share2,
+            onClick: handleShareSchedule,
+          },
+        ],
+        extraRailContent: (
+          <div style={{ padding: '0.5rem 0.875rem', borderTop: '1px solid var(--gcp-sb-divider, #e8eaed)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div className="gcp-sb-section-title gcp-sb-section-title--static" style={{ padding: '0.15rem 0', marginBottom: '2px' }}>
+              {isEs ? 'Estatus Regulatorio' : 'Regulatory Filter'}
+            </div>
+            {FDA_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setSelectedFdaStatus(f.id)}
+                className={`gcp-sb-item ${selectedFdaStatus === f.id ? 'is-active' : ''}`}
+                style={{ minHeight: '30px', padding: '4px 8px', fontSize: '0.76rem' }}
+              >
+                <span className="gcp-sb-item-label">{isEs ? f.labelEs : f.labelEn}</span>
+              </button>
+            ))}
+          </div>
+        ),
+        mobileTriggerLabel: isEs ? 'Categorías & Filtros' : 'Categories & Filters',
+      }}
+      floatingSlots={
+        <>
+          {/* Quick Order Request Drawer & Printable Proforma */}
+          <PeptidesOrderDrawer
+            isOrderDrawerOpen={isOrderDrawerOpen}
+            setIsOrderDrawerOpen={setIsOrderDrawerOpen}
+            cartItems={cartItems}
+            setCartItems={setCartItems}
+            updateItemQuantity={updateItemQuantity}
+            hasRestoredCart={hasRestoredCart}
+            setHasRestoredCart={setHasRestoredCart}
+            formatPrice={formatPrice}
+            isEs={isEs}
+            referralCode={referralCode}
+            submittedOrderData={submittedOrderData}
+            setSubmittedOrderData={setSubmittedOrderData}
+            totalCartCount={totalCartCount}
+            totalCartValueUsd={totalCartValueUsd}
+            grandTotalCartValueUsd={grandTotalCartValueUsd}
+            activeShippingCorridor={activeShippingCorridor}
+            shippingDest={shippingDest}
+            handleShippingDestChange={handleShippingDestChange}
+            currencySymbol={currencySymbol}
+            shippingCostCurrentCurrency={shippingCostCurrentCurrency}
+            handlePrintProforma={handlePrintProforma}
+            orderForm={orderForm}
+            setOrderForm={setOrderForm}
+            formErrors={formErrors}
+            handleSubmitOrder={handleSubmitOrder}
+            submittingOrder={submittingOrder}
+            isLookingUpUser={isLookingUpUser}
+            lookupUserResult={lookupUserResult}
+            handleEmailLookup={handleEmailLookup}
+            storageKey={storageKey}
+            handleOrderViaWhatsApp={handleOrderViaWhatsApp}
+            currency={currency}
+          />
 
-      {/* ── Unified Clinical Format Switcher (1-Click Navigation & Inline Table/Cards Toggle) ── */}
-      <CatalogPricingBridgeBar
-        activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
-        slug="peptides"
-        lang={lang}
-        onViewModeChange={handleViewModeChange}
-      />
+          <PeptidesBottomCartDock
+            totalCartCount={totalCartCount}
+            totalCartValueUsd={totalCartValueUsd}
+            formatPrice={formatPrice}
+            currencySymbol={currencySymbol}
+            shippingCostCurrentCurrency={shippingCostCurrentCurrency}
+            activeShippingCorridor={activeShippingCorridor}
+            isEs={isEs}
+            setCartItems={setCartItems}
+            setIsOrderDrawerOpen={setIsOrderDrawerOpen}
+          />
 
-      <main className="atlas-page-shell peptides-main-container">
+          <PeptidesNavDrawer
+            isNavDrawerOpen={isNavDrawerOpen}
+            setIsNavDrawerOpen={setIsNavDrawerOpen}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            selectedFdaStatus={selectedFdaStatus}
+            setSelectedFdaStatus={setSelectedFdaStatus}
+            selectedStrength={selectedStrength}
+            setSelectedStrength={setSelectedStrength}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            processedProducts={processedProducts}
+            isEs={isEs}
+          />
+
+          <PeptidesFilterSheets
+            isCategorySheetOpen={isCategorySheetOpen}
+            setIsCategorySheetOpen={setIsCategorySheetOpen}
+            isFdaSheetOpen={isFdaSheetOpen}
+            setIsFdaSheetOpen={setIsFdaSheetOpen}
+            selectedCategory={selectedCategory}
+            setSelectedCategory={setSelectedCategory}
+            selectedFdaStatus={selectedFdaStatus}
+            setSelectedFdaStatus={setSelectedFdaStatus}
+            shippingDest={shippingDest}
+            setShippingDest={handleShippingDestChange}
+            selectedStrength={selectedStrength}
+            setSelectedStrength={setSelectedStrength}
+            selectedSpecialty={selectedSpecialty}
+            setSelectedSpecialty={setSelectedSpecialty}
+            groupByCategory={groupByCategory}
+            setGroupByCategory={setGroupByCategory}
+            processedProducts={processedProducts}
+            filteredCount={filteredProducts.length}
+            isEs={isEs}
+          />
+
+          {isPdfPreviewOpen && (
+            <PeptidePricePdfPreviewModal
+              isOpen={isPdfPreviewOpen}
+              onClose={() => setIsPdfPreviewOpen(false)}
+              products={filteredProducts}
+              currency={currency}
+              currencySymbol={currencySymbol}
+              formatPrice={formatPrice}
+              isDistributor={isDistributor}
+              lang={lang}
+            />
+          )}
+
+          {Boolean(selectedSpecsProduct) && (
+            <PeptideSpecsDrawer
+              isOpen={Boolean(selectedSpecsProduct)}
+              onClose={() => setSelectedSpecsProduct(null)}
+              product={selectedSpecsProduct}
+              onAddToCart={handleAddToCart}
+              currency={currency}
+              currencySymbol={currencySymbol}
+            />
+          )}
+
+          {Boolean(selectedProtocol) && (
+            <ClinicalProtocolDrawer
+              isOpen={Boolean(selectedProtocol)}
+              onClose={() => setSelectedProtocol(null)}
+              protocol={selectedProtocol}
+              onAddProtocol={handleAddProtocolPreset}
+              formatPrice={formatPrice}
+              currency={currency}
+              currencySymbol={currencySymbol}
+              isDistributor={isDistributor}
+            />
+          )}
+
+          {isAtlasAiOpen && (
+            <AtlasAiCopilotDrawer
+              isOpen={isAtlasAiOpen}
+              onClose={() => {
+                setIsAtlasAiOpen(false);
+                setAiContextProduct(null);
+              }}
+              currency={currency}
+              currencySymbol={currencySymbol}
+              formatPrice={formatPrice}
+              products={processedProducts}
+              cartItems={cartItems}
+              totalCartCount={totalCartCount}
+              totalCartValueUsd={totalCartValueUsd}
+              isDistributor={isDistributor}
+              lang={lang}
+              activeCategory={selectedCategory}
+              activeCategoryLabel={selectedCategory !== 'all' ? (isEs ? CATEGORY_MAP[selectedCategory]?.labelEs : CATEGORY_MAP[selectedCategory]?.labelEn) : null}
+              contextProduct={aiContextProduct}
+              onAddToCart={handleAddToCart}
+              onOpenSpecs={setSelectedSpecsProduct}
+            />
+          )}
+
+          {isInquiryDrawerOpen && (
+            <PublicInstitutionalInquiryDrawer
+              isOpen={isInquiryDrawerOpen}
+              onClose={() => {
+                setIsInquiryDrawerOpen(false);
+                setInquiryProductContext(null);
+              }}
+              contextType="peptides_b2b_schedule"
+              brandType="peptides_b2b"
+              lang={lang}
+              initialEntity={
+                inquiryProductContext
+                  ? {
+                      name: `${inquiryProductContext.productName} ${inquiryProductContext.dosage || ''}`.trim(),
+                      currency,
+                      selectedItemsSummary: `${inquiryProductContext.productName} ${inquiryProductContext.dosage || ''} (${formatPrice(inquiryProductContext.unitPrice)} / vial · Pack ×10: ${formatPrice(inquiryProductContext.pack10Price)})`
+                    }
+                  : {
+                      name: selectedCategory !== 'all'
+                        ? (isEs ? CATEGORY_MAP[selectedCategory]?.labelEs : CATEGORY_MAP[selectedCategory]?.labelEn)
+                        : (isEs ? `Tarifa Oficial de Péptidos B2B (${processedProducts.length} Formulaciones)` : `Official Peptide B2B Schedule (${processedProducts.length} Formulations)`),
+                      currency,
+                      selectedItemsSummary: totalCartCount > 0
+                        ? Object.values(cartItems)
+                            .map(it => `${it.product.productName} ${it.product.dosage} (${it.quantity1x > 0 ? `${it.quantity1x}x Vial` : ''}${it.quantity1x > 0 && it.quantity10x > 0 ? ' + ' : ''}${it.quantity10x > 0 ? `${it.quantity10x}x Pack×10` : ''})`)
+                            .join(', ')
+                        : ''
+                    }
+              }
+            />
+          )}
+        </>
+      }
+    >
         {/* Page Header (Consolidated Hero & Action Toolbar) */}
         <PeptidesPageHeader
           isDistributor={isDistributor}
@@ -656,88 +923,8 @@ export default function PeptidesPriceListClient({
           handleOpenPatientQr={handleOpenPatientQr}
         />
 
-        {/* Responsive Layout Styles (Google Cloud Mobile UX Standard) */}
-        <style dangerouslySetInnerHTML={{ __html: `
-          .gcp-pricing-portal-layout { display: flex; gap: 1.25rem; align-items: flex-start; width: 100%; }
-          .gcp-pricing-sidebar { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.85rem; position: sticky; top: 72px; }
-          .gcp-pricing-workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-          .gcp-search-and-category-block { order: 1; width: 100%; min-width: 0; }
-          .gcp-kpis-summary-block { order: 2; width: 100%; min-width: 0; }
-          .gcp-table-block { order: 3; width: 100%; min-width: 0; }
-          .peptides-mobile-category-strip, .peptides-mobile-quick-filters-rail, .peptides-hero-mobile-meta-toggle { display: none; }
-          .mobile-only-category-selector, .mobile-nav-drawer-trigger, .mobile-only-header-actions { display: none; }
-          .peptides-hero-actions-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-          .peptides-hero-actions-grid { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-          .peptides-hero-btn { height: 36px; padding: 0 13px; border-radius: 6px; font-size: 0.80rem; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
-          .peptides-hero-btn-primary { font-weight: 750; }
-          @keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-          .screen-nav-bar.peptides-screen-nav-bar { position: sticky !important; top: 0 !important; z-index: 100 !important; background: #002b4d !important; backdrop-filter: blur(8px) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important; box-shadow: 0 4px 16px rgba(0, 30, 60, 0.22) !important; }
-          .peptides-nav-container { display: flex; align-items: center; justify-content: space-between; }
-          .desktop-only-utilities { display: inline-flex; align-items: center; gap: 6px; }
-          .desktop-only-currency { display: inline-flex; align-items: center; gap: 8px; }
-          .peptides-kpis-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem; }
-          .gcp-search-and-category-block { position: relative; z-index: 40; }
-          .gcp-table-block table tbody tr:nth-child(even) { background-color: #fafbfc; }
-          .gcp-table-block table tbody tr:hover { background-color: #f0f7ff !important; }
-          @media (max-width: 1024px) {
-            .gcp-pricing-portal-layout { flex-direction: column; gap: 0.85rem; width: 100% !important; max-width: 100% !important; min-width: 0 !important; align-items: stretch !important; }
-            .gcp-pricing-sidebar { display: none !important; }
-            .gcp-pricing-workspace { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-            .gcp-search-and-category-block { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-            .gcp-kpis-summary-block { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-            .mobile-nav-drawer-trigger { display: inline-flex !important; }
-            .mobile-only-category-selector { display: block !important; }
-            .peptides-mobile-category-strip { display: flex !important; align-items: center; gap: 6px; overflow-x: auto; padding: 2px 22px 6px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%); mask-image: linear-gradient(to right, #000 88%, transparent 100%); }
-            .peptides-mobile-category-strip::-webkit-scrollbar { display: none; }
-            .peptides-mob-cat-pill { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; min-height: 40px; border-radius: 999px; border: 1px solid #dadce0; background: #ffffff; color: #3c4043; font-size: 0.75rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
-            .peptides-mob-cat-pill.active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
-            .peptides-mob-cat-count { font-size: 0.65rem; background: #f1f5f9; color: #475569; padding: 1px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
-            .peptides-mob-cat-pill.active .peptides-mob-cat-count { background: #1a73e8; color: #ffffff; }
-            .peptides-mobile-quick-filters-rail { display: none !important; }
-            .peptides-mob-rail-chip { display: inline-flex; align-items: center; justify-content: space-between; gap: 5px; padding: 8px 11px; min-height: 44px; border-radius: 8px; border: 1px solid #dadce0; background: #ffffff; color: #3c4043; font-size: 0.75rem; font-weight: 700; cursor: pointer; min-width: 0; }
-            .peptides-mob-rail-chip.active { border-color: #1a73e8; background: #e8f0fe; color: #1a73e8; }
-            .peptides-kpis-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
-            .gcp-table-block { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-            .ptr-container { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-            .data-table-mobile-cards { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
-            .peptide-mobile-tiles-grid { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-          }
-          @media (max-width: 768px) {
-            .mobile-hide, .desktop-only-utilities, .desktop-only-currency { display: none !important; }
-            .mobile-only-header-actions, .mobile-only-sticky-bar { display: inline-flex !important; }
-            .peptides-page-header { margin-bottom: 0.55rem !important; }
-            .peptides-mobile-category-strip { display: flex !important; margin-bottom: 6px !important; }
-            .peptides-mobile-quick-filters-rail { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 6px !important; }
-            .gcp-kpis-summary-block { display: block !important; padding: 8px 10px !important; margin-bottom: 0.6rem !important; }
-            .gcp-kpis-summary-block .mobile-kpi-summary-strip { display: flex !important; }
-            .gcp-kpis-summary-block .mobile-kpi-collapsed { display: none !important; }
-            .gcp-kpis-summary-block .mobile-scope-hidden { display: none !important; }
-            .peptides-b2b-portal .peptides-nav-container { padding: 6px 12px !important; gap: 8px !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; height: 48px !important; }
-            .peptides-b2b-portal .peptides-nav-left { width: auto !important; flex: 0 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; }
-            .peptides-b2b-portal .peptides-nav-actions { width: auto !important; flex: 0 0 auto !important; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-end !important; gap: 6px !important; }
-            .peptides-main-container { padding: 0.5rem 0.5rem 6.5rem 0.5rem !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
-            .gcp-search-and-category-block { order: 1 !important; margin-bottom: 0.4rem !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-            .gcp-table-block { order: 2 !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; }
-            .gcp-table-block table { min-width: 650px !important; }
-            .ptr-container { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-          }
-        ` }} />
-
-        {/* ── 2-Column Portal Layout ── */}
-        <div className="gcp-pricing-portal-layout">
-          {/* Left Navigation Rail / Sidebar */}
-          <PeptidesSidebarRail
-            isSidebarOpen={isSidebarOpen}
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            selectedFdaStatus={selectedFdaStatus}
-            setSelectedFdaStatus={setSelectedFdaStatus}
-            processedProducts={processedProducts}
-            isEs={isEs}
-          />
-
-          {/* Main Data Workspace Area */}
-          <div className="gcp-pricing-workspace">
+        {/* Workspace Content (Left rail handled by PricingScheduleShell -> AtlasLeftRailLayout) */}
+        <div className="gcp-pricing-workspace">
             {/* Search, Mobile Category Strip & Unified Filter Rail */}
             <PeptidesFilterToolbar
               isSidebarOpen={isSidebarOpen}
@@ -951,200 +1138,7 @@ export default function PeptidesPriceListClient({
                 />
               )}
             </div>
-          </div>
         </div>
-      </main>
-
-      {/* Quick Order Request Drawer & Printable Proforma */}
-      <PeptidesOrderDrawer
-        isOrderDrawerOpen={isOrderDrawerOpen}
-        setIsOrderDrawerOpen={setIsOrderDrawerOpen}
-        cartItems={cartItems}
-        setCartItems={setCartItems}
-        updateItemQuantity={updateItemQuantity}
-        hasRestoredCart={hasRestoredCart}
-        setHasRestoredCart={setHasRestoredCart}
-        formatPrice={formatPrice}
-        isEs={isEs}
-        referralCode={referralCode}
-        submittedOrderData={submittedOrderData}
-        setSubmittedOrderData={setSubmittedOrderData}
-        totalCartCount={totalCartCount}
-        totalCartValueUsd={totalCartValueUsd}
-        grandTotalCartValueUsd={grandTotalCartValueUsd}
-        activeShippingCorridor={activeShippingCorridor}
-        shippingDest={shippingDest}
-        handleShippingDestChange={handleShippingDestChange}
-        currencySymbol={currencySymbol}
-        shippingCostCurrentCurrency={shippingCostCurrentCurrency}
-        handlePrintProforma={handlePrintProforma}
-        orderForm={orderForm}
-        setOrderForm={setOrderForm}
-        formErrors={formErrors}
-        handleSubmitOrder={handleSubmitOrder}
-        submittingOrder={submittingOrder}
-        isLookingUpUser={isLookingUpUser}
-        lookupUserResult={lookupUserResult}
-        handleEmailLookup={handleEmailLookup}
-        storageKey={storageKey}
-        handleOrderViaWhatsApp={handleOrderViaWhatsApp}
-        currency={currency}
-      />
-
-      {/* Floating Bottom Cart Dock */}
-      <PeptidesBottomCartDock
-        totalCartCount={totalCartCount}
-        totalCartValueUsd={totalCartValueUsd}
-        formatPrice={formatPrice}
-        currencySymbol={currencySymbol}
-        shippingCostCurrentCurrency={shippingCostCurrentCurrency}
-        activeShippingCorridor={activeShippingCorridor}
-        isEs={isEs}
-        setCartItems={setCartItems}
-        setIsOrderDrawerOpen={setIsOrderDrawerOpen}
-      />
-
-      {/* Navigation & Filter Drawer (Mobile) */}
-      <PeptidesNavDrawer
-        isNavDrawerOpen={isNavDrawerOpen}
-        setIsNavDrawerOpen={setIsNavDrawerOpen}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        selectedFdaStatus={selectedFdaStatus}
-        setSelectedFdaStatus={setSelectedFdaStatus}
-        selectedStrength={selectedStrength}
-        setSelectedStrength={setSelectedStrength}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        processedProducts={processedProducts}
-        isEs={isEs}
-      />
-
-      {/* Bottom Sheets (Category, FDA Status, Shipping Corridor & Dosage for Mobile) */}
-      <PeptidesFilterSheets
-        isCategorySheetOpen={isCategorySheetOpen}
-        setIsCategorySheetOpen={setIsCategorySheetOpen}
-        isFdaSheetOpen={isFdaSheetOpen}
-        setIsFdaSheetOpen={setIsFdaSheetOpen}
-        selectedCategory={selectedCategory}
-        setSelectedCategory={setSelectedCategory}
-        selectedFdaStatus={selectedFdaStatus}
-        setSelectedFdaStatus={setSelectedFdaStatus}
-        shippingDest={shippingDest}
-        setShippingDest={handleShippingDestChange}
-        selectedStrength={selectedStrength}
-        setSelectedStrength={setSelectedStrength}
-        selectedSpecialty={selectedSpecialty}
-        setSelectedSpecialty={setSelectedSpecialty}
-        groupByCategory={groupByCategory}
-        setGroupByCategory={setGroupByCategory}
-        processedProducts={processedProducts}
-        filteredCount={filteredProducts.length}
-        isEs={isEs}
-      />
-
-      {/* Lazy-Loaded Official Institutional Price Schedule PDF Preview Modal */}
-      {isPdfPreviewOpen && (
-        <PeptidePricePdfPreviewModal
-          isOpen={isPdfPreviewOpen}
-          onClose={() => setIsPdfPreviewOpen(false)}
-          products={filteredProducts}
-          currency={currency}
-          currencySymbol={currencySymbol}
-          formatPrice={formatPrice}
-          isDistributor={isDistributor}
-          lang={lang}
-        />
-      )}
-
-      {/* Lazy-Loaded Technical Specs & Clinical Monograph Drawer */}
-      {Boolean(selectedSpecsProduct) && (
-        <PeptideSpecsDrawer
-          isOpen={Boolean(selectedSpecsProduct)}
-          onClose={() => setSelectedSpecsProduct(null)}
-          product={selectedSpecsProduct}
-          onAddToCart={handleAddToCart}
-          currency={currency}
-          currencySymbol={currencySymbol}
-        />
-      )}
-
-      {/* Lazy-Loaded Clinical Protocol Dossier Drawer */}
-      {Boolean(selectedProtocol) && (
-        <ClinicalProtocolDrawer
-          isOpen={Boolean(selectedProtocol)}
-          onClose={() => setSelectedProtocol(null)}
-          protocol={selectedProtocol}
-          onAddProtocol={handleAddProtocolPreset}
-          formatPrice={formatPrice}
-          currency={currency}
-          currencySymbol={currencySymbol}
-          isDistributor={isDistributor}
-        />
-      )}
-
-      {/* Lazy-Loaded Atlas AI Clinical Copilot Drawer */}
-      {isAtlasAiOpen && (
-        <AtlasAiCopilotDrawer
-          isOpen={isAtlasAiOpen}
-          onClose={() => {
-            setIsAtlasAiOpen(false);
-            setAiContextProduct(null);
-          }}
-          currency={currency}
-          currencySymbol={currencySymbol}
-          formatPrice={formatPrice}
-          products={processedProducts}
-          cartItems={cartItems}
-          totalCartCount={totalCartCount}
-          totalCartValueUsd={totalCartValueUsd}
-          isDistributor={isDistributor}
-          lang={lang}
-          activeCategory={selectedCategory}
-          activeCategoryLabel={selectedCategory !== 'all' ? (isEs ? CATEGORY_MAP[selectedCategory]?.labelEs : CATEGORY_MAP[selectedCategory]?.labelEn) : null}
-          contextProduct={aiContextProduct}
-          onAddToCart={handleAddToCart}
-          onOpenSpecs={setSelectedSpecsProduct}
-        />
-      )}
-
-      {/* Lazy-Loaded Institutional B2B Inquiry Drawer */}
-      {isInquiryDrawerOpen && (
-        <PublicInstitutionalInquiryDrawer
-          isOpen={isInquiryDrawerOpen}
-          onClose={() => {
-            setIsInquiryDrawerOpen(false);
-            setInquiryProductContext(null);
-          }}
-          contextType="peptides_b2b_schedule"
-          brandType="peptides_b2b"
-          lang={lang}
-          initialEntity={
-            inquiryProductContext
-              ? {
-                  name: `${inquiryProductContext.productName} ${inquiryProductContext.dosage || ''}`.trim(),
-                  currency,
-                  selectedItemsSummary: `${inquiryProductContext.productName} ${inquiryProductContext.dosage || ''} (${formatPrice(inquiryProductContext.unitPrice)} / vial · Pack ×10: ${formatPrice(inquiryProductContext.pack10Price)})`
-                }
-              : {
-                  name: selectedCategory !== 'all'
-                    ? (isEs ? CATEGORY_MAP[selectedCategory]?.labelEs : CATEGORY_MAP[selectedCategory]?.labelEn)
-                    : (isEs ? `Tarifa Oficial de Péptidos B2B (${processedProducts.length} Formulaciones)` : `Official Peptide B2B Schedule (${processedProducts.length} Formulations)`),
-                  currency,
-                  selectedItemsSummary: totalCartCount > 0
-                    ? Object.values(cartItems)
-                        .map(it => `${it.product.productName} ${it.product.dosage} (${it.quantity1x > 0 ? `${it.quantity1x}x Vial` : ''}${it.quantity1x > 0 && it.quantity10x > 0 ? ' + ' : ''}${it.quantity10x > 0 ? `${it.quantity10x}x Pack×10` : ''})`)
-                        .join(', ')
-                    : ''
-                }
-          }
-        />
-      )}
-
-      {/* Unified Public Footer */}
-      <div>
-        <PublicUnifiedFooter />
-      </div>
-    </div>
+    </PricingScheduleShell>
   );
 }

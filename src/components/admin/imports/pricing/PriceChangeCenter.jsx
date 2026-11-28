@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, AlertTriangle } from '@/lib/icons';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
-import { db } from '../../../../firebase';
+import { getRecentPriceUpdates } from '../../../../repositories/importsRepository';
 import EmptyState from '../../../ui/EmptyState';
 
 export default function PriceChangeCenter({ changes = null }) {
@@ -20,17 +19,15 @@ export default function PriceChangeCenter({ changes = null }) {
     let isMounted = true;
     async function loadRecentPriceChanges() {
       try {
-        const q = query(collection(db, 'price_updates'), orderBy('createdAt', 'desc'), limit(5));
-        const snap = await getDocs(q);
+        const docs = await getRecentPriceUpdates(5);
         if (isMounted) {
-          const loaded = snap.docs.map(doc => {
-            const d = doc.data();
+          const loaded = docs.map((d) => {
             const oldPrice = Number(d.oldPrice || 0);
             const newPrice = Number(d.newPrice || 0);
             const diff = oldPrice > 0 ? Number((((newPrice - oldPrice) / oldPrice) * 100).toFixed(1)) : 0;
             const isIncrease = diff > 0;
             return {
-              id: doc.id,
+              id: d.id,
               name: d.productName || d.name || 'Catalog Product',
               old: oldPrice,
               new: newPrice,

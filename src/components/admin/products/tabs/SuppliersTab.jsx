@@ -5,9 +5,7 @@ import DataTable from '../../../ui/DataTable';
 import EmptyState from '../../../ui/EmptyState';
 import { Building, CheckCircle2, Loader } from '@/lib/icons';
 import { toast } from 'react-hot-toast';
-import { collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
-import * as fb from '../../../../firebase';
-const db = fb?.db;
+import { getActiveSuppliedWholesellers } from '../../../../repositories/adminOpsRepository';
 
 // In-memory cache to avoid re-fetching on every render
 let _suppliersCache = null;
@@ -18,14 +16,7 @@ async function loadSuppliers() {
   const now = Date.now();
   if (_suppliersCache && (now - _suppliersCacheTs) < CACHE_TTL) return _suppliersCache;
   try {
-    const q = query(
-      collection(db, 'wholesellers'),
-      where('productsSupplied', '>', 0),
-      orderBy('productsSupplied', 'desc'),
-      limit(50)
-    );
-    const snap = await getDocs(q);
-    _suppliersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _suppliersCache = await getActiveSuppliedWholesellers(50);
     _suppliersCacheTs = now;
     return _suppliersCache;
   } catch {

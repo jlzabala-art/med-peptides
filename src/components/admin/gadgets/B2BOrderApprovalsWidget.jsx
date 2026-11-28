@@ -1,18 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { db } from '../../../firebase';
-
 import { Building2, Check, X } from '@/lib/icons';
-import {
-  collection,
-  query,
-  where,
-  onSnapshot,
-  doc,
-  updateDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { subscribePendingBulkOrders, processBulkOrderApproval } from '../../../repositories/adminOpsRepository';
 
 
 
@@ -27,23 +17,15 @@ export default function B2BOrderApprovalsWidget({
   const [loadingId, setLoadingId] = useState(null);
 
   useEffect(() => {
-    const q = query(collection(db, 'bulk_orders'), where('status', '==', 'pending_admin_approval'));
-
-    const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return subscribePendingBulkOrders((list) => {
       setOrders(list);
     });
-
-    return () => unsub();
   }, []);
 
   async function handleAction(orderId, action) {
     setLoadingId(orderId);
     try {
-      await updateDoc(doc(db, 'bulk_orders', orderId), {
-        status: action === 'approve' ? 'approved_and_shipping' : 'rejected',
-        processedAt: serverTimestamp(),
-      });
+      await processBulkOrderApproval(orderId, action);
     } catch (err) {
       console.error(err);
     } finally {

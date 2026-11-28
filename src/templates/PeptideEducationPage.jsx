@@ -4,6 +4,10 @@
 import React, { useMemo } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
+import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { BookOpen, FlaskConical, Calculator, FileText } from '@/lib/icons';
 
 /**
  * PeptideEducationPage
@@ -121,31 +125,50 @@ export default function PeptideEducationPage() {
   );
 
   return (
-    <div className="page-fade-in" style={{ background: 'var(--background)', color: 'var(--text-main)' }}>
+    <div className="page-fade-in atlas-page-bg" style={{ background: 'var(--background)', color: 'var(--text-main)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <PublicUnifiedHeader breadcrumb={[{ label: 'What Are Peptides?' }]} />
       {/* Hero Header */}
-      <header className="section-padding" style={{ 
+      <section className="section-padding" style={{ 
         background: 'radial-gradient(circle at top right, var(--primary-soft) 0%, var(--background) 50%)',
-        paddingTop: '8rem',
+        paddingTop: '2.5rem',
         borderBottom: '1px solid var(--border-color)'
       }}>
         <div className="container">
           <div className="max-w-700">
             <span className="badge badge-primary mb-m">RESEARCH CORE</span>
-            <h1 className="h1 mb-l" style={{ fontSize: 'clamp(2.5rem, 8vw, 4rem)' }}>
+            <h1 className="h1 mb-l" style={{ fontSize: 'clamp(2.2rem, 6vw, 3.4rem)' }}>
               The Science of <span className="text-gradient">Peptides</span>
             </h1>
-            <p className="text-muted" style={{ fontSize: '1.25rem', lineHeight: '1.8' }}>
+            <p className="text-muted" style={{ fontSize: '1.15rem', lineHeight: '1.7' }}>
               Bridging the gap between molecular biochemistry and clinical physiology. 
               Discover why peptides are the preferred modality for modern research.
             </p>
           </div>
         </div>
-      </header>
+      </section>
 
       {/* Main Content */}
-      <main className="section-padding">
+      <main className="section-padding" style={{ flex: 1 }}>
         <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: '4rem' }} className="responsive-edu-grid">
+          <AtlasLeftRailLayout
+            title="Peptide Primer"
+            status="published"
+            statusLabel="Scientific Guide"
+            navTitle="Resources"
+            navItems={[
+              { id: 'catalog', label: 'Clinical Catalog', href: '/collection/peptides', icon: FlaskConical },
+              { id: 'recon', label: 'Reconstitution Guide', href: '/guides/peptide-reconstitution-dosing', icon: BookOpen },
+              { id: 'calc', label: 'Dosing Calculator', href: '/calculator', icon: Calculator },
+              { id: 'pricing', label: 'Price Schedules', href: '/pricing/peptides', icon: FileText },
+            ]}
+            primaryAction={{
+              label: 'Browse Clinical Catalog',
+              href: '/collection/peptides',
+            }}
+            storageKey="atlas_edu_left_rail_v1"
+            mobileTriggerLabel="Guide Navigation"
+          >
+            <div style={{ minWidth: 0 }}>
             
             {/* Article Content */}
             <article style={{ fontSize: '1.125rem', lineHeight: '1.8' }}>
@@ -208,68 +231,12 @@ export default function PeptideEducationPage() {
                 </div>
               </section>
             </article>
-
-            {/* Sidebar / CTA */}
-            <aside>
-              <div style={{ 
-                position: 'sticky', 
-                top: '100px', 
-                background: 'rgba(var(--primary-rgb), 0.05)', 
-                padding: '2rem', 
-                borderRadius: '16px',
-                border: '1px solid var(--primary-soft)'
-              }}>
-                <h4 className="mb-m">Ready to Begin?</h4>
-                <p className="text-muted mb-l" style={{ fontSize: '0.875rem' }}>
-                  Explore our verified catalog of high-purity research peptides. 
-                  Every batch is HPLC/Mass-Spec tested for analytical precision.
-                </p>
-                <button className="btn btn-primary w-full" style={{ marginBottom: '1rem' }}>
-                  Browse Catalog
-                </button>
-                <p style={{ fontSize: '0.75rem', textAlign: 'center', opacity: 0.6, margin: 0 }}>
-                  FOR RESEARCH PURPOSES ONLY. NOT FOR HUMAN CONSUMPTION.
-                </p>
-              </div>
-            </aside>
-
-          </div>
+            </div>
+          </AtlasLeftRailLayout>
         </div>
       </main>
 
-      {/* Summary Footer */}
-      <section className="section-padding" style={{ borderTop: '1px solid var(--border-color)' }}>
-        <div className="container text-center">
-          <div className="max-w-700 mx-auto">
-            <h2 className="h2 mb-m">Deepen Your Protocol Knowledge</h2>
-            <p className="text-muted mb-l">
-              Join our professional community for access to peer-reviewed 
-              research protocols and analytical data.
-            </p>
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-              <button className="btn btn-outline">Professional Registration</button>
-              <button className="btn btn-primary">Join Newsletter</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <style>{`
-        .responsive-edu-grid {
-          display: grid;
-        }
-        @media (max-width: 992px) {
-          .responsive-edu-grid {
-            grid-template-columns: 1fr !important;
-          }
-          .category-edu-grid {
-            grid-template-columns: 1fr !important;
-          }
-          aside {
-            order: -1;
-          }
-        }
-      `}</style>
+      <PublicUnifiedFooter />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { ShieldCheck, Microscope, SearchCheck, FileCheck, Activity, Target, Awar
 /* eslint-disable no-unused-vars */
 import React, { useEffect } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { motion } from 'framer-motion';
 import '../styles/about.css';
 
@@ -101,6 +102,13 @@ const About = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  // Register minimal Atlas AI context so GlobalBottomStickyBar always shows
+  // the Atlas AI button on this editorial page (Regla #69).
+  useRegisterAtlasContext(
+    { label: 'About Atlas', page: 'about', hidden: false },
+    []
+  );
 
   return (
     <div className="about-page min-h-screen pt-20 selection:bg-accent-blue/30 selection:text-white overflow-hidden">

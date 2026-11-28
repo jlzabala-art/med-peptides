@@ -14,41 +14,32 @@
  *  3. Invalidate _meta/supplier_coverage so KPI tile re-computes
  */
 import { NextResponse } from 'next/server';
-import { adminDb } from '../../../../../lib/firebaseAdmin';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 const BATCH_LIMIT = 450; // Firestore batch cap is 500 — leave headroom
 
-export async function POST(request, { params }) {
-  const { id } = params;
-  if (!id) return NextResponse.json({ error: 'Missing supplier id' }, { status: 400 });
+export const POST = withApiHandler(
+  async ({ params, body, db }) => {
+    const { id } = params || {};
+    if (!id) return NextResponse.json({ error: 'Missing supplier id' }, { status: 400 });
 
-  let body;
-  try { body = await request.json(); } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
+    const newName = (body?.name || '').trim();
+    if (!newName) return NextResponse.json({ error: 'name is required' }, { status: 400 });
 
-  const newName = (body.name || '').trim();
-  if (!newName) return NextResponse.json({ error: 'name is required' }, { status: 400 });
-
-  if (!adminDb) return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
-
-  try {
     const now = new Date().toISOString();
 
-    // ── 1. Update supplier doc ────────────────────────────────────────────────
-    await adminDb.collection('suppliers').doc(id).update({
-      name:        newName,
+    await db.collection('suppliers').doc(id).update({
+      name: newName,
       companyName: newName,
       displayName: newName,
-      updatedAt:   now,
+      updatedAt: now,
     });
 
-    // ── 2. Cascade to all variants with supplierId === id ────────────────────
-    const variantsQuery = adminDb.collectionGroup('variants').where('supplierId', '==', id);
-    const variantsSnap  = await variantsQuery.get();
+    const variantsQuery = db.collectionGroup('variants').where('supplierId', '==', id);
+    const variantsSnap = await variantsQuery.get();
 
-    let batch     = adminDb.batch();
-    let opCount   = 0;
+    let batch = db.batch();
+    let opCount = 0;
     let totalCascaded = 0;
 
     for (const varDoc of variantsSnap.docs) {
@@ -57,30 +48,27 @@ export async function POST(request, { params }) {
       totalCascaded++;
       if (opCount >= BATCH_LIMIT) {
         await batch.commit();
-        batch   = adminDb.batch();
+        batch = db.batch();
         opCount = 0;
       }
     }
     if (opCount > 0) await batch.commit();
 
-    // ── 3. Invalidate _meta/supplier_coverage ─────────────────────────────────
     try {
-      await adminDb.collection('_meta').doc('supplier_coverage').update({
+      await db.collection('_meta').doc('supplier_coverage').update({
         lastInvalidatedAt: now,
-        invalidatedBy:     `rename:${id}`,
+        invalidatedBy: `rename:${id}`,
       });
     } catch {
       // Non-fatal — _meta doc may not exist yet
     }
 
     return NextResponse.json({
-      success:        true,
-      supplierId:     id,
+      success: true,
+      supplierId: id,
       newName,
       variantsCascaded: totalCascaded,
     });
-  } catch (err) {
-    console.error('[/api/suppliers/[id]/rename] Error:', err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
-}
+  },
+  { requireDb: true }
+);

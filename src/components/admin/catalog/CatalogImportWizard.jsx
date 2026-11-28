@@ -2,9 +2,7 @@
 
 import React, { useState } from 'react';
 import GadgetImportTab from '../../../gadgets/GadgetImportTab';
-import { db } from '../../../firebase';
-
-import { collection, doc, getDocs, increment, writeBatch } from 'firebase/firestore';
+import { getAllWholesellersList, incrementWholesellerProductCounts } from '../../../repositories/importsRepository';
 import toast from 'react-hot-toast';
 import { X, UploadCloud, FileText, Database, Link, CheckCircle, Sparkles } from '@/lib/icons';
 import { batchCreateProducts } from '../../../repositories/productRepository';
@@ -19,12 +17,7 @@ export default function CatalogImportWizard({ isOpen, onClose }) {
   const handleAISave = async (items) => {
     try {
       // 1. Fetch wholesellers to map names to IDs
-      const suppliersSnap = await getDocs(collection(db, 'wholesellers'));
-      const wholesellers = [];
-      suppliersSnap.forEach(d => {
-        const data = d.data();
-        wholesellers.push({ id: d.id, name: (data.companyName || data.name || '').toLowerCase() });
-      });
+      const wholesellers = await getAllWholesellersList();
 
       const supplierCounts = {}; // Track how many we add to each
 
@@ -65,14 +58,7 @@ export default function CatalogImportWizard({ isOpen, onClose }) {
       await batchCreateProducts(cleanItems, { strict: false });
 
       // Update supplier counts in a separate batch (these are not products)
-      if (Object.keys(supplierCounts).length > 0) {
-        const supplierBatch = writeBatch(db);
-        for (const sId in supplierCounts) {
-          const sRef = doc(db, 'wholesellers', sId);
-          supplierBatch.update(sRef, { productsSupplied: increment(supplierCounts[sId]) });
-        }
-        await supplierBatch.commit();
-      }
+      await incrementWholesellerProductCounts(supplierCounts);
 
       setImportedCount(items.length);
       setStep(3);

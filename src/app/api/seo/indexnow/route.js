@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 const INDEXNOW_KEY = 'atlas-indexnow-2026-8f9c2a1b';
 const HOST = 'www.atlashealth-services.com';
@@ -24,20 +25,16 @@ const CORE_URLS = [
   `https://${HOST}/llms-full.txt`,
 ];
 
-export async function POST() {
-  try {
-    const res = await fetch('https://api.indexnow.org/indexnow', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({
-        host: HOST,
-        key: INDEXNOW_KEY,
-        keyLocation: `https://${HOST}/${INDEXNOW_KEY}.txt`,
-        urlList: CORE_URLS,
-      }),
-    });
-    return NextResponse.json({ submitted: CORE_URLS.length, indexNowStatus: res.status }, { status: 200 });
-  } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
-}
+export const POST = withApiHandler(async () => {
+  const res = await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      host: HOST,
+      key: INDEXNOW_KEY,
+      keyLocation: `https://${HOST}/${INDEXNOW_KEY}.txt`,
+      urlList: CORE_URLS,
+    }),
+  });
+  return NextResponse.json({ submitted: CORE_URLS.length, indexNowStatus: res.status }, { status: 200 });
+});

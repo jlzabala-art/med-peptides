@@ -17,6 +17,7 @@ import * as fb from '../firebase';
 const db = fb?.db;
 import { collection, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import DiscoverySearchBar from '../components/discovery/DiscoverySearchBar';
 import FAQAccordion from '../components/discovery/FAQAccordion';
 import RelatedPeptidesRow from '../components/discovery/RelatedPeptidesRow';
@@ -376,7 +377,70 @@ export default function FAQDiscoveryView({ onBack, onSelectProduct, products = [
           ))}
         </div>
 
-        <div className="faq-layout">
+        <AtlasLeftRailLayout
+          title="Knowledge Hub"
+          status="published"
+          statusLabel="Clinical FAQ"
+          navTitle="Knowledge Domains"
+          navItems={[
+            {
+              id: 'all',
+              label: 'All Research Data',
+              icon: BookOpen,
+              onClick: () => setActiveCategory(null),
+            },
+            ...categories.map((cat) => ({
+              id: cat.id,
+              label: `${CATEGORY_EMOJI[cat.id] || '🔬'} ${cat.name}`,
+              icon: Info,
+              onClick: () => {
+                setActiveCategory(cat.id);
+                setSearchQuery('');
+              },
+            })),
+          ]}
+          activeNavId={activeCategory || 'all'}
+          primaryAction={{
+            label: 'Launch AI Assistant',
+            icon: MessageSquare,
+            onClick: () => {
+              const aiBtn = document.querySelector('[aria-label="Toggle Clinical Assistant"]');
+              if (aiBtn) aiBtn.click();
+            },
+          }}
+          extraRailContent={
+            featuredQuestions.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Sparkles size={12} color="#d97706" /> Trending Topics
+                </div>
+                {featuredQuestions.map((faq) => (
+                  <button
+                    key={faq.faqId}
+                    type="button"
+                    onClick={() => setSearchQuery(faq.question)}
+                    style={{
+                      textAlign: 'left',
+                      background: 'none',
+                      border: 'none',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      color: '#003666',
+                      cursor: 'pointer',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    {faq.question}
+                  </button>
+                ))}
+              </div>
+            ) : null
+          }
+          storageKey="atlas_faq_left_rail_v1"
+          mobileTriggerLabel="FAQ Domains & Topics"
+        >
           <div style={{ minWidth: 0 }}>
             {/* Category Breadcrumb/Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -437,87 +501,7 @@ export default function FAQDiscoveryView({ onBack, onSelectProduct, products = [
               </div>
             )}
           </div>
-
-          {/* Sidebar */}
-          <aside className="faq-sidebar">
-            {/* Categories Menu — Desktop only */}
-            <div className="faq-cat-desktop" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}>
-              <h4 style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Info size={14} /> Knowledge Domains
-              </h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <button
-                  onClick={() => setActiveCategory(null)}
-                  style={sideCatBtnStyle(!activeCategory)}
-                >
-                  All Research Data
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => { setActiveCategory(cat.id); setSearchQuery(''); }}
-                    style={sideCatBtnStyle(activeCategory === cat.id)}
-                  >
-                    <span style={{ fontSize: '1.1rem' }}>{CATEGORY_EMOJI[cat.id] || '🔬'}</span>
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Featured Section */}
-            {featuredQuestions.length > 0 && (
-              <div style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}>
-                <h4 style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-light)', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Sparkles size={14} color="var(--warning)" /> Trending Topics
-                </h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  {featuredQuestions.map((faq) => (
-                    <button
-                      key={faq.faqId}
-                      onClick={() => setSearchQuery(faq.question)}
-                      style={{
-                        textAlign: 'left',
-                        background: 'none',
-                        border: 'none',
-                        fontSize: '0.88rem',
-                        fontWeight: 600,
-                        color: 'var(--primary)',
-                        cursor: 'pointer',
-                        padding: '0.5rem 0.75rem',
-                        borderRadius: 'var(--radius-md)',
-                        transition: 'all 0.2s',
-                        lineHeight: 1.4,
-                        fontFamily: 'var(--font-sans)'
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'var(--background)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'none'}
-                    >
-                      {faq.question}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* AI Assistant Promo — hidden on mobile to not obscure content */}
-            <div className="faq-ai-promo" style={{ background: 'var(--gradient-premium)', padding: '1.5rem', borderRadius: 'var(--radius-xl)', color: 'white', boxShadow: 'var(--shadow-md)' }}>
-              <MessageSquare size={32} style={{ marginBottom: '1rem', opacity: 0.9 }} />
-              <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 900, color: 'white' }}>Need custom data?</h4>
-              <p style={{ fontSize: '0.85rem', margin: '0.5rem 0 1.25rem', opacity: 0.9, lineHeight: 1.5, fontFamily: 'var(--font-sans)' }}>Our Clinical AI Assistant can analyze specific research goals and provide tailored insights.</p>
-              <button 
-                onClick={() => {
-                  const aiBtn = document.querySelector('[aria-label="Toggle Clinical Assistant"]');
-                  if (aiBtn) aiBtn.click();
-                }}
-                className="btn" 
-                style={{ width: '100%', background: 'white', color: 'var(--primary)', border: 'none', fontWeight: 900, fontSize: '0.85rem' }}
-              >
-                Launch AI Assistant
-              </button>
-            </div>
-          </aside>
-        </div>
+        </AtlasLeftRailLayout>
 
         {/* Global Tools Integration */}
         {!searchQuery && !activeCategory && (

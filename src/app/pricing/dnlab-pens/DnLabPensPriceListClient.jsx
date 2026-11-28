@@ -32,7 +32,7 @@ import PageHeroCard from '@/components/ui/PageHeroCard';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
-import ClinicalFormatSwitcher from '@/components/pricing/shared/ClinicalFormatSwitcher';
+import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
 import PriceScheduleRowActions from '@/components/pricing/shared/PriceScheduleRowActions';
 import PriceScheduleExpandedActions from '@/components/pricing/shared/PriceScheduleExpandedActions';
 import PenDialVisualizer from '@/components/reconstitution/PenDialVisualizer';
@@ -1116,23 +1116,196 @@ export default function DnLabPensClient({
 
   let cardRunningIndex = 0;
 
+  const penRailNavItems = useMemo(
+    () =>
+      categories.map((cat) => ({
+        id: cat.id,
+        label: cat.label,
+        icon: Activity,
+        badge: cat.count,
+      })),
+    [categories]
+  );
+
   return (
-    <div className="dnlab-page-root atlas-page-bg">
-      <PublicUnifiedHeader
-        lang={lang}
-        onLangChange={handleLangChange}
-        currency={currency}
-        onCurrencyChange={handleCurrencyChange}
-        hideAiButton={false}
-        hideContactButton={true}
-        hideCopyButton={true}
-        breadcrumb={breadcrumbItems}
-      />
+    <PricingScheduleShell
+      rootClassName="dnlab-page-root atlas-page-bg"
+      mainClassName="dnlab-container"
+      activeFormat="pens"
+      switcherLang={lang}
+      switcherCurrency={currency}
+      headerProps={{
+        lang,
+        onLangChange: handleLangChange,
+        currency,
+        onCurrencyChange: handleCurrencyChange,
+        hideAiButton: false,
+        hideContactButton: true,
+        hideCopyButton: true,
+        breadcrumb: breadcrumbItems,
+      }}
+      railProps={{
+        title: isEs ? 'Plumas de Péptidos' : 'Peptide Pens',
+        status: 'published',
+        statusLabel: 'U-100',
+        entityId: 'DOC-ATL-PENS-2026',
+        storageKey: 'atlas_rail_pens_formulary',
+        navTitle: isEs ? 'Especialidades' : 'Specialties',
+        navItems: penRailNavItems,
+        activeNavId: selectedCategory,
+        onSelectNav: (id) => setSelectedCategory(id),
+        propertiesTitle: isEs ? 'Resumen de Tarifa' : 'Formulary Context',
+        properties: [
+          { label: isEs ? 'Fórmulas' : 'Formulas', value: `${filteredProducts.length} / ${initialProducts.length}` },
+          { label: isEs ? 'SKUs (2–3 mL)' : 'SKUs (2–3 mL)', value: String(totalVariantsCount) },
+          { label: isEs ? 'Estándar' : 'Dial', value: '100 clicks = 1 mL' },
+          { label: 'Ref', value: 'DOC-ATL-PENS-2026', copyable: true },
+        ],
+        primaryAction: {
+          label: isEs ? 'Exportar Guía PDF' : 'Export PDF Guide',
+          icon: FileText,
+          onClick: () => handleExportPdf(),
+        },
+        secondaryActions: [
+          {
+            label: isEs ? 'Calculadora U-100' : 'U-100 Calculator',
+            icon: Calculator,
+            onClick: () => {
+              if (typeof window !== 'undefined') window.location.href = `/calculator?format=pen${isEs ? '&lang=es' : ''}`;
+            },
+          },
+          {
+            label: copiedLink ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share'),
+            icon: Share2,
+            onClick: handleShare,
+          },
+        ],
+        mobileTriggerLabel: isEs ? 'Especialidades & Info' : 'Specialties & Info',
+      }}
+      floatingSlots={
+        <>
+          {/* ── FLOATING SUPPLY SUMMARY DOCK (LXV Signature when physician selects protocol pens) ── */}
+          {protocolItemsList.length > 0 && (
+            <aside className="atlas-pens-supply-dock" aria-label="Protocol Supply Summary">
+              <div className="atlas-pens-supply-dock-inner">
+                <div className="atlas-pens-supply-summary-col">
+                  <span className="atlas-pens-supply-kicker">
+                    {isEs ? 'RESUMEN DE SUMINISTRO (SUPPLY SUMMARY)' : 'SUPPLY SUMMARY'}
+                  </span>
+                  <div className="atlas-pens-supply-pills">
+                    {protocolItemsList.map((it) => {
+                      const color = it.product.categoryColor || '#1d4ed8';
+                      const shortName = it.product.name.split('(')[0].trim();
+                      return (
+                        <span key={it.product.id} className="atlas-pens-supply-item" style={{ color }}>
+                          <strong>{shortName}</strong> {it.qty} {it.qty === 1 ? 'pen' : 'pens'}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
 
-      {/* ── UNIFIED CLINICAL FORMAT SWITCHER (1-Click Navigation Across Vials, Pens & Pellets) ── */}
-      <ClinicalFormatSwitcher activeFormat="pens" lang={lang} currency={currency} />
+                <div className="atlas-pens-supply-actions">
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary"
+                    onClick={() => setProtocolSelection({})}
+                    style={{ width: '38px', height: '38px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                    title={isEs ? 'Limpiar protocolo' : 'Clear protocol'}
+                    aria-label={isEs ? 'Limpiar protocolo' : 'Clear protocol'}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                  <Link
+                    href={`/labels?search=${encodeURIComponent(protocolItemsList[0]?.product?.name?.split('(')[0]?.trim() || '')}`}
+                    onClick={() => {
+                      try {
+                        if (typeof window !== 'undefined') {
+                          window.sessionStorage.setItem(
+                            'atlas_prefill_pen_protocol_v1',
+                            JSON.stringify(
+                              protocolItemsList.map((it) => ({
+                                id: it.product.id,
+                                name: it.product.name,
+                                sku: formatAtlasPenSku(it.product.sku, it.product.itemNumber),
+                                concentration: it.variant.concentration,
+                                volume: it.variant.volume,
+                                clicksRange: it.variant.clicksRange || String(it.variant.clicksPerDose || 10),
+                                doseBreakdown: it.variant.doseBreakdown,
+                                frequency: it.variant.frequency,
+                                qty: it.qty,
+                              }))
+                            )
+                          );
+                        }
+                      } catch {
+                        /* ignore storage quota */
+                      }
+                    }}
+                    className="gcp-btn-secondary"
+                    style={{ minHeight: '38px', padding: '0 11px', fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  >
+                    <span>Labels Studio</span>
+                    <ExternalLink size={12} />
+                  </Link>
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary"
+                    onClick={() => {
+                      setSelectedItemForInquiry(null);
+                      setIsInquiryDrawerOpen(true);
+                    }}
+                    style={{ minHeight: '38px', padding: '0 12px', fontSize: '0.77rem', fontWeight: 700 }}
+                  >
+                    {isEs ? 'Prescribir Lote' : 'Prescribe'}
+                  </button>
+                  <button
+                    type="button"
+                    className="gcp-btn-primary"
+                    disabled={isExportingPdf}
+                    onClick={() => handleExportPdf()}
+                    style={{ minHeight: '38px', padding: '0 14px', fontSize: '0.78rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <FileText size={14} />
+                    <span>
+                      {isEs ? `Guía PDF (${totalProtocolPens})` : `Protocol PDF (${totalProtocolPens})`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </aside>
+          )}
 
-      <main className="dnlab-container">
+          {/* Institutional Inquiry Drawer (White-Label Atlas Context) */}
+          <PublicInstitutionalInquiryDrawer
+            isOpen={isInquiryDrawerOpen}
+            onClose={() => setIsInquiryDrawerOpen(false)}
+            contextType="pens_clinical_formulary"
+            brandType="atlas_pens"
+            lang={lang}
+            initialEntity={
+              selectedItemForInquiry
+                ? {
+                    name: `${selectedItemForInquiry.name} (${formatAtlasPenSku(selectedItemForInquiry.sku, selectedItemForInquiry.itemNumber)})`,
+                    currency,
+                    selectedItemsSummary: (selectedItemForInquiry.variants || [])
+                      .map((v) => `${selectedItemForInquiry.name} ${v.concentration}/${v.volume || '3 mL'} (${v.clicksRange || v.clicksPerDose} clicks · ${v.doseBreakdown})`)
+                      .join(' | '),
+                  }
+                : protocolItemsList.length > 0
+                  ? {
+                      name: isEs ? `Protocolo Personalizado (${totalProtocolPens} Pens)` : `Custom Pen Protocol (${totalProtocolPens} Pens)`,
+                      currency,
+                      selectedItemsSummary: protocolItemsList
+                        .map((it) => `${it.qty}x ${it.product.name} ${it.variant.concentration}/${it.variant.volume || '3 mL'} (${it.variant.clicksRange || it.variant.clicksPerDose} clicks)`)
+                        .join(' | '),
+                    }
+                  : null
+            }
+          />
+        </>
+      }
+    >
         {/* ── UNIFIED COMPACT GCP RESOURCE HERO (Consistent across all platform screens) ── */}
         <PageHeroCard
           brandRight={isEs ? 'FORMULARIO CLÍNICO' : 'CLINICAL FORMULARY'}
@@ -1376,129 +1549,6 @@ export default function DnLabPensClient({
             ? 'Verificar siempre la concentración dispensada y la calibración U-100 del dial antes de administrar. Uso exclusivo para profesionales sanitarios.'
             : 'Verify the dispensed concentration and U-100 pen dial calibration before administration. For licensed healthcare professionals & clinics.'}
         </p>
-      </main>
-
-      {/* ── FLOATING SUPPLY SUMMARY DOCK (LXV Signature when physician selects protocol pens) ── */}
-      {protocolItemsList.length > 0 && (
-        <aside className="atlas-pens-supply-dock" aria-label="Protocol Supply Summary">
-          <div className="atlas-pens-supply-dock-inner">
-            <div className="atlas-pens-supply-summary-col">
-              <span className="atlas-pens-supply-kicker">
-                {isEs ? 'RESUMEN DE SUMINISTRO (SUPPLY SUMMARY)' : 'SUPPLY SUMMARY'}
-              </span>
-              <div className="atlas-pens-supply-pills">
-                {protocolItemsList.map((it) => {
-                  const color = it.product.categoryColor || '#1d4ed8';
-                  const shortName = it.product.name.split('(')[0].trim();
-                  return (
-                    <span key={it.product.id} className="atlas-pens-supply-item" style={{ color }}>
-                      <strong>{shortName}</strong> {it.qty} {it.qty === 1 ? 'pen' : 'pens'}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="atlas-pens-supply-actions">
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={() => setProtocolSelection({})}
-                style={{ width: '38px', height: '38px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                title={isEs ? 'Limpiar protocolo' : 'Clear protocol'}
-                aria-label={isEs ? 'Limpiar protocolo' : 'Clear protocol'}
-              >
-                <Trash2 size={15} />
-              </button>
-              <Link
-                href={`/labels?search=${encodeURIComponent(protocolItemsList[0]?.product?.name?.split('(')[0]?.trim() || '')}`}
-                onClick={() => {
-                  try {
-                    if (typeof window !== 'undefined') {
-                      window.sessionStorage.setItem(
-                        'atlas_prefill_pen_protocol_v1',
-                        JSON.stringify(
-                          protocolItemsList.map((it) => ({
-                            id: it.product.id,
-                            name: it.product.name,
-                            sku: formatAtlasPenSku(it.product.sku, it.product.itemNumber),
-                            concentration: it.variant.concentration,
-                            volume: it.variant.volume,
-                            clicksRange: it.variant.clicksRange || String(it.variant.clicksPerDose || 10),
-                            doseBreakdown: it.variant.doseBreakdown,
-                            frequency: it.variant.frequency,
-                            qty: it.qty,
-                          }))
-                        )
-                      );
-                    }
-                  } catch {
-                    /* ignore storage quota */
-                  }
-                }}
-                className="gcp-btn-secondary"
-                style={{ minHeight: '38px', padding: '0 11px', fontSize: '0.75rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-              >
-                <span>Labels Studio</span>
-                <ExternalLink size={12} />
-              </Link>
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={() => {
-                  setSelectedItemForInquiry(null);
-                  setIsInquiryDrawerOpen(true);
-                }}
-                style={{ minHeight: '38px', padding: '0 12px', fontSize: '0.77rem', fontWeight: 700 }}
-              >
-                {isEs ? 'Prescribir Lote' : 'Prescribe'}
-              </button>
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                disabled={isExportingPdf}
-                onClick={() => handleExportPdf()}
-                style={{ minHeight: '38px', padding: '0 14px', fontSize: '0.78rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <FileText size={14} />
-                <span>
-                  {isEs ? `Guía PDF (${totalProtocolPens})` : `Protocol PDF (${totalProtocolPens})`}
-                </span>
-              </button>
-            </div>
-          </div>
-        </aside>
-      )}
-
-      {/* Institutional Inquiry Drawer (White-Label Atlas Context) */}
-      <PublicInstitutionalInquiryDrawer
-        isOpen={isInquiryDrawerOpen}
-        onClose={() => setIsInquiryDrawerOpen(false)}
-        contextType="pens_clinical_formulary"
-        brandType="atlas_pens"
-        lang={lang}
-        initialEntity={
-          selectedItemForInquiry
-            ? {
-                name: `${selectedItemForInquiry.name} (${formatAtlasPenSku(selectedItemForInquiry.sku, selectedItemForInquiry.itemNumber)})`,
-                currency,
-                selectedItemsSummary: (selectedItemForInquiry.variants || [])
-                  .map((v) => `${selectedItemForInquiry.name} ${v.concentration}/${v.volume || '3 mL'} (${v.clicksRange || v.clicksPerDose} clicks · ${v.doseBreakdown})`)
-                  .join(' | '),
-              }
-            : protocolItemsList.length > 0
-              ? {
-                  name: isEs ? `Protocolo Personalizado (${totalProtocolPens} Pens)` : `Custom Pen Protocol (${totalProtocolPens} Pens)`,
-                  currency,
-                  selectedItemsSummary: protocolItemsList
-                    .map((it) => `${it.qty}x ${it.product.name} ${it.variant.concentration}/${it.variant.volume || '3 mL'} (${it.variant.clicksRange || it.variant.clicksPerDose} clicks)`)
-                    .join(' | '),
-                }
-              : null
-        }
-      />
-
-      <PublicUnifiedFooter />
-    </div>
+    </PricingScheduleShell>
   );
 }

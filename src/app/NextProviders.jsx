@@ -19,8 +19,8 @@ import { CopilotProvider } from '../context/CopilotContext';
 import { ModalProvider } from '../hooks/ui/useModalStack';
 import { JobQueueProvider } from '../context/JobQueueContext';
 import { StorefrontModeProvider } from '../context/StorefrontModeContext';
+import { AtlasContextProvider } from '../context/AtlasContextProvider';
 import GlobalDrawerManager from '../components/shared/GlobalDrawerManager';
-import Omnibar from '../components/ui/Omnibar';
 import NetworkStatusBanner from '../components/ui/NetworkStatusBanner';
 
 export const queryClient = new QueryClient({
@@ -72,14 +72,16 @@ export default function NextProviders({ children, serverUser }) {
       <QueryClientProvider client={queryClient}>
         <AuthProvider serverUser={serverUser}>
           <TenantProvider>
-            <StorefrontModeProvider>
-              <ShopProvider>
-                <CartProvider>
-                  {children}
-                  <GlobalDrawerManager />
-                </CartProvider>
-              </ShopProvider>
-            </StorefrontModeProvider>
+            <AtlasContextProvider>
+              <StorefrontModeProvider>
+                <ShopProvider>
+                  <CartProvider>
+                    {children}
+                    <GlobalDrawerManager />
+                  </CartProvider>
+                </ShopProvider>
+              </StorefrontModeProvider>
+            </AtlasContextProvider>
           </TenantProvider>
         </AuthProvider>
       </QueryClientProvider>
@@ -90,26 +92,27 @@ export default function NextProviders({ children, serverUser }) {
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister }}>
       <AuthProvider serverUser={serverUser}>
           <TenantProvider>
-            <StorefrontModeProvider>
-              <ShopProvider>
-                <CartProvider>
-                  <NotificationProvider>
-                    <PreferencesProvider>
-                      <CopilotProvider>
-                        <ModalProvider>
-                          <JobQueueProvider>
-                            {children}
-                            <GlobalDrawerManager />
-                            <Omnibar />
-                            <NetworkStatusBanner />
-                          </JobQueueProvider>
-                        </ModalProvider>
-                      </CopilotProvider>
-                    </PreferencesProvider>
-                  </NotificationProvider>
-                </CartProvider>
-              </ShopProvider>
-            </StorefrontModeProvider>
+            <AtlasContextProvider>
+              <StorefrontModeProvider>
+                <ShopProvider>
+                  <CartProvider>
+                    <NotificationProvider>
+                      <PreferencesProvider>
+                        <CopilotProvider>
+                          <ModalProvider>
+                            <JobQueueProvider>
+                              {children}
+                              <GlobalDrawerManager />
+                              <NetworkStatusBanner />
+                            </JobQueueProvider>
+                          </ModalProvider>
+                        </CopilotProvider>
+                      </PreferencesProvider>
+                    </NotificationProvider>
+                  </CartProvider>
+                </ShopProvider>
+              </StorefrontModeProvider>
+            </AtlasContextProvider>
           </TenantProvider>
       </AuthProvider>
     </PersistQueryClientProvider>

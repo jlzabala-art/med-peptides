@@ -35,9 +35,8 @@ import { useRoleAccess } from '@/hooks/useRoleAccess';
 import CopyableId from '@/components/ui/CopyableId';
 import EmptyState from '@/components/ui/EmptyState';
 import PageHeroCard from '@/components/ui/PageHeroCard';
-import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
-import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
+import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
 import CatalogPricingBridgeBar from '@/components/shared/CatalogPricingBridgeBar';
 import { usePricingViewMode } from '@/hooks/pricing/usePricingViewMode';
 import { usePricing } from '@/hooks/usePricing';
@@ -987,35 +986,189 @@ export default function PelletsPriceListClient({
     [isEs, currency, initialProducts.length]
   );
 
+  const pelletRailNavItems = useMemo(() => {
+    const items = [
+      { id: 'all', label: isEs ? 'Todas las Líneas' : 'All Formulations', icon: Layers, badge: categoryCounts.all },
+      { id: 'estrogen', label: '17β-Estradiol & Biest', icon: Syringe, badge: categoryCounts.estrogen },
+      { id: 'androgen', label: isEs ? 'Testosterona (T)' : 'Testosterone (T)', icon: Syringe, badge: categoryCounts.androgen },
+      { id: 'progesterone', label: isEs ? 'Progesterona (P4)' : 'Progesterone (P4)', icon: Syringe, badge: categoryCounts.progesterone },
+      { id: 'synergy', label: isEs ? 'T + Anastrozol' : 'T + Anastrozole', icon: Sparkles, badge: categoryCounts.synergy },
+      { id: 'trocar', label: isEs ? 'Kits de Trócar' : 'Trocar Kits', icon: Activity, badge: categoryCounts.trocar },
+    ];
+    if (categoryCounts.other > 0) {
+      items.push({ id: 'other', label: isEs ? 'Otras Formulaciones' : 'Other Formulations', icon: Layers, badge: categoryCounts.other });
+    }
+    return items;
+  }, [isEs, categoryCounts]);
+
   return (
-    <div className="pellets-price-page">
-      {/* ── UNIFIED ATLAS PUBLIC HEADER ── */}
-      <PublicUnifiedHeader
-        brandHref="/pricing"
-        loginRedirect="/pricing/pellets"
-        currentApp="services"
-        lang={lang}
-        currency={currency}
-        onCurrencyChange={(c) => workspace?.setCurrency?.(c)}
-        onLangChange={(l) => workspace?.setLang?.(l)}
-        hideAiButton={false}
-        hideContactButton={true}
-        breadcrumb={[
+    <PricingScheduleShell
+      rootClassName="pellets-price-page"
+      mainClassName="pellets-price-container"
+      headerProps={{
+        brandHref: '/pricing',
+        loginRedirect: '/pricing/pellets',
+        currentApp: 'services',
+        lang,
+        currency,
+        onCurrencyChange: (c) => workspace?.setCurrency?.(c),
+        onLangChange: (l) => workspace?.setLang?.(l),
+        hideAiButton: false,
+        hideContactButton: true,
+        breadcrumb: [
           { label: isEs ? 'Tarifas B2B' : 'B2B Schedules', href: '/pricing' },
           { label: isEs ? 'Pellets Hormonales' : 'Hormone Pellets' },
-        ]}
-      />
+        ],
+      }}
+      topBridgeSlot={
+        <CatalogPricingBridgeBar
+          activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
+          slug="pellets"
+          lang={lang}
+          onViewModeChange={handleViewModeChange}
+        />
+      }
+      railProps={{
+        title: isEs ? 'Pellets EU GMP' : 'Hormone Pellets',
+        status: 'published',
+        statusLabel: currency,
+        entityId: 'DOC-EU-PELLET-2026',
+        storageKey: 'atlas_rail_pellets_schedule',
+        navTitle: isEs ? 'Categorías' : 'Categories',
+        navItems: pelletRailNavItems,
+        activeNavId: selectedCategory,
+        onSelectNav: (id) => setSelectedCategory(id),
+        propertiesTitle: isEs ? 'Contexto de Tarifa' : 'Schedule Context',
+        properties: [
+          { label: isEs ? 'Moneda' : 'Currency', value: currency },
+          { label: isEs ? 'Formulaciones' : 'SKUs', value: `${filteredProducts.length} / ${initialProducts.length}` },
+          { label: isEs ? 'Pureza' : 'Standard', value: '≥99.5% USP / E-Beam' },
+          { label: 'Ref', value: 'DOC-EU-PELLET-2026', copyable: true },
+        ],
+        primaryAction: {
+          label: isEs ? 'Solicitar Presupuesto' : 'Request Quote',
+          icon: FileText,
+          onClick: () => setIsInquiryDrawerOpen(true),
+        },
+        secondaryActions: [
+          {
+            label: isEs ? 'Tarifa PDF' : 'Preview PDF',
+            icon: Download,
+            onClick: () => setIsPdfPreviewOpen(true),
+          },
+          {
+            label: isEs ? 'Compartir' : 'Share',
+            icon: Share2,
+            onClick: handleShare,
+          },
+        ],
+        links: [
+          { label: isEs ? 'Guía Técnica de Trócar ↗' : 'Interactive Trocar Guide ↗', href: '/guides/hormone-pellets-implantation' },
+        ],
+        mobileTriggerLabel: isEs ? 'Categorías & Tarifa' : 'Categories & Context',
+      }}
+      floatingSlots={
+        <>
+          {cartSummary.totalItems > 0 && (
+            <div className="pellets-cart-dock">
+              <div className="pellets-cart-dock-inner">
+                <div className="pellets-cart-summary">
+                  <span className="pellets-cart-badge">
+                    <ShoppingCart size={13} style={{ marginRight: '4px' }} />
+                    {cartSummary.totalItems} {isEs ? 'unidades' : 'units'}
+                  </span>
+                  <div className="pellets-cart-subtotal">
+                    <span className="pellets-cart-subtotal-lbl">
+                      {isEs ? 'Subtotal Estimado Cotización' : 'Estimated RFQ Subtotal'}
+                    </span>
+                    <span className="pellets-cart-subtotal-val">
+                      {cartSummary.formattedTotal}
+                    </span>
+                  </div>
+                </div>
 
-      {/* ── UNIFIED CLINICAL FORMAT SWITCHER (1-Click Navigation Across Vials, Pens & Pellets) ── */}
-      <CatalogPricingBridgeBar
-        activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
-        slug="pellets"
-        lang={lang}
-        onViewModeChange={handleViewModeChange}
-      />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {(() => {
+                    const inCartIds = Object.keys(cartItems).filter((id) => (cartItems[id]?.single || 0) > 0 || (cartItems[id]?.pack10 || 0) > 0);
+                    const inCartItems = initialProducts.filter((p) => inCartIds.includes(p.id));
+                    const needs32 = inCartItems.some((p) => p.category !== 'Trocar Kits' && String(p.trocarSize || '').includes('3.2'));
+                    const needs45 = inCartItems.some((p) => p.category !== 'Trocar Kits' && String(p.trocarSize || '').includes('4.5'));
+                    const kit32 = initialProducts.find((p) => p.id === 'trocar-kit-3-2mm');
+                    const kit45 = initialProducts.find((p) => p.id === 'trocar-kit-4-5mm');
+                    const suggestedKit = (needs32 && kit32 && !inCartIds.includes(kit32.id))
+                      ? kit32
+                      : (needs45 && kit45 && !inCartIds.includes(kit45.id))
+                        ? kit45
+                        : null;
+                    if (!suggestedKit) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => handleAddToCart(suggestedKit.id, 'single')}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: '6px',
+                          border: '1px solid #0d9488',
+                          background: '#f0fdfa',
+                          color: '#0f766e',
+                          fontSize: '0.73rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        + {isEs ? `Añadir Kit Trócar ${suggestedKit.trocarSize}` : `Add ${suggestedKit.trocarSize} Trocar Kit`}
+                      </button>
+                    );
+                  })()}
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary"
+                    onClick={() => setCartItems({})}
+                  >
+                    <span>{isEs ? 'Vaciar' : 'Clear'}</span>
+                  </button>
 
-      {/* ── MAIN CONTENT CONTAINER ── */}
-      <main className="pellets-price-container">
+                  <button
+                    type="button"
+                    className="gcp-btn-primary"
+                    onClick={() => setIsInquiryDrawerOpen(true)}
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>{isEs ? 'Solicitar Presupuesto Formal' : 'Request Official Quote'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isInquiryDrawerOpen && (
+            <PublicInstitutionalInquiryDrawer
+              isOpen={isInquiryDrawerOpen}
+              onClose={() => setIsInquiryDrawerOpen(false)}
+              contextType="pellets_b2b_schedule"
+              brandType="pellets_schedule"
+              lang={lang}
+              customNotes={`Subcutaneous Hormone Pellets RFQ Request. Currency: ${currency}. Selected items: ${JSON.stringify(cartItems)}`}
+            />
+          )}
+
+          {isPdfPreviewOpen && (
+            <PelletPricePdfPreviewModal
+              isOpen={isPdfPreviewOpen}
+              onClose={() => setIsPdfPreviewOpen(false)}
+              products={initialProducts}
+              currency={currency}
+              currencySymbol={currencySymbol}
+              formatPrice={formatPrice}
+              lang={lang}
+              isAdmin={isAdmin}
+            />
+          )}
+        </>
+      }
+      footerProps={{ lang }}
+    >
         {/* ── UNIFIED COMPACT GCP RESOURCE HERO (Consistent across all platform screens) ── */}
         <PageHeroCard
           className="mobile-hide"
@@ -1290,103 +1443,8 @@ export default function PelletsPriceListClient({
           </div>
         </div>
 
-        {/* ── Content Layout with Left Sidebar Rail & Main Table ── */}
-        <div className="pellets-content-layout">
-          {/* Left Category Sidebar Rail */}
-          <aside className="pellets-sidebar-rail">
-            <div className="pellets-sidebar-title">
-              <span>{isEs ? 'Categorías' : 'Categories'}</span>
-              <Layers size={13} color="#64748b" />
-            </div>
-
-            <div className="pellets-category-list">
-              <button
-                type="button"
-                className={`pellets-cat-btn ${selectedCategory === 'all' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('all')}
-              >
-                <span>{isEs ? 'Todas las Líneas' : 'All Formulations'}</span>
-                <span className="pellets-cat-count">{categoryCounts.all}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`pellets-cat-btn ${selectedCategory === 'estrogen' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('estrogen')}
-              >
-                <span>{isEs ? '17β-Estradiol & Biest' : '17β-Estradiol & Biest'}</span>
-                <span className="pellets-cat-count">{categoryCounts.estrogen}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`pellets-cat-btn ${selectedCategory === 'androgen' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('androgen')}
-              >
-                <span>{isEs ? 'Testosterona (T)' : 'Testosterone (T)'}</span>
-                <span className="pellets-cat-count">{categoryCounts.androgen}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`pellets-cat-btn ${selectedCategory === 'progesterone' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('progesterone')}
-              >
-                <span>{isEs ? 'Progesterona (P4)' : 'Progesterone (P4)'}</span>
-                <span className="pellets-cat-count">{categoryCounts.progesterone}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`pellets-cat-btn ${selectedCategory === 'synergy' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('synergy')}
-              >
-                <span>{isEs ? 'T + Anastrozol' : 'T + Anastrozole'}</span>
-                <span className="pellets-cat-count">{categoryCounts.synergy}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`pellets-cat-btn ${selectedCategory === 'trocar' ? 'active' : ''}`}
-                onClick={() => setSelectedCategory('trocar')}
-              >
-                <span>{isEs ? 'Kits de Trócar' : 'Trocar Kits'}</span>
-                <span className="pellets-cat-count">{categoryCounts.trocar}</span>
-              </button>
-
-              {categoryCounts.other > 0 && (
-                <button
-                  type="button"
-                  className={`pellets-cat-btn ${selectedCategory === 'other' ? 'active' : ''}`}
-                  onClick={() => setSelectedCategory('other')}
-                >
-                  <span>{isEs ? 'Otras Formulaciones' : 'Other Formulations'}</span>
-                  <span className="pellets-cat-count">{categoryCounts.other}</span>
-                </button>
-              )}
-            </div>
-
-            <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
-              <Link
-                href="/guides/hormone-pellets-implantation"
-                target="_blank"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  color: '#0d9488',
-                  textDecoration: 'none'
-                }}
-              >
-                <Activity size={13} />
-                <span>{isEs ? 'Guía Técnica de Trócar' : 'Interactive Trocar Guide'}</span>
-                <ExternalLink size={11} />
-              </Link>
-            </div>
-          </aside>
-
+        {/* ── Content Layout (Left rail handled by PricingScheduleShell -> AtlasLeftRailLayout) ── */}
+        <div style={{ minWidth: 0 }}>
           {/* Main Table Column */}
           <div style={{ minWidth: 0 }}>
             {/* Global Search Bar FIRST (Strict Rule #6 & #7) */}
@@ -1565,110 +1623,6 @@ export default function PelletsPriceListClient({
             )}
           </div>
         </div>
-      </main>
-
-      {/* ── FLOATING BOTTOM CART / RFQ DOCK ── */}
-      {cartSummary.totalItems > 0 && (
-        <div className="pellets-cart-dock">
-          <div className="pellets-cart-dock-inner">
-            <div className="pellets-cart-summary">
-              <span className="pellets-cart-badge">
-                <ShoppingCart size={13} style={{ marginRight: '4px' }} />
-                {cartSummary.totalItems} {isEs ? 'unidades' : 'units'}
-              </span>
-              <div className="pellets-cart-subtotal">
-                <span className="pellets-cart-subtotal-lbl">
-                  {isEs ? 'Subtotal Estimado Cotización' : 'Estimated RFQ Subtotal'}
-                </span>
-                <span className="pellets-cart-subtotal-val">
-                  {cartSummary.formattedTotal}
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              {(() => {
-                const inCartIds = Object.keys(cartItems).filter((id) => (cartItems[id]?.single || 0) > 0 || (cartItems[id]?.pack10 || 0) > 0);
-                const inCartItems = initialProducts.filter((p) => inCartIds.includes(p.id));
-                const needs32 = inCartItems.some((p) => p.category !== 'Trocar Kits' && String(p.trocarSize || '').includes('3.2'));
-                const needs45 = inCartItems.some((p) => p.category !== 'Trocar Kits' && String(p.trocarSize || '').includes('4.5'));
-                const kit32 = initialProducts.find((p) => p.id === 'trocar-kit-3-2mm');
-                const kit45 = initialProducts.find((p) => p.id === 'trocar-kit-4-5mm');
-                const suggestedKit = (needs32 && kit32 && !inCartIds.includes(kit32.id))
-                  ? kit32
-                  : (needs45 && kit45 && !inCartIds.includes(kit45.id))
-                    ? kit45
-                    : null;
-                if (!suggestedKit) return null;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => handleAddToCart(suggestedKit.id, 'single')}
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #0d9488',
-                      background: '#f0fdfa',
-                      color: '#0f766e',
-                      fontSize: '0.73rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    + {isEs ? `Añadir Kit Trócar ${suggestedKit.trocarSize}` : `Add ${suggestedKit.trocarSize} Trocar Kit`}
-                  </button>
-                );
-              })()}
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={() => setCartItems({})}
-              >
-                <span>{isEs ? 'Vaciar' : 'Clear'}</span>
-              </button>
-
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={() => setIsInquiryDrawerOpen(true)}
-              >
-                <CheckCircle2 size={14} />
-                <span>{isEs ? 'Solicitar Presupuesto Formal' : 'Request Official Quote'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── B2B INQUIRY DRAWER ── */}
-      {isInquiryDrawerOpen && (
-        <PublicInstitutionalInquiryDrawer
-          isOpen={isInquiryDrawerOpen}
-          onClose={() => setIsInquiryDrawerOpen(false)}
-          contextType="pellets_b2b_schedule"
-          brandType="pellets_schedule"
-          lang={lang}
-          customNotes={`Subcutaneous Hormone Pellets RFQ Request. Currency: ${currency}. Selected items: ${JSON.stringify(cartItems)}`}
-        />
-      )}
-
-      {/* ── OFFICIAL PRICE SCHEDULE PDF PREVIEW MODAL ── */}
-      {isPdfPreviewOpen && (
-        <PelletPricePdfPreviewModal
-          isOpen={isPdfPreviewOpen}
-          onClose={() => setIsPdfPreviewOpen(false)}
-          products={initialProducts}
-          currency={currency}
-          currencySymbol={currencySymbol}
-          formatPrice={formatPrice}
-          lang={lang}
-          isAdmin={isAdmin}
-        />
-      )}
-
-      {/* ── FOOTER ── */}
-      <PublicUnifiedFooter lang={lang} />
-    </div>
+    </PricingScheduleShell>
   );
 }

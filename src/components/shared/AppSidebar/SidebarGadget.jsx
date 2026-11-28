@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import * as fb from '../../../firebase';
-const db = fb?.db;
+import { getSidebarGroupPreferences, saveSidebarGroupPreferences } from '../../../repositories/adminOpsRepository';
 import { useAuth } from '../../../context/AuthContext';
 import AppSidebar from './index';
 
@@ -21,7 +19,6 @@ export default function SidebarGadget(props) {
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   // Storage key for user preferences
   const storageKey = props.prefsKey || 'sidebar_groups_prefs';
-  const prefsDocRef = user ? doc(db, 'users', user.uid, 'preferences', storageKey) : null;
 
   const rehydrateGroups = (savedGroups, originalGroups) => {
     const allItems = new Map();
@@ -81,7 +78,6 @@ export default function SidebarGadget(props) {
 
   useEffect(() => {
     async function loadPreferences() {
-      const currentPrefsDocRef = user ? doc(db, 'users', user.uid, 'preferences', storageKey) : null;
       const localPrefs = localStorage.getItem(storageKey);
       if (localPrefs) {
         try {
@@ -92,16 +88,16 @@ export default function SidebarGadget(props) {
         }
       }
 
-      if (!currentPrefsDocRef) {
+      if (!user?.uid) {
         if (!localPrefs) injectFavoritesGroup(props.groups);
         return;
       }
       try {
-        const snap = await getDoc(currentPrefsDocRef);
-        if (snap.exists() && snap.data().groups) {
-          const rehydrated = rehydrateGroups(snap.data().groups, props.groups);
+        const data = await getSidebarGroupPreferences(user.uid, storageKey);
+        if (data?.groups) {
+          const rehydrated = rehydrateGroups(data.groups, props.groups);
           setSidebarGroups(rehydrated);
-          localStorage.setItem(storageKey, JSON.stringify(snap.data().groups));
+          localStorage.setItem(storageKey, JSON.stringify(data.groups));
         } else if (!localPrefs) {
           injectFavoritesGroup(props.groups);
         }
@@ -131,9 +127,9 @@ export default function SidebarGadget(props) {
 
     localStorage.setItem(storageKey, JSON.stringify(serializedGroups));
 
-    if (prefsDocRef) {
+    if (user?.uid) {
       try {
-        await setDoc(prefsDocRef, { groups: serializedGroups }, { merge: true });
+        await saveSidebarGroupPreferences(user.uid, storageKey, { groups: serializedGroups });
       } catch (e) {
         console.error("Failed to save sidebar preferences", e);
       }

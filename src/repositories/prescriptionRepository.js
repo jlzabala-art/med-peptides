@@ -525,3 +525,26 @@ export function subscribeToDoctorActivePrescriptions(doctorId, onData, maxLimit 
     onData(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   });
 }
+
+/**
+ * Real-time subscription to a single prescription document by ID.
+ * Used by PublicPrescriptionClient to reflect live status/tracking updates without direct Firestore-in-UI imports.
+ * @param {string} prescriptionId
+ * @param {function} onData
+ * @returns {function} unsubscribe
+ */
+export function subscribeToPrescriptionById(prescriptionId, onData) {
+  if (!prescriptionId || !db) return () => {};
+  const docRef = doc(db, 'prescriptions', String(prescriptionId));
+  return onSnapshot(
+    docRef,
+    (docSnap) => {
+      if (docSnap && docSnap.exists()) {
+        onData({ id: docSnap.id, ...docSnap.data() });
+      }
+    },
+    () => {
+      // Silently ignore permission error in unauthenticated public view
+    }
+  );
+}

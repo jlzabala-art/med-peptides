@@ -10,8 +10,8 @@ import { useNotificationContext } from '../../context/NotificationContext';
 import IOSPushBanner from '../ui/IOSPushBanner';
 import OfflineSyncProvider from '../shared/OfflineSyncProvider';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
-import AtlasAIDrawer from '../shared/AtlasAIDrawer';
 import AtlasAiFooterBar from '../shared/AtlasAiFooterBar';
+import { useAtlasContext } from '../../context/AtlasContextProvider';
 
 const GlobalQuickCreateHandler = dynamic(() => import('../shared/GlobalQuickCreateHandler'), { ssr: false });
 const PushNotificationPrompt = dynamic(() => import('../ui/PushNotificationPrompt'), { ssr: false });
@@ -77,13 +77,16 @@ export default function PanelShell({
     };
   }, [themeRole]);
 
-  const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+  const { openAtlasAi, registerPortalMeta } = useAtlasContext();
 
   useEffect(() => {
-    const handleOpen = () => setIsAiDrawerOpen(true);
-    window.addEventListener('open-atlas-ai', handleOpen);
-    return () => window.removeEventListener('open-atlas-ai', handleOpen);
-  }, []);
+    registerPortalMeta({
+      roleContext: themeRole,
+      navGroups: sidebarNavGroups,
+      pinnedItems: sidebarPinnedItems,
+      onNavigate,
+    });
+  }, [themeRole, sidebarNavGroups, sidebarPinnedItems, onNavigate, registerPortalMeta]);
 
   useKeyboardShortcuts();
 
@@ -94,24 +97,6 @@ export default function PanelShell({
   return (
     <OfflineSyncProvider>
       <div className={`universal-layout-wrapper theme-${themeRole}`}>
-        <AtlasAIDrawer
-          isOpen={isAiDrawerOpen}
-          onClose={() => setIsAiDrawerOpen(false)}
-        />
-        <style>{`
-          /* 
-            Ensure the PanelShell completely fills the viewport 
-            so PortalLayout renders correctly within it.
-          */
-          .universal-layout-wrapper {
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            width: 100%;
-            overflow: hidden;
-            overscroll-behavior: none;
-          }
-        `}</style>
         <IOSPushBanner />
         <PushNotificationPrompt />
         <IncomingOrderAcknowledgmentModal />
@@ -131,16 +116,7 @@ export default function PanelShell({
           compact={true}
           portalContextTitle={pageContext || portalTitle || 'Atlas Portal'}
           onOpenPortalDrawer={(initialPrompt) => {
-            setIsAiDrawerOpen(true);
-            if (initialPrompt && typeof window !== 'undefined') {
-              setTimeout(() => {
-                window.dispatchEvent(
-                  new CustomEvent('open-atlas-ai', {
-                    detail: { query: initialPrompt, initialPrompt },
-                  })
-                );
-              }, 80);
-            }
+            openAtlasAi(initialPrompt ? { query: initialPrompt, initialPrompt } : null);
           }}
         />
         <GlobalQuickCreateHandler />

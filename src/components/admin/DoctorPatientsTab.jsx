@@ -6,8 +6,7 @@ import PlusCircle from "lucide-react/dist/esm/icons/plus-circle";
 import Activity from "lucide-react/dist/esm/icons/activity";
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { getDoctorActivePatients } from '../../repositories/adminOpsRepository';
 
 import PageHeader from '../ui/PageHeader';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
@@ -33,29 +32,7 @@ export default function PhysicianPatientsTab({ doctorId }) {
     try {
       setLoading(true);
       setError(null);
-      // Fetches active relationships where this doctor is supervising
-      const relQ = query(
-        collection(db, 'doctor_patient_relationships'),
-        where('doctorId', '==', doctorId),
-        where('status', '==', 'active')
-      );
-
-      const snapshot = await getDocs(relQ);
-      const patientPromises = snapshot.docs.map(async (docSnap) => {
-        const relData = docSnap.data();
-        // Here we could fetch patient details if needed from users collection, but for privacy/demo we use the relationship doc
-        return {
-          id: docSnap.id,
-          patientId: relData.patientId,
-          patientEmail: relData.patientEmail,
-          patientName: relData.patientName || 'Anon Patient',
-          assignedProtocols: relData.assignedProtocols || [],
-          status: relData.status,
-          activatedAt: relData.activatedAt,
-        };
-      });
-
-      const resolvedPatients = await Promise.all(patientPromises);
+      const resolvedPatients = await getDoctorActivePatients(doctorId);
       setPatients(resolvedPatients);
       // Inject data context for Atlas AI
       window.dispatchEvent(new CustomEvent('admin-context-update', {

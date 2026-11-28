@@ -17,6 +17,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import EmptyState from '@/components/ui/EmptyState';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
+import { useEntityInspector } from '@/context/EntityInspectorContext';
 import SupplierQuotationDetailDrawer from './SupplierQuotationDetailDrawer';
 
 /**
@@ -26,6 +27,7 @@ import SupplierQuotationDetailDrawer from './SupplierQuotationDetailDrawer';
  * lineage (e.g., ilapo SQ212214 R1 €54 -> R2 €49), and Cloud Storage PDF preview.
  */
 export default function AdminSupplierQuotationsTab() {
+  const { openEntity } = useEntityInspector();
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -118,16 +120,56 @@ export default function AdminSupplierQuotationsTab() {
         render: (_, row) => {
           const firstItem = row.lineItems?.[0];
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.84rem', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (row.supplierId) openEntity('supplier', row.supplierId);
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  cursor: row.supplierId ? 'pointer' : 'default',
+                  fontWeight: 600,
+                  color: '#0f172a',
+                  fontSize: '0.84rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  textAlign: 'left',
+                }}
+                title={row.supplierId ? 'Inspect Supplier Profile' : undefined}
+              >
                 <Building2 size={13} color="#5f6368" />
-                {row.supplierName || row.supplierId}
-              </span>
+                <span>{row.supplierName || row.supplierId}</span>
+              </button>
               {firstItem && (
-                <span style={{ fontSize: '0.75rem', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '300px' }}>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const pid = row.productId || firstItem.productId;
+                    if (pid) openEntity('product', pid);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    cursor: row.productId || firstItem.productId ? 'pointer' : 'default',
+                    fontSize: '0.75rem',
+                    color: row.productId || firstItem.productId ? '#0369a1' : '#64748b',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    maxWidth: '300px',
+                    textAlign: 'left',
+                  }}
+                >
                   {firstItem.sku ? `[${firstItem.sku}] ` : ''}
                   {firstItem.description || firstItem.name}
-                </span>
+                </button>
               )}
             </div>
           );

@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { getScreenPermissions, saveScreenPermissions } from '../../repositories/adminOpsRepository';
 
 import { ShieldCheck, AlertCircle, Save, RefreshCw } from '@/lib/icons';
 import DataTable from '../ui/DataTable';
@@ -33,10 +32,9 @@ export default function ScreenPermissionsSettings() {
   async function fetchPermissions() {
     setLoading(true);
     try {
-      const docRef = doc(db, 'system', 'role_permissions');
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        setPermissions(snap.data());
+      const existing = await getScreenPermissions();
+      if (existing) {
+        setPermissions(existing);
       } else {
         // Init with empty or defaults
         const defaults = {};
@@ -88,7 +86,7 @@ export default function ScreenPermissionsSettings() {
     setError(null);
     setSuccess(null);
     try {
-      await setDoc(doc(db, 'system', 'role_permissions'), permissions);
+      await saveScreenPermissions(permissions);
       setSuccess('Permissions saved successfully!');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {

@@ -1,52 +1,33 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+'use client';
 
-const AIContext = createContext(null);
+import React, { useCallback } from 'react';
+import { useAtlasContext } from './AtlasContextProvider';
 
 /**
- * AIProvider
- * 
- * Replaces the window.dispatchEvent anti-pattern for passing page context
- * to the Atlas AI assistant. Wrap the admin dashboard tree with this provider
- * so that any child component can call `setPageContext()` to update the context
- * that Atlas AI uses to answer user queries.
+ * AIProvider & useAIContext — Delegating Compatibility Shim
+ * Bridges legacy `useAIContext()` calls directly into the unified
+ * AtlasContextProvider state machine (Wave 4 consolidation).
  */
 export function AIProvider({ children }) {
-  const [pageContext, setPageContextState] = useState(null);
-
-  const setPageContext = useCallback((ctx) => {
-    setPageContextState(prev => ({
-      ...prev,
-      ...ctx,
-    }));
-  }, []);
-
-  const clearPageContext = useCallback(() => {
-    setPageContextState(null);
-  }, []);
-
-  return (
-    <AIContext.Provider value={{ pageContext, setPageContext, clearPageContext }}>
-      {children}
-    </AIContext.Provider>
-  );
+  return children;
 }
 
-/**
- * useAIContext
- * 
- * Consume the AI page context from any component in the tree.
- * Returns `{ pageContext, setPageContext, clearPageContext }`.
- */
 export function useAIContext() {
-  const ctx = useContext(AIContext);
-  if (!ctx) {
-    // Gracefully degrade — some components may render outside the provider
-    // (e.g. story-book, unit tests). Return a no-op version.
-    return {
-      pageContext: null,
-      setPageContext: () => {},
-      clearPageContext: () => {},
-    };
-  }
-  return ctx;
+  const atlas = useAtlasContext();
+  const setPageContext = useCallback(
+    (ctx) => {
+      atlas?.registerContext?.(ctx);
+    },
+    [atlas]
+  );
+  const clearPageContext = useCallback(() => {
+    atlas?.clearContext?.();
+  }, [atlas]);
+
+  return {
+    pageContext: atlas?.screenContext || null,
+    setPageContext,
+    clearPageContext,
+  };
 }
+

@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
-import { getVariants } from '../../repositories/productRepository';
+import { getVariants, updateVariantPricingFields } from '../../repositories/productRepository';
 import { RefreshCw, CheckCircle } from '@/lib/icons';
 import DataTable from '../ui/DataTable';
 import InlineEditableCell from '../ui/InlineEditableCell';
@@ -43,7 +41,6 @@ export default function VariantPricingEditor({ product, categoryDiscount }) {
     setSavingTarget(targetKey);
 
     try {
-      const variantRef = doc(db, 'products', product.id, 'variants', variantId);
       const updateData = {
         [`pricing.${field}`]: priceVal,
         updatedAt: new Date().toISOString()
@@ -62,7 +59,7 @@ export default function VariantPricingEditor({ product, categoryDiscount }) {
          updateData[`pricing.wholesale10`] = computedWholesale10;
       }
       
-      await updateDoc(variantRef, updateData);
+      await updateVariantPricingFields(product.id, variantId, updateData);
 
       setVariants(prev => prev.map(v => {
         if (v.id === variantId) {

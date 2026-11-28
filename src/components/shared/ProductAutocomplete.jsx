@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { collection, getDocs, query, limit } from 'firebase/firestore';
-import * as fb from '../../firebase';
-const db = fb?.db;
+import { listRawProductsLimited } from '../../repositories/productRepository';
 import { X, Search, Package } from '@/lib/icons';
 
 
@@ -21,19 +19,17 @@ export default function ProductAutocomplete({ value, onChange, onSelect, placeho
     setSearchTerm(value || '');
   }, [value]);
 
-  // Load products from firestore once (Limited to 200 to prevent crashing)
+  // Load products from repository once (Limited to 200 to prevent crashing)
   useEffect(() => {
-    const q = query(collection(db, 'products'), limit(200));
-    getDocs(q).then(snap => {
+    listRawProductsLimited(200).then(docs => {
       const flattened = [];
-      snap.docs.forEach(docSnap => {
-        const p = docSnap.data();
+      docs.forEach(p => {
         if (p.isActive === false) return; // skip inactive
         if (p.isGroup && p.variants && p.variants.length > 0) {
           p.variants.forEach(v => {
             flattened.push({
-              id: `${docSnap.id}-${v.sku || v.name}`,
-              productId: docSnap.id,
+              id: `${p.id}-${v.sku || v.name}`,
+              productId: p.id,
               variantId: v.id || v.variantId || v.sku || v.name,
               supplierId: v.supplierId || p.supplierId || null,
               name: v.name || p.name,
@@ -47,9 +43,9 @@ export default function ProductAutocomplete({ value, onChange, onSelect, placeho
           });
         } else {
           flattened.push({
-            id: docSnap.id,
-            productId: docSnap.id,
-            variantId: p.id || docSnap.id,
+            id: p.id,
+            productId: p.id,
+            variantId: p.id,
             supplierId: p.supplierId || null,
             name: p.name,
             sku: p.sku || '',

@@ -1,18 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { db } from '../../../firebase';
-
 import { Truck, Check, PackageOpen } from '@/lib/icons';
-import {
-  collection,
-  query,
-  where,
-  onSnapshot,
-  doc,
-  updateDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { subscribePendingLogisticsQueue, markRecommendationDispatched } from '../../../repositories/adminOpsRepository';
 
 
 
@@ -27,26 +17,15 @@ export default function GlobalLogisticsQueueWidget({
   const [loadingId, setLoadingId] = useState(null);
 
   useEffect(() => {
-    // Escuchar todas las prescripciones que están pendientes de envío (ya aprobadas por el doctor)
-    // El doctor crea la prescripción en 'recommendations' con status 'pending' o 'approved_by_doctor'.
-    // Para simplificar, buscamos status: 'pending' (o el que estemos usando como default).
-    const q = query(collection(db, 'recommendations'), where('status', '==', 'pending'));
-
-    const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return subscribePendingLogisticsQueue((list) => {
       setRecommendations(list);
     });
-
-    return () => unsub();
   }, []);
 
   async function handleDispatch(recId) {
     setLoadingId(recId);
     try {
-      await updateDoc(doc(db, 'recommendations', recId), {
-        status: 'dispatched',
-        dispatchedAt: serverTimestamp(),
-      });
+      await markRecommendationDispatched(recId);
     } catch (err) {
       console.error(err);
     } finally {

@@ -4,8 +4,11 @@ import X from "lucide-react/dist/esm/icons/x";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import Package from "lucide-react/dist/esm/icons/package";
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import {
+  getUserDraftBulkOrders,
+  appendItemsToBulkOrderDraft,
+  createBulkOrderDraftRecord,
+} from '../../../repositories/adminOpsRepository';
 
 import { useAuth } from '../../../context/AuthContext';
 
@@ -31,13 +34,7 @@ export default function BulkOrderSelectionModal({ isOpen, onClose, selectedProdu
   const fetchDrafts = async () => {
     setLoading(true);
     try {
-      const q = query(
-        collection(db, 'bulk_orders'),
-        where('userId', '==', user.uid),
-        where('status', '==', 'draft')
-      );
-      const snap = await getDocs(q);
-      const loaded = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const loaded = await getUserDraftBulkOrders(user.uid);
       setDrafts(loaded.sort((a, b) => b.createdAt - a.createdAt));
     } catch (err) {
       console.error('Error fetching bulk order drafts:', err);
@@ -50,7 +47,6 @@ export default function BulkOrderSelectionModal({ isOpen, onClose, selectedProdu
   const handleAddToDraft = async (draftId) => {
     setSubmitting(true);
     try {
-      const ref = doc(db, 'bulk_orders', draftId);
       // format items to add
       const newItems = selectedProducts.map(p => ({
         productId: p.id,
@@ -60,10 +56,7 @@ export default function BulkOrderSelectionModal({ isOpen, onClose, selectedProdu
         addedAt: new Date().toISOString()
       }));
 
-      await updateDoc(ref, {
-        items: arrayUnion(...newItems),
-        updatedAt: new Date().toISOString()
-      });
+      await appendItemsToBulkOrderDraft(draftId, newItems);
 
       toast.success(`${selectedProducts.length} items added to Bulk Order!`);
       onClose();
@@ -88,14 +81,7 @@ export default function BulkOrderSelectionModal({ isOpen, onClose, selectedProdu
         addedAt: new Date().toISOString()
       }));
 
-      await addDoc(collection(db, 'bulk_orders'), {
-        userId: user.uid,
-        referenceName: newDraftName.trim(),
-        status: 'draft',
-        items: newItems,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      });
+      await createBulkOrderDraftRecord(user.uid, newDraftName, newItems);
 
       toast.success(`Created "${newDraftName}" with ${selectedProducts.length} items!`);
       setIsCreating(false);

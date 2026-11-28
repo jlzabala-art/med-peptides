@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { doc, writeBatch } from 'firebase/firestore';
-import { db, functions } from '../../../firebase';
+import { functions } from '../../../firebase';
+import { batchUpdateSupplierProductCosts } from '../../../repositories/productRepository';
 
 
 import * as XLSX from 'xlsx';
@@ -56,22 +56,9 @@ export default function SupplierPriceListUpdater() {
     if (!parsedItems) return;
     setIsSaving(true);
     try {
-      const batch = writeBatch(db);
-      let updatesCount = 0;
-
-      for (const item of parsedItems) {
-        if (item.productId && !item.requires_creation && item.new_cost !== undefined) {
-          const productRef = doc(db, 'products', item.productId);
-          batch.update(productRef, {
-            costPrice: parseFloat(item.new_cost),
-            updatedAt: new Date()
-          });
-          updatesCount++;
-        }
-      }
+      const updatesCount = await batchUpdateSupplierProductCosts(parsedItems);
 
       if (updatesCount > 0) {
-        await batch.commit();
         setSuccessMsg(`Successfully updated base costs for ${updatesCount} products.`);
         setParsedItems(null);
       } else {

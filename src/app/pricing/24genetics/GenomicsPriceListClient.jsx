@@ -36,7 +36,7 @@ import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
-import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
+import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
 import CatalogPricingBridgeBar from '@/components/shared/CatalogPricingBridgeBar';
 import { usePricingViewMode } from '@/hooks/pricing/usePricingViewMode';
 import { usePricing } from '@/hooks/usePricing';
@@ -631,40 +631,123 @@ export default function GenomicsPriceListClient({
     [currency, initialProducts.length]
   );
 
+  const genomicsNavItems = useMemo(
+    () =>
+      categories.map((cat) => ({
+        id: cat,
+        label: cat === 'all' ? `All Panels (${initialProducts.length})` : cat,
+        icon: Dna,
+      })),
+    [categories, initialProducts.length]
+  );
+
   return (
-    <div className="colway-price-root atlas-page-bg">
-      <PublicUnifiedHeader
-        brandHref="/"
-        loginRedirect="/pricing/24genetics"
-        currency={currency}
-        onCurrencyChange={(nextCurr) => {
+    <PricingScheduleShell
+      rootClassName="colway-price-root atlas-page-bg"
+      mainClassName="atlas-page-shell"
+      headerProps={{
+        brandHref: '/',
+        loginRedirect: '/pricing/24genetics',
+        currency,
+        onCurrencyChange: (nextCurr) => {
           setLocalCurrency(nextCurr);
           workspace?.setCurrency?.(nextCurr);
-        }}
-        lang={lang}
-        onLangChange={(nextLang) => {
+        },
+        lang,
+        onLangChange: (nextLang) => {
           setLocalLang(nextLang);
           workspace?.setLang?.(nextLang);
-        }}
-        hideAiButton={false}
-        hideContactButton={true}
-        hideAccountManager={true}
-        mobileTitle="24Genetics DNA"
-        mobileSubtitle={lang === 'es' ? `${initialProducts.length} Paneles Clínicos` : `${initialProducts.length} Clinical Panels`}
-        breadcrumb={[
+        },
+        hideAiButton: false,
+        hideContactButton: true,
+        hideAccountManager: true,
+        mobileTitle: '24Genetics DNA',
+        mobileSubtitle: lang === 'es' ? `${initialProducts.length} Paneles Clínicos` : `${initialProducts.length} Clinical Panels`,
+        breadcrumb: [
           { label: 'B2B Schedules', href: '/pricing' },
           { label: '24Genetics Clinical Panels' },
-        ]}
-      />
-
-      <CatalogPricingBridgeBar
-        activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
-        slug="24genomics"
-        lang={lang}
-        onViewModeChange={handleViewModeChange}
-      />
-
-      <main className="atlas-page-shell">
+        ],
+      }}
+      topBridgeSlot={
+        <CatalogPricingBridgeBar
+          activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
+          slug="24genomics"
+          lang={lang}
+          onViewModeChange={handleViewModeChange}
+        />
+      }
+      railProps={{
+        title: '24Genetics DNA',
+        status: 'published',
+        statusLabel: 'CE-IVD',
+        entityId: 'DOC-24G-B2B-2026',
+        storageKey: 'atlas_rail_24genetics',
+        navTitle: 'Panel Categories',
+        navItems: genomicsNavItems,
+        activeNavId: selectedCategory,
+        onSelectNav: (id) => setSelectedCategory(id),
+        propertiesTitle: 'Schedule Context',
+        properties: [
+          { label: 'Currency', value: currency },
+          { label: 'Tier', value: isGuest ? 'Retail (Public)' : (isWholesaler ? 'Wholesaler B2B' : 'Clinic / Doctor') },
+          { label: 'Panels', value: `${filteredProducts.length} / ${initialProducts.length}` },
+          { label: 'Doc Ref', value: 'DOC-24G-B2B-2026', copyable: true },
+        ],
+        primaryAction: {
+          label: `Request Quote${totalCartCount > 0 ? ` (${totalCartCount})` : ''}`,
+          icon: ShoppingCart,
+          onClick: () => setIsOrderDrawerOpen(true),
+        },
+        secondaryActions: [
+          {
+            label: 'Preview PDF',
+            icon: Download,
+            onClick: () => setIsPdfPreviewOpen(true),
+          },
+          {
+            label: copied ? 'Copied' : 'Share Link',
+            icon: Share2,
+            onClick: handleShareSchedule,
+          },
+        ],
+        mobileTriggerLabel: 'Panel Categories & Info',
+      }}
+      floatingSlots={
+        <>
+          <DocumentPreviewModal
+            isOpen={isPdfPreviewOpen}
+            onClose={() => setIsPdfPreviewOpen(false)}
+            getPdfBlob={() => {
+              const head = isAdmin
+                ? ['SKU', 'Genomic Panel', `Cost (${currency})`, `Wholeseller (${currency})`, `Distributor (${currency})`]
+                : ['SKU', 'Genomic Panel', `Wholeseller (${currency})`];
+              const body = filteredProducts.map((r) => {
+                const ws = r.wholesalePriceEur ?? (r.costPriceEur ? Number((r.costPriceEur * 1.3225).toFixed(2)) : null);
+                const dist = r.distributorPriceEur ?? (r.costPriceEur ? Number((r.costPriceEur * 1.15).toFixed(2)) : null);
+                return isAdmin
+                  ? [r.sku || r.id, r.name, formatPrice(r.costPriceEur), formatPrice(ws), formatPrice(dist)]
+                  : [r.sku || r.id, r.name, formatPrice(ws)];
+              });
+              return buildSchedulePdfBlob({
+                title: 'ATLAS HEALTH — 24GENETICS CLINICAL PANELS',
+                subtitle: `CE-IVD Genomics Price Schedule · ${currency}`,
+                metaLine: `Panels: ${filteredProducts.length}  |  Currency: ${currency}`,
+                documentRef: 'DOC-24GEN-2026-V1',
+                currency,
+                tierLabel: isAdmin ? 'Admin Master Schedule' : isGuest ? 'Public Wholeseller Schedule' : 'Authenticated Partner Schedule',
+                isGuest,
+                accountLabel: user?.email || user?.displayName || null,
+                head,
+                body,
+              });
+            }}
+            downloadName={`24Genetics_Price_Schedule_${currency}.pdf`}
+            title="24Genetics Clinical Panels — Official PDF"
+            subtitle={`${filteredProducts.length} panels · ${currency}`}
+          />
+        </>
+      }
+    >
         <PageHeroCard
           brandLeft="ATLAS HEALTH"
           brandRight="24GENETICS GENOMICS"
@@ -964,7 +1047,6 @@ export default function GenomicsPriceListClient({
             lang="en"
           />
         </div>
-      </main>
 
       {/* ── Quick Order Proforma Drawer ── */}
       {isOrderDrawerOpen && (
@@ -1220,40 +1302,7 @@ export default function GenomicsPriceListClient({
         </div>
       )}
 
-      <DocumentPreviewModal
-        isOpen={isPdfPreviewOpen}
-        onClose={() => setIsPdfPreviewOpen(false)}
-        getPdfBlob={() => {
-          const head = isAdmin
-            ? ['SKU', 'Genomic Panel', `Cost (${currency})`, `Wholeseller (${currency})`, `Distributor (${currency})`]
-            : ['SKU', 'Genomic Panel', `Wholeseller (${currency})`];
-          const body = filteredProducts.map((r) => {
-            const ws = r.wholesalePriceEur ?? (r.costPriceEur ? Number((r.costPriceEur * 1.3225).toFixed(2)) : null);
-            const dist = r.distributorPriceEur ?? (r.costPriceEur ? Number((r.costPriceEur * 1.15).toFixed(2)) : null);
-            return isAdmin
-              ? [r.sku || r.id, r.name, formatPrice(r.costPriceEur), formatPrice(ws), formatPrice(dist)]
-              : [r.sku || r.id, r.name, formatPrice(ws)];
-          });
-          return buildSchedulePdfBlob({
-            title: 'ATLAS HEALTH — 24GENETICS CLINICAL PANELS',
-            subtitle: `CE-IVD Genomics Price Schedule · ${currency}`,
-            metaLine: `Panels: ${filteredProducts.length}  |  Currency: ${currency}`,
-            documentRef: 'DOC-24GEN-2026-V1',
-            currency,
-            tierLabel: isAdmin ? 'Admin Master Schedule' : isGuest ? 'Public Wholeseller Schedule' : 'Authenticated Partner Schedule',
-            isGuest,
-            accountLabel: user?.email || user?.displayName || null,
-            head,
-            body,
-          });
-        }}
-        downloadName={`24Genetics_Price_Schedule_${currency}.pdf`}
-        title="24Genetics Clinical Panels — Official PDF"
-        subtitle={`${filteredProducts.length} panels · ${currency}`}
-      />
-
-      <PublicUnifiedFooter />
-    </div>
+    </PricingScheduleShell>
   );
 }
 

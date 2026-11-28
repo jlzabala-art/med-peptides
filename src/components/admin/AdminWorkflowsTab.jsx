@@ -10,8 +10,7 @@ import ToggleRight from "lucide-react/dist/esm/icons/toggle-right";
 import Save from "lucide-react/dist/esm/icons/save";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { getWorkflowsConfig, saveWorkflowsConfig } from '../../repositories/adminOpsRepository';
 import { Card } from '../ui';
 import PageHeader from '../ui/PageHeader';
 
@@ -82,11 +81,9 @@ export default function AdminWorkflowsTab({ isSubTab }) {
   const loadSettings = async () => {
     setLoading(true);
     try {
-      const docRef = doc(db, 'system_config', 'workflows');
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
+      const dbData = await getWorkflowsConfig();
+      if (dbData) {
         // Merge DB settings with defaults
-        const dbData = snap.data();
         const merged = { ...DEFAULT_WORKFLOWS };
         for (const key in merged) {
           if (dbData[key]) {
@@ -105,8 +102,7 @@ export default function AdminWorkflowsTab({ isSubTab }) {
   const handleSave = async (id) => {
     setSavingId(id);
     try {
-      const docRef = doc(db, 'system_config', 'workflows');
-      await setDoc(docRef, workflows, { merge: true });
+      await saveWorkflowsConfig(workflows);
     } catch (err) {
       console.error("Error saving workflow settings:", err);
     }

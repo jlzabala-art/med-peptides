@@ -46,21 +46,14 @@ export function CopilotProvider({ children }) {
   const openCopilot = () => setIsOpen(true);
   const closeCopilot = () => setIsOpen(false);
 
-  const toggleCommandBar = () => setIsCommandBarOpen(prev => !prev);
+  const toggleCommandBar = () => {
+    setIsCommandBarOpen((prev) => !prev);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('open-atlas-command-palette'));
+    }
+  };
 
-  // Global listener for CMD+K or CTRL+K
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      // CMD+K (Mac) or CTRL+K (Windows)
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        toggleCommandBar();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  // Global Cmd+K / Ctrl+K is handled once by UnifiedCommandPalette at app root.
 
   const value = {
     isOpen,

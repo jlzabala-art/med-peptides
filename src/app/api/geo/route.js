@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getCountryByCode } from '@/data/countries';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(request) {
+export const GET = withApiHandler(async ({ req }) => {
   try {
-    const headers = request.headers;
+    const headers = req.headers;
 
     // 1. Direct Cloud Edge Headers (Vercel, Cloudflare, Google Cloud, Firebase App Hosting)
     let countryCode = 
@@ -102,4 +103,4 @@ export async function GET(request) {
       error: error.message
     });
   }
-}
+});

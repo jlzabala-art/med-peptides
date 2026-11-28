@@ -27,29 +27,6 @@ export default function MobileGoalChipsBar({ activeGoals = [], onToggleGoal }) {
       msOverflowStyle: 'none',
       scrollbarWidth: 'none'
     }}>
-      <style>{`
-        .mgc-container::-webkit-scrollbar { display: none; }
-        .mgc-chip {
-          display: inline-flex;
-          align-items: center;
-          padding: 0.35rem 0.75rem;
-          border-radius: 99px;
-          border: 1px solid var(--color-border, #e2e8f0);
-          background: var(--color-bg-surface, #ffffff);
-          color: var(--color-text-secondary, #475569);
-          font-size: 0.75rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.2s ease;
-          flex-shrink: 0;
-        }
-        .mgc-chip--active {
-          background: var(--color-primary, #003666);
-          color: #ffffff;
-          border-color: var(--color-primary, #003666);
-          box-shadow: 0 2px 6px rgba(0, 54, 102, 0.2);
-        }
-      `}</style>
       {goalsList.map((g) => {
         const isActive = activeGoals.includes(g.id);
         return (

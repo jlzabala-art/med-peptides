@@ -16,8 +16,18 @@ import { trackSearchClick } from '@/services/algoliaInsights';
  * - Admin (`is('admin')`): Full 5-Group Public Screens Index + Live Patient/Rx + Algolia.
  * - Non-Admin: Strictly scoped to the current page context (never exposes cross-app directory or patient list).
  */
-export default function GlobalPublicCommandPalette() {
-  const [isOpen, setIsOpen] = useState(false);
+export default function GlobalPublicCommandPalette({ controlledOpen, onControlledClose } = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? Boolean(controlledOpen) : internalOpen;
+  const setIsOpen = (val) => {
+    if (isControlled) {
+      const next = typeof val === 'function' ? val(isOpen) : val;
+      if (!next) onControlledClose?.();
+      return;
+    }
+    setInternalOpen(val);
+  };
   const [query, setQuery] = useState('');
   const [searchScope, setSearchScope] = useState('directory'); // 'directory' | 'rx' | 'protocols' | 'products' | 'all'
   const [rxMatches, setRxMatches] = useState([]);
@@ -68,13 +78,13 @@ export default function GlobalPublicCommandPalette() {
     return () => window.removeEventListener('open-atlas-command-palette', handleOpen);
   }, [pathname, isAdminUser]);
 
-  // Listen for ⌘K / Ctrl+K globally across all screens
+  // Listen for ⌘K / Ctrl+K only when standalone (UnifiedCommandPalette coordinates root shortcut)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if (!isControlled && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         if (pathname.startsWith('/patient/dna-report')) return; // Handled by DNA Portal omnibox
         e.preventDefault();
-        setIsOpen((prev) => {
+        setInternalOpen((prev) => {
           if (!prev) setSearchScope(resolveDefaultScope(pathname, isAdminUser));
           return !prev;
         });
@@ -84,7 +94,13 @@ export default function GlobalPublicCommandPalette() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [pathname, isOpen, isAdminUser]);
+  }, [pathname, isOpen, isAdminUser, isControlled]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSearchScope(resolveDefaultScope(pathname, isAdminUser));
+    }
+  }, [isOpen, pathname, isAdminUser]);
 
   // Load recent patients/prescriptions ONLY for Admin when opened in 'rx' scope with empty query
   useEffect(() => {

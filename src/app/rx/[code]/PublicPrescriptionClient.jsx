@@ -67,8 +67,7 @@ import { triggerHaptic } from '@/utils/haptics';
 import { verifyPatientAccessKey } from '@/utils/prescriptionToken';
 import { notifyPrescriptionStatusUpdated } from '@/app/labels/utils/labelHelpers';
 import toast from 'react-hot-toast';
-import { db } from '@/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { subscribeToPrescriptionById } from '@/repositories/prescriptionRepository';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
@@ -433,34 +432,30 @@ export default function PublicPrescriptionClient({ rx, embedded = false, onBackT
 
   // Real-time Firestore sync: updates status & full clinical data whenever changed in doctor/admin portal or label editor
   useEffect(() => {
-    if (!rxId || !db) return;
+    if (!rxId) return;
     try {
-      const docRef = doc(db, 'prescriptions', String(currentRx.id || rx?.id || rxId));
-      const unsubscribe = onSnapshot(docRef, (docSnap) => {
-        if (docSnap && docSnap.exists()) {
-          const data = docSnap.data();
-          const newStatus = String(data.status || data.state || data.orderStatus || data.fagronStatus || '').toLowerCase().trim();
+      const targetId = String(currentRx.id || rx?.id || rxId);
+      const unsubscribe = subscribeToPrescriptionById(targetId, (data) => {
+        const newStatus = String(data.status || data.state || data.orderStatus || data.fagronStatus || '').toLowerCase().trim();
 
-          setCurrentRx(prev => {
-            const prevStatus = String(prev.status || prev.state || prev.orderStatus || '').toLowerCase().trim();
-            const isStatusChanged = newStatus && newStatus !== prevStatus;
-            const isTrackingChanged = data.trackingNumber && data.trackingNumber !== prev.trackingNumber;
-            const isUpdatedChanged = data.updatedAt && data.updatedAt !== prev.updatedAt;
-            if (!isStatusChanged && !isTrackingChanged && !isUpdatedChanged && prev.id === docSnap.id) {
-              return prev; // Identical state: preserve reference, eliminate hydration flicker
-            }
-            return {
-              ...prev,
-              ...data,
-              id: docSnap.id
-            };
-          });
-
-          if (newStatus) {
-            setCurrentStatus(prevStatus => prevStatus === newStatus ? prevStatus : newStatus);
+        setCurrentRx((prev) => {
+          const prevStatus = String(prev.status || prev.state || prev.orderStatus || '').toLowerCase().trim();
+          const isStatusChanged = newStatus && newStatus !== prevStatus;
+          const isTrackingChanged = data.trackingNumber && data.trackingNumber !== prev.trackingNumber;
+          const isUpdatedChanged = data.updatedAt && data.updatedAt !== prev.updatedAt;
+          if (!isStatusChanged && !isTrackingChanged && !isUpdatedChanged && prev.id === data.id) {
+            return prev; // Identical state: preserve reference, eliminate hydration flicker
           }
+          return {
+            ...prev,
+            ...data,
+            id: data.id,
+          };
+        });
+
+        if (newStatus) {
+          setCurrentStatus((prevStatus) => (prevStatus === newStatus ? prevStatus : newStatus));
         }
-        // Silently catch permission error in unauthenticated public view
       });
       return () => unsubscribe();
     } catch (err) {

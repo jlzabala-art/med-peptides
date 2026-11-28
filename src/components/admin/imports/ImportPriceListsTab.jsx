@@ -3,8 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { Checkbox } from '../../../components/ui';
 import BaseImportTab from './BaseImportTab';
-import { db } from '../../../firebase';
-import { serverTimestamp } from 'firebase/firestore';
 import { useShop } from '../../../context/ShopProvider';
 import Fuse from 'fuse.js';
 import { CheckCircle, AlertCircle } from '@/lib/icons';

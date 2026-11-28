@@ -2,9 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, Save, AlertCircle } from '@/lib/icons';
-import { db } from '../../../firebase';
-
-import { doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { bulkUpdateCatalogRecords } from '../../../repositories/productRepository';
 import toast from 'react-hot-toast';
 
 export default function BulkUpdateModal({ isOpen, onClose, selectedIds, variants = [], onSuccess }) {
@@ -42,23 +40,7 @@ export default function BulkUpdateModal({ isOpen, onClose, selectedIds, variants
 
     setLoading(true);
     try {
-      const batch = writeBatch(db);
-      
-      selectedIds.forEach(id => {
-        // Try to find if it's a variant or product in our variants array
-        const v = variants.find(val => val.id === id);
-        if (v && v.productId) {
-          // It's a variant
-          const ref = doc(db, 'products', v.productId, 'variants', id);
-          batch.update(ref, updates);
-        } else {
-          // Fallback to product
-          const ref = doc(db, 'products', id);
-          batch.update(ref, updates);
-        }
-      });
-
-      await batch.commit();
+      await bulkUpdateCatalogRecords(selectedIds, variants, updates);
       toast.success(`Successfully updated ${selectedIds.length} items`);
       if (onSuccess) onSuccess();
       onClose();

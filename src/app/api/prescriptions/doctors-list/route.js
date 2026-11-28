@@ -1,4 +1,5 @@
 import { getDoctorsWithPrescriptions } from '@/lib/doctorCache';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 export const dynamic = 'force-dynamic';
 
@@ -6,24 +7,20 @@ export const dynamic = 'force-dynamic';
  * GET /api/prescriptions/doctors-list
  * Returns list of doctors who have active prescriptions in the system.
  */
-export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const forceRefresh = searchParams.get('refresh') === 'true';
+export const GET = withApiHandler(async ({ searchParams }) => {
+  const forceRefresh = searchParams.get('refresh') === 'true';
+  const doctors = await getDoctorsWithPrescriptions({ forceRefresh });
 
-    const doctors = await getDoctorsWithPrescriptions({ forceRefresh });
-
-    return Response.json({
+  return Response.json(
+    {
       success: true,
       count: doctors.length,
-      doctors
-    }, {
+      doctors,
+    },
+    {
       headers: {
-        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600'
-      }
-    });
-  } catch (error) {
-    console.error('API GET /api/prescriptions/doctors-list error:', error);
-    return Response.json({ success: false, error: error.message }, { status: 500 });
-  }
-}
+        'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
+      },
+    }
+  );
+});

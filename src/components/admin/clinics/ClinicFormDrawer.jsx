@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import UniversalFormDrawer from '../../shared/UniversalFormDrawer';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { createClinicRecord } from '../../../repositories/adminOpsRepository';
 import { useToast } from '../../../hooks/useToast';
 import { Sparkles, Loader2 } from '@/lib/icons';
 
@@ -72,18 +71,7 @@ export default function ClinicFormDrawer({ isOpen, onClose, onComplete }) {
 
   const handleSave = async (data) => {
     try {
-      const docData = {
-        ...data,
-        status: 'active',
-        createdAt: serverTimestamp(),
-        revenue: 0,
-        patientCount: 0,
-        physicianCount: 0,
-        pendingApprovals: 0,
-        lastActivity: new Date().toISOString().split('T')[0],
-      };
-      const docRef = await addDoc(collection(db, 'clinics'), docData);
-      const createdClinic = { id: docRef.id, ...docData };
+      const createdClinic = await createClinicRecord(data);
       if (onComplete) onComplete(createdClinic);
       onClose();
     } catch (e) {

@@ -14,6 +14,7 @@ import PenDialVisualizer from '@/components/reconstitution/PenDialVisualizer';
 import NonInjectableVisualizer from '@/components/reconstitution/NonInjectableVisualizer';
 import StepTimelineList from '@/components/ui/StepTimelineList';
 import PageHeroCard from '@/components/ui/PageHeroCard';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import {
@@ -329,7 +330,50 @@ export default function CalculatorClient() {
       <ClinicalFormatSwitcher activeFormat="calculator" lang={lang} />
 
       {/* ── MAIN 3-STEP PATIENT WORKFLOW + UNIFIED COMPACT GCP HERO + 4-KPI SUMMARY ── */}
-      <main style={{ maxWidth: '1240px', margin: '0 auto', padding: '0.85rem 1.25rem 6.5rem', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <main className="atlas-page-shell" style={{ paddingBottom: '6.5rem' }}>
+        <AtlasLeftRailLayout
+          title={selectedProduct.name}
+          status="active"
+          statusLabel={isEs ? activeFormat.nameEs : activeFormat.name}
+          entityId={selectedStrength.name}
+          storageKey="atlas_rail_calculator"
+          navTitle={isEs ? 'Formato de Entrega' : 'Delivery Format'}
+          navItems={availableFormatIds.map((fid) => {
+            const meta = FORMAT_SHORT_BADGE[fid] || { en: fid, es: fid };
+            return {
+              id: fid,
+              label: isEs ? meta.es : meta.en,
+              icon: fid === 'vial' || fid === 'pen' || fid === 'cartridge' ? Syringe : Droplets,
+            };
+          })}
+          activeNavId={formatId}
+          onSelectNav={(fid) => selectFormat(fid)}
+          propertiesTitle={isEs ? 'Pauta Activa' : 'Active Calculation'}
+          properties={[
+            { label: isEs ? 'Péptido' : 'Peptide', value: selectedProduct.name },
+            { label: isEs ? 'Fuerza' : 'Strength', value: selectedStrength.name },
+            { label: isEs ? 'Resultado' : 'Output', value: activeActionSummary },
+            { label: isEs ? 'Rendimiento' : 'Yield', value: `~${recon.totalDoses || 0}` },
+          ]}
+          primaryAction={{
+            label: copiedLink ? (isEs ? 'Enlace Copiado' : 'Link Copied') : (isEs ? 'Copiar Guía' : 'Copy Share Link'),
+            icon: copiedLink ? Check : Copy,
+            onClick: () => handleCopyShareUrl(currentShareOverrides),
+          }}
+          secondaryActions={[
+            {
+              label: isEs ? 'Código QR' : 'Share QR Code',
+              icon: QrCode,
+              onClick: () => handleOpenQr?.(currentShareOverrides),
+            },
+          ]}
+          links={[
+            { label: isEs ? '27 Plumas U-100 ↗' : '27-Pen Clinical Guide ↗', href: `/pricing/pens${isEs ? '?lang=es' : ''}` },
+            { label: isEs ? 'Protocolos Clínicos ↗' : 'Clinical Protocols ↗', href: '/proto' },
+          ]}
+          mobileTriggerLabel={isEs ? 'Formato & Resumen' : 'Format & Summary'}
+        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {activeRxCode && (
           <div
             style={{
@@ -1548,6 +1592,8 @@ export default function CalculatorClient() {
             </button>
           </div>
         </section>
+        </div>
+        </AtlasLeftRailLayout>
       </main>
 
       <PublicUnifiedFooter />

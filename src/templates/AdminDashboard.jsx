@@ -14,10 +14,6 @@ import { db } from '../firebase';
 import PanelShell from '../components/shell/PanelShell';
 import PageTransition from '../components/PageTransition';
 import dynamic from 'next/dynamic';
-
-const Omnibar = dynamic(() => import('../components/admin/Omnibar'), {
-  ssr: false,
-});
 import { useRoleAccess } from '../hooks/useRoleAccess';
 import { usePortalNavigation } from '../hooks/usePortalNavigation';
 
@@ -180,19 +176,6 @@ export default function AdminDashboard({ children }) {
   const pendingInboxItems = useInboxPendingCount();
   const upcomingCalendarCount = useUpcomingCalendarCount();
   const pendingApiCount = usePendingApiCount();
-  const [isOmnibarOpen, setIsOmnibarOpen] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsOmnibarOpen(true);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   const isAccountManager = is('account_manager') || userProfile?.role === 'account_manager';
 
   const dynamicPinnedItems = React.useMemo(() => {
@@ -366,7 +349,6 @@ export default function AdminDashboard({ children }) {
           {children}
         </React.Suspense>
       </div>
-      <Omnibar isOpen={isOmnibarOpen} onClose={() => setIsOmnibarOpen(false)} />
     </PanelShell>
   );
 }

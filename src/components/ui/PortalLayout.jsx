@@ -17,7 +17,6 @@ import SidebarGadget from '../shared/AppSidebar/SidebarGadget';
 import { db } from '../../firebase';
 
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import CommandPalette from '../CommandPalette';
 import useSessionTracking from '../../hooks/useSessionTracking';
 
 import { useAuth } from '../../context/AuthContext';
@@ -219,19 +218,17 @@ export default function PortalLayout({
   // Real-time attention notifications state
   const [isNotificationsOpen, setNotificationsOpen] = useState(false);
   const [optimisticReadIds, setOptimisticReadIds] = useState([]); // Instant UI update
-  // Command Palette
-  const [isPaletteOpen, setPaletteOpen] = useState(false);
+  const openUnifiedPalette = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('open-atlas-command-palette'));
+    }
+  };
   // Help Drawer
   const [isHelpOpen, setHelpOpen] = useState(false);
 
-  // Listen for Cmd+K / Ctrl+K and ?
+  // Cmd+K is owned once at app root by UnifiedCommandPalette; keep Cmd+J/I and ? local to portal
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Cmd+K or Ctrl+K for Palette
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
       // Cmd+J or Cmd+I for Atlas AI
       if ((e.metaKey || e.ctrlKey) && (e.key === 'j' || e.key === 'J' || e.key === 'i' || e.key === 'I')) {
         e.preventDefault();
@@ -245,13 +242,6 @@ export default function PortalLayout({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Listen for custom event from Sidebar to open the command palette
-  useEffect(() => {
-    const openFromSidebar = () => setPaletteOpen(true);
-    window.addEventListener('sidebar:open-palette', openFromSidebar);
-    return () => window.removeEventListener('sidebar:open-palette', openFromSidebar);
   }, []);
 
   // Fetch real-time attention alerts using the custom polling hook
@@ -580,7 +570,7 @@ export default function PortalLayout({
             <input
               type="text"
               placeholder="Search everything..."
-              onClick={() => setPaletteOpen(true)}
+              onClick={openUnifiedPalette}
               readOnly
             />
             <span className="portal-header-search-kbd">⌘K</span>
@@ -592,7 +582,7 @@ export default function PortalLayout({
           {/* Search icon — shown only on mobile (CSS), replaces the search bar */}
           <button
             className="portal-header-search-btn"
-            onClick={() => setPaletteOpen(true)}
+            onClick={openUnifiedPalette}
             title="Search"
           >
             <Search size={20} />
@@ -1078,20 +1068,6 @@ export default function PortalLayout({
 
       </div>
 
-      <CommandPalette
-        isOpen={isPaletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        navGroups={sidebarNavGroups}
-        pinnedItems={sidebarPinnedItems}
-        onNavigate={onNavigate}
-        portalType={roleContext}
-        onAskAI={(q) => {
-          setPaletteOpen(false);
-          window.dispatchEvent(
-            new CustomEvent('open-atlas-ai', { detail: { query: q } })
-          );
-        }}
-      />
       <CustomerPreviewDrawer />
       <CopilotWorkspacePanel />
       <HelpDrawer isOpen={isHelpOpen} onClose={() => setHelpOpen(false)} />

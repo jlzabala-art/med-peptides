@@ -19,19 +19,16 @@ import DataTable from '../ui/DataTable';
 
 
 
-import { collection, query, getDocs, orderBy, limit } from 'firebase/firestore';
 import CuriosityMap from './gadgets/CuriosityMap';
 import LanguageSplit from './gadgets/LanguageSplit';
 import FrictionSignals from './gadgets/FrictionSignals';
 import { Card, MetricCard, Button } from '../ui';
-import { db } from '../../firebase';
+import { getClinicalLogs, getClinicalAiDatasets } from '../../repositories/adminOpsRepository';
 
 
 // ─── Data fetch ───────────────────────────────────────────────────────────────
 async function fetchLogs() {
-  const q = query(collection(db, 'clinical_logs'), orderBy('timestamp', 'desc'), limit(500));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return getClinicalLogs(500);
 }
 
 // ─── Token matching & Normalization helpers ─────────────────────────────────
@@ -427,17 +424,12 @@ export default function AdminClinicalAITab({ context = null }) {
     setLoading(true);
     setError(null);
     try {
-      const [logsSnap, productsSnap, supplementsSnap, protocolsSnap] = await Promise.all([
-        getDocs(query(collection(db, 'clinical_logs'), orderBy('timestamp', 'desc'), limit(500))),
-        getDocs(collection(db, 'products')),
-        getDocs(collection(db, 'supplements')),
-        getDocs(collection(db, 'protocols')),
-      ]);
-
-      const fetchedLogs = logsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const fetchedProducts = productsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const fetchedSupplements = supplementsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const fetchedProtocols = protocolsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const {
+        logs: fetchedLogs,
+        products: fetchedProducts,
+        supplements: fetchedSupplements,
+        protocols: fetchedProtocols,
+      } = await getClinicalAiDatasets();
 
       setLogs(fetchedLogs);
       setProducts(fetchedProducts);

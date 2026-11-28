@@ -3,8 +3,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { getProtocolTemplate } from '../../repositories/protocolRepository';
 import StatusChip from '../ui/StatusChip';
 
 import { ArrowLeft, Edit3, FlaskConical } from '@/lib/icons';
@@ -26,10 +25,9 @@ export default function AdminProtocolView() {
   useEffect(() => {
     const fetchProtocol = async () => {
       try {
-        const docRef = doc(db, 'protocols', id);
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          setProtocol({ id: snap.id, ...snap.data() });
+        const fetched = await getProtocolTemplate(id);
+        if (fetched) {
+          setProtocol(fetched);
         } else {
           router.push('/admin/protocols');
         }

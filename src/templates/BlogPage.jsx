@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
-
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { useBlogPosts } from '../hooks/useBlogPosts';
 import BlogCard from '../components/blog/BlogCard';
 import blogHeroImg from '../assets/images/blog_hero_knowledge.png';
@@ -27,6 +27,9 @@ export default function BlogPage() {
     description: 'Explore peer-reviewed scientific articles, physiological mechanisms, and clinical insights across our 7 physiological optimization goals.',
     canonical: '/blog',
   });
+
+  // Register minimal Atlas AI context (Regla #69)
+  useRegisterAtlasContext({ label: 'Blog — Academy', page: 'blog', hidden: false }, []);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');

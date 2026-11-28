@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { getImportHistory } from '../../../repositories/importsRepository';
 import { format } from 'date-fns';
 import { History, FileText, Calendar, User } from '@/lib/icons';
 import PageHeader from '../../ui/PageHeader';
@@ -19,9 +18,7 @@ export default function AdminImportHistoryTab() {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const q = query(collection(db, 'import_history'), orderBy('timestamp', 'desc'), limit(50));
-        const snapshot = await getDocs(q);
-        const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const data = await getImportHistory(50);
         setHistory(data);
       } catch (err) {
         console.error("Error fetching import history:", err);

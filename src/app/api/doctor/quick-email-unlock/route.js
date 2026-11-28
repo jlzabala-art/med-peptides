@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
 import { getDoctorPortalData } from '@/lib/doctorCache';
 import crypto from 'crypto';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 /**
  * POST /api/doctor/quick-email-unlock
@@ -9,9 +9,8 @@ import crypto from 'crypto';
  * verifies that the entered email matches the doctor's registered email(s)
  * or assistant email on file, and issues a 90-day workstation token.
  */
-export async function POST(request) {
+export const POST = withApiHandler(async ({ body, db }) => {
   try {
-    const body = await request.json();
     const doctorSlug = String(body?.doctorSlug || '').trim();
     const emailInput = String(body?.email || '').toLowerCase().trim();
 
@@ -22,7 +21,7 @@ export async function POST(request) {
       );
     }
 
-    if (!adminDb) {
+    if (!db) {
       return NextResponse.json(
         { authorized: false, error: 'Clinical database temporarily unavailable.' },
         { status: 503 }
@@ -61,7 +60,7 @@ export async function POST(request) {
       viewerRole = 'assistant';
     } else if (doc.id) {
       // Fallback: check raw user document in Firestore for secondaryEmail / assistantEmail / array fields
-      const userSnap = await adminDb.collection('users').doc(doc.id).get();
+      const userSnap = await db.collection('users').doc(doc.id).get();
       if (userSnap.exists) {
         const u = userSnap.data() || {};
         const extraDocEmails = [
@@ -96,7 +95,7 @@ export async function POST(request) {
     const workstationToken = `ws_${crypto.randomBytes(24).toString('hex')}`;
     const expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
 
-    await adminDb.collection('doctor_workstations').doc(workstationToken).set({
+    await db.collection('doctor_workstations').doc(workstationToken).set({
       token: workstationToken,
       doctorSlug: doc.opaqueCode || doctorSlug,
       opaqueCode: doc.opaqueCode || '',
@@ -121,4 +120,4 @@ export async function POST(request) {
       { status: 500 }
     );
   }
-}
+});

@@ -18,6 +18,7 @@ import PublicUnifiedHeader from '../shared/PublicUnifiedHeader';
 import ClinicalFormatSwitcher from '../pricing/shared/ClinicalFormatSwitcher';
 import PageHeroCard from '../ui/PageHeroCard';
 import PublicUnifiedFooter from '../shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '../shared/layouts/AtlasLeftRailLayout';
 import ProtocolsCatalogSidebar from './ProtocolsCatalogSidebar';
 import ProtocolCatalogKpiStrip from './ProtocolCatalogKpiStrip';
 import ProtocolCatalogSearchToolbar from './ProtocolCatalogSearchToolbar';
@@ -229,6 +230,57 @@ export default function PublicProtocolsCatalogView({ initialProtocols = [] }) {
       <ClinicalFormatSwitcher activeFormat="protocols" lang={lang} />
 
       <main className="atlas-page-shell">
+        <AtlasLeftRailLayout
+          title={isEs ? 'Protocolos Clínicos' : 'Clinical Protocols'}
+          status="published"
+          statusLabel="SSOT"
+          entityId={`${enrichedProtocols.length} PROTOCOLS`}
+          storageKey="atlas_rail_protocols_catalog"
+          navTitle={isEs ? 'Objetivos Terapéuticos' : 'Therapeutic Goals'}
+          navItems={[
+            {
+              id: 'all',
+              label: isEs ? 'Todos los Objetivos' : 'All Goals',
+              icon: FlaskConical,
+              badge: enrichedProtocols.length,
+            },
+            ...GOAL_BUCKETS.map((b) => ({
+              id: b.id,
+              label: GOAL_TRANSLATIONS[b.id]?.[lang] || b.label,
+              icon: b.icon || FlaskConical,
+              badge: goalCounts[b.id] || 0,
+            })),
+          ]}
+          activeNavId={selectedGoal}
+          onSelectNav={(goalId) => setSelectedGoal(goalId)}
+          propertiesTitle={isEs ? 'Resumen de Directorio' : 'Directory Context'}
+          properties={[
+            { label: isEs ? 'Visibles' : 'Visible', value: `${filteredProtocols.length} / ${enrichedProtocols.length}` },
+            { label: isEs ? 'En Corto' : 'Shortlist', value: String(shortlistSlugs.size) },
+            { label: isEs ? 'Comparar' : 'Compare', value: `${compareProtocols.length} / 3` },
+          ]}
+          primaryAction={{
+            label: isEs ? 'Consultar Directorio' : 'Inquire Directory',
+            icon: Mail,
+            onClick: () => setIsInquiryDrawerOpen(true),
+          }}
+          secondaryActions={
+            compareProtocols.length > 0
+              ? [
+                  {
+                    label: isEs ? `Comparar (${compareProtocols.length})` : `Compare (${compareProtocols.length})`,
+                    icon: GitCompare,
+                    onClick: () => setIsCompareOpen(true),
+                  },
+                ]
+              : []
+          }
+          links={[
+            { label: isEs ? 'Protocol Finder Guiado ↗' : 'Guided Protocol Finder ↗', href: '/protocol-finder' },
+            { label: isEs ? 'Calculadora de Dosificación ↗' : 'Dosing Calculator ↗', href: '/calculator' },
+          ]}
+          mobileTriggerLabel={isEs ? 'Objetivos & Contexto' : 'Goals & Context'}
+        >
         {/* ── 1. Compact Executive Hero Section ── */}
         <PageHeroCard
           brandLeft="ATLAS HEALTH"
@@ -671,6 +723,7 @@ export default function PublicProtocolsCatalogView({ initialProtocols = [] }) {
         }}
         lang={lang}
       />
+      </AtlasLeftRailLayout>
       </main>
 
       {/* Protocol QR Modal */}

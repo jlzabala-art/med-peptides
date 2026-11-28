@@ -3,15 +3,26 @@
 import React from 'react';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import SectionErrorBoundary from '@/components/ui/SectionErrorBoundary';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import { ShieldCheck, FileText, Lock, BookOpen, FlaskConical } from '@/lib/icons';
 
 const VARIANT_MAX_WIDTH = {
-  legal: '820px',
-  article: '920px',
-  faq: '980px',
-  landing: '1240px',
+  legal: '1240px',
+  article: '1240px',
+  faq: '1240px',
+  landing: '1280px',
 };
+
+const EDITORIAL_NAV_LINKS = [
+  { label: 'About Atlas Health', href: '/about', icon: BookOpen },
+  { label: 'Regulatory Standards', href: '/regulatory', icon: ShieldCheck },
+  { label: 'Privacy Policy', href: '/privacy', icon: Lock },
+  { label: 'Terms of Service', href: '/terms', icon: FileText },
+  { label: 'B2B Price Schedules', href: '/pricing', icon: FlaskConical },
+];
 
 /**
  * EditorialPageLayout
@@ -34,7 +45,12 @@ export default function EditorialPageLayout({
   toc = null, // Índice lateral opcional en desktop
   children,
 }) {
-  const maxWidth = VARIANT_MAX_WIDTH[variant] || '920px';
+  const maxWidth = VARIANT_MAX_WIDTH[variant] || '1240px';
+
+  useRegisterAtlasContext(
+    { label: title || 'Atlas Health', page: 'editorial', hidden: false },
+    [title]
+  );
 
   return (
     <div
@@ -123,11 +139,24 @@ export default function EditorialPageLayout({
           </header>
         )}
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2rem', alignItems: 'flex-start' }}>
+        <AtlasLeftRailLayout
+          title={title || 'Atlas Health'}
+          status="published"
+          statusLabel={variant === 'legal' ? 'Governance' : 'Institutional'}
+          navTitle="Navigation"
+          navItems={EDITORIAL_NAV_LINKS.map((item) => ({
+            id: item.href,
+            label: item.label,
+            href: item.href,
+            icon: item.icon,
+          }))}
+          extraRailContent={toc}
+          storageKey="atlas_editorial_left_rail_v1"
+          mobileTriggerLabel="Navigation & Docs"
+        >
           <SectionErrorBoundary sectionName={title || 'Editorial Content'}>
             <article
               style={{
-                flex: '999 1 560px',
                 minWidth: 0,
                 background: variant === 'landing' ? 'transparent' : '#ffffff',
                 border: variant === 'landing' ? 'none' : '1px solid #e2e8f0',
@@ -138,23 +167,7 @@ export default function EditorialPageLayout({
               {children}
             </article>
           </SectionErrorBoundary>
-
-          {toc && (
-            <aside
-              style={{
-                flex: '1 1 240px',
-                position: 'sticky',
-                top: '5.5rem',
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '14px',
-                padding: '1rem 1.25rem',
-              }}
-            >
-              {toc}
-            </aside>
-          )}
-        </div>
+        </AtlasLeftRailLayout>
       </main>
 
       <PublicUnifiedFooter whiteLabel={whiteLabel} />

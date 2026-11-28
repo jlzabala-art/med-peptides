@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import {
   RotateCcw,
 } from 'lucide-react';
+import { FileText, Share2, Eye, Tag } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePricing } from '@/hooks/usePricing';
@@ -26,6 +27,7 @@ import PricingExportModal from './PricingExportModal';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import { buildSchedulePdfBlob } from '@/lib/pdf/schedulePdfBuilder';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 
 export default function ModularPriceSchedule({
   initialProducts = [],
@@ -298,6 +300,16 @@ export default function ModularPriceSchedule({
     return found ? Number(found.qty || 0) : 0;
   }, [workspace?.rfqItems, storageNamespace]);
 
+  const railNavItems = useMemo(() => {
+    const safeCats = Array.isArray(categories) && categories.length > 0 ? categories : ['all'];
+    return safeCats.map((cat) => ({
+      id: cat,
+      label: cat === 'all' ? t('All Formulations', 'Todas las Formulaciones') : cat,
+      icon: Tag,
+      badge: cat === 'all' ? processedProducts.length : undefined,
+    }));
+  }, [categories, processedProducts.length, t]);
+
   return (
     <div className="colway-price-root atlas-page-bg">
       <PublicUnifiedHeader
@@ -322,6 +334,42 @@ export default function ModularPriceSchedule({
       />
 
       <main className="atlas-page-shell">
+        <AtlasLeftRailLayout
+          title={exportBrandTitle}
+          status="published"
+          statusLabel={currency}
+          entityId={documentRef}
+          storageKey={`atlas_rail_${storageNamespace}`}
+          navTitle={t('Categories', 'Categorías')}
+          navItems={railNavItems}
+          activeNavId={selectedCategory}
+          onSelectNav={(catId) => setSelectedCategory(catId)}
+          propertiesTitle={t('Schedule Context', 'Contexto de Tarifa')}
+          properties={[
+            { label: t('Currency', 'Moneda'), value: currency },
+            { label: t('Tier', 'Nivel'), value: String(effectiveRole || 'guest') },
+            { label: t('Visible SKUs', 'SKUs Visibles'), value: `${filteredProducts.length} / ${processedProducts.length}` },
+            { label: t('Ref', 'Ref'), value: documentRef, copyable: true },
+          ]}
+          primaryAction={{
+            label: t('Export PDF / Excel', 'Exportar PDF / Excel'),
+            icon: FileText,
+            onClick: () => setIsExportModalOpen(true),
+          }}
+          secondaryActions={[
+            {
+              label: t('Preview PDF', 'Vista Previa PDF'),
+              icon: Eye,
+              onClick: () => setIsPdfPreviewOpen(true),
+            },
+            {
+              label: copied ? t('Copied', 'Copiado') : t('Copy Link', 'Copiar Enlace'),
+              icon: Share2,
+              onClick: handleCopyLink,
+            },
+          ]}
+          mobileTriggerLabel={t('Categories & Schedule', 'Categorías y Tarifa')}
+        >
         <PageHeroCard
           brandLeft={brandLeft}
           brandRight={brandRight}
@@ -541,6 +589,7 @@ export default function ModularPriceSchedule({
             setSelectedCategory('all');
           }}
         />
+        </AtlasLeftRailLayout>
       </main>
 
       <PricingExportModal

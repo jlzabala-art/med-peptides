@@ -7,9 +7,8 @@ import React, { useState, useEffect } from 'react';
 
 
 
-import { db } from '../../firebase';
-
-import { collection, getDocs, addDoc } from 'firebase/firestore';
+import { listRawProductsLimited } from '../../repositories/productRepository';
+import { createCustomProtocolRecord } from '../../repositories/adminOpsRepository';
 import notifier from '../../services/NotificationService';
 import { PackagePlus, Beaker, Plus, X, Save, AlertTriangle } from '@/lib/icons';
 
@@ -25,8 +24,8 @@ export default function CustomProtocolBuilder({ onSaved, onClose }) {
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const snap = await getDocs(collection(db, 'products'));
-        setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        const docs = await listRawProductsLimited(300);
+        setProducts(docs);
       } catch (err) {
         console.error(err);
       } finally {
@@ -80,7 +79,7 @@ export default function CustomProtocolBuilder({ onSaved, onClose }) {
     };
 
     try {
-      await addDoc(collection(db, 'protocols'), customProtocol);
+      await createCustomProtocolRecord(customProtocol);
       if (onSaved) onSaved();
     } catch (err) {
       console.error(err);

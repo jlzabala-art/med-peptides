@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-
-
-
-
-
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import * as fb from '../../firebase';
-const db = fb?.db;
+import { logEntityActivity } from '../../repositories/adminOpsRepository';
 import toast from 'react-hot-toast';
 import { Mail, Phone, MessageCircle, FileText, Send } from '@/lib/icons';
 
@@ -18,14 +11,13 @@ export default function CommunicationHub({ entityId, entityType, entityName, ema
 
   const logActivity = async (type, title, description) => {
     try {
-      await addDoc(collection(db, 'activities'), {
+      await logEntityActivity({
         relatedEntityId: entityId,
         entityType,
         entityName,
         type,
         title,
         description,
-        createdAt: serverTimestamp(),
       });
       toast.success(`${title} logged successfully.`);
     } catch (error) {

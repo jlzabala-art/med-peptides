@@ -2,8 +2,7 @@
 import { useRouter } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { getProtocolTemplate } from '../../repositories/protocolRepository';
 
 import { updateProtocolFull } from '../../services/protocolStorage';
 import { useToast } from '../../hooks/useToast';
@@ -32,10 +31,9 @@ export default function AdminProtocolEdit() {
 
     const fetchProtocol = async () => {
       try {
-        const docRef = doc(db, 'protocols', id);
-        const snap = await getDoc(docRef);
-        if (snap.exists()) {
-          setProtocol({ id: snap.id, ...snap.data() });
+        const fetched = await getProtocolTemplate(id);
+        if (fetched) {
+          setProtocol(fetched);
         } else {
           showToast('Protocol not found', 'error');
           router.push('/admin/protocols');

@@ -456,3 +456,51 @@
   margin: 0 auto 1.5rem;
   line-height: 1.6;
 }
+
+/* ── Unified Workplace Loader Keyframe (RoleDashboard & Portals) ─── */
+@keyframes workplace-pulse {
+  0% { transform: scale(0.92); opacity: 0.7; box-shadow: 0 0 0 0 rgba(0, 54, 102, 0.3); }
+  50% { transform: scale(1.06); opacity: 1; box-shadow: 0 0 0 12px rgba(0, 54, 102, 0); }
+  100% { transform: scale(0.92); opacity: 0.7; box-shadow: 0 0 0 0 rgba(0, 54, 102, 0); }
+}
+
+.universal-layout-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.atlas-skeleton-block {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: atlasSkeletonPulse 1.4s ease-in-out infinite;
+  border: 1px solid #e2e8f0;
+}
+@keyframes atlasSkeletonPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.shipment-stepper { display: flex; align-items: flex-start; gap: 0; position: relative; padding: 0.5rem 0; }
+.shipment-stepper__step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; text-align: center; }
+.shipment-stepper__dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: #e2e8f0; color: #94a3b8; border: 2px solid #e2e8f0; position: relative; z-index: 2; transition: all 0.3s ease; }
+.shipment-stepper__step.completed .shipment-stepper__dot { background: var(--success, #10b981); border-color: var(--success, #10b981); color: white; }
+.shipment-stepper__step.current .shipment-stepper__dot { background: white; border-color: var(--primary, #003666); color: var(--primary, #003666); box-shadow: 0 0 0 4px rgba(0, 54, 102, 0.15); }
+.shipment-stepper__connector { position: absolute; top: 16px; left: calc(50% + 16px); right: calc(-50% + 16px); height: 2px; background: #e2e8f0; z-index: 1; }
+.shipment-stepper__connector.completed { background: var(--success, #10b981); }
+.shipment-stepper__label { margin-top: 0.5rem; font-size: 0.72rem; font-weight: 600; color: #64748b; text-transform: capitalize; }
+.shipment-stepper__step.current .shipment-stepper__label { color: var(--primary, #003666); }
+.shipment-stepper__step.completed .shipment-stepper__label { color: var(--success, #10b981); }
+.shipment-stepper__timestamp { font-size: 0.65rem; color: #94a3b8; margin-top: 0.2rem; }
+
+.mgc-container::-webkit-scrollbar { display: none; }
+.mgc-chip { display: inline-flex; align-items: center; padding: 0.35rem 0.75rem; border-radius: 99px; border: 1px solid var(--color-border, #e2e8f0); background: var(--color-bg-surface, #ffffff); color: var(--color-text-secondary, #475569); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0; }
+.mgc-chip--active { background: var(--color-primary, #003666); color: #ffffff; border-color: var(--color-primary, #003666); box-shadow: 0 2px 6px rgba(0, 54, 102, 0.2); }

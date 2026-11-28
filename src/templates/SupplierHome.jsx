@@ -1,51 +1,13 @@
-import { usePathname, useRouter } from 'next/navigation';
+"use client";
+
 import React from 'react';
-import { 
-  LayoutDashboard, ShoppingBag, Globe, History, Settings, 
-  LogOut, Package, MessageSquare, FileText, Truck 
-} from '@/lib/icons';
+import { Globe } from '@/lib/icons';
 import { useAuth } from '../context/AuthContext';
-
-import PanelShell from '../components/shell/PanelShell';
+import UnifiedPortalRunner from '../components/shell/UnifiedPortalRunner';
 import DashboardEngine from '../engine/DashboardEngine';
-import AdminTabErrorBoundary from '../components/admin/AdminTabErrorBoundary';
+import { SUPPLIER_PORTAL_CONFIG } from '../config/portals/portalConfigs';
 
-import OrdersTab from '../components/admin/OrdersTab';
-import AdminClientsTab from '../components/admin/AdminClientsTab';
-import CatalogIntelligenceHub from "../components/admin/catalog/CatalogIntelligenceHub";
-import AdminAccountManagersTab from '../components/admin/AdminAccountManagersTab';
-import ShippingTrackerTab from '../components/supplier/ShippingTrackerTab';
-import ClinicalAIWidget from '../components/admin/ClinicalAIWidget';
-import MessagingWidget from '../components/messaging/MessagingWidget';
-
-const SUPPLIER_NAV_GROUPS = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    items: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'messages', label: 'Messages', icon: MessageSquare },
-    ],
-  },
-  {
-    id: 'operations',
-    label: 'B2B Sales Operations',
-    items: [
-      { id: 'catalog', label: 'Mass Catalog / APIs', icon: Package },
-      { id: 'orders', label: 'Wholesale Orders', icon: ShoppingBag },
-      { id: 'rfqs', label: 'Quote Requests (RFQs)', icon: FileText },
-      { id: 'shipments', label: 'Shipment Tracker', icon: Truck },
-      { id: 'clients', label: 'B2B Clients', icon: Globe },
-    ],
-  },
-  {
-    id: 'settings',
-    label: 'Account',
-    items: [
-      { id: 'settings', label: 'Settings', icon: Settings },
-    ],
-  }
-];
+export const SUPPLIER_NAV_GROUPS = SUPPLIER_PORTAL_CONFIG.navGroups;
 
 export function SupplierDashboardTab({ userProfile }) {
   return (
@@ -90,33 +52,10 @@ export function PlaceholderTab() {
 export const SupplierHomeContext = React.createContext({});
 
 export default function SupplierHome({ children }) {
-  const { user, userProfile, logout } = useAuth();
-  const pathname = usePathname();
-  const router = useRouter();
-
-  const pathParts = pathname.split('/').filter(Boolean);
-  const activeTab = pathParts.length > 1 ? pathParts[pathParts.length - 1] : 'dashboard';
-
-  const handleLogout = () => {
-    logout?.();
-    window.location.href = '/';
-  };
-
+  const { userProfile } = useAuth();
   return (
-    <PanelShell 
-      allowedRoles={['supplier', 'admin']}
-      sidebarNavGroups={SUPPLIER_NAV_GROUPS}
-      activeNavId={activeTab}
-      onNavigate={(id) => router.push(id === 'dashboard' ? '/supplier' : `/supplier/${id}`)}
-      portalTitle="Supplier Portal"
-      roleContext="supplier"
-      pageContext={{ activeTab }}
-    >
-      <div style={{ padding: 'clamp(0.75rem, 2.5vw, 1.5rem)' }}>
-        <AdminTabErrorBoundary tabId={activeTab} tabLabel={activeTab}>
-          <SupplierHomeContext.Provider value={{ userProfile }}>{children}</SupplierHomeContext.Provider>
-        </AdminTabErrorBoundary>
-      </div>
-    </PanelShell>
+    <UnifiedPortalRunner config={SUPPLIER_PORTAL_CONFIG}>
+      <SupplierHomeContext.Provider value={{ userProfile }}>{children}</SupplierHomeContext.Provider>
+    </UnifiedPortalRunner>
   );
 }

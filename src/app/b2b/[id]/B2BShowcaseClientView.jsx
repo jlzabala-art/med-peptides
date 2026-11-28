@@ -30,6 +30,8 @@ import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import CoaModal from '@/components/product/CoaModal';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import './B2BShowcase.css';
@@ -39,6 +41,23 @@ export default function B2BShowcaseClientView({ showcase }) {
   const [copied, setCopied] = useState(false);
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [selectedCoaProduct, setSelectedCoaProduct] = useState(null);
+
+  useRegisterAtlasContext(
+    {
+      label: showcase?.clientName || 'B2B Portfolio',
+      page: `b2b/${showcase?.id || ''}`,
+      bottomBar: {
+        summaryTitle: showcase?.clientName || 'B2B Clinical Portfolio',
+        summarySubtitle: `${(showcase?.products || []).length} Curated Formulations`,
+        badge: 'B2B Portfolio',
+        primaryAction: {
+          label: 'Request Institutional Quote',
+          onClick: () => setIsInquiryOpen(true),
+        },
+      },
+    },
+    [showcase?.id, showcase?.clientName]
+  );
 
   const {
     id,
@@ -114,8 +133,53 @@ export default function B2BShowcaseClientView({ showcase }) {
         }
       />
 
+      {/* ── Main Content with Standard Always-Left AtlasLeftRailLayout ── */}
+      <div style={{ maxWidth: '1320px', margin: '0 auto', padding: '1rem 1.25rem 3rem' }}>
+        <AtlasLeftRailLayout
+          title={clientName}
+          status="published"
+          statusLabel={targetSpecialty}
+          entityId={id}
+          navTitle="Portfolio Sections"
+          navItems={[
+            { id: 'overview', label: 'Clinical Overview', icon: Sparkles, href: '#b2b-hero' },
+            { id: 'rationale', label: 'Clinical Rationale', icon: Microscope, href: '#b2b-rationale' },
+            { id: 'products', label: `Formulations (${products.length})`, icon: FlaskConical, href: '#b2b-products' },
+            { id: 'logistics', label: 'Cold-Chain & Supply', icon: Thermometer, href: '#b2b-logistics' },
+          ]}
+          propertiesTitle="Portfolio Specs"
+          properties={[
+            { label: 'Partner', value: clientName },
+            { label: 'Specialty', value: targetSpecialty },
+            { label: 'Compounds', value: `${products.length} SKUs` },
+            { label: 'Purity', value: '≥ 99.0% RP-HPLC' },
+          ]}
+          primaryAction={{
+            label: 'Request Institutional Quote',
+            icon: Building2,
+            onClick: () => {
+              triggerHaptic('light');
+              setIsInquiryOpen(true);
+            },
+          }}
+          secondaryActions={[
+            {
+              label: copied ? 'Link Copied' : 'Share Link',
+              icon: Share2,
+              onClick: handleCopyLink,
+            },
+            {
+              label: 'WhatsApp',
+              icon: MessageCircle,
+              onClick: handleWhatsAppShare,
+            },
+          ]}
+          storageKey="atlas_b2b_left_rail_v1"
+          mobileTriggerLabel="Portfolio Menu & Quote"
+        >
+          <div style={{ minWidth: 0 }}>
       {/* ── 2. Hero Section ── */}
-      <section className="b2b-hero-section">
+      <section id="b2b-hero" className="b2b-hero-section">
         <div className="b2b-container">
           <div className="b2b-hero-badge">
             <Sparkles size={14} color="#0d9488" />
@@ -153,7 +217,7 @@ export default function B2BShowcaseClientView({ showcase }) {
       </section>
 
       {/* ── 3. Executive Rationale & Clinical Synergies ── */}
-      <section className="b2b-rationale-section">
+      <section id="b2b-rationale" className="b2b-rationale-section">
         <div className="b2b-container">
           <div className="b2b-section-header">
             <span className="b2b-section-tag">CLINICAL RATIONALE</span>
@@ -193,7 +257,7 @@ export default function B2BShowcaseClientView({ showcase }) {
       </section>
 
       {/* ── 4. Curated Formulations Showcase (Grid of Cards) ── */}
-      <section className="b2b-products-section">
+      <section id="b2b-products" className="b2b-products-section">
         <div className="b2b-container">
           <div className="b2b-section-header">
             <span className="b2b-section-tag">VERIFIED DOSSIERS</span>
@@ -275,7 +339,7 @@ export default function B2BShowcaseClientView({ showcase }) {
       </section>
 
       {/* ── 5. Protocol Cadence & Cold-Chain Logistics ── */}
-      <section className="b2b-logistics-section">
+      <section id="b2b-logistics" className="b2b-logistics-section">
         <div className="b2b-container">
           <div className="b2b-logistics-grid">
             <div className="b2b-logistics-card">
@@ -296,44 +360,9 @@ export default function B2BShowcaseClientView({ showcase }) {
           </div>
         </div>
       </section>
-
-      {/* ── 6. Fixed Bottom Action Bar ── */}
-      <aside className="b2b-bottom-bar" aria-label="Portfolio Actions">
-        <div className="b2b-bottom-inner">
-          <div className="b2b-bottom-info">
-            <span className="b2b-bottom-count">{products.length} Products</span>
-            <span className="b2b-bottom-desc">Prepared for {clientName}</span>
           </div>
-
-          <div className="b2b-bottom-buttons">
-            <button
-              type="button"
-              onClick={handleWhatsAppShare}
-              className="b2b-btn b2b-btn--wa"
-            >
-              <MessageCircle size={15} /> <span>WhatsApp</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="b2b-btn b2b-btn--outline"
-            >
-              {copied ? <Check size={15} color="#16a34a" /> : <Copy size={15} />}
-              <span>{copied ? 'Link Copied' : 'Share Link'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                setIsInquiryOpen(true);
-              }}
-              className="b2b-btn b2b-btn--cta"
-            >
-              <Building2 size={16} /> <span>Request Institutional Quote</span>
-            </button>
-          </div>
-        </div>
-      </aside>
+        </AtlasLeftRailLayout>
+      </div>
 
       {/* ── 7. Certificate of Analysis Modal (CoA Preview) ── */}
       {selectedCoaProduct && (

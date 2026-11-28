@@ -70,21 +70,33 @@ export default function GlobalBottomStickyBar() {
     return () => window.removeEventListener('datasheet-toc-progress', handleTocUpdate);
   }, []);
 
+  const isPricingRoute = pathname.startsWith('/pricing');
+  const isClinicalNonQuoteRoute = pathname.startsWith('/rx') || pathname.startsWith('/verify');
+  const totalRfqQty = useMemo(
+    () => rfqItems.reduce((sum, item) => sum + Math.max(1, Number(item?.qty ?? item?.quantity ?? 1) || 1), 0),
+    [rfqItems]
+  );
+
+  const checkoutAction = useMemo(() => {
+    if (isClinicalNonQuoteRoute) return null;
+    if (!isPricingRoute && totalRfqQty === 0) return null;
+    return {
+      label: totalRfqQty > 0
+        ? `Checkout (${totalRfqQty})`
+        : (isSpanish ? 'Checkout / Carrito' : 'Checkout'),
+      icon: <ShoppingBag size={14} />,
+      onClick: () => setIsQuoteDrawerOpen(true),
+      badgeCount: totalRfqQty,
+    };
+  }, [isClinicalNonQuoteRoute, isPricingRoute, totalRfqQty, isSpanish, setIsQuoteDrawerOpen]);
+
   const resolvedConfig = useMemo(() => {
     // 1. Live page-registered bottomBar takes top priority
     if (screenContext?.bottomBar) {
       return screenContext.bottomBar;
     }
 
-    const isClinicalNonQuoteRoute = pathname.startsWith('/rx') || pathname.startsWith('/verify');
-    const quoteAction =
-      !isClinicalNonQuoteRoute && rfqItems.length > 0
-        ? {
-            label: isSpanish ? `Cotización (${rfqItems.length})` : `Quote (${rfqItems.length})`,
-            icon: <ShoppingBag size={14} />,
-            onClick: () => setIsQuoteDrawerOpen(true),
-          }
-        : null;
+    const quoteAction = null;
 
     if (pathname.startsWith('/pricing/peptides')) {
       return {
@@ -298,44 +310,16 @@ export default function GlobalBottomStickyBar() {
     }
   };
 
-  const isCatalogOrPricingRoute =
-    pathname.startsWith('/pricing') ||
-    pathname.startsWith('/collection') ||
-    pathname.startsWith('/vials') ||
-    pathname.startsWith('/guides');
-
-  const hasUrgentAction = Boolean(
-    rfqItems.length > 0 ||
-    hasSectionsOutline ||
-    screenContext?.bottomBar?.primaryAction
-  );
-
-  if (
-    pathname?.startsWith('/labels') ||
-    pathname?.startsWith('/rx') ||
-    pathname?.startsWith('/verify') ||
-    resolvedConfig?.hidden ||
-    !hasUrgentAction
-  ) {
+  // Universal Bottom Dock + Atlas AI across all public & clinical routes (zero exceptions).
+  // Only hide if a specific page explicitly sets resolvedConfig.hidden === true.
+  if (resolvedConfig?.hidden) {
     return null;
   }
 
-  const desktopHideClass = isCatalogOrPricingRoute ? 'atlas-global-sticky-dock--mobile-only' : '';
-
   if (isMinimized) {
     return (
-      <>
-        {isCatalogOrPricingRoute && (
-          <style>{`
-            @media (min-width: 768px) {
-              .atlas-global-sticky-dock--mobile-only {
-                display: none !important;
-              }
-            }
-          `}</style>
-        )}
-        <div
-          className={`no-print atlas-global-sticky-dock ${desktopHideClass}`}
+      <div
+        className="no-print atlas-global-sticky-dock"
         style={{
           position: 'sticky',
           bottom: '0.75rem',
@@ -382,6 +366,28 @@ export default function GlobalBottomStickyBar() {
               <span>{resolvedConfig.atlasAiLabel || 'Ask Atlas AI'}</span>
             </button>
           )}
+          {checkoutAction && (
+            <button
+              type="button"
+              onClick={checkoutAction.onClick}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 10px',
+                borderRadius: '999px',
+                border: 'none',
+                background: '#003666',
+                color: '#ffffff',
+                fontSize: '0.74rem',
+                fontWeight: 650,
+                cursor: 'pointer',
+              }}
+            >
+              {checkoutAction.icon}
+              <span>{checkoutAction.label}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={toggleMinimized}
@@ -404,23 +410,12 @@ export default function GlobalBottomStickyBar() {
           </button>
         </div>
       </div>
-      </>
     );
   }
 
   return (
-    <>
-      {isCatalogOrPricingRoute && (
-        <style>{`
-          @media (min-width: 768px) {
-            .atlas-global-sticky-dock--mobile-only {
-              display: none !important;
-            }
-          }
-        `}</style>
-      )}
-      <div
-        className={`no-print atlas-global-sticky-dock ${desktopHideClass}`}
+    <div
+      className="no-print atlas-global-sticky-dock"
       style={{
         position: 'sticky',
         bottom: '0.75rem',
@@ -442,6 +437,7 @@ export default function GlobalBottomStickyBar() {
           sectionsAction={sectionsAction}
           secondaryAction={resolvedConfig.secondaryAction || null}
           primaryAction={resolvedConfig.primaryAction || null}
+          checkoutAction={resolvedConfig.checkoutAction ?? checkoutAction}
         />
         <button
           type="button"
@@ -469,6 +465,5 @@ export default function GlobalBottomStickyBar() {
         </button>
       </div>
     </div>
-    </>
   );
 }

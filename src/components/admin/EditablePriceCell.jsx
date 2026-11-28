@@ -1,8 +1,7 @@
 "use client";
 
 import React from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { updateProductNestedField } from '../../repositories/productRepository';
 import InlineEditableCell from '../ui/InlineEditableCell';
 import notifier from '../../services/NotificationService';
 
@@ -24,8 +23,7 @@ export default function EditablePriceCell({ value, productId, fieldPath, field, 
     
     if (numeric !== Number(value)) {
       try {
-        const productRef = doc(db, 'products', productId);
-        await updateDoc(productRef, { [actualFieldPath]: numeric });
+        await updateProductNestedField(productId, actualFieldPath, numeric);
         notifier.success('Price updated');
         if (onSave) {
            onSave(productId, field || fieldPath, numeric);

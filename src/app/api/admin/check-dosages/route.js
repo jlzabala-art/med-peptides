@@ -1,45 +1,33 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '../../../../lib/firebaseAdmin';
-import { verifyAdminAuth } from '../../../../lib/serverAuth';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
-export async function GET(request) {
-  try {
-    const authCheck = await verifyAdminAuth(request);
-    if (!authCheck.isAuthorized) {
-      return authCheck.response;
-    }
+export const GET = withApiHandler(
+  async ({ db }) => {
+    const productsSnap = await db.collection('products').limit(500).get();
 
-    const productsSnap = await adminDb.collection('products').limit(500).get();
-    
     let total = 0;
     const missing = [];
-    
-    productsSnap.forEach(doc => {
+
+    productsSnap.forEach((doc) => {
       const data = doc.data();
       if (data.status === 'inactive' || data.status === 'archived' || data.isActive === false) return;
       total++;
       if (!data.dosage && !data.dose) {
-        // Look for dosage in the canonicalName or name
         const name = data.canonicalName || data.name || '';
         const match = name.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|ml|g|iu)/i);
-        let extracted = null;
-        if (match) {
-          extracted = match[0];
-        }
-        
+        const extracted = match ? match[0] : null;
+
         missing.push({
           id: doc.id,
-          name: name,
+          name,
           supplierName: data.supplierName,
           price: data.price,
-          extracted_dosage: extracted
+          extracted_dosage: extracted,
         });
       }
     });
 
     return NextResponse.json({ total, missingCount: missing.length, missing });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-  }
-}
+  },
+  { auth: 'admin', requireDb: true }
+);

@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { 
-  Building2, Calendar, DollarSign, FileCheck, ExternalLink, 
+import {
+  Building2, Calendar, DollarSign, FileCheck, ExternalLink,
   ShoppingCart, CheckCircle2, XCircle, AlertTriangle, Loader2,
-  Truck, CreditCard, ShieldCheck, Download, Package, ArrowRight, Eye, TrendingDown, Layers
+  Truck, CreditCard, ShieldCheck, Download, Package, ArrowRight, Eye, TrendingDown, Layers, RefreshCw
 } from '@/lib/icons';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEntityInspector } from '@/context/EntityInspectorContext';
+import { invalidateDomainCache } from '@/lib/queryKeys';
 import { fetchSupplierQuotationById, fetchSupplierQuotationRevisions, updateSupplierQuotation } from '../../../services/quotationRepository';
 import StandardDrawer from '../../ui/StandardDrawer';
 import StatusBadge from '../../ui/StatusBadge';
@@ -37,7 +40,10 @@ export default function SupplierQuotationDetailDrawer({
   const [loading, setLoading] = useState(true);
   const [isConverting, setIsConverting] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isApplyingCatalogCost, setIsApplyingCatalogCost] = useState(false);
   const [marginPercent, setMarginPercent] = useState(6.0);
+  const queryClient = useQueryClient();
+  const { openEntity } = useEntityInspector();
 
   useEffect(() => {
     setActiveQuotationId(quotationId);
@@ -119,6 +125,33 @@ export default function SupplierQuotationDetailDrawer({
     }
   };
 
+  const handleApplyCostToCatalog = async () => {
+    if (!quotation || isApplyingCatalogCost) return;
+    const linkedProductId = quotation.productId || quotation.lineItems?.[0]?.productId;
+    if (!linkedProductId) {
+      notifier.error('This quotation has no linked catalog productId.');
+      return;
+    }
+    setIsApplyingCatalogCost(true);
+    try {
+      const res = await fetch(`/api/supplier-quotations/${encodeURIComponent(quotation.id)}/apply-to-catalog`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: linkedProductId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || 'Failed to sync catalog unit cost');
+      }
+      await invalidateDomainCache(queryClient, ['products', 'supplierQuotations', 'quotations']);
+      notifier.success(`Catalog cost updated (${data.currency || 'EUR'} ${Number(data.appliedUnitCost).toFixed(2)}) for ${data.productId}`);
+    } catch (err) {
+      notifier.error(err?.message || 'Could not update catalog cost');
+    } finally {
+      setIsApplyingCatalogCost(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -167,10 +200,32 @@ export default function SupplierQuotationDetailDrawer({
               }}>
                 <Building2 size={22} style={{ color: '#003666' }} />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                  {quotation.supplierName || 'Lotusland'}
-                </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
+                    {quotation.supplierName || 'Lotusland'}
+                  </span>
+                  {quotation.supplierId && (
+                    <button
+                      type="button"
+                      className="gcp-btn-secondary"
+                      onClick={() => openEntity('supplier', quotation.supplierId)}
+                      style={{ padding: '2px 8px', fontSize: '0.7rem', minHeight: '24px' }}
+                    >
+                      Inspect Supplier
+                    </button>
+                  )}
+                  {(quotation.productId || quotation.lineItems?.[0]?.productId) && (
+                    <button
+                      type="button"
+                      className="gcp-btn-secondary"
+                      onClick={() => openEntity('product', quotation.productId || quotation.lineItems[0].productId)}
+                      style={{ padding: '2px 8px', fontSize: '0.7rem', minHeight: '24px' }}
+                    >
+                      Inspect Product
+                    </button>
+                  )}
+                </div>
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                   Ref: <CopyableId value={quotation.quotationNumber || quotation.id} /> • Quoted: {quotation.quotationDate || '2026-08-20'}
                 </span>
@@ -563,6 +618,26 @@ export default function SupplierQuotationDetailDrawer({
                   }}
                 >
                   <FileCheck size={15} /> Convert to Client Quote (+{marginPercent}% Margin)
+                </button>
+              )}
+
+              {(quotation.productId || quotation.lineItems?.[0]?.productId) && (quotation.status === 'active' || quotation.status === 'accepted') && (
+                <button
+                  type="button"
+                  onClick={handleApplyCostToCatalog}
+                  disabled={isApplyingCatalogCost}
+                  className="gcp-btn-secondary"
+                  style={{
+                    padding: '0.55rem 1rem',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  {isApplyingCatalogCost ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+                  <span>{isApplyingCatalogCost ? 'Syncing Cost...' : 'Apply Unit Cost to Catalog'}</span>
                 </button>
               )}
 

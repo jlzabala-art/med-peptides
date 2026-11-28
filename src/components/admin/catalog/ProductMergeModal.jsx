@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import UniversalFormDrawer from '../../shared/UniversalFormDrawer';
-import { db } from '../../../firebase';
-import { doc, writeBatch } from 'firebase/firestore';
+import { mergeProductVariantsGroup } from '../../../repositories/productRepository';
 import notifier from '../../../services/NotificationService';
 import { Info } from 'lucide-react';
 
@@ -36,21 +35,11 @@ export default function ProductMergeModal({ isOpen, onClose, selectedProducts = 
 
     setIsSubmitting(true);
     try {
-      const batch = writeBatch(db);
-      
-      variants.forEach(v => {
-        const productRef = doc(db, 'products', v.id);
-        const isPrimary = v.id === formData.primaryVariantId;
-        
-        batch.update(productRef, {
-          canonicalName: primaryName,
-          isPrimaryVariant: isPrimary,
-          isLocked: isPrimary ? !!formData.lockPrimary : false,
-          updatedAt: new Date().toISOString()
-        });
+      await mergeProductVariantsGroup(variants, {
+        primaryVariantId: formData.primaryVariantId,
+        primaryName,
+        lockPrimary: formData.lockPrimary,
       });
-
-      await batch.commit();
       notifier.success(`Successfully merged ${variants.length} variants into "${primaryName}".`);
       onRefresh?.();
       onClose();

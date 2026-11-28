@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 /**
  * POST /api/suppliers/set-preferred
  * Persists `preferredSupplierId` across all Firestore product documents
  * sharing the given `canonicalKey` (or explicit `docIds`).
  */
-export async function POST(request) {
-  try {
-    const body = await request.json();
+export const POST = withApiHandler(
+  async ({ body, db }) => {
     const canonicalKey = String(body?.canonicalKey || '').trim();
     const supplierId = String(body?.supplierId || '').trim();
     const docIds = Array.isArray(body?.docIds) ? body.docIds.filter(Boolean) : [];
@@ -22,7 +21,7 @@ export async function POST(request) {
 
     const targets = new Set(docIds);
     if (canonicalKey) {
-      const snap = await adminDb
+      const snap = await db
         .collection('products')
         .where('canonicalKey', '==', canonicalKey)
         .limit(20)
@@ -37,11 +36,11 @@ export async function POST(request) {
       );
     }
 
-    const batch = adminDb.batch();
+    const batch = db.batch();
     const now = new Date().toISOString();
     for (const id of targets) {
       batch.set(
-        adminDb.collection('products').doc(id),
+        db.collection('products').doc(id),
         { preferredSupplierId: supplierId, updatedAt: now },
         { merge: true }
       );
@@ -54,11 +53,6 @@ export async function POST(request) {
       preferredSupplierId: supplierId,
       updatedCount: targets.size,
     });
-  } catch (err) {
-    console.error('[POST /api/suppliers/set-preferred] Error:', err);
-    return NextResponse.json(
-      { ok: false, error: err?.message || 'Failed to update preferred supplier' },
-      { status: 500 }
-    );
-  }
-}
+  },
+  { requireDb: true }
+);

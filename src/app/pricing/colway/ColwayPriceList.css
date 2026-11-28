@@ -1457,3 +1457,83 @@
     padding: 0.5rem 0.5rem 6.5rem !important;
   }
 }
+
+/* ── Migrated from PeptidesPriceListClient.jsx (zero inline JSX <style>) ── */
+.gcp-pricing-portal-layout { display: flex; gap: 1.25rem; align-items: flex-start; width: 100%; }
+.gcp-pricing-sidebar { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.85rem; position: sticky; top: 72px; }
+.gcp-pricing-workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gcp-search-and-category-block { order: 1; width: 100%; min-width: 0; position: relative; z-index: 40; }
+.gcp-kpis-summary-block { order: 2; width: 100%; min-width: 0; }
+.gcp-table-block { order: 3; width: 100%; min-width: 0; }
+.peptides-mobile-category-strip, .peptides-mobile-quick-filters-rail, .peptides-hero-mobile-meta-toggle { display: none; }
+.mobile-only-category-selector, .mobile-nav-drawer-trigger, .mobile-only-header-actions { display: none; }
+.peptides-hero-actions-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.peptides-hero-actions-grid { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.peptides-hero-btn { height: 36px; padding: 0 13px; border-radius: 6px; font-size: 0.80rem; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.peptides-hero-btn-primary { font-weight: 750; }
+@keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+.screen-nav-bar.peptides-screen-nav-bar { position: sticky !important; top: 0 !important; z-index: 100 !important; background: #002b4d !important; backdrop-filter: blur(8px) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important; box-shadow: 0 4px 16px rgba(0, 30, 60, 0.22) !important; }
+.peptides-nav-container { display: flex; align-items: center; justify-content: space-between; }
+.desktop-only-utilities { display: inline-flex; align-items: center; gap: 6px; }
+.desktop-only-currency { display: inline-flex; align-items: center; gap: 8px; }
+.peptides-kpis-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem; }
+.gcp-table-block table tbody tr:nth-child(even) { background-color: #fafbfc; }
+.gcp-table-block table tbody tr:hover { background-color: #f0f7ff !important; }
+@media (max-width: 1024px) {
+  .gcp-pricing-portal-layout { flex-direction: column; gap: 0.85rem; width: 100% !important; max-width: 100% !important; min-width: 0 !important; align-items: stretch !important; }
+  .gcp-pricing-sidebar { display: none !important; }
+  .gcp-pricing-workspace { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+  .gcp-search-and-category-block, .gcp-kpis-summary-block, .gcp-table-block, .ptr-container { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+  .mobile-nav-drawer-trigger { display: inline-flex !important; }
+  .mobile-only-category-selector { display: block !important; }
+  .peptides-mobile-category-strip { display: flex !important; align-items: center; gap: 6px; overflow-x: auto; padding: 2px 22px 6px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .peptides-mobile-category-strip::-webkit-scrollbar { display: none; }
+  .peptides-mob-cat-pill { display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; min-height: 40px; border-radius: 999px; border: 1px solid #dadce0; background: #ffffff; color: #3c4043; font-size: 0.75rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+  .peptides-mob-cat-pill.active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+  .peptides-mob-cat-count { font-size: 0.65rem; background: #f1f5f9; color: #475569; padding: 1px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .peptides-mob-cat-pill.active .peptides-mob-cat-count { background: #1a73e8; color: #ffffff; }
+  .peptides-mobile-quick-filters-rail { display: none !important; }
+  .peptides-mob-rail-chip { display: inline-flex; align-items: center; justify-content: space-between; gap: 5px; padding: 8px 11px; min-height: 44px; border-radius: 8px; border: 1px solid #dadce0; background: #ffffff; color: #3c4043; font-size: 0.75rem; font-weight: 700; cursor: pointer; min-width: 0; }
+  .peptides-mob-rail-chip.active { border-color: #1a73e8; background: #e8f0fe; color: #1a73e8; }
+  .peptides-kpis-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+  .data-table-mobile-cards { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+  .peptide-mobile-tiles-grid { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 768px) {
+  .mobile-hide, .desktop-only-utilities, .desktop-only-currency { display: none !important; }
+  .mobile-only-header-actions, .mobile-only-sticky-bar { display: inline-flex !important; }
+  .peptides-page-header { margin-bottom: 0.55rem !important; }
+  .peptides-mobile-category-strip { display: flex !important; margin-bottom: 6px !important; }
+  .peptides-mobile-quick-filters-rail { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 6px !important; }
+  .gcp-kpis-summary-block { display: block !important; padding: 8px 10px !important; margin-bottom: 0.6rem !important; }
+  .gcp-kpis-summary-block .mobile-kpi-summary-strip { display: flex !important; }
+  .gcp-kpis-summary-block .mobile-kpi-collapsed, .gcp-kpis-summary-block .mobile-scope-hidden { display: none !important; }
+  .peptides-b2b-portal .peptides-nav-container { padding: 6px 12px !important; gap: 8px !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; height: 48px !important; }
+  .peptides-b2b-portal .peptides-nav-left { width: auto !important; flex: 0 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; }
+  .peptides-b2b-portal .peptides-nav-actions { width: auto !important; flex: 0 0 auto !important; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-end !important; gap: 6px !important; }
+  .peptides-main-container { padding: 0.5rem 0.5rem 6.5rem 0.5rem !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+  .gcp-search-and-category-block { order: 1 !important; margin-bottom: 0.4rem !important; }
+  .gcp-table-block { order: 2 !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; }
+  .gcp-table-block table { min-width: 650px !important; }
+}
+
+@media (max-width: 640px) {
+  .pricing-scope-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+  .pricing-scope-badge {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+  .pricing-scope-switcher {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: stretch !important;
+  }
+  .pricing-scope-switcher button {
+    flex: 1 1 50% !important;
+    text-align: center !important;
+  }
+}

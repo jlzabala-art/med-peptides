@@ -9,10 +9,8 @@ import CheckCircle2 from "lucide-react/dist/esm/icons/check-circle-2";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { db } from '../../firebase';
+import { getDoctorAssistants, linkOrCreateDoctorAssistant, unlinkDoctorAssistant } from '../../repositories/adminOpsRepository';
 import notifier from '../../services/NotificationService';
-
-import { collection, query, where, getDocs, addDoc, doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 
 import Card from '../ui/Card';
 import Spinner from '../ui/Spinner';
@@ -32,41 +30,12 @@ export default function DoctorAssistantsTab({ doctorId }) {
 
   const { data: assistants = [], isLoading } = useQuery({
     queryKey: ['assistants', doctorId],
-    queryFn: async () => {
-      if (!doctorId) return [];
-      const q = query(collection(db, 'users'), where('role', '==', 'staff'), where('assignedDoctorIds', 'array-contains', doctorId));
-      const snap = await getDocs(q);
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    },
+    queryFn: () => getDoctorAssistants(doctorId),
     enabled: !!doctorId
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (formData) => {
-      const cleanEmail = formData.email.trim().toLowerCase();
-      const qExist = query(collection(db, 'users'), where('email', '==', cleanEmail));
-      const existSnap = await getDocs(qExist);
-      if (!existSnap.empty) {
-        const userDoc = existSnap.docs[0];
-        await updateDoc(doc(db, 'users', userDoc.id), {
-          role: 'staff',
-          assignedDoctorIds: arrayUnion(doctorId)
-        });
-        return { msg: `Assistant linked: ${cleanEmail}` };
-      } else {
-        await addDoc(collection(db, 'users'), {
-          email: cleanEmail,
-          firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
-          phone: formData.phone.trim(),
-          role: 'staff',
-          assignedDoctorIds: [doctorId],
-          approved: true,
-          createdAt: new Date().toISOString()
-        });
-        return { msg: `Assistant registered: ${cleanEmail}` };
-      }
-    },
+    mutationFn: (formData) => linkOrCreateDoctorAssistant(doctorId, formData),
     onSuccess: (data) => {
       showToast(data.msg);
       setEmail(''); setFirstName(''); setLastName(''); setPhone('');
@@ -79,11 +48,7 @@ export default function DoctorAssistantsTab({ doctorId }) {
   });
 
   const removeMutation = useMutation({
-    mutationFn: async (assistantId) => {
-      await updateDoc(doc(db, 'users', assistantId), {
-        assignedDoctorIds: arrayRemove(doctorId)
-      });
-    },
+    mutationFn: (assistantId) => unlinkDoctorAssistant(doctorId, assistantId),
     onSuccess: () => {
       showToast('Assistant successfully unlinked.');
       queryClient.invalidateQueries(['assistants', doctorId]);

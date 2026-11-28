@@ -24,6 +24,7 @@ export default function FloatingActionDock({
   sectionsAction = null, // { label, countLabel?, onClick }
   primaryAction = null, // { label, onClick, icon?, disabled? }
   secondaryAction = null, // { label, onClick, icon? }
+  checkoutAction = null, // { label, onClick, icon?, badgeCount? }
 }) {
   const handleAi = () => {
     if (onOpenAtlasAi) {
@@ -113,10 +114,23 @@ export default function FloatingActionDock({
             type="button"
             disabled={primaryAction.disabled}
             onClick={primaryAction.onClick}
-            className="gcp-btn-primary atlas-glass-dock__pri"
+            className={checkoutAction ? 'gcp-btn-secondary atlas-glass-dock__sec' : 'gcp-btn-primary atlas-glass-dock__pri'}
           >
             {primaryAction.icon}
             <span>{primaryAction.label}</span>
+          </button>
+        )}
+
+        {checkoutAction && (
+          <button
+            type="button"
+            onClick={checkoutAction.onClick}
+            className="gcp-btn-primary atlas-glass-dock__pri"
+            aria-label={checkoutAction.label}
+            title={checkoutAction.label}
+          >
+            {checkoutAction.icon}
+            <span>{checkoutAction.label}</span>
           </button>
         )}
       </div>

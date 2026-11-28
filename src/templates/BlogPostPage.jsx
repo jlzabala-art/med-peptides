@@ -5,6 +5,7 @@ import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import { trackBlogView } from '../utils/analytics';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
 
 
@@ -320,6 +321,9 @@ export default function BlogPostPage() {
   const { slug } = useParams();
   const router = useRouter();
   const { posts: blogPosts, loading } = useBlogPosts();
+
+  // Register minimal Atlas AI context (Regla #69)
+  useRegisterAtlasContext({ label: 'Blog Article', page: `blog/${slug || ''}`, hidden: false }, [slug]);
 
   // Find current post
   const post = useMemo(() => {

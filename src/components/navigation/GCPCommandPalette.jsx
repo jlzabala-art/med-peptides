@@ -35,9 +35,23 @@ import {
   subscribeToActiveContext
 } from '@/services/activeContextService';
 
-export default function GCPCommandPalette() {
+export default function GCPCommandPalette({ controlledOpen, onControlledClose } = {}) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? Boolean(controlledOpen) : internalOpen;
+  const closePalette = () => {
+    if (isControlled) onControlledClose?.();
+    else setInternalOpen(false);
+  };
+  const setIsOpen = (val) => {
+    if (isControlled) {
+      const next = typeof val === 'function' ? val(isOpen) : val;
+      if (!next) onControlledClose?.();
+      return;
+    }
+    setInternalOpen(val);
+  };
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -56,21 +70,21 @@ export default function GCPCommandPalette() {
     return unsubscribe;
   }, []);
 
-  // Global Keydown Listener for ⌘K / Ctrl+K and ESC
+  // Global Keydown Listener for ⌘K / Ctrl+K (only active when not hosted by UnifiedCommandPalette) and ESC
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if (!isControlled && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         triggerHaptic('selection');
-        setIsOpen((prev) => !prev);
+        setInternalOpen((prev) => !prev);
       } else if (e.key === 'Escape' && isOpen) {
         e.preventDefault();
-        setIsOpen(false);
+        closePalette();
       }
     };
 
     const handleCustomOpen = (e) => {
-      setIsOpen(true);
+      if (!isControlled) setInternalOpen(true);
       if (e?.detail?.query) {
         setQuery(e.detail.query);
       }
@@ -87,7 +101,7 @@ export default function GCPCommandPalette() {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('open-gcp-command-palette', handleCustomOpen);
     };
-  }, [isOpen]);
+  }, [isOpen, isControlled]);
 
   // Auto-focus input on open
   useEffect(() => {

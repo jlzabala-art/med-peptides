@@ -1,42 +1,13 @@
-import { usePathname, useRouter } from 'next/navigation';
+"use client";
+
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-
-import PanelShell from '../components/shell/PanelShell';
+import UnifiedPortalRunner from '../components/shell/UnifiedPortalRunner';
 import DashboardEngine from '../engine/DashboardEngine';
-import AdminTabErrorBoundary from '../components/admin/AdminTabErrorBoundary';
+import { CLINIC_PORTAL_CONFIG } from '../config/portals/portalConfigs';
+import { ShieldCheck } from '@/lib/icons';
 
-import { LayoutDashboard, ShoppingBag, Plus, History, Settings, ShieldCheck, MessageSquare, Brain } from '@/lib/icons';
-
-
-
-export const CLINIC_NAV_GROUPS = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    items: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'messages', label: 'Messages', icon: MessageSquare },
-      { id: 'clinical-ai', label: 'Atlas Health', icon: Brain },
-    ],
-  },
-  {
-    id: 'orders',
-    label: 'Orders & Inventory',
-    items: [
-      { id: 'new-order', label: 'New Order', icon: Plus },
-      { id: 'order-history', label: 'Order History', icon: History },
-      { id: 'inventory', label: 'Inventory', icon: ShoppingBag },
-    ],
-  },
-  {
-    id: 'settings',
-    label: 'Account',
-    items: [
-      { id: 'settings', label: 'Settings', icon: Settings },
-    ],
-  }
-];
+export const CLINIC_NAV_GROUPS = CLINIC_PORTAL_CONFIG.navGroups;
 
 export function ClinicDashboardTab({ userProfile }) {
   const { userProfile: ctxProfile } = useAuth();
@@ -81,30 +52,10 @@ export function PlaceholderTab() {
 export const ClinicHomeContext = React.createContext({});
 
 export default function ClinicHome({ children }) {
-  const router = useRouter();
   const { userProfile } = useAuth();
-  const pathname = usePathname();
-
-  const pathParts = pathname.split('/').filter(Boolean);
-  const activeTab = pathParts.length > 1 ? pathParts[pathParts.length - 1] : 'dashboard';
-
   return (
-    <PanelShell 
-      allowedRoles={['clinic', 'admin']}
-      sidebarNavGroups={CLINIC_NAV_GROUPS}
-      activeNavId={activeTab}
-      onNavigate={(id) => {
-        router.push(id === 'dashboard' ? '/clinic' : `/clinic/${id}`);
-      }}
-      portalTitle="Clinic Portal"
-      roleContext="clinic"
-      pageContext={{ activeTab }}
-    >
-      <div style={{ padding: 'clamp(0.75rem, 2.5vw, 1.5rem)' }}>
-        <AdminTabErrorBoundary tabId={activeTab} tabLabel={activeTab}>
-          <ClinicHomeContext.Provider value={{ userProfile }}>{children}</ClinicHomeContext.Provider>
-        </AdminTabErrorBoundary>
-      </div>
-    </PanelShell>
+    <UnifiedPortalRunner config={CLINIC_PORTAL_CONFIG}>
+      <ClinicHomeContext.Provider value={{ userProfile }}>{children}</ClinicHomeContext.Provider>
+    </UnifiedPortalRunner>
   );
 }

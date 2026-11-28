@@ -1,7 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs, query, limit } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { listRawProductsLimited } from '../../../repositories/productRepository';
 
 
 import TopKPIBar from './TopKPIBar';
@@ -36,8 +35,7 @@ export default function CatalogIntelligenceHub({ isSubTab = false }) {
   const runAudit = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(query(collection(db, 'products'), limit(100)));
-      const dbProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const dbProducts = await listRawProductsLimited(100);
 
       const results = TARGET_ITEMS.map((item, index) => {
         const baseName = item.split('(')[0].trim().toLowerCase();

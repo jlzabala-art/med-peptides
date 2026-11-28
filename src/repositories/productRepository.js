@@ -1098,6 +1098,93 @@ export async function fetchProductsWithVariantsByIds(productIds = []) {
   }
 }
 
+/**
+ * Query up to `maxItems` raw product documents from Firestore (for audit & autocomplete views).
+ */
+export async function listRawProductsLimited(maxItems = 200) {
+  if (!db) return [];
+  const snap = await getDocs(query(collection(db, 'products'), limit(maxItems)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Updates a nested field path (e.g. `pricing.retail.perUnit`) directly on a product doc.
+ */
+export async function updateProductNestedField(productId, fieldPath, value) {
+  if (!db || !productId || !fieldPath) throw new Error('Missing database, productId, or fieldPath');
+  await updateDoc(doc(db, 'products', productId), { [fieldPath]: value });
+  invalidateProductsCache();
+}
+
+/**
+ * Merges a list of product variants under a single canonical name & primary flag.
+ */
+export async function mergeProductVariantsGroup(variants = [], { primaryVariantId, primaryName, lockPrimary } = {}) {
+  if (!db || !Array.isArray(variants) || variants.length === 0) return;
+  const batch = writeBatch(db);
+  variants.forEach((v) => {
+    const productRef = doc(db, 'products', v.id);
+    const isPrimary = v.id === primaryVariantId;
+    batch.update(productRef, {
+      canonicalName: primaryName,
+      isPrimaryVariant: isPrimary,
+      isLocked: isPrimary ? Boolean(lockPrimary) : false,
+      updatedAt: new Date().toISOString(),
+    });
+  });
+  await batch.commit();
+  invalidateProductsCache();
+}
+
+/**
+ * Bulk updates fields across product documents or variant subdocuments.
+ */
+export async function bulkUpdateCatalogRecords(selectedIds = [], variants = [], updates = {}) {
+  if (!db || !Array.isArray(selectedIds) || selectedIds.length === 0) return;
+  const batch = writeBatch(db);
+  selectedIds.forEach((id) => {
+    const v = variants.find((val) => val.id === id);
+    const ref = v && v.productId
+      ? doc(db, 'products', v.productId, 'variants', id)
+      : doc(db, 'products', id);
+    batch.update(ref, updates);
+  });
+  await batch.commit();
+  invalidateProductsCache();
+}
+
+/**
+ * Batch updates baseline supplier costPrice across matched product IDs.
+ */
+export async function batchUpdateSupplierProductCosts(parsedItems = []) {
+  if (!db || !Array.isArray(parsedItems)) return 0;
+  const batch = writeBatch(db);
+  let updatesCount = 0;
+  for (const item of parsedItems) {
+    if (item.productId && !item.requires_creation && item.new_cost !== undefined) {
+      batch.update(doc(db, 'products', item.productId), {
+        costPrice: parseFloat(item.new_cost),
+        updatedAt: new Date(),
+      });
+      updatesCount++;
+    }
+  }
+  if (updatesCount > 0) {
+    await batch.commit();
+    invalidateProductsCache();
+  }
+  return updatesCount;
+}
+
+/**
+ * Updates variant pricing tiers atomically inside a product's `variants` subcollection.
+ */
+export async function updateVariantPricingFields(productId, variantId, updateData = {}) {
+  if (!db || !productId || !variantId) throw new Error('Missing identifier');
+  await updateDoc(doc(db, 'products', productId, 'variants', variantId), updateData);
+  invalidateProductsCache();
+}
+
 // ── Legacy compatibility shim ─────────────────────────────────────────────────
 // Keeps existing code that imports { productRepository } working.
 

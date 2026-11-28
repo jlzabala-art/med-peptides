@@ -4,6 +4,8 @@ import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelpe
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PageHeroCard from '@/components/ui/PageHeroCard';
+import GuideLeftRailShell from '@/components/guides/GuideLeftRailShell';
+import AtlasContextRegistrar from '@/components/ui/AtlasContextRegistrar';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -189,7 +191,20 @@ export default async function PeptideProtocolsComparisonPage({ searchParams }) {
       <PublicUnifiedHeader purePublic={true} lang={isEs ? 'es' : 'en'} breadcrumb={breadcrumb} />
       <main className="atlas-page-shell" style={{ paddingTop: '20px', paddingBottom: '64px' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div style={{ maxWidth: '1040px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+        <GuideLeftRailShell
+          title={isEs ? 'Comparativa de Protocolos' : 'Protocols Comparison'}
+          statusLabel={isEs ? 'Guía Clínica' : 'Clinical Guide'}
+          entityId="GUIDE-COMP-02"
+          isEs={isEs}
+          primaryHref="/calculator"
+          primaryLabel={isEs ? 'Calculadora de Reconstitución' : 'Open Dosing Calculator'}
+          sections={COMPARISONS.map((block, idx) => ({
+            id: `comp-${idx}`,
+            label: isEs ? block.titleEs : block.titleEn,
+          }))}
+        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
         <PageHeroCard
           brandLeft="ATLAS HEALTH"
           brandRight={isEs ? 'COMPARATIVA CLÍNICA' : 'CLINICAL COMPARISON GUIDE'}
@@ -227,7 +242,7 @@ export default async function PeptideProtocolsComparisonPage({ searchParams }) {
         />
 
         {COMPARISONS.map((block, idx) => (
-          <section key={idx} style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px' }}>
+          <section id={`comp-${idx}`} key={idx} style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px' }}>
             <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
               {isEs ? block.titleEs : block.titleEn}
             </h2>
@@ -248,8 +263,11 @@ export default async function PeptideProtocolsComparisonPage({ searchParams }) {
             </div>
           </section>
         ))}
+        </div>
+        </GuideLeftRailShell>
       </div>
       </main>
+      <AtlasContextRegistrar label="Peptide Protocols Comparison" page="guide-protocols" />
       <PublicUnifiedFooter lang={isEs ? 'es' : 'en'} />
     </div>
   );

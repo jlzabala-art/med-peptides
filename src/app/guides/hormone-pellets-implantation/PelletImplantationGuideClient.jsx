@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
+import GuideLeftRailShell from '@/components/guides/GuideLeftRailShell';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import InteractiveTrocarPelletGuide from '@/components/product/InteractiveTrocarPelletGuide';
 import UniversalShareDrawer from '@/components/ui/UniversalShareDrawer';
@@ -273,6 +275,12 @@ export default function PelletImplantationGuideClient({ initialLang = 'en' }) {
   const [localLang, setLocalLang] = useState(initialLang === 'es' ? 'es' : 'en');
   const lang = workspace?.hydrated ? (workspace?.lang || localLang) : localLang;
   const isEs = lang === 'es';
+
+  // Register minimal Atlas AI context (Regla #69)
+  useRegisterAtlasContext(
+    { label: isEs ? 'Guía: Implantes Hormonales' : 'Hormone Pellet Implantation Guide', page: 'guide-pellets', hidden: false },
+    [isEs]
+  );
 
   const handleLangChange = (nextLang) => {
     setLocalLang(nextLang);
@@ -796,6 +804,16 @@ export default function PelletImplantationGuideClient({ initialLang = 'en' }) {
 
       {/* ── MAIN CONTENT CONTAINER (Generous bottom padding so floating dock never overlaps) ── */}
       <div className="pellet-guide-main">
+        <GuideLeftRailShell
+          title={isEs ? 'Guía de Pellets (BHRT)' : 'Pellet Implantation Guide'}
+          statusLabel={isEs ? 'Protocolo Quirúrgico' : 'Surgical Protocol'}
+          entityId="GUIDE-PELLETS-03"
+          isEs={isEs}
+          primaryHref="/pricing/pellets"
+          primaryLabel={isEs ? 'Ver Tarifa Pellets (41 SKUs)' : 'Pellet Tariff (41 SKUs)'}
+          sections={anchorTabs.map((t) => ({ id: t.id, label: t.label }))}
+        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 }}>
 
         {/* ── BLOCK 1: 4 CLINICAL KPI METRIC CARDS (GCP Standard · Rule #22) ── */}
         <div className="pellet-guide-kpi-grid">
@@ -1818,6 +1836,8 @@ export default function PelletImplantationGuideClient({ initialLang = 'en' }) {
             ))}
           </div>
         </section>
+        </div>
+        </GuideLeftRailShell>
       </div>
 
       {/* ── SHARE DRAWER ── */}

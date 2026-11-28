@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 export const dynamic = 'force-dynamic';
 
@@ -7,13 +7,13 @@ export const dynamic = 'force-dynamic';
  * GET /api/health
  * Lightweight Cloud Run & uptime health-check endpoint.
  */
-export async function GET() {
+export const GET = withApiHandler(async ({ db }) => {
   const timestamp = new Date().toISOString();
   let firestore = 'unavailable';
 
   try {
-    if (adminDb) {
-      await adminDb.collection('doctors').limit(1).get();
+    if (db) {
+      await db.collection('doctors').limit(1).get();
       firestore = 'connected';
     }
   } catch (err) {
@@ -30,4 +30,4 @@ export async function GET() {
     firestore,
     timestamp,
   });
-}
+});

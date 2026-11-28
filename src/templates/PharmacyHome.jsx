@@ -1,58 +1,13 @@
-import { usePathname, useRouter } from 'next/navigation';
-import LayoutDashboard from "lucide-react/dist/esm/icons/layout-dashboard";
-import ShoppingBag from "lucide-react/dist/esm/icons/shopping-bag";
-import Plus from "lucide-react/dist/esm/icons/plus";
-import History from "lucide-react/dist/esm/icons/history";
-import Settings from "lucide-react/dist/esm/icons/settings";
-import FlaskConical from "lucide-react/dist/esm/icons/flask-conical";
-import Inbox from "lucide-react/dist/esm/icons/inbox";
-import MessageSquare from "lucide-react/dist/esm/icons/message-square";
-import Brain from "lucide-react/dist/esm/icons/brain";
+"use client";
+
 import React from 'react';
+import { FlaskConical } from '@/lib/icons';
 import { useAuth } from '../context/AuthContext';
-
-import PanelShell from '../components/shell/PanelShell';
+import UnifiedPortalRunner from '../components/shell/UnifiedPortalRunner';
 import DashboardEngine from '../engine/DashboardEngine';
-import AdminTabErrorBoundary from '../components/admin/AdminTabErrorBoundary';
+import { PHARMACY_PORTAL_CONFIG } from '../config/portals/portalConfigs';
 
-
-
-
-export const PHARMACY_NAV_GROUPS = [
-  {
-    id: 'overview',
-    label: 'Overview',
-    items: [
-      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'messages', label: 'Messages', icon: MessageSquare },
-      { id: 'clinical-ai', label: 'Atlas Health', icon: Brain },
-    ],
-  },
-  {
-    id: 'sales',
-    label: 'Sales & Formulations (Downstream)',
-    items: [
-      { id: 'incoming-orders', label: 'Incoming Orders', icon: Inbox },
-      { id: 'formulations', label: 'Formulations', icon: FlaskConical },
-    ],
-  },
-  {
-    id: 'procurement',
-    label: 'Procurement (Upstream)',
-    items: [
-      { id: 'new-order', label: 'Buy APIs & Products', icon: Plus },
-      { id: 'order-history', label: 'Order History', icon: History },
-      { id: 'inventory', label: 'Inventory', icon: ShoppingBag },
-    ],
-  },
-  {
-    id: 'settings',
-    label: 'Account',
-    items: [
-      { id: 'settings', label: 'Settings', icon: Settings },
-    ],
-  }
-];
+export const PHARMACY_NAV_GROUPS = PHARMACY_PORTAL_CONFIG.navGroups;
 
 export function PharmacyDashboardTab({ userProfile }) {
   const { userProfile: ctxProfile } = useAuth();
@@ -97,30 +52,10 @@ export function PlaceholderTab() {
 export const PharmacyHomeContext = React.createContext({});
 
 export default function PharmacyHome({ children }) {
-  const router = useRouter();
   const { userProfile } = useAuth();
-  const pathname = usePathname();
-
-  const pathParts = pathname.split('/').filter(Boolean);
-  const activeTab = pathParts.length > 1 ? pathParts[pathParts.length - 1] : 'dashboard';
-
   return (
-    <PanelShell 
-      allowedRoles={['compounding_pharmacy', 'admin']}
-      sidebarNavGroups={PHARMACY_NAV_GROUPS}
-      activeNavId={activeTab}
-      onNavigate={(id) => {
-        router.push(id === 'dashboard' ? '/pharmacy' : `/pharmacy/${id}`);
-      }}
-      portalTitle="Pharmacy Portal"
-      roleContext="compounding_pharmacy"
-      pageContext={{ activeTab }}
-    >
-      <div style={{ padding: 'clamp(0.75rem, 2.5vw, 1.5rem)' }}>
-        <AdminTabErrorBoundary tabId={activeTab} tabLabel={activeTab}>
-          <PharmacyHomeContext.Provider value={{ userProfile }}>{children}</PharmacyHomeContext.Provider>
-        </AdminTabErrorBoundary>
-      </div>
-    </PanelShell>
+    <UnifiedPortalRunner config={PHARMACY_PORTAL_CONFIG}>
+      <PharmacyHomeContext.Provider value={{ userProfile }}>{children}</PharmacyHomeContext.Provider>
+    </UnifiedPortalRunner>
   );
 }

@@ -1,23 +1,17 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
-import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import admin from 'firebase-admin';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
-export async function PATCH(request, { params }) {
-  try {
-    const isAdmin = await isAdminServerSession();
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const { slug } = await params;
-    if (!slug || !adminDb) {
+export const PATCH = withApiHandler(
+  async ({ params, body, db }) => {
+    const { slug } = params || {};
+    if (!slug) {
       return NextResponse.json({ error: 'Invalid portal slug' }, { status: 400 });
     }
 
-    const body = await request.json();
     const { checklist, activeStageIndex, batchCode, status } = body || {};
 
-    const ref = adminDb.collection('supplier_portals').doc(String(slug));
+    const ref = db.collection('supplier_portals').doc(String(slug));
     const snap = await ref.get();
     if (!snap.exists) {
       return NextResponse.json({ error: 'Portal not found' }, { status: 404 });
@@ -41,8 +35,6 @@ export async function PATCH(request, { params }) {
     );
 
     return NextResponse.json({ ok: true, activeOrder: nextActiveOrder });
-  } catch (err) {
-    console.error('[PATCH /api/supplier-portal/[slug]] Error:', err);
-    return NextResponse.json({ error: 'Failed to update supplier portal' }, { status: 500 });
-  }
-}
+  },
+  { auth: 'admin', requireDb: true }
+);

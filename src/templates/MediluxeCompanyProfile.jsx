@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Award,
   Building2,
+  Calendar,
   Check,
   CheckCircle2,
   Copy,
@@ -25,7 +26,6 @@ import {
   Printer,
   Share2,
   ShieldCheck,
-  ThermometerSnowflake,
 } from '@/lib/icons';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -37,13 +37,56 @@ import GccRealisticVectorMap from '../components/corporate/GccRealisticVectorMap
 import '../styles/mediluxe-gcp.css';
 
 const PROFILE_URL = 'https://www.atlashealth-services.com/mediluxe';
+const BOOKING_URL = 'https://us.bigin.online/org900319019/bookings/mediluxe';
+const EXEC_NAME = 'Jose Luis Zabala';
+const EXEC_TITLE = 'Managing Partner';
+const EXEC_EMAIL = 'jose@mediluxeme.com';
+const PHONE_UAE = '+971 56 417 9256';
+const PHONE_ES = '+34 654 314 490';
+const WEB_URL = 'https://www.mediluxegulf.com';
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: Layers },
-  { id: 'portfolio', label: 'Clinical Portfolio', icon: Dna },
-  { id: 'network', label: 'GCC Network', icon: Globe },
-  { id: 'compliance', label: 'Compliance & Vault', icon: ShieldCheck },
+  { id: 'portfolio', label: 'Biotech & Longevity', icon: Dna },
+  { id: 'network', label: 'International Distribution', icon: Globe },
+  { id: 'compliance', label: 'Compliance & Governance', icon: ShieldCheck },
   { id: 'contact', label: 'Executive Contact', icon: Phone },
+];
+
+const BUSINESS_LINES = [
+  {
+    code: '01 · BIOTECH',
+    title: 'Biotech',
+    summary:
+      'European certified biotechnology, CE-IVD molecular & genomic diagnostics, precision active compounds, and clinical laboratory instrumentation.',
+    points: [
+      'CE-IVD DNA & epigenetic longevity diagnostics',
+      'Certified GMP peptides, BHRT & precision formulations',
+      'Laboratory freeze-drying & technical equipment sourcing',
+    ],
+  },
+  {
+    code: '02 · LONGEVITY',
+    title: 'Longevity',
+    summary:
+      'End-to-end preventative longevity ecosystems enabling hospitals and private clinics to deploy structured biomarker-driven protocols.',
+    points: [
+      '100+ evidence-tiered longevity & regenerative protocols',
+      'Multimodal diagnostics + clinical titration workflows',
+      'Connected practitioner intelligence & patient adherence',
+    ],
+  },
+  {
+    code: '03 · INTERNATIONAL DISTRIBUTION',
+    title: 'International Distribution',
+    summary:
+      'Cross-border B2B market access and institutional distribution bridging European manufacturers (Spain) with UAE & GCC healthcare markets.',
+    points: [
+      'Direct UAE (Abu Dhabi & Dubai) institutional supply',
+      'Authorized partner network across Qatar, Kuwait & KSA',
+      'Regulatory dossier structuring, CME & market expansion',
+    ],
+  },
 ];
 
 const PIPELINE_STEPS = [
@@ -283,13 +326,23 @@ const DEPARTMENT_FILTERS = ['All', 'Genomics', 'Peptides', 'Regenerative', 'BHRT
 
 const GCC_HUBS = [
   {
+    id: 'esp',
+    iso: 'ESP',
+    country: 'Spain · Europe Hub',
+    hub: 'European Sourcing, Manufacturer Alliances & Coordination',
+    authority: 'EU CE-IVD / GMP Partners',
+    scope: 'Direct European manufacturer representation, biotech sourcing, and partner coordination into GCC.',
+    channelModel: 'EU Origination & B2B Desk',
+    status: 'active',
+  },
+  {
     id: 'uae',
     iso: 'UAE',
     country: 'United Arab Emirates',
     hub: 'Abu Dhabi (HQ · Est. 2011) & Dubai Branch (2024)',
     authority: 'MOH / DOH / DHA',
-    scope: 'Central cold-chain vault, direct supply to clinics and hospital networks.',
-    coldChain: '2-8C & -20C Cryo',
+    scope: 'Licensed regional headquarters serving private hospitals, longevity institutes, and clinical networks.',
+    channelModel: 'Direct B2B & Hospital Supply',
     status: 'active',
   },
   {
@@ -298,8 +351,8 @@ const GCC_HUBS = [
     country: 'Qatar',
     hub: 'Doha Authorized Distribution',
     authority: 'MOPH Qatar',
-    scope: 'Genomic diagnostics & compounding coverage via authorized medical partners.',
-    coldChain: '2-8C Validated',
+    scope: 'Genomic diagnostics and longevity therapies via authorized medical partners.',
+    channelModel: 'Authorized Partner Network',
     status: 'active',
   },
   {
@@ -309,7 +362,7 @@ const GCC_HUBS = [
     hub: 'Kuwait City Clinical Network',
     authority: 'MOH Kuwait',
     scope: 'Strategic alliances with longevity, dermatology, and aesthetic centers.',
-    coldChain: '2-8C Validated',
+    channelModel: 'Clinical & Aesthetic Alliances',
     status: 'active',
   },
   {
@@ -319,7 +372,7 @@ const GCC_HUBS = [
     hub: 'Riyadh & Eastern Province',
     authority: 'SFDA Compliant',
     scope: 'Expanding institutional footprint aligned with SFDA healthcare pathways.',
-    coldChain: '2-8C Validated',
+    channelModel: 'Institutional Market Access',
     status: 'active',
   },
 ];
@@ -329,7 +382,7 @@ const COMPLIANCE_RECORDS = [
     id: 'comp-moh-doh',
     title: 'Abu Dhabi HQ & UAE Ministry Licensing',
     issuer: 'Ministry of Health (MOH) & DOH Abu Dhabi',
-    detail: 'Licensed medical supplier since 2011 serving private hospitals and clinical institutes.',
+    detail: 'Licensed medical supplier since 2011 (Mediluxe Medical Supplies L.L.C.) serving private hospitals and clinical institutes.',
     badge: 'active',
     badgeText: 'Verified · Est. 2011',
   },
@@ -337,25 +390,25 @@ const COMPLIANCE_RECORDS = [
     id: 'comp-dubai',
     title: 'Dubai Healthcare Expansion Hub',
     issuer: 'Dubai Healthcare Regulatory Ecosystem (2024)',
-    detail: 'Dedicated commercial, clinical education, and rapid-dispatch operational hub.',
+    detail: 'Dedicated commercial, clinical education, and international partner coordination hub.',
     badge: 'active',
     badgeText: 'Operational · 2024',
   },
   {
     id: 'comp-gmp',
-    title: 'Certified GMP Actives & ISO Cleanrooms',
-    issuer: 'European GMP Pharmaceutical Standards',
-    detail: 'High-purity APIs compounded under sterile ISO cleanroom protocols with COA batch traceability.',
+    title: 'Certified European Biotech & Diagnostics',
+    issuer: 'European GMP & ISO / CE-IVD Standards',
+    detail: 'Partner sourcing of high-purity pharmaceuticals, CE-IVD genomic panels, and technical equipment with full COA traceability.',
     badge: 'active',
-    badgeText: 'GMP / ISO Compliant',
+    badgeText: 'GMP / CE-IVD',
   },
   {
-    id: 'comp-coldchain',
-    title: 'GCC Cold-Chain & Customs Clearance',
-    issuer: '2-8°C & -20°C Thermal Validation',
-    detail: 'End-to-end temperature-monitored biological logistics across UAE, Qatar, Kuwait, and KSA.',
+    id: 'comp-distribution',
+    title: 'International Distribution & Market Access',
+    issuer: 'Europe ↔ GCC Commercial & Regulatory Pathways',
+    detail: 'Cross-border commercial structuring, regulatory dossiers, local partner qualification, and institutional account representation.',
     badge: 'active',
-    badgeText: 'Cold-Chain Active',
+    badgeText: 'EU ↔ GCC Active',
   },
   {
     id: 'comp-privacy',
@@ -367,9 +420,9 @@ const COMPLIANCE_RECORDS = [
   },
   {
     id: 'comp-cme',
-    title: 'Physician Education & Product Registration',
+    title: 'Physician Education & Market Registration',
     issuer: 'Medical Affairs & Regulatory Dossiers',
-    detail: 'CME training modules, clinical monographs, and customs product registration support.',
+    detail: 'Clinical workshops, scientific monographs, and institutional product registration support.',
     badge: 'active',
     badgeText: 'Active Program',
   },
@@ -415,10 +468,16 @@ export default function MediluxeCompanyProfile() {
 
   const handleShareWhatsApp = useCallback(() => {
     const text = encodeURIComponent(
-      `MediLuxe Medical Supplies L.L.C. — Institutional Profile & Personalized Medicine Portfolio (Est. 2011, Abu Dhabi & Dubai):\n${PROFILE_URL}`
+      `Mediluxe Health Solutions — BIOTECH · LONGEVITY · INTERNATIONAL DISTRIBUTION\n${EXEC_NAME} (${EXEC_TITLE})\nProfile: ${PROFILE_URL}\nBook a Meeting: ${BOOKING_URL}`
     );
     if (typeof window !== 'undefined') {
       window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer');
+    }
+  }, []);
+
+  const handleBookMeeting = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.open(BOOKING_URL, '_blank', 'noopener,noreferrer');
     }
   }, []);
 
@@ -432,15 +491,16 @@ export default function MediluxeCompanyProfile() {
     const vcard = [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      'N:Zabala;Jose;;;',
-      'FN:Jose Zabala - MediLuxe',
-      'ORG:Mediluxe Medical Supplies L.L.C.',
-      'TITLE:Executive Director',
+      'N:Zabala;Jose Luis;;;',
+      `FN:${EXEC_NAME} - Mediluxe Health Solutions`,
+      'ORG:Mediluxe Health Solutions (Mediluxe Medical Supplies L.L.C.)',
+      `TITLE:${EXEC_TITLE}`,
       'TEL;TYPE=WORK,VOICE:+971564179256',
-      'EMAIL;TYPE=PREF,INTERNET:jose@mediluxegulf.com',
-      `URL:${PROFILE_URL}`,
+      'TEL;TYPE=CELL,VOICE:+34654314490',
+      `EMAIL;TYPE=PREF,INTERNET:${EXEC_EMAIL}`,
+      `URL:${WEB_URL}`,
       'ADR;TYPE=WORK:;;Abu Dhabi & Dubai;UAE;;;',
-      'NOTE:Personalized Medicine & Advanced Compounding Pharmacy Solutions across GCC',
+      `NOTE:BIOTECH · LONGEVITY · INTERNATIONAL DISTRIBUTION | Book a Meeting: ${BOOKING_URL}`,
       'END:VCARD',
     ].join('\n');
 
@@ -448,7 +508,7 @@ export default function MediluxeCompanyProfile() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', 'Jose_Zabala_MediLuxe.vcf');
+    link.setAttribute('download', 'Jose_Luis_Zabala_Mediluxe_Health_Solutions.vcf');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -561,11 +621,11 @@ export default function MediluxeCompanyProfile() {
         },
       },
       {
-        key: 'coldChain',
-        header: 'Logistics Standard',
+        key: 'channelModel',
+        header: 'Commercial Model',
         render: (val, row) => {
           const item = row || val;
-          return <span style={{ fontSize: '0.78rem', color: '#5f6368' }}>{item.coldChain}</span>;
+          return <span style={{ fontSize: '0.78rem', color: '#5f6368' }}>{item.channelModel}</span>;
         },
       },
       {
@@ -582,12 +642,12 @@ export default function MediluxeCompanyProfile() {
 
   const entityProperties = useMemo(
     () => [
+      { label: 'Brand', value: 'Mediluxe Health Solutions' },
       { label: 'Legal Entity', value: 'Mediluxe Medical Supplies L.L.C.', copyable: true, maxLength: 22 },
-      { label: 'Established', value: '2011 (14+ Years)' },
-      { label: 'Headquarters', value: 'Abu Dhabi, UAE' },
-      { label: '2024 Expansion', value: 'Dubai Healthcare Hub' },
-      { label: 'Quality Standard', value: 'GMP & ISO Cleanroom' },
-      { label: 'Cold-Chain', status: 'active', statusLabel: '2-8°C Validated' },
+      { label: 'Managing Partner', value: EXEC_NAME },
+      { label: 'Business Lines', value: 'Biotech · Longevity · Dist.' },
+      { label: 'Corridors', value: 'Europe (ES) ↔ UAE / GCC' },
+      { label: 'Established', value: '2011 · Abu Dhabi & Dubai' },
       { label: 'Data Privacy', status: 'info', statusLabel: 'HIPAA / GDPR' },
     ],
     []
@@ -620,12 +680,22 @@ export default function MediluxeCompanyProfile() {
             <div style={{ minWidth: 0, flex: '1 1 360px' }}>
               <div className="ml-gcp-title-row">
                 <div className="ml-gcp-logo-badge" aria-hidden="true">M</div>
-                <h1 className="ml-gcp-title">MediLuxe Medical Supplies L.L.C.</h1>
-                <StatusBadge status="active" customLabel="MOH & DOH Authorized · Est. 2011" />
+                <h1 className="ml-gcp-title">Mediluxe Health Solutions</h1>
+                <StatusBadge status="active" customLabel="Est. 2011 · Mediluxe Medical Supplies L.L.C." />
+              </div>
+              <div style={{
+                marginTop: '0.45rem',
+                fontSize: '0.74rem',
+                fontWeight: 800,
+                letterSpacing: '0.09em',
+                color: '#1a73e8',
+                textTransform: 'uppercase',
+              }}>
+                BIOTECH · LONGEVITY · INTERNATIONAL DISTRIBUTION
               </div>
               <p className="ml-gcp-subtitle">
-                Caring for Health — Personalized medicine, European certified DNA diagnostics, and GMP
-                compounding pharmacy solutions across UAE, Qatar, Kuwait, and Saudi Arabia.
+                Connecting European biotechnology, CE-IVD genomic diagnostics, and clinical longevity
+                solutions with hospitals, clinics, and distribution partners across Europe &amp; the GCC.
               </p>
             </div>
 
@@ -633,12 +703,21 @@ export default function MediluxeCompanyProfile() {
             <div className="ml-gcp-toolbar no-print">
               <button
                 type="button"
-                onClick={downloadVCard}
+                onClick={handleBookMeeting}
                 className="gcp-btn-primary"
+                title="Schedule an executive meeting via Bigin"
+              >
+                <Calendar size={15} />
+                <span>Book a Meeting</span>
+              </button>
+              <button
+                type="button"
+                onClick={downloadVCard}
+                className="gcp-btn-secondary ml-gcp-btn-neutral"
                 title="Download executive digital contact card (.vcf)"
               >
                 <Download size={15} />
-                <span>Download vCard (.vcf)</span>
+                <span>vCard (.vcf)</span>
               </button>
               <button
                 type="button"
@@ -698,40 +777,40 @@ export default function MediluxeCompanyProfile() {
         {/* 4 Unified MetricCards (Golden Rules #22 & #41) */}
         <div className="ml-gcp-kpi-grid">
           <MetricCard
-            title="Active Formulations"
-            value="580+"
-            subtitle="GMP & Compounding SKUs"
-            icon={FlaskConical}
-            color="#1a73e8"
-          />
-          <MetricCard
-            title="Clinical Protocols"
-            value="100+"
-            subtitle="Evidence-Based Regimens"
-            icon={Award}
-            color="#0d9488"
-          />
-          <MetricCard
-            title="Clinical Departments"
-            value="6"
-            subtitle="Specialized Portfolios"
+            title="Core Business Lines"
+            value="3"
+            subtitle="Biotech · Longevity · Distribution"
             icon={Layers}
             color="#003666"
           />
           <MetricCard
-            title="GCC Operating Hubs"
-            value="4"
-            subtitle="UAE · QAT · KWT · KSA"
+            title="Clinical Portfolio"
+            value="580+"
+            subtitle="Diagnostics, Biotech & Protocols"
+            icon={FlaskConical}
+            color="#1a73e8"
+          />
+          <MetricCard
+            title="International Reach"
+            value="EU & GCC"
+            subtitle="Spain · UAE · QAT · KWT · KSA"
             icon={Globe}
             color="#1e8e3e"
+          />
+          <MetricCard
+            title="Institutional Heritage"
+            value="14+ Yrs"
+            subtitle="Est. 2011 · Abu Dhabi & Dubai"
+            icon={Award}
+            color="#0d9488"
           />
         </div>
 
         {/* Canonical Always-Left 4-Zone Contextual Shell (Desktop 268px / Laptop 64px / Mobile Left Drawer) */}
         <AtlasLeftRailLayout
-          title="MediLuxe L.L.C."
+          title="Mediluxe Health"
           status="active"
-          statusLabel="Abu Dhabi HQ"
+          statusLabel="EU ↔ GCC"
           entityId="Est. 2011"
           navTitle="Dossier Sections"
           navItems={TABS}
@@ -743,11 +822,16 @@ export default function MediluxeCompanyProfile() {
           mobileTriggerLabel="Sections & Entity Info"
           storageKey="atlas_mediluxe_left_rail"
           primaryAction={{
-            label: 'Download vCard (.vcf)',
-            icon: Download,
-            onClick: downloadVCard,
+            label: 'Book a Meeting',
+            icon: Calendar,
+            onClick: handleBookMeeting,
           }}
           secondaryActions={[
+            {
+              label: 'Download vCard (.vcf)',
+              icon: Download,
+              onClick: downloadVCard,
+            },
             {
               label: 'Copy URL',
               icon: Copy,
@@ -762,11 +846,11 @@ export default function MediluxeCompanyProfile() {
           extraRailContent={
             <div style={{ padding: '0.65rem 0.875rem', borderTop: '1px solid var(--gcp-sb-divider, #e8eaed)', background: '#f8f9fa' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 600, color: '#202124', marginBottom: '0.25rem' }}>
-                <ThermometerSnowflake size={14} style={{ color: '#1a73e8' }} />
-                <span>GCC Cold-Chain Dispatch</span>
+                <Globe size={14} style={{ color: '#1a73e8' }} />
+                <span>Executive Partnership Desk</span>
               </div>
               <p style={{ margin: 0, fontSize: '0.73rem', color: '#5f6368', lineHeight: 1.45 }}>
-                Abu Dhabi vault &amp; Dubai 2024 expansion supporting 2–8°C biologicals across UAE, Qatar, Kuwait, and KSA.
+                {EXEC_NAME} · {EXEC_TITLE} — Direct EU (Spain) &amp; UAE/GCC commercial representation.
               </p>
             </div>
           }
@@ -779,13 +863,53 @@ export default function MediluxeCompanyProfile() {
                   <div className="ml-gcp-section-header">
                     <div>
                       <h2 className="ml-gcp-section-title">
+                        <Layers size={17} />
+                        <span>Core Business Lines — Biotech · Longevity · International Distribution</span>
+                      </h2>
+                      <p className="ml-gcp-section-desc">
+                        Three complementary verticals connecting European medical science and longevity
+                        platforms with institutional distribution across Spain, UAE, and the broader GCC.
+                      </p>
+                    </div>
+                    <StatusBadge status="active" customLabel="3 Core Verticals" />
+                  </div>
+
+                  <div className="ml-gcp-three-col">
+                    {BUSINESS_LINES.map((line) => (
+                      <div key={line.code} className="ml-gcp-subpanel" style={{ background: '#ffffff' }}>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#1a73e8', letterSpacing: '0.07em', marginBottom: '0.3rem' }}>
+                          {line.code}
+                        </div>
+                        <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#202124', marginBottom: '0.4rem' }}>
+                          {line.title}
+                        </div>
+                        <p style={{ margin: '0 0 0.65rem', fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.48 }}>
+                          {line.summary}
+                        </p>
+                        <ul className="ml-gcp-bullet-list">
+                          {line.points.map((pt) => (
+                            <li key={pt} className="ml-gcp-bullet-item">
+                              <CheckCircle2 size={13} style={{ color: '#1e8e3e', flexShrink: 0, marginTop: '2px' }} />
+                              <span>{pt}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="ml-gcp-section">
+                  <div className="ml-gcp-section-header">
+                    <div>
+                      <h2 className="ml-gcp-section-title">
                         <Building2 size={17} />
                         <span>Institutional Overview &amp; Precision Workflow</span>
                       </h2>
                       <p className="ml-gcp-section-desc">
-                        Founded in 2011 in Abu Dhabi, MediLuxe serves hospitals, private clinics, and
-                        longevity institutes across the Middle East with European biotechnology,
-                        certified DNA diagnostics, and GMP sterile compounding.
+                        Founded in 2011 in Abu Dhabi (Mediluxe Medical Supplies L.L.C.), Mediluxe Health
+                        Solutions partners with hospitals, private clinics, and biotech manufacturers
+                        across Europe and the Middle East.
                       </p>
                     </div>
                     <StatusBadge status="info" customLabel="End-to-End Methodology" />
@@ -979,14 +1103,14 @@ export default function MediluxeCompanyProfile() {
                     <div>
                       <h2 className="ml-gcp-section-title">
                         <MapPin size={17} />
-                        <span>GCC Cold-Chain &amp; Regional Distribution Network</span>
+                        <span>International &amp; GCC Distribution Network</span>
                       </h2>
                       <p className="ml-gcp-section-desc">
-                        Cross-border logistics infrastructure ensuring regulated customs clearance and
-                        2–8°C / -20°C cold-chain integrity across Gulf medical markets.
+                        Cross-border commercial and regulatory distribution network connecting European
+                        biotech manufacturers (Spain) with UAE, Qatar, Kuwait, and Saudi Arabia.
                       </p>
                     </div>
-                    <StatusBadge status="active" customLabel="4 Active Markets" />
+                    <StatusBadge status="active" customLabel="Europe ↔ 4 GCC Markets" />
                   </div>
 
                   <div className="gcp-card" style={{ marginBottom: '1rem' }}>
@@ -1024,7 +1148,7 @@ export default function MediluxeCompanyProfile() {
                     </p>
                   </div>
                   <a
-                    href="mailto:jose@mediluxegulf.com?subject=MediLuxe%20Compliance%20Pack%20Request"
+                    href={`mailto:${EXEC_EMAIL}?subject=Mediluxe%20Health%20Solutions%20Compliance%20Pack%20Request`}
                     className="gcp-btn-secondary ml-gcp-btn-neutral"
                     style={{ textDecoration: 'none' }}
                   >
@@ -1074,31 +1198,53 @@ export default function MediluxeCompanyProfile() {
 
                 <div className="ml-gcp-contact-grid">
                   <div className="ml-gcp-subpanel" style={{ background: '#ffffff' }}>
+                    <div style={{
+                      paddingBottom: '0.85rem',
+                      marginBottom: '0.85rem',
+                      borderBottom: '1px solid #f1f3f4',
+                    }}>
+                      <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
+                        Mediluxe Health Solutions
+                      </div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#202124', marginTop: '2px' }}>
+                        {EXEC_NAME} · <span style={{ color: '#5f6368', fontWeight: 600 }}>{EXEC_TITLE}</span>
+                      </div>
+                      <div style={{
+                        marginTop: '4px',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        letterSpacing: '0.08em',
+                        color: '#1a73e8',
+                      }}>
+                        BIOTECH · LONGEVITY · INTERNATIONAL DISTRIBUTION
+                      </div>
+                    </div>
+
                     <div className="ml-gcp-kv-list">
                       <div className="ml-gcp-kv-row">
                         <span className="ml-gcp-kv-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <Mail size={14} /> Official Email
+                          <Phone size={14} /> UAE
                         </span>
-                        <CopyableId value="jose@mediluxegulf.com" maxLength={32} />
+                        <CopyableId value={PHONE_UAE} maxLength={24} />
                       </div>
                       <div className="ml-gcp-kv-row">
                         <span className="ml-gcp-kv-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <Phone size={14} /> Direct / WhatsApp
+                          <Phone size={14} /> Spain
                         </span>
-                        <CopyableId value="+971 56 4179256" maxLength={24} />
+                        <CopyableId value={PHONE_ES} maxLength={24} />
                       </div>
                       <div className="ml-gcp-kv-row">
                         <span className="ml-gcp-kv-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <Globe size={14} /> Canonical URL
+                          <Mail size={14} /> Email
                         </span>
-                        <CopyableId value={PROFILE_URL} maxLength={34} truncate />
+                        <CopyableId value={EXEC_EMAIL} maxLength={32} />
                       </div>
                       <div className="ml-gcp-kv-row">
                         <span className="ml-gcp-kv-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <ExternalLink size={14} /> Corporate Domain
+                          <ExternalLink size={14} /> Web
                         </span>
                         <a
-                          href="https://www.mediluxegulf.com"
+                          href={WEB_URL}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ color: '#1a73e8', fontWeight: 600, textDecoration: 'none' }}
@@ -1106,16 +1252,30 @@ export default function MediluxeCompanyProfile() {
                           www.mediluxegulf.com
                         </a>
                       </div>
+                      <div className="ml-gcp-kv-row">
+                        <span className="ml-gcp-kv-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <Globe size={14} /> Canonical URL
+                        </span>
+                        <CopyableId value={PROFILE_URL} maxLength={34} truncate />
+                      </div>
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f3f4' }}>
                       <button
                         type="button"
-                        onClick={downloadVCard}
+                        onClick={handleBookMeeting}
                         className="gcp-btn-primary"
                       >
+                        <Calendar size={14} />
+                        <span>Book a Meeting</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={downloadVCard}
+                        className="gcp-btn-secondary ml-gcp-btn-neutral"
+                      >
                         <Download size={14} />
-                        <span>Save Executive vCard (.vcf)</span>
+                        <span>Save vCard (.vcf)</span>
                       </button>
                       <button
                         type="button"
@@ -1123,7 +1283,7 @@ export default function MediluxeCompanyProfile() {
                         className="gcp-btn-secondary ml-gcp-btn-neutral ml-gcp-btn-wa"
                       >
                         <Share2 size={14} />
-                        <span>Send via WhatsApp</span>
+                        <span>WhatsApp</span>
                       </button>
                     </div>
                   </div>
@@ -1131,7 +1291,7 @@ export default function MediluxeCompanyProfile() {
                   <div className="ml-gcp-qr-box">
                     <div className="ml-gcp-qr-frame">
                       <QRCodeSVG
-                        value={PROFILE_URL}
+                        value={BOOKING_URL}
                         size={140}
                         level="M"
                         fgColor="#202124"
@@ -1139,10 +1299,10 @@ export default function MediluxeCompanyProfile() {
                       />
                     </div>
                     <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#202124' }}>
-                      Verified Profile QR Code
+                      Direct Meeting &amp; Profile QR
                     </div>
                     <p style={{ margin: 0, fontSize: '0.75rem', color: '#5f6368', lineHeight: 1.45 }}>
-                      Scan to open the live MediLuxe institutional profile on any mobile device.
+                      Scan to book a meeting directly with {EXEC_NAME} ({EXEC_TITLE}) via Bigin.
                     </p>
                   </div>
                 </div>
@@ -1154,14 +1314,14 @@ export default function MediluxeCompanyProfile() {
         {/* Print-Only Complete Corporate One-Pager Summary */}
         <section className="ml-gcp-print-summary ml-gcp-section" aria-hidden="true">
           <h2 className="ml-gcp-section-title" style={{ marginBottom: '0.5rem' }}>
-            Executive One-Pager — GCC Coverage &amp; Contact Verification
+            Mediluxe Health Solutions — BIOTECH · LONGEVITY · INTERNATIONAL DISTRIBUTION
           </h2>
           <p style={{ fontSize: '0.8rem', color: '#3c4043', marginBottom: '0.75rem' }}>
-            Operating Hubs: UAE (Abu Dhabi HQ &amp; Dubai 2024), Qatar (MOPH), Kuwait (MOH), Saudi Arabia (SFDA).
-            Accredited European GMP APIs &amp; Certified European Genomics Partners.
+            Operating Hubs: Europe (Spain), UAE (Abu Dhabi HQ &amp; Dubai 2024), Qatar (MOPH), Kuwait (MOH), Saudi Arabia (SFDA).
+            Legal Entity: Mediluxe Medical Supplies L.L.C.
           </p>
           <p style={{ fontSize: '0.8rem', color: '#202124', margin: 0 }}>
-            <strong>Executive Contact:</strong> Jose Zabala · jose@mediluxegulf.com · +971 56 4179256 · {PROFILE_URL}
+            <strong>Executive Contact:</strong> {EXEC_NAME} ({EXEC_TITLE}) · {EXEC_EMAIL} · UAE: {PHONE_UAE} · Spain: {PHONE_ES} · Book a Meeting: {BOOKING_URL}
           </p>
         </section>
       </div>

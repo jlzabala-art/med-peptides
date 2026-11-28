@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '../../../../lib/firebaseAdmin';
 import { getProductAvailableTypes } from '../../../../utils/productNormalizer';
-import { verifyAdminAuth } from '../../../../lib/serverAuth';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 const TYPE_LABELS = {
   finished_product:  'Finished Products',
@@ -11,16 +10,9 @@ const TYPE_LABELS = {
   service:           'Services',
 };
 
-export async function POST(request) {
-  const authCheck = await verifyAdminAuth(request);
-  if (!authCheck.isAuthorized) {
-    return authCheck.response;
-  }
-
-  if (!adminDb) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-  
-  try {
-    const productsSnap = await adminDb.collection('products').get();
+export const POST = withApiHandler(
+  async ({ db }) => {
+    const productsSnap = await db.collection('products').get();
     
     const goalsMap = new Map();
     const categoriesMap = new Map();
@@ -60,7 +52,7 @@ export async function POST(request) {
         goalsMap.set(g, (goalsMap.get(g) || 0) + 1);
       }
 
-      const variantsSnap = await adminDb.collection('products').doc(doc.id).collection('variants').get();
+      const variantsSnap = await db.collection('products').doc(doc.id).collection('variants').get();
       for (const vdoc of variantsSnap.docs) {
         const v = vdoc.data();
         if (v.isActive === false || ['inactive', 'archived'].includes(v.status)) continue;
@@ -102,11 +94,9 @@ export async function POST(request) {
       lastUpdated: new Date().toISOString()
     };
 
-    await adminDb.collection('_meta').doc('catalog_facets').set(metaFacets);
+    await db.collection('_meta').doc('catalog_facets').set(metaFacets);
     return NextResponse.json({ success: true, metaFacets });
-  } catch (error) {
-    console.error('Error recalculating facets:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+  },
+  { auth: 'admin', requireDb: true }
+);
 

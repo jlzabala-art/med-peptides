@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
-import { isAdminServerSession } from '@/lib/serverAdminAuth';
+import { withApiHandler } from '@/lib/api/withApiHandler';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,16 +9,12 @@ export const dynamic = 'force-dynamic';
  * Persists bottle/part labeled verification state in Firestore so multiple
  * pharmacy workstations stay synchronized in real time.
  */
-export async function POST(request) {
-  if (!(await isAdminServerSession())) {
-    return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
-  }
-  try {
-    const body = await request.json();
+export const POST = withApiHandler(
+  async ({ body, db }) => {
     const { code, docId, partIdx = 0, labeled = true, updatedBy = 'Pharmacy Staff' } = body || {};
     const cleanCode = String(code || docId || '').trim();
 
-    if (!cleanCode || !adminDb) {
+    if (!cleanCode || !db) {
       return NextResponse.json({ success: true, synced: false });
     }
 
@@ -27,7 +22,7 @@ export async function POST(request) {
     let docData = null;
 
     if (docId) {
-      const ref = adminDb.collection('prescriptions').doc(String(docId));
+      const ref = db.collection('prescriptions').doc(String(docId));
       const snap = await ref.get();
       if (snap.exists) {
         targetDocRef = ref;
@@ -36,7 +31,7 @@ export async function POST(request) {
     }
 
     if (!targetDocRef) {
-      const ref = adminDb.collection('prescriptions').doc(cleanCode);
+      const ref = db.collection('prescriptions').doc(cleanCode);
       const snap = await ref.get();
       if (snap.exists) {
         targetDocRef = ref;
@@ -45,7 +40,7 @@ export async function POST(request) {
     }
 
     if (!targetDocRef) {
-      const qSnap = await adminDb.collection('prescriptions')
+      const qSnap = await db.collection('prescriptions')
         .where('prescriptionNumber', '==', cleanCode)
         .limit(1)
         .get();
@@ -66,8 +61,8 @@ export async function POST(request) {
       [`part-${partIdx}`]: {
         labeled: Boolean(labeled),
         updatedAt: now,
-        updatedBy
-      }
+        updatedBy,
+      },
     };
 
     await targetDocRef.set({ labeledParts: nextLabeledParts }, { merge: true });
@@ -75,10 +70,8 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       synced: true,
-      labeledParts: nextLabeledParts
+      labeledParts: nextLabeledParts,
     });
-  } catch (err) {
-    console.error('[POST /api/labels/labeled] Error:', err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
-  }
-}
+  },
+  { auth: 'admin' }
+);

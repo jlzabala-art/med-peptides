@@ -2,14 +2,13 @@ import React from 'react';
 import { Checkbox } from '../../../components/ui';
 import BaseImportTab from './BaseImportTab';
 import { getStatusColor } from './utils';
-import { db } from '../../../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { createAgencyRfq } from '../../../repositories/importsRepository';
 import DataTable from '../../ui/DataTable';
 
 export default function ImportRFQTab() {
   const handleSave = async (data) => {
     try {
-      await addDoc(collection(db, 'agency_rfqs'), {
+      await createAgencyRfq({
         clientName: 'Magenta Compounding Pharmacy',
         supplierName: 'LotusLand',
         items: data.map(item => ({
@@ -26,8 +25,7 @@ export default function ImportRFQTab() {
         poAttached: false,
         poFileUrl: null,
         sharedWithSupplier: false,
-        status: 'NEW',
-        createdAt: serverTimestamp()
+        status: 'NEW'
       });
     } catch (err) {
       console.error("Error saving RFQ:", err);

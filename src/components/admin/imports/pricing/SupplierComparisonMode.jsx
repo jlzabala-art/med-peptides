@@ -3,8 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import GitCompare from 'lucide-react/dist/esm/icons/git-compare';
 import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
-import { collection, getDocs, limit, query } from 'firebase/firestore';
-import { db } from '../../../../firebase';
+import { listRawProductsLimited } from '../../../../repositories/productRepository';
 import { buildSupplierComparisonRows } from '../../../../utils/supplierComparison';
 import { DataTable, StatusBadge, CopyableId, GlobalSearchBar } from '../../../ui';
 
@@ -23,10 +22,9 @@ export default function SupplierComparisonMode({ products: injectedProducts = nu
     async function load() {
       setLoading(true);
       try {
-        const q = query(collection(db, 'products'), limit(150));
-        const snap = await getDocs(q);
+        const docs = await listRawProductsLimited(150);
         if (active) {
-          setProducts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+          setProducts(docs);
         }
       } catch (err) {
         console.error('[SupplierComparisonMode] Error loading canonical products:', err);

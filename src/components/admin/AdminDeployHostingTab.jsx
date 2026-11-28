@@ -15,8 +15,8 @@ import XCircle from "lucide-react/dist/esm/icons/x-circle";
 import RefreshCw from "lucide-react/dist/esm/icons/refresh-cw";
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { db, functions } from '../../firebase';
-import { collection, query, orderBy, getDocs, limit, where } from 'firebase/firestore';
+import { functions } from '../../firebase';
+import { getSystemBackups } from '../../repositories/adminOpsRepository';
 import { httpsCallable } from 'firebase/functions';
 import AppFilterBar from '../ui/AppFilterBar';
 import toast from 'react-hot-toast';
@@ -39,23 +39,7 @@ export default function AdminDeployHostingTab() {
 
   const fetchBackups = async () => {
     try {
-      let constraints = [];
-      if (dateRange.start) {
-        constraints.push(where('timestamp', '>=', new Date(dateRange.start)));
-      }
-      if (dateRange.end) {
-        const endDate = new Date(dateRange.end);
-        endDate.setHours(23, 59, 59, 999);
-        constraints.push(where('timestamp', '<=', endDate));
-      }
-      const q = query(
-        collection(db, 'system_backups'), 
-        ...constraints, 
-        orderBy('timestamp', 'desc'), 
-        limit(20)
-      );
-      const querySnapshot = await getDocs(q);
-      const data = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const data = await getSystemBackups(dateRange, 20);
       setBackups(data);
     } catch (err) {
       console.error("Error fetching backups", err);
@@ -68,24 +52,8 @@ export default function AdminDeployHostingTab() {
     let active = true;
     const load = async () => {
       try {
-        let constraints = [];
-        if (dateRange.start) {
-          constraints.push(where('timestamp', '>=', new Date(dateRange.start)));
-        }
-        if (dateRange.end) {
-          const endDate = new Date(dateRange.end);
-          endDate.setHours(23, 59, 59, 999);
-          constraints.push(where('timestamp', '<=', endDate));
-        }
-        const q = query(
-          collection(db, 'system_backups'), 
-          ...constraints, 
-          orderBy('timestamp', 'desc'), 
-          limit(20)
-        );
-        const querySnapshot = await getDocs(q);
+        const data = await getSystemBackups(dateRange, 20);
         if (!active) return;
-        const data = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setBackups(data);
       } catch (err) {
         console.error("Error fetching backups", err);

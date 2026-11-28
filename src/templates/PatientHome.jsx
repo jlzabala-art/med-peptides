@@ -27,8 +27,8 @@ import { useAuth } from '../context/AuthContext';
 import { usePatientAIProfile } from '../hooks/usePatientAIProfile';
 import RefillReminderBanner from '../components/shared/RefillReminderBanner';
 import PageHeader from '../components/ui/PageHeader';
-import PanelShell from '../components/shell/PanelShell';
-import DashboardEngine from '../engine/DashboardEngine';
+import UnifiedPortalRunner from '../components/shell/UnifiedPortalRunner';
+import { PATIENT_PORTAL_CONFIG } from '../config/portals/portalConfigs';
 
 // ── Goal → peptide metadata ───────────────────────────────────────────────────
 export const GOAL_PEPTIDE_MAP = {
@@ -90,38 +90,25 @@ export function openAI(q = '') {
 export const PatientContext = React.createContext({});
 
 export default function PatientHome({ children }) {
-  const router = useRouter();
   const { user, userProfile } = useAuth();
-  const pathname = usePathname();
   const uid = user?.uid;
-
-  const pathParts = pathname.split('/').filter(Boolean);
-  const activeTab = pathParts.length > 1 ? pathParts[pathParts.length - 1] : 'dashboard';
-
   const name = userProfile?.firstName || userProfile?.name?.split(' ')[0] || 'Patient';
 
   return (
-    <PanelShell 
-      allowedRoles={['patient', 'admin']}
-      sidebarNavGroups={PATIENT_NAV_GROUPS}
-      activeNavId={activeTab}
-      onNavigate={(id) => {
-        router.push(id === 'dashboard' ? '/patient' : `/patient/${id}`);
-      }}
-      portalTitle="Patient Portal"
-      roleContext="patient"
-      pageContext={{ activeTab }}
-    >
-      <div style={{ padding: 'clamp(0.75rem, 2.5vw, 1.5rem)', minHeight: '100%' }}>
-        <PageHeader 
+    <UnifiedPortalRunner
+      config={PATIENT_PORTAL_CONFIG}
+      wrapperStyle={{ padding: 'clamp(0.75rem, 2.5vw, 1.5rem)', minHeight: '100%' }}
+      headerSlot={(activeTab) => (
+        <PageHeader
           title={activeTab === 'prescriptions' ? 'My Prescriptions' : `Welcome back, ${name}`}
           subtitle={activeTab === 'prescriptions' ? 'Manage your active recommendations and protocols.' : 'Overview of your active treatments and insights.'}
           panel="patient"
         />
-        <PatientContext.Provider value={{ userProfile, uid, name }}>
-          {children}
-        </PatientContext.Provider>
-      </div>
-    </PanelShell>
+      )}
+    >
+      <PatientContext.Provider value={{ userProfile, uid, name }}>
+        {children}
+      </PatientContext.Provider>
+    </UnifiedPortalRunner>
   );
 }

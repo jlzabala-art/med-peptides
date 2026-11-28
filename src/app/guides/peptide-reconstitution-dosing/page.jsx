@@ -6,6 +6,8 @@ import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PageHeroCard from '@/components/ui/PageHeroCard';
 import InlineAlert from '@/components/ui/InlineAlert';
 import GuideReferenceTable from '@/components/guides/GuideReferenceTable';
+import GuideLeftRailShell from '@/components/guides/GuideLeftRailShell';
+import AtlasContextRegistrar from '@/components/ui/AtlasContextRegistrar';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -139,7 +141,21 @@ export default async function PeptideReconstitutionGuidePage({ searchParams }) {
       <PublicUnifiedHeader purePublic={true} lang={isEs ? 'es' : 'en'} breadcrumb={breadcrumb} />
       <main className="atlas-page-shell" style={{ paddingTop: '20px', paddingBottom: '64px' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div style={{ maxWidth: '1040px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ maxWidth: '1240px', margin: '0 auto' }}>
+        <GuideLeftRailShell
+          title={isEs ? 'Guía de Reconstitución' : 'Reconstitution Guide'}
+          statusLabel={isEs ? 'Referencia Clínica' : 'Clinical Reference'}
+          entityId="GUIDE-RECON-01"
+          isEs={isEs}
+          primaryHref="/pricing/peptides"
+          primaryLabel={isEs ? 'Ver Tarifa de Péptidos' : 'View Peptide Schedule'}
+          sections={[
+            { id: 'sec-recon-vials', label: isEs ? '1. Viales 10R (U-100)' : '1. 10R Vials (U-100)' },
+            { id: 'sec-recon-pens', label: isEs ? '2. Plumas 3 mL (Clics)' : '2. 3 mL Pens (Clicks)' },
+            { id: 'sec-recon-cold', label: isEs ? '3. Cadena de Frío (28d)' : '3. Cold-Chain (28d)' },
+          ]}
+        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
         <PageHeroCard
           brandLeft="ATLAS HEALTH"
           brandRight={isEs ? 'REFERENCIA CLÍNICA' : 'CLINICAL REFERENCE'}
@@ -176,7 +192,7 @@ export default async function PeptideReconstitutionGuidePage({ searchParams }) {
           }
         />
 
-        <section style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px' }}>
+        <section id="sec-recon-vials" style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px' }}>
           <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? '1. Tabla de Reconstitución de Viales 10R (Jeringa U-100)' : '1. 10R Vial Reconstitution Reference (U-100 Insulin Syringe)'}
           </h2>
@@ -187,7 +203,7 @@ export default async function PeptideReconstitutionGuidePage({ searchParams }) {
           />
         </section>
 
-        <section style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px' }}>
+        <section id="sec-recon-pens" style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px' }}>
           <h2 style={{ margin: '0 0 12px', fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? '2. Equivalencia por Clics en Plumas Precargadas de 3 mL (100 clics = 1 mL)' : '2. Pre-Filled 3 mL Peptide Pen Click-Dial Reference (100 clicks = 1 mL)'}
           </h2>
@@ -198,7 +214,7 @@ export default async function PeptideReconstitutionGuidePage({ searchParams }) {
           />
         </section>
 
-        <section style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <section id="sec-recon-cold" style={{ background: '#fff', border: '1px solid #dadce0', borderRadius: '12px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? '3. Estabilidad en Cadena de Frío y Buenas Prácticas (28 Días)' : '3. Cold-Chain & 28-Day In-Use Stability Standards'}
           </h2>
@@ -212,8 +228,11 @@ export default async function PeptideReconstitutionGuidePage({ searchParams }) {
             <li>{isEs ? 'Conservar tras reconstitución entre 2 °C y 8 °C protegido de la luz durante un máximo de 28 días.' : 'Store reconstituted vials and active cartridges at 2°C–8°C protected from light for up to 28 days.'}</li>
           </ul>
         </section>
+        </div>
+        </GuideLeftRailShell>
       </div>
       </main>
+      <AtlasContextRegistrar label="Peptide Reconstitution Guide" page="guide-reconstitution" />
       <PublicUnifiedFooter lang={isEs ? 'es' : 'en'} />
     </div>
   );

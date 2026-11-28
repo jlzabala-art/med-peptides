@@ -58,23 +58,6 @@ export default function PageSkeleton({ variant = 'portal', message = '' }) {
           {message}
         </p>
       )}
-
-      <style jsx>{`
-        .atlas-skeleton-block {
-          background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-          background-size: 200% 100%;
-          animation: atlasSkeletonPulse 1.4s ease-in-out infinite;
-          border: 1px solid #e2e8f0;
-        }
-        @keyframes atlasSkeletonPulse {
-          0% {
-            background-position: 200% 0;
-          }
-          100% {
-            background-position: -200% 0;
-          }
-        }
-      `}</style>
     </div>
   );
 }

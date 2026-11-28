@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicPageShell from '@/components/shared/public/PublicPageShell';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import PublicAtlasAIDrawer from '@/components/shared/PublicAtlasAIDrawer';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
@@ -146,6 +147,70 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
           <ChevronRight size={12} color="#94a3b8" />
           <span style={{ color: '#0f172a', fontWeight: 600 }}>{productName} (Bulk)</span>
         </div>
+
+        <AtlasLeftRailLayout
+          title={productName}
+          status="published"
+          statusLabel="Bulk Raw API"
+          entityId={casNumber}
+          navTitle="Datasheet Sections"
+          navItems={[
+            {
+              id: 'identification',
+              label: 'Identification & Specs',
+              icon: FlaskConical,
+              onClick: () => {
+                setActiveTab('identification');
+                document.getElementById('raw-api-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+            {
+              id: 'compounding',
+              label: 'Compounding & Solubility',
+              icon: Beaker,
+              onClick: () => {
+                setActiveTab('compounding');
+                document.getElementById('raw-api-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+            {
+              id: 'safety',
+              label: 'Safety, Storage & HSN',
+              icon: ShieldCheck,
+              onClick: () => {
+                setActiveTab('safety');
+                document.getElementById('raw-api-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              },
+            },
+          ]}
+          activeNavId={activeTab}
+          propertiesTitle="API Specifications"
+          properties={[
+            { label: 'CAS Number', value: casNumber, copyable: true },
+            { label: 'Formula', value: molecularFormula },
+            { label: 'MW', value: molecularWeight },
+            { label: 'Purity', value: purity },
+            { label: 'Pack Size', value: selectedPack },
+            { label: 'HSN Code', value: hsnCode, copyable: true },
+          ]}
+          primaryAction={{
+            label: `Inquire Raw API (${selectedPack})`,
+            onClick: () => setIsInquiryOpen(true),
+          }}
+          secondaryActions={[
+            {
+              label: copiedLink ? 'Link Copied' : 'Copy API Link',
+              onClick: handleCopyLink,
+            },
+          ]}
+          links={
+            isPeptide
+              ? [{ label: 'Finished Clinical Vials', href: finishedProductUrl, icon: Package }]
+              : []
+          }
+          storageKey="atlas_raw_api_left_rail_v1"
+          mobileTriggerLabel="API Specs & Sections"
+        >
 
         {/* ── Cross-Navigation Banner: Link to Finished Clinical Product ── */}
         {isPeptide && (
@@ -629,6 +694,7 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
             </div>
           </div>
         </div>
+        </AtlasLeftRailLayout>
       </PublicPageShell>
 
       {/* ── B2B Institutional Inquiry Drawer ── */}
