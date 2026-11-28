@@ -59,7 +59,8 @@ export default function ModularPriceSchedule({
   const { is, effectiveRole } = useRoleAccess();
   const { pricingRole, market: sessionMarket } = usePricing();
   const workspace = usePublicWorkspace?.() || null;
-  const t = workspace?.t || ((en) => en);
+  const workspaceT = workspace?.t;
+  const t = useCallback((en, es) => (workspaceT ? workspaceT(en, es) : en), [workspaceT]);
 
   const isAdmin = is('admin') || is('medical_director');
   const isDistributor = is('distributor');

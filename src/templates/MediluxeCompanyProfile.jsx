@@ -23,7 +23,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Printer,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -506,12 +505,6 @@ export default function MediluxeCompanyProfile() {
   const handleBookMeeting = useCallback(() => {
     if (typeof window !== 'undefined') {
       window.open(BOOKING_URL, '_blank', 'noopener,noreferrer');
-    }
-  }, []);
-
-  const handlePrint = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      window.print();
     }
   }, []);
 

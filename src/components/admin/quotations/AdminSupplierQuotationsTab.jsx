@@ -249,7 +249,7 @@ export default function AdminSupplierQuotationsTab() {
         ),
       },
     ],
-    []
+    [openEntity]
   );
 
   const renderExpanded = useCallback((row) => {
