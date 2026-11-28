@@ -36,6 +36,8 @@ import CopyableId from '@/components/ui/CopyableId';
 import DataTable from '@/components/ui/DataTable';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
+import { buildMediluxeDossierPdfBlob } from '@/lib/pdf/mediluxeDossierPdfBuilder';
 import GccRealisticVectorMap from '../components/corporate/GccRealisticVectorMap';
 import { MediluxeEcosystemDiagram, MediluxeVisualGallery } from '../components/corporate/MediluxeEcosystemVisuals';
 import '../styles/mediluxe-gcp.css';
@@ -681,6 +683,12 @@ export default function MediluxeCompanyProfile() {
 
   const [inviteRole, setInviteRole] = useState('doctors');
   const [inviteOrgName, setInviteOrgName] = useState('');
+  const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+
+  const getMediluxePdfBlob = useCallback(
+    () => buildMediluxeDossierPdfBlob({ preparedFor: inviteOrgName }),
+    [inviteOrgName]
+  );
 
   useRegisterAtlasContext(
     {
@@ -820,12 +828,12 @@ export default function MediluxeCompanyProfile() {
               </button>
               <button
                 type="button"
-                onClick={handlePrint}
+                onClick={() => setIsPdfPreviewOpen(true)}
                 className="gcp-btn-secondary ml-gcp-btn-neutral"
-                title="Print executive one-pager or save PDF"
+                title="Preview and download 2-page Executive Corporate Dossier PDF"
               >
-                <Printer size={15} />
-                <span>Print / PDF</span>
+                <FileText size={15} />
+                <span>Executive PDF</span>
               </button>
             </div>
           </div>
@@ -919,9 +927,9 @@ export default function MediluxeCompanyProfile() {
               onClick: () => handleCopy(PROFILE_URL, 'Profile URL'),
             },
             {
-              label: 'Print / PDF',
-              icon: Printer,
-              onClick: handlePrint,
+              label: 'Executive PDF (2p)',
+              icon: FileText,
+              onClick: () => setIsPdfPreviewOpen(true),
             },
           ]}
           extraRailContent={
@@ -1670,6 +1678,15 @@ export default function MediluxeCompanyProfile() {
             <strong>Executive Contact:</strong> {EXEC_NAME} ({EXEC_TITLE}) · {EXEC_EMAIL} · UAE: {PHONE_UAE} · Spain: {PHONE_ES} · Book a Meeting: {BOOKING_URL}
           </p>
         </section>
+        <DocumentPreviewModal
+          isOpen={isPdfPreviewOpen}
+          onClose={() => setIsPdfPreviewOpen(false)}
+          getPdfBlob={getMediluxePdfBlob}
+          downloadName="Mediluxe_Health_Solutions_Executive_Dossier_2026.pdf"
+          title="Mediluxe Health Solutions — Executive Dossier (2 Pages)"
+          subtitle="A4 Corporate Profile · Preview & Download PDF"
+          printable={true}
+        />
       </div>
     </div>
   );
