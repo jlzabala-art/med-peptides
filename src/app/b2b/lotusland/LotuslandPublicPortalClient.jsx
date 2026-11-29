@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useCallback } from 'react';
-import Link from 'next/link';
 import {
   Download,
   Share2,
@@ -10,21 +9,20 @@ import {
   Layers,
   DollarSign,
   CheckCircle2,
-  ExternalLink,
   ShieldCheck,
   FileText,
   Calendar,
-  Clock,
   ChevronDown,
   ChevronUp,
-  Info,
   Sparkles,
   Filter,
   Check,
   X
 } from 'lucide-react';
-import { DataTable, StatusBadge, CopyableId } from '@/components/ui';
+import { DataTable } from '@/components/ui';
 import MetricCard from '@/components/ui/MetricCard';
+import PageHeroCard from '@/components/ui/PageHeroCard';
+import KpiScopeBar from '@/components/ui/KpiScopeBar';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import { getLotuslandProcurementReport } from '@/services/lotuslandProcurementService';
 import { exportLotuslandProcurementXlsx } from '@/utils/exportLotuslandProcurementXlsx';
@@ -491,9 +489,11 @@ function LotuslandInvoiceMobileCard({ row }) {
 LotuslandInvoiceMobileCard.displayName = 'LotuslandInvoiceMobileCard';
 
 export default function LotuslandPublicPortalClient() {
+  const [isRailExpanded, setIsRailExpanded] = useState(true);
   const [activeTab, setActiveTab] = useState('apis'); // 'apis' | 'invoices' | 'corporate'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClasses, setSelectedClasses] = useState([]); // Empty = all categories
+  const [scopeMode, setScopeMode] = useState('filtered'); // 'global' | 'filtered'
   const [isCategoryDrawerOpen, setIsCategoryDrawerOpen] = useState(false);
   const valuationMode = 'net'; // Always net audited acquisition cost per gram
   const [isAtlasAiOpen, setIsAtlasAiOpen] = useState(false);
@@ -633,18 +633,18 @@ export default function LotuslandPublicPortalClient() {
       accessor: 'name',
       header: 'API Active Principle',
       label: 'API Active Principle',
-      width: '27%',
+      width: '24%',
       sortable: true,
       sortValue: (r) => r.name,
       render: (_val, row) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontWeight: 750, color: '#003666', fontSize: '0.88rem' }}>
               {row.name}
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.70rem', color: '#64748b' }}>
-            <span>CAS: {row.casNumber || 'N/A'}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.70rem', color: '#64748b', flexWrap: 'wrap' }}>
+            <span style={{ whiteSpace: 'nowrap' }}>CAS: {row.casNumber || 'N/A'}</span>
             <span>·</span>
             <span>{row.grade}</span>
           </div>
@@ -656,7 +656,7 @@ export default function LotuslandPublicPortalClient() {
       accessor: 'therapeuticClass',
       header: 'Therapeutic Class',
       label: 'Therapeutic Class',
-      width: '18%',
+      width: '17%',
       sortable: true,
       sortValue: (r) => r.therapeuticClass,
       render: (_val, row) => (
@@ -678,12 +678,12 @@ export default function LotuslandPublicPortalClient() {
       accessor: 'totalGrams',
       header: 'Total Procured',
       label: 'Total Procured',
-      width: '13%',
+      width: '12%',
       sortable: true,
       sortValue: (r) => r.totalGrams,
       render: (_val, row) => (
-        <div>
-          <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.86rem' }}>
+        <div style={{ whiteSpace: 'nowrap' }}>
+          <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums' }}>
             {row.totalGrams.toLocaleString()} g
           </span>
           <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
@@ -697,7 +697,7 @@ export default function LotuslandPublicPortalClient() {
       accessor: 'latestDate',
       header: 'Latest Invoice Date',
       label: 'Latest Invoice Date',
-      width: '14%',
+      width: '15%',
       sortable: true,
       sortValue: (r) => r.latestDate,
       render: (_val, row) => (
@@ -719,7 +719,7 @@ export default function LotuslandPublicPortalClient() {
       accessor: 'catalogPrice',
       header: valuationMode === 'transfer' ? 'Transfer Price / g (+6%)' : 'Audited Cost / g (Net)',
       label: valuationMode === 'transfer' ? 'Transfer Price / g (+6%)' : 'Audited Cost / g (Net)',
-      width: '16%',
+      width: '17%',
       sortable: true,
       sortValue: (r) => valuationMode === 'transfer' ? r.catalogPrice : r.weightedAvgCost,
       render: (_val, row) => {
@@ -728,8 +728,8 @@ export default function LotuslandPublicPortalClient() {
         const latestDisplay = isTransfer ? row.latestCost * 1.06 : row.latestCost;
         return (
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.88rem', fontFamily: 'monospace' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.88rem', fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums' }}>
                 ${unitDisplay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               {isTransfer && (
@@ -746,7 +746,7 @@ export default function LotuslandPublicPortalClient() {
                 </span>
               )}
             </div>
-            <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '1px' }}>
+            <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '1px', whiteSpace: 'nowrap' }}>
               {row.invoiceCount > 1
                 ? `Avg (${row.invoiceCount} orders) · Latest: $${latestDisplay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                 : 'Single release'}
@@ -760,11 +760,12 @@ export default function LotuslandPublicPortalClient() {
       accessor: 'totalSpendUSD',
       header: 'Lifetime Spend',
       label: 'Lifetime Spend',
-      width: '12%',
+      width: '15%',
+      align: 'right',
       sortable: true,
       sortValue: (r) => r.totalSpendUSD,
       render: (_val, row) => (
-        <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem', fontFamily: 'monospace' }}>
+        <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.88rem', fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           ${row.totalSpendUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
         </span>
       )
@@ -826,7 +827,7 @@ export default function LotuslandPublicPortalClient() {
       sortValue: (r) => r.grandTotal,
       render: (_val, row) => (
         <div>
-          <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.84rem' }}>
+          <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.84rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
             {row.currency === 'EUR' ? '€' : '$'}{row.grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })} {row.currency}
           </span>
           {row.currency === 'EUR' && (
@@ -843,10 +844,11 @@ export default function LotuslandPublicPortalClient() {
       header: 'USD Equivalent',
       label: 'USD Equivalent',
       width: '20%',
+      align: 'right',
       sortable: true,
       sortValue: (r) => r.grandTotalUSD,
       render: (_val, row) => (
-        <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.88rem' }}>
+        <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.88rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           ${row.grandTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
         </span>
       )
@@ -953,6 +955,62 @@ export default function LotuslandPublicPortalClient() {
     );
   };
 
+  const hasActiveApiFilters = Boolean(searchQuery.trim() || selectedClasses.length > 0);
+  const kpiApis = scopeMode === 'filtered' && hasActiveApiFilters ? filteredApis : apis;
+  const kpiSpendUSD = kpiApis.reduce((sum, a) => sum + Number(a.totalSpendUSD || 0), 0);
+  const kpiGramsProcured = kpiApis.reduce((sum, a) => sum + Number(a.totalGrams || 0), 0);
+  const shortDateRange = summary.dateRange === 'Dec 30, 2025 – Nov 04, 2026'
+    ? "Dec '25 – Nov '26"
+    : String(summary.dateRange || '').replace(/\s+\d{1,2},/g, '');
+
+  const kpisSection = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '1rem' }}>
+      {activeTab === 'apis' && (
+        <KpiScopeBar
+          scopeMode={scopeMode}
+          onScopeModeChange={setScopeMode}
+          filteredCount={filteredApis.length}
+          totalCount={apis.length}
+          entityLabel="APIs"
+        />
+      )}
+      <div className="atlas-micro-kpi-grid">
+        <MetricCard
+          compact
+          title="Total Sourcing Capital"
+          value={`$${(activeTab === 'apis' && scopeMode === 'filtered' && hasActiveApiFilters ? kpiSpendUSD : summary.totalSpendUSD).toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+          subtitle={`${invoices.length} Commercial Releases Reconciled`}
+          icon={DollarSign}
+          color="#003666"
+        />
+        <MetricCard
+          compact
+          title="Total API Mass Procured"
+          value={`${(activeTab === 'apis' && scopeMode === 'filtered' && hasActiveApiFilters ? kpiGramsProcured : summary.totalGramsProcured).toLocaleString('en-US')} g`}
+          subtitle="Pure Lyophilized Bulk Mass"
+          icon={Package}
+          color="#0284c7"
+        />
+        <MetricCard
+          compact
+          title="Active Principles (APIs)"
+          value={`${activeTab === 'apis' && scopeMode === 'filtered' && hasActiveApiFilters ? kpiApis.length : summary.uniqueApisCount} APIs`}
+          subtitle="Metabolic, Healing & Bioregulators"
+          icon={Layers}
+          color="#16a34a"
+        />
+        <MetricCard
+          compact
+          title="Audited Date Range"
+          value={shortDateRange}
+          subtitle={`${summary.dateRange} · 100% Traceable`}
+          icon={CheckCircle2}
+          color="#7c3aed"
+        />
+      </div>
+    </div>
+  );
+
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#202124' }}>
       <PublicUnifiedHeader
@@ -965,32 +1023,6 @@ export default function LotuslandPublicPortalClient() {
           { label: 'B2B Partner Portal', href: '/pricing' },
           { label: 'Lotusland Sourcing Audit' },
         ]}
-        extraActions={
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="puh-btn"
-              style={{
-                backgroundColor: '#16a34a',
-                border: '1px solid #15803d',
-                color: '#ffffff',
-                fontWeight: 600,
-              }}
-            >
-              <Download size={14} />
-              <span className="puh-btn-label">Download Audit (.xlsx)</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="puh-btn puh-btn-ghost"
-            >
-              <Share2 size={14} />
-              <span className="puh-btn-label">Share</span>
-            </button>
-          </div>
-        }
       />
 
       {/* Main Content Container */}
@@ -1001,6 +1033,7 @@ export default function LotuslandPublicPortalClient() {
           statusLabel="Reconciled"
           entityId="HK-71705158"
           storageKey="atlas_rail_lotusland_audit"
+          onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
           navTitle="Audit Ledger"
           navItems={[
             { id: 'apis', label: 'API Raw Materials', icon: Layers, badge: apis.length },
@@ -1016,101 +1049,54 @@ export default function LotuslandPublicPortalClient() {
             { label: 'Releases', value: `${invoices.length} Invoices` },
             { label: 'HK Reg', value: '71705158', copyable: true },
           ]}
-          primaryAction={{
-            label: 'Download Audit (.xlsx)',
-            icon: Download,
-            onClick: handleExport,
-          }}
-          secondaryActions={[
-            {
-              label: 'Atlas AI Copilot',
-              icon: Sparkles,
-              onClick: () => setIsAtlasAiOpen(true),
-            },
-            {
-              label: 'Share',
-              icon: Share2,
-              onClick: handleShare,
-            },
-          ]}
           mobileTriggerLabel="Audit Ledger & Context"
         >
-        {/* Title & Institutional Eyebrow */}
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-            <span style={{
-              fontSize: '0.68rem',
-              fontWeight: 800,
-              backgroundColor: '#003666',
-              color: '#ffffff',
-              padding: '2px 8px',
-              borderRadius: '4px'
-            }}>
-              OFFICIAL SUPPLIER PORTAL
-            </span>
-            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-              Hong Kong SAR Reg: 71705158 · Corridors: Hong Kong & UAE (Magenta / Mediluxe)
-            </span>
-          </div>
+        <PageHeroCard
+          brandLeft="ATLAS HEALTH"
+          brandRight="OFFICIAL SUPPLIER PORTAL"
+          badges={[`${apis.length} APIs`, `${invoices.length} Invoices`]}
+          metaItems={[
+            { label: 'HK REG:', value: '71705158', mono: true },
+            { label: 'CORRIDORS:', value: 'Hong Kong & UAE' },
+          ]}
+          title="Lotusland Limited · Historical API Procurement & Commercial Audit"
+          subtitle="Consolidated ledger of active pharmaceutical principles (APIs), per-gram acquisition costs, and reconciled commercial invoices from the beginning of the commercial relationship."
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="gcp-btn-secondary"
+                style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Share2 size={14} color="#5f6368" />
+                <span>Share</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="gcp-btn-primary"
+                style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Download size={14} />
+                <span>Download Audit (.xlsx)</span>
+              </button>
+            </>
+          }
+        />
 
-          <h1 style={{
-            fontSize: 'clamp(1.35rem, 3.5vw, 1.85rem)',
-            fontWeight: 800,
-            color: '#003666',
-            margin: '0 0 6px 0',
-            letterSpacing: '-0.02em',
-            textWrap: 'balance'
-          }}>
-            Lotusland Limited · Historical API Procurement & Commercial Audit
-          </h1>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#475569', maxWidth: '850px', lineHeight: 1.5 }}>
-            Consolidated ledger of active pharmaceutical principles (APIs), per-gram acquisition costs, and reconciled commercial invoices from the beginning of the commercial relationship.
-          </p>
-        </div>
-
-        {/* 4 GCP Micro-KPI Cards */}
-        <div className="atlas-micro-kpi-grid" style={{ marginBottom: '1.15rem' }}>
-          <MetricCard
-            compact
-            title="Total Sourcing Capital"
-            value={`$${summary.totalSpendUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
-            subtitle={`${invoices.length} Commercial Releases Reconciled`}
-            icon={DollarSign}
-            color="#003666"
-          />
-          <MetricCard
-            compact
-            title="Total API Mass Procured"
-            value={`${summary.totalGramsProcured.toLocaleString('en-US')} g`}
-            subtitle="Pure Lyophilized Bulk Mass"
-            icon={Package}
-            color="#0284c7"
-          />
-          <MetricCard
-            compact
-            title="Active Principles (APIs)"
-            value={`${summary.uniqueApisCount} APIs`}
-            subtitle="Metabolic, Healing & Bioregulators"
-            icon={Layers}
-            color="#16a34a"
-          />
-          <MetricCard
-            compact
-            title="Audited Date Range"
-            value={summary.dateRange}
-            subtitle="100% Traceable to Signed Invoices"
-            icon={CheckCircle2}
-            color="#7c3aed"
-          />
-        </div>
-
-        {/* GCP Style Navigation Tabs */}
-        <div style={{
-          display: 'flex',
-          borderBottom: '1px solid #cbd5e1',
-          marginBottom: '1.25rem',
-          gap: '8px'
-        }}>
+        {/* GCP Navigation Tabs (Hidden on Desktop when Left Rail is Expanded, Always Scrollable on Mobile) */}
+        <div
+          className={isRailExpanded ? 'atlas-hide-desktop-when-rail-expanded' : undefined}
+          style={{
+            display: 'flex',
+            borderBottom: '1px solid #cbd5e1',
+            marginBottom: '1rem',
+            gap: '8px',
+            overflowX: 'auto',
+            scrollbarWidth: 'none',
+          }}
+        >
           <button
             type="button"
             onClick={() => setActiveTab('apis')}
@@ -1120,12 +1106,14 @@ export default function LotuslandPublicPortalClient() {
               borderBottom: activeTab === 'apis' ? '3px solid #003666' : '3px solid transparent',
               color: activeTab === 'apis' ? '#003666' : '#64748b',
               fontWeight: activeTab === 'apis' ? 800 : 600,
-              padding: '10px 16px',
-              fontSize: '0.85rem',
+              padding: '10px 14px',
+              fontSize: '0.84rem',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
             }}
           >
             <Layers size={16} /> API Raw Materials ({apis.length})
@@ -1139,12 +1127,14 @@ export default function LotuslandPublicPortalClient() {
               borderBottom: activeTab === 'invoices' ? '3px solid #003666' : '3px solid transparent',
               color: activeTab === 'invoices' ? '#003666' : '#64748b',
               fontWeight: activeTab === 'invoices' ? 800 : 600,
-              padding: '10px 16px',
-              fontSize: '0.85rem',
+              padding: '10px 14px',
+              fontSize: '0.84rem',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
             }}
           >
             <FileText size={16} /> Commercial Invoices ({invoices.length})
@@ -1158,19 +1148,23 @@ export default function LotuslandPublicPortalClient() {
               borderBottom: activeTab === 'corporate' ? '3px solid #003666' : '3px solid transparent',
               color: activeTab === 'corporate' ? '#003666' : '#64748b',
               fontWeight: activeTab === 'corporate' ? 800 : 600,
-              padding: '10px 16px',
-              fontSize: '0.85rem',
+              padding: '10px 14px',
+              fontSize: '0.84rem',
               cursor: 'pointer',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
             }}
           >
-            <Building2 size={16} /> Corporate & Banking Registry
+            <Building2 size={16} /> Corporate &amp; Banking Registry
           </button>
         </div>
 
-        {/* Tab 1: API Raw Materials */}
+        {activeTab !== 'apis' && kpisSection}
+
+        {/* Tab 1: API Raw Materials (Search-First per Golden Rule #7) */}
         {activeTab === 'apis' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <GlobalSearchBar
@@ -1179,6 +1173,8 @@ export default function LotuslandPublicPortalClient() {
               placeholder={`Search ${apis.length} APIs (e.g. Tirzepatide, BPC-157, Semaglutide, Epithalon, CAS)...`}
               resultCount={filteredApis.length}
               totalCount={apis.length}
+              size="lg"
+              storageNamespace="lotusland-api-audit"
             />
 
             {/* Google Cloud Style Filter Bar (Multi-Select Categories, Clean Mobile, No Chips Clutter) */}
@@ -1531,6 +1527,8 @@ export default function LotuslandPublicPortalClient() {
                 </div>
               </div>
             )}
+
+            {kpisSection}
 
             <DataTable
               data={filteredApis}

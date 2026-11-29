@@ -33,6 +33,7 @@ import MetricCard from '@/components/ui/MetricCard';
 import PageHeroCard from '@/components/ui/PageHeroCard';
 import CopyableId from '@/components/ui/CopyableId';
 import DataTable from '@/components/ui/DataTable';
+import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
@@ -49,14 +50,6 @@ const EXEC_EMAIL = 'jose@mediluxeme.com';
 const PHONE_UAE = '+971 56 417 9256';
 const PHONE_ES = '+34 654 314 490';
 const WEB_URL = 'https://www.mediluxegulf.com';
-
-const TABS = [
-  { id: 'overview', label: 'Overview', icon: Layers },
-  { id: 'portfolio', label: 'Biotech & Longevity', icon: Dna },
-  { id: 'network', label: 'International Distribution', icon: Globe },
-  { id: 'compliance', label: 'Compliance & Governance', icon: ShieldCheck },
-  { id: 'contact', label: 'Executive Contact', icon: Phone },
-];
 
 const BUSINESS_LINES = [
   {
@@ -455,9 +448,22 @@ const COMPLIANCE_RECORDS = [
   },
 ];
 
+const TABS = [
+  { id: 'overview', label: 'Service Pillars', icon: Layers, badge: BUSINESS_LINES.length },
+  { id: 'showcase', label: 'Flagship Solutions', icon: FlaskConical },
+  { id: 'platforms', label: 'Atlas & Eterna', icon: Sparkles, badge: 2 },
+  { id: 'ecosystem', label: 'Workflow & Mix', icon: Cpu },
+  { id: 'portfolio', label: 'Biotech & Longevity', icon: Dna, badge: PORTFOLIO_RECORDS.length },
+  { id: 'network', label: 'EU & GCC Network', icon: Globe, badge: GCC_HUBS.length },
+  { id: 'compliance', label: 'Compliance & GMP', icon: ShieldCheck, badge: COMPLIANCE_RECORDS.length },
+  { id: 'leadership', label: 'Mission & Heritage', icon: Award },
+  { id: 'contact', label: 'Executive Contact', icon: Phone },
+];
+
 export default function MediluxeCompanyProfile() {
   const [activeTab, setActiveTab] = useState('overview');
   const [deptFilter, setDeptFilter] = useState('All');
+  const [portfolioSearch, setPortfolioSearch] = useState('');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -538,9 +544,23 @@ export default function MediluxeCompanyProfile() {
   }, []);
 
   const filteredPortfolio = useMemo(() => {
-    if (deptFilter === 'All') return PORTFOLIO_RECORDS;
-    return PORTFOLIO_RECORDS.filter((r) => r.department === deptFilter);
-  }, [deptFilter]);
+    const q = portfolioSearch.trim().toLowerCase();
+    return PORTFOLIO_RECORDS.filter((r) => {
+      if (deptFilter !== 'All' && r.department !== deptFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        r.title,
+        r.focus,
+        r.department,
+        r.sampleType,
+        ...(r.highlights || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [deptFilter, portfolioSearch]);
 
   const portfolioColumns = useMemo(
     () => [
@@ -663,10 +683,8 @@ export default function MediluxeCompanyProfile() {
 
   const entityProperties = useMemo(
     () => [
-      { label: 'Brand', value: 'Mediluxe Health Solutions' },
       { label: 'Legal Entity', value: 'Mediluxe Medical Supplies L.L.C.', copyable: true, maxLength: 22 },
       { label: 'Managing Partner', value: EXEC_NAME },
-      { label: 'Business Lines', value: 'Biotech · Longevity · Dist.' },
       { label: 'Corridors', value: 'Europe (ES) ↔ UAE / GCC' },
       { label: 'Established', value: '2011 · Abu Dhabi & Dubai' },
       { label: 'Data Privacy', status: 'info', statusLabel: 'HIPAA / GDPR' },
@@ -762,39 +780,6 @@ export default function MediluxeCompanyProfile() {
           links={connectedLinks}
           mobileTriggerLabel="Sections & Entity Info"
           storageKey="atlas_mediluxe_left_rail"
-          primaryAction={{
-            label: 'Book a Meeting',
-            icon: Calendar,
-            onClick: handleBookMeeting,
-          }}
-          secondaryActions={[
-            {
-              label: 'Download vCard (.vcf)',
-              icon: Download,
-              onClick: downloadVCard,
-            },
-            {
-              label: 'Copy URL',
-              icon: Copy,
-              onClick: () => handleCopy(PROFILE_URL, 'Profile URL'),
-            },
-            {
-              label: 'Executive PDF (2p)',
-              icon: FileText,
-              onClick: () => setIsPdfPreviewOpen(true),
-            },
-          ]}
-          extraRailContent={
-            <div style={{ padding: '0.65rem 0.875rem', borderTop: '1px solid var(--gcp-sb-divider, #e8eaed)', background: '#f8f9fa' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.78rem', fontWeight: 600, color: '#202124', marginBottom: '0.25rem' }}>
-                <Globe size={14} style={{ color: '#1a73e8' }} />
-                <span>Executive Partnership Desk</span>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.73rem', color: '#5f6368', lineHeight: 1.45 }}>
-                {EXEC_NAME} · {EXEC_TITLE} — Direct EU (Spain) &amp; UAE/GCC commercial representation.
-              </p>
-            </div>
-          }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <PageHeroCard
@@ -868,6 +853,7 @@ export default function MediluxeCompanyProfile() {
                 subtitle="Portfolio · Compounding · Platforms · Trade · Logistics"
                 icon={Layers}
                 color="#003666"
+                onClick={() => handleTabChange('overview')}
               />
               <MetricCard
                 compact
@@ -876,6 +862,7 @@ export default function MediluxeCompanyProfile() {
                 subtitle="Peptides, Pellets, Compounding & Profiling"
                 icon={FlaskConical}
                 color="#1a73e8"
+                onClick={() => handleTabChange('portfolio')}
               />
               <MetricCard
                 compact
@@ -884,6 +871,7 @@ export default function MediluxeCompanyProfile() {
                 subtitle="Spain · UAE · QAT · KWT · KSA"
                 icon={Globe}
                 color="#1e8e3e"
+                onClick={() => handleTabChange('network')}
               />
               <MetricCard
                 compact
@@ -892,6 +880,7 @@ export default function MediluxeCompanyProfile() {
                 subtitle="Est. 2011 · Abu Dhabi & Dubai"
                 icon={Award}
                 color="#0d9488"
+                onClick={() => handleTabChange('leadership')}
               />
             </div>
 
@@ -937,37 +926,58 @@ export default function MediluxeCompanyProfile() {
                       </div>
                     ))}
                   </div>
-                </section>
 
-                {/* ── Flagship Visual Showcase: Peptides, Hormone Pellets, Compounding, DNA Profiling & Logistics ── */}
-                <section className="ml-gcp-section" aria-label="Flagship Products and Logistics Showcase">
-                  <div className="ml-gcp-section-header">
-                    <div>
-                      <h2 className="ml-gcp-section-title">
-                        <FlaskConical size={17} style={{ color: '#0d9488' }} />
-                        <span>Flagship Innovations &amp; Operational Capabilities</span>
-                      </h2>
-                      <p className="ml-gcp-section-desc">
-                        Visual overview of our leading clinical categories — highlighting clinical peptides, subcutaneous hormone
-                        pellets (BHRT), EU GMP compounding, preventative genomic profiling, and validated 2–8 °C logistics.
-                      </p>
-                    </div>
-                    <StatusBadge status="active" customLabel="Peptides · Pellets · GMP" />
+                  <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f3f4' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange('showcase')}
+                      className="gcp-btn-secondary ml-gcp-btn-neutral"
+                    >
+                      <span>Explore Flagship Solutions</span>
+                      <ArrowRight size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange('platforms')}
+                      className="gcp-btn-secondary ml-gcp-btn-neutral"
+                    >
+                      <span>Atlas &amp; Eterna Platforms</span>
+                      <ArrowRight size={14} />
+                    </button>
                   </div>
-
-                  <MediluxeVisualGallery />
-
-                  <p className="ml-non-diagnostic-note">
-                    <strong>Regulatory Note:</strong> Preventative genomic and epigenetic profiling panels are designed for wellness,
-                    longevity planning, and lifestyle personalization; they are non-diagnostic and are not intended to diagnose, treat, or cure disease.
-                  </p>
                 </section>
+              </>
+            )}
 
-                {/* ── GCP-Style Ecosystem Architecture & Portfolio Allocation Visuals ── */}
-                <section className="ml-gcp-section" aria-label="Mediluxe Ecosystem Architecture and Mix">
-                  <MediluxeEcosystemDiagram />
-                </section>
+            {/* ═══ TAB 2: FLAGSHIP SOLUTIONS SHOWCASE ═══ */}
+            {activeTab === 'showcase' && (
+              <section className="ml-gcp-section" aria-label="Flagship Products and Logistics Showcase">
+                <div className="ml-gcp-section-header">
+                  <div>
+                    <h2 className="ml-gcp-section-title">
+                      <FlaskConical size={17} style={{ color: '#0d9488' }} />
+                      <span>Flagship Innovations &amp; Operational Capabilities</span>
+                    </h2>
+                    <p className="ml-gcp-section-desc">
+                      Visual overview of our leading clinical categories — highlighting clinical peptides, subcutaneous hormone
+                      pellets (BHRT), EU GMP compounding, preventative genomic profiling, and validated 2–8 °C logistics.
+                    </p>
+                  </div>
+                  <StatusBadge status="active" customLabel="Peptides · Pellets · GMP" />
+                </div>
 
+                <MediluxeVisualGallery />
+
+                <p className="ml-non-diagnostic-note">
+                  <strong>Regulatory Note:</strong> Preventative genomic and epigenetic profiling panels are designed for wellness,
+                  longevity planning, and lifestyle personalization; they are non-diagnostic and are not intended to diagnose, treat, or cure disease.
+                </p>
+              </section>
+            )}
+
+            {/* ═══ TAB 3: ATLAS & ETERNA PLATFORMS ═══ */}
+            {activeTab === 'platforms' && (
+              <>
                 {/* ── Two Connected Digital Platforms: Atlas B2B & Eterna Wellness ── */}
                 <section className="ml-gcp-section" aria-label="Explore Atlas and Eterna Platforms by Role">
                   <div className="ml-gcp-section-header">
@@ -1108,33 +1118,6 @@ export default function MediluxeCompanyProfile() {
                   <div className="ml-gcp-section-header">
                     <div>
                       <h2 className="ml-gcp-section-title">
-                        <Building2 size={17} />
-                        <span>Institutional Overview &amp; Precision Workflow</span>
-                      </h2>
-                      <p className="ml-gcp-section-desc">
-                        Founded in 2011 in Abu Dhabi (Mediluxe Medical Supplies L.L.C.), Mediluxe Health
-                        Solutions partners with hospitals, private clinics, and biotech manufacturers
-                        across Europe and the Middle East.
-                      </p>
-                    </div>
-                    <StatusBadge status="info" customLabel="End-to-End Methodology" />
-                  </div>
-
-                  <div className="ml-gcp-flow-grid">
-                    {PIPELINE_STEPS.map((step) => (
-                      <div key={step.code} className="ml-gcp-flow-step">
-                        <div className="ml-gcp-flow-code">{step.code}</div>
-                        <div className="ml-gcp-flow-title">{step.title}</div>
-                        <div className="ml-gcp-flow-sub">{step.detail}</div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="ml-gcp-section">
-                  <div className="ml-gcp-section-header">
-                    <div>
-                      <h2 className="ml-gcp-section-title">
                         <Cpu size={17} />
                         <span>Integrated Health Platforms</span>
                       </h2>
@@ -1157,20 +1140,60 @@ export default function MediluxeCompanyProfile() {
                     ))}
                   </div>
                 </section>
+              </>
+            )}
+
+            {/* ═══ TAB 4: WORKFLOW & ECOSYSTEM MIX ═══ */}
+            {activeTab === 'ecosystem' && (
+              <>
+                <section className="ml-gcp-section" aria-label="Mediluxe Ecosystem Architecture and Mix">
+                  <MediluxeEcosystemDiagram />
+                </section>
 
                 <section className="ml-gcp-section">
                   <div className="ml-gcp-section-header">
                     <div>
                       <h2 className="ml-gcp-section-title">
-                        <ShieldCheck size={17} />
-                        <span>Mission, Vision &amp; Multidisciplinary Leadership</span>
+                        <Building2 size={17} />
+                        <span>Institutional Overview &amp; Precision Workflow</span>
                       </h2>
                       <p className="ml-gcp-section-desc">
-                        Empowering physicians and chief pharmacists across the GCC with proactive,
-                        root-cause personalized medicine.
+                        Founded in 2011 in Abu Dhabi (Mediluxe Medical Supplies L.L.C.), Mediluxe Health
+                        Solutions partners with hospitals, private clinics, and biotech manufacturers
+                        across Europe and the Middle East.
                       </p>
                     </div>
+                    <StatusBadge status="info" customLabel="End-to-End Methodology" />
                   </div>
+
+                  <div className="ml-gcp-flow-grid">
+                    {PIPELINE_STEPS.map((step) => (
+                      <div key={step.code} className="ml-gcp-flow-step">
+                        <div className="ml-gcp-flow-code">{step.code}</div>
+                        <div className="ml-gcp-flow-title">{step.title}</div>
+                        <div className="ml-gcp-flow-sub">{step.detail}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </>
+            )}
+
+            {/* ═══ TAB 8: MISSION & HERITAGE ═══ */}
+            {activeTab === 'leadership' && (
+              <section className="ml-gcp-section">
+                <div className="ml-gcp-section-header">
+                  <div>
+                    <h2 className="ml-gcp-section-title">
+                      <Award size={17} />
+                      <span>Mission, Vision &amp; Multidisciplinary Leadership</span>
+                    </h2>
+                    <p className="ml-gcp-section-desc">
+                      Empowering physicians and chief pharmacists across the GCC with proactive,
+                      root-cause personalized medicine.
+                    </p>
+                  </div>
+                </div>
 
                   <div className="ml-gcp-two-col" style={{ marginBottom: '1rem' }}>
                     <div className="ml-gcp-subpanel">
@@ -1235,10 +1258,9 @@ export default function MediluxeCompanyProfile() {
                     </div>
                   </div>
                 </section>
-              </>
             )}
 
-            {/* ═══ TAB 2: CLINICAL PORTFOLIO ═══ */}
+            {/* ═══ TAB 5: BIOTECH & LONGEVITY PORTFOLIO ═══ */}
             {activeTab === 'portfolio' && (
               <section className="ml-gcp-section">
                 <div className="ml-gcp-section-header">
@@ -1260,6 +1282,29 @@ export default function MediluxeCompanyProfile() {
                     <span>Browse Full Catalog</span>
                     <ArrowRight size={14} />
                   </Link>
+                </div>
+
+                <div style={{ marginBottom: '0.85rem' }}>
+                  <GlobalSearchBar
+                    size="md"
+                    namespace="mediluxe-portfolio"
+                    value={portfolioSearch}
+                    onChange={setPortfolioSearch}
+                    placeholder="Search genomic tests, longevity programs, biomarkers, or department..."
+                    resultCount={filteredPortfolio.length}
+                    filters={
+                      deptFilter !== 'All'
+                        ? [
+                            {
+                              key: 'department',
+                              label: 'Department',
+                              value: deptFilter,
+                              onRemove: () => setDeptFilter('All'),
+                            },
+                          ]
+                        : []
+                    }
+                  />
                 </div>
 
                 <div className="gcp-chip-group" style={{ marginBottom: '1rem' }}>
@@ -1497,7 +1542,7 @@ export default function MediluxeCompanyProfile() {
                       <button
                         type="button"
                         onClick={handleBookMeeting}
-                        className="gcp-btn-primary"
+                        className="gcp-btn-secondary ml-gcp-btn-neutral"
                       >
                         <Calendar size={14} />
                         <span>Book a Meeting</span>

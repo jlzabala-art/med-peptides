@@ -22,11 +22,11 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Package, List, ShieldCheck, Tag, ExternalLink,
-  Share2, Users, FileText, ChevronDown, Layers, X, Calculator,
+  Share2, Users, ChevronDown, Layers, X, Calculator,
   Snowflake, Eye, DollarSign, LayoutGrid
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -35,7 +35,6 @@ import PageHeroCard        from '@/components/ui/PageHeroCard';
 import GlobalSearchBar     from '@/components/ui/GlobalSearchBar';
 import MetricCard          from '@/components/ui/MetricCard';
 import KpiScopeBar         from '@/components/ui/KpiScopeBar';
-import Breadcrumb          from '@/components/ui/Breadcrumb';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 
@@ -55,24 +54,6 @@ import ShareTrackingModal         from './unified/ShareTrackingModal';
 import PublicLinkShareModal       from './unified/PublicLinkShareModal';
 import MarginSimulatorDrawer      from './unified/MarginSimulatorDrawer';
 
-// ─── Tier Badge ───────────────────────────────────────────────────────────────
-
-function TierBadge({ tier, tierLabel }) {
-  const colors = TIER_COLORS[tier] || TIER_COLORS.guest;
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 6,
-      padding: '4px 12px', borderRadius: 20,
-      background: colors.bg, border: `1px solid ${colors.border}`,
-      color: colors.text, fontWeight: 700, fontSize: 11,
-      textTransform: 'uppercase', letterSpacing: '0.04em',
-    }}>
-      <span style={{ width: 6, height: 6, borderRadius: '50%', background: colors.dot || colors.text }} />
-      {tierLabel}
-    </span>
-  );
-}
-
 // ─── Main Unified Price Hub Component ─────────────────────────────────────────
 
 export default function UnifiedPriceHub({
@@ -82,20 +63,12 @@ export default function UnifiedPriceHub({
   const { tier, tierLabel, tierColor, isAuthenticated, isAdmin, priceFor, formatPrice } = usePriceTier();
   const { schedules } = usePriceSchedulesData();
 
+  const [isRailExpanded, setIsRailExpanded] = useState(true);
   const [activeGroupId, setActiveGroupId] = useState(defaultGroup || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [scopeMode, setScopeMode] = useState('filtered');
   const [selectedCurrencyFilter, setSelectedCurrencyFilter] = useState('all');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('all');
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const sp = new URLSearchParams(window.location.search);
-    const groupParam = (sp.get('group') || sp.get('category') || '').toLowerCase().trim();
-    if (groupParam && MACRO_CATEGORIES.some((c) => c.id === groupParam)) {
-      setSelectedCategoryFilter(groupParam);
-    }
-  }, []);
 
   // SKU-level filters (when inside a specific catalog tab)
   const [selectedBrand, setSelectedBrand] = useState('all');
@@ -104,6 +77,7 @@ export default function UnifiedPriceHub({
   const [inStockOnly, setInStockOnly] = useState(false);
   const [viewAsTier, setViewAsTier] = useState(null); // null = use real user tier
   const [skuStats, setSkuStats] = useState(null);
+  const hydratedFromUrlRef = useRef(false);
 
   // Modals & Drawers
   const [selectedShareGroup, setSelectedShareGroup] = useState(null);
@@ -112,6 +86,25 @@ export default function UnifiedPriceHub({
 
   const effectiveTier = isAdmin && viewAsTier ? viewAsTier : tier;
   const effectiveTierLabel = TIER_LABELS[effectiveTier] || tierLabel;
+
+  // Shallow-equal guarded stats updater to avoid redundant re-render energy spikes
+  const handleStatsChange = useCallback((nextStats) => {
+    setSkuStats((prev) => {
+      if (
+        prev &&
+        prev.totalCount === nextStats.totalCount &&
+        prev.filteredCount === nextStats.filteredCount &&
+        prev.inStockCount === nextStats.inStockCount &&
+        prev.coldChainCount === nextStats.coldChainCount &&
+        prev.brandsCount === nextStats.brandsCount &&
+        prev.minPrice === nextStats.minPrice &&
+        prev.maxPrice === nextStats.maxPrice
+      ) {
+        return prev;
+      }
+      return nextStats;
+    });
+  }, []);
 
   // Helper to sync query params cleanly
   const syncUrlParams = useCallback((updates = {}) => {
@@ -127,23 +120,28 @@ export default function UnifiedPriceHub({
     window.history.replaceState(null, '', url.toString());
   }, []);
 
-  // Hydrate initial state from URL
+  // Hydrate initial state from URL once
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    const tab = url.searchParams.get('tab') || url.searchParams.get('group');
+    if (typeof window === 'undefined' || hydratedFromUrlRef.current) return;
+    hydratedFromUrlRef.current = true;
+    const sp = new URLSearchParams(window.location.search);
+    const groupParam = (sp.get('group') || sp.get('category') || '').toLowerCase().trim();
+    if (groupParam && MACRO_CATEGORIES.some((c) => c.id === groupParam)) {
+      setSelectedCategoryFilter(groupParam);
+    }
+    const tab = sp.get('tab') || sp.get('group');
     if (tab && (tab === 'all' || schedules.some((g) => g.id === tab))) {
       setActiveGroupId(tab);
     }
-    const q = url.searchParams.get('q');
+    const q = sp.get('q');
     if (q) setSearchQuery(q);
-    const brand = url.searchParams.get('brand');
+    const brand = sp.get('brand');
     if (brand) setSelectedBrand(brand);
-    const sub = url.searchParams.get('sub');
+    const sub = sp.get('sub');
     if (sub) setSelectedSubcategory(sub);
-    if (url.searchParams.get('cold') === '1') setColdChainOnly(true);
-    if (url.searchParams.get('stock') === '1') setInStockOnly(true);
-    const t = url.searchParams.get('tier');
+    if (sp.get('cold') === '1') setColdChainOnly(true);
+    if (sp.get('stock') === '1') setInStockOnly(true);
+    const t = sp.get('tier');
     if (t && ['admin', 'wholesaler', 'clinic', 'guest'].includes(t)) setViewAsTier(t);
   }, [schedules]);
 
@@ -220,7 +218,7 @@ export default function UnifiedPriceHub({
   // Contextual KPIs (Golden Rule #22)
   const kpis = useMemo(() => {
     if (selectedGroup) {
-      const totalInCatalog = skuStats?.totalCount ?? selectedGroup.skuCount;
+      const totalInCatalog = Math.max(Number(skuStats?.totalCount || 0), Number(selectedGroup.skuCount || 0));
       const filteredInCatalog = skuStats?.filteredCount ?? totalInCatalog;
       const shownCount = scopeMode === 'filtered' ? filteredInCatalog : totalInCatalog;
       const rangeText =
@@ -296,7 +294,10 @@ export default function UnifiedPriceHub({
   ]);
 
   const scopeCounts = selectedGroup
-    ? { filtered: skuStats?.filteredCount ?? selectedGroup.skuCount, total: skuStats?.totalCount ?? selectedGroup.skuCount }
+    ? {
+        filtered: skuStats?.filteredCount ?? selectedGroup.skuCount,
+        total: Math.max(Number(skuStats?.totalCount || 0), Number(selectedGroup.skuCount || 0)),
+      }
     : { filtered: filteredGroups.length, total: schedules.length };
 
   // Active Filter Chips for GlobalSearchBar (Golden Rule #7 & #24)
@@ -420,73 +421,123 @@ export default function UnifiedPriceHub({
 
   const hubBody = (
     <div style={{ width: '100%', maxWidth: '100%', minWidth: 0, margin: '0 auto', boxSizing: 'border-box' }}>
-      {/* ── Unified Compact GCP Resource Hero (Consistent across all platform screens) ── */}
+      {/* ── Single Dynamic GCP Resource Hero (Zero Double-Header Clutter) ── */}
       {!embedded && (
         <PageHeroCard
-          brandRight="B2B PRICE HUB"
-          badges={[
-            `${schedules.length} Schedules`,
-            `${TOTAL_SKUS} SKUs`,
-          ]}
-          metaItems={[{ label: 'REF:', value: 'ATLAS-B2B-HUB-2026', mono: true }]}
-          title="Unified B2B Price Hub"
-          subtitle={`Single authoritative entry point for all ${schedules.length} clinical & commercial schedules with real-time EUR / USD / AED conversion.`}
+          brandRight={selectedGroup ? selectedGroup.badge : 'B2B PRICE HUB'}
+          badges={
+            selectedGroup
+              ? [
+                  `${scopeCounts.total} SKUs`,
+                  `Currency: ${selectedGroup.currency}`,
+                  ...(isAdmin && selectedGroup.supplier ? [selectedGroup.supplier] : []),
+                ]
+              : [
+                  `${schedules.length} Schedules`,
+                  `${TOTAL_SKUS} SKUs`,
+                ]
+          }
+          metaItems={
+            selectedGroup
+              ? [{ label: 'TIER:', value: effectiveTierLabel }]
+              : [{ label: 'REF:', value: 'ATLAS-B2B-HUB-2026', mono: true }]
+          }
+          title={selectedGroup ? selectedGroup.label : 'Unified B2B Price Hub'}
+          subtitle={
+            selectedGroup
+              ? selectedGroup.description
+              : `Single authoritative entry point for all ${schedules.length} clinical & commercial schedules with real-time EUR / USD / AED conversion.`
+          }
           actions={
-            <>
-              <Link
-                href="/pricing/pens"
-                className="gcp-btn-secondary"
-                style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Calculator size={14} color="#5f6368" />
-                <span>Pen Dosing Guide</span>
-              </Link>
-              <Link
-                href="/pricing/peptides"
-                className="gcp-btn-primary"
-                style={{ height: '36px', padding: '0 13px', fontSize: '0.78rem', fontWeight: 750, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Package size={14} />
-                <span>Peptide Vials</span>
-              </Link>
-            </>
+            selectedGroup ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleSelectGroup('all')}
+                  className="gcp-btn-secondary"
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <span>← All {schedules.length} Schedules</span>
+                </button>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setSimulatorGroup(selectedGroup)}
+                    className="gcp-btn-secondary"
+                    style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  >
+                    <Calculator size={14} color="#5f6368" />
+                    <span>Simulate Margins</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShareWebModalGroup(selectedGroup)}
+                  className="gcp-btn-secondary"
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <Share2 size={14} color="#5f6368" />
+                  <span>Share Link</span>
+                </button>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedShareGroup(selectedGroup)}
+                    className="gcp-btn-secondary"
+                    style={{ height: '36px', padding: '0 10px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    <Users size={13} color="#5f6368" />
+                    <span>{selectedGroup.sharesCount || 0} shares</span>
+                    <ChevronDown size={11} color="#5f6368" />
+                  </button>
+                )}
+
+                <Link
+                  href={selectedGroup.route}
+                  target="_blank"
+                  className="gcp-btn-primary"
+                  style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                >
+                  <span>Full Workspace</span>
+                  <ExternalLink size={13} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/pricing/pens"
+                  className="gcp-btn-secondary"
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Calculator size={14} color="#5f6368" />
+                  <span>Pen Dosing Guide</span>
+                </Link>
+                <Link
+                  href="/pricing/peptides"
+                  className="gcp-btn-primary"
+                  style={{ height: '36px', padding: '0 13px', fontSize: '0.78rem', fontWeight: 750, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Package size={14} />
+                  <span>Peptide Vials</span>
+                </Link>
+              </>
+            )
           }
         />
       )}
 
-      {/* ── Auth Banner ── */}
+      {/* ── Auth Banner (Secondary Outline CTA to respect single Primary CTA rule) ── */}
       <PublicWholesalePricingBanner
         isGuest={!isAuthenticated || tier === 'guest'}
         loginRedirect="/pricing"
         lang="en"
+        secondaryAction={true}
       />
 
-      {/* ── KPI Strip (Golden Rule #22 · Compact Micro-KPI) ── */}
-      <div className="atlas-micro-kpi-grid" style={{ marginBottom: 12 }}>
-        {kpis.map((k) => (
-          <MetricCard
-            key={k.title}
-            compact
-            title={k.title}
-            value={k.value}
-            subtitle={k.subtitle}
-            icon={k.icon}
-            color={k.color}
-          />
-        ))}
-      </div>
-
-      {/* ── Scope Switcher ── */}
-      <KpiScopeBar
-        scopeMode={scopeMode}
-        onScopeModeChange={setScopeMode}
-        filteredCount={scopeCounts.filtered}
-        totalCount={scopeCounts.total}
-        entityLabel={selectedGroup ? 'SKUs' : 'price lists'}
-        style={{ marginBottom: 14 }}
-      />
-
-      {/* ── Single Unified Global Search Bar (Golden Rule #6, #7) ── */}
+      {/* ── Single Unified Global Search Bar FIRST (Golden Rules #6, #7) ── */}
       <GlobalSearchBar
         value={searchQuery}
         onChange={handleSearchChange}
@@ -501,36 +552,32 @@ export default function UnifiedPriceHub({
         size="lg"
         resultCount={selectedGroup ? scopeCounts.filtered : filteredGroups.length}
         filters={activeSearchFilters}
-        style={{ marginBottom: 14 }}
+        style={{ marginBottom: 12 }}
       />
 
-      {/* ── UNIFIED FILTER & NAVIGATION CONTROLS ── */}
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
-        marginBottom: '18px',
-        padding: '12px 16px',
-        background: '#ffffff',
-        borderRadius: '10px',
-        border: '1px solid #e2e8f0',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-        width: '100%',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-          width: '100%',
-        }}>
-          {/* Catalog Direct Select Picker (hidden on mobile overview — direct cards are scannable below) */}
+      {/* ── Compact Filter & View-Mode Strip (Hides redundant Catalog dropdown on desktop when rail is expanded) ── */}
+      <div
+        className="atlas-schedule-toolbar"
+        style={{ marginBottom: 12 }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px',
+            width: '100%',
+          }}
+        >
+          {/* Catalog Direct Select Picker (shown on mobile or when left rail is collapsed) */}
           <div
-            className={activeGroupId === 'all' ? 'pricing-hub-catalog-picker pricing-hub-hide-mobile' : 'pricing-hub-catalog-picker'}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: 1, minWidth: '240px' }}
+            className={
+              isRailExpanded
+                ? 'pricing-hub-catalog-picker atlas-hide-desktop-when-rail-expanded'
+                : 'pricing-hub-catalog-picker'
+            }
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: 1, minWidth: '220px' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#0f172a', fontWeight: 700, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
               <Layers size={15} color="var(--color-primary, #003666)" />
@@ -549,7 +596,7 @@ export default function UnifiedPriceHub({
                 color: '#0f172a',
                 cursor: 'pointer',
                 outline: 'none',
-                maxWidth: '360px',
+                maxWidth: '340px',
                 width: '100%',
               }}
               title="Select specific catalog or view all"
@@ -563,9 +610,15 @@ export default function UnifiedPriceHub({
             </select>
           </div>
 
-          {/* Right Controls: View-As-Tier (Admin) or Currency Switcher (Overview) */}
+          {selectedGroup && isRailExpanded && (
+            <div style={{ fontSize: '0.76rem', color: '#5f6368', fontWeight: 600 }}>
+              Showing <strong style={{ color: '#202124' }}>{scopeCounts.filtered}</strong> of {scopeCounts.total} SKUs in {selectedGroup.label}
+            </div>
+          )}
+
+          {/* Right Controls: Cold Chain / Stock / View-As-Tier (Active Catalog) or Currency Switcher (Overview) */}
           {selectedGroup ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginLeft: 'auto' }}>
               <button
                 type="button"
                 onClick={() => {
@@ -634,7 +687,7 @@ export default function UnifiedPriceHub({
               )}
             </div>
           ) : (
-            <div className="atlas-chip-rail" style={{ width: '100%', maxWidth: '100%' }}>
+            <div className="atlas-chip-rail" style={{ maxWidth: '100%', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', flexShrink: 0 }}>Currency:</span>
               {[
                 { id: 'all', label: 'All' },
@@ -734,171 +787,57 @@ export default function UnifiedPriceHub({
         )}
       </div>
 
+      {/* ── Scope Switcher ABOVE Compact Micro-KPI Strip (Golden Rule #22) ── */}
+      <KpiScopeBar
+        scopeMode={scopeMode}
+        onScopeModeChange={setScopeMode}
+        filteredCount={scopeCounts.filtered}
+        totalCount={scopeCounts.total}
+        entityLabel={selectedGroup ? 'SKUs' : 'price lists'}
+        style={{ marginBottom: 8 }}
+      />
+
+      <div className="atlas-micro-kpi-grid" style={{ marginBottom: 14 }}>
+        {kpis.map((k) => (
+          <MetricCard
+            key={k.title}
+            compact
+            title={k.title}
+            value={k.value}
+            subtitle={k.subtitle}
+            icon={k.icon}
+            color={k.color}
+          />
+        ))}
+      </div>
+
       {/* ── VIEW MODE 1: Active Group Detail + Live SKU Table ── */}
       {selectedGroup ? (
         <div style={{
           background: 'var(--surface, #fff)',
           border: '1px solid var(--border, #e2e8f0)',
           borderRadius: 12,
-          padding: '20px',
+          padding: '16px',
           boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
           width: '100%',
           minWidth: 0,
           boxSizing: 'border-box',
         }}>
-          {/* Standard Breadcrumb (Golden Rule #17) */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-            <Breadcrumb
-              items={[
-                { label: 'Price Schedules', href: embedded ? '/admin/price-schedules' : '/pricing' },
-                { label: `${selectedGroup.label} (${selectedGroup.badge})` },
-              ]}
-            />
-            <button
-              type="button"
-              onClick={() => handleSelectGroup('all')}
-              style={{
-                padding: '4px 10px',
-                borderRadius: 6,
-                border: '1px solid #cbd5e1',
-                background: '#f8fafc',
-                color: 'var(--color-primary, #003666)',
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: 'pointer',
-                marginBottom: '1.25rem',
-              }}
-            >
-              View All {schedules.length} Schedules
-            </button>
-          </div>
-
-          {/* Header of Active Group with Actions */}
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            flexWrap: 'wrap', gap: 16, paddingBottom: 16,
-            borderBottom: '1px solid var(--border, #e2e8f0)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{
-                width: 44, height: 44, borderRadius: 10,
-                background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <selectedGroup.icon size={22} color="#1d4ed8" />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#0f172a' }}>
-                    {selectedGroup.label}
-                  </h2>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#0284c7', background: '#f0f9ff', padding: '2px 8px', borderRadius: 12, border: '1px solid #bae6fd' }}>
-                    {selectedGroup.badge}
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
-                  {selectedGroup.description}
-                  {isAdmin && selectedGroup.supplier ? (
-                    <> · Supplier: <strong>{selectedGroup.supplier}</strong></>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            {/* Top Action Buttons */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <TierBadge tier={effectiveTier} tierLabel={effectiveTierLabel} />
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setSimulatorGroup(selectedGroup)}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '5px',
-                    padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff', color: '#0284c7', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                  }}
-                >
-                  <Calculator size={14} />
-                  <span>Simulate Margins</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleGeneratePdf(selectedGroup)}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '5px',
-                  padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1',
-                  backgroundColor: '#ffffff', color: '#334155', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                }}
-              >
-                <FileText size={14} color="#d97706" />
-                <span>Download PDF</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShareWebModalGroup(selectedGroup)}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '5px',
-                  padding: '6px 12px', borderRadius: '6px', border: '1px solid #bae6fd',
-                  backgroundColor: '#f0f9ff', color: '#0284c7', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                }}
-              >
-                <Share2 size={14} />
-                <span>Share Link</span>
-              </button>
-
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedShareGroup(selectedGroup)}
-                  style={{
-                    display: 'inline-flex', alignItems: 'center', gap: '4px',
-                    padding: '6px 10px', borderRadius: '6px', border: '1px solid #bbf7d0',
-                    backgroundColor: '#f0fdf4', color: '#166534', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                  }}
-                >
-                  <Users size={13} />
-                  <span>{selectedGroup.sharesCount || 0} shares</span>
-                  <ChevronDown size={11} />
-                </button>
-              )}
-
-              <Link
-                href={selectedGroup.route}
-                target="_blank"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 4,
-                  padding: '6px 14px', borderRadius: 6, fontSize: 12, fontWeight: 700,
-                  color: '#ffffff', background: 'var(--color-primary, #003666)', textDecoration: 'none',
-                }}
-              >
-                <span>Full Workspace</span>
-                <ExternalLink size={12} />
-              </Link>
-            </div>
-          </div>
-
-          {/* Pricing Formula Callout */}
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            flexWrap: 'wrap', gap: 12, margin: '14px 0', padding: '10px 14px',
-            background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 12,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#475569' }}>
-              <Tag size={14} className="text-sky-600" />
-              {isAdmin ? (
+          {isAdmin && selectedGroup.pricingNote && (
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              flexWrap: 'wrap', gap: 10, marginBottom: '12px', padding: '8px 12px',
+              background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 12,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#475569' }}>
+                <Tag size={14} className="text-sky-600" />
                 <span>Commercial Formula: <strong>{selectedGroup.pricingNote}</strong></span>
-              ) : (
-                <span><strong>Official B2B Schedule</strong> · Verified clinical pricing</span>
-              )}
+              </div>
+              <div style={{ color: '#64748b' }}>
+                Native Currency: <strong>{selectedGroup.currency}</strong>
+              </div>
             </div>
-            <div style={{ color: '#64748b' }}>
-              Native Currency: <strong>{selectedGroup.currency}</strong>
-            </div>
-          </div>
+          )}
 
           {/* Live SKU DataTable */}
           <PriceScheduleSkuTable
@@ -916,7 +855,7 @@ export default function UnifiedPriceHub({
             coldChainOnly={coldChainOnly}
             inStockOnly={inStockOnly}
             onClearFilters={handleClearAllFilters}
-            onStatsChange={setSkuStats}
+            onStatsChange={handleStatsChange}
           />
         </div>
       ) : (
@@ -1006,6 +945,7 @@ export default function UnifiedPriceHub({
       statusLabel={`${schedules.length} Schedules`}
       entityId="ATLAS-B2B-HUB-2026"
       storageKey="atlas_rail_unified_price_hub"
+      onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
       navTitle="B2B Schedules"
       navItems={[
         { id: 'all', label: 'All Catalogs', icon: LayoutGrid, badge: schedules.length },

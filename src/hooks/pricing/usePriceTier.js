@@ -27,7 +27,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -120,13 +120,13 @@ export function resolvePriceForTier(product, tier) {
   // Admin sees all — return cost (most privileged view)
   if (tier === 'admin') {
     const cost = extractCost(product);
-    const mediluxe = p.mediluxePrice ?? p.distributorPrice ?? (isNaN(cost) ? null : +(cost * 1.15).toFixed(2));
+    const mediluxe = p.mediluxePrice ?? p.distributorPrice ?? (isNaN(cost) ? null : Number((cost * 1.15).toFixed(2)));
     return {
       price: mediluxe ?? cost,
-      costPrice: isNaN(cost) ? null : +cost.toFixed(2),
+      costPrice: isNaN(cost) ? null : Number(cost.toFixed(2)),
       mediluxePrice: mediluxe,
       distributorPrice: mediluxe,
-      wholesalePrice: p.wholesalePrice ?? (isNaN(cost) ? null : +(cost * 1.3225).toFixed(2)),
+      wholesalePrice: p.wholesalePrice ?? (isNaN(cost) ? null : Number((cost * 1.3225).toFixed(2))),
       clinicPrice: p.clinicPrice ?? null,
       tierUsed: 'admin',
       label: TIER_LABELS.admin,
@@ -137,7 +137,7 @@ export function resolvePriceForTier(product, tier) {
   if (tier === 'clinic') {
     const clinic = p.clinicPrice ?? p.retailPrice;
     if (typeof clinic === 'number' && clinic > 0) {
-      return { price: +clinic.toFixed(2), tierUsed: 'clinic', label: TIER_LABELS.clinic };
+      return { price: Number(clinic.toFixed(2)), tierUsed: 'clinic', label: TIER_LABELS.clinic };
     }
     // Fall through to wholesale if clinic price not set
   }
@@ -145,14 +145,14 @@ export function resolvePriceForTier(product, tier) {
   // Wholesale / guest price (default public price)
   const wholesale = p.wholesalePrice ?? p.publicPrice;
   if (typeof wholesale === 'number' && wholesale > 0) {
-    return { price: +wholesale.toFixed(2), tierUsed: tier === 'clinic' ? 'wholesale_fallback' : tier, label: TIER_LABELS.guest };
+    return { price: Number(wholesale.toFixed(2)), tierUsed: tier === 'clinic' ? 'wholesale_fallback' : tier, label: TIER_LABELS.guest };
   }
 
   // Compute from cost × 1.3225
   const cost = extractCost(product);
   if (!isNaN(cost)) {
     return {
-      price: +(cost * 1.3225).toFixed(2),
+      price: Number((cost * 1.3225).toFixed(2)),
       tierUsed: 'computed_wholesale',
       label: TIER_LABELS.guest,
     };
@@ -185,7 +185,7 @@ export function usePriceTier() {
     [tier]
   );
 
-  const formatPrice = (amount, currency = 'EUR', locale = 'en-EU') => {
+  const formatPrice = useCallback((amount, currency = 'EUR', locale = 'en-EU') => {
     if (amount === null || amount === undefined || isNaN(amount)) return '—';
     return new Intl.NumberFormat(locale, {
       style: 'currency',
@@ -193,13 +193,13 @@ export function usePriceTier() {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
-  };
+  }, []);
 
   return {
     tier,
     tierLabel: TIER_LABELS[tier] ?? 'Unknown',
     tierColor: TIER_COLORS[tier] ?? TIER_COLORS.guest,
-    isAuthenticated: !!user,
+    isAuthenticated: Boolean(user),
     isAdmin: tier === 'admin',
     isLoading: loading,
     user,

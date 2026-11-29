@@ -14,6 +14,7 @@ export default function PublicWholesalePricingBanner({
   isGuest = true,
   loginRedirect = '/pricing',
   lang = 'en',
+  secondaryAction = false,
   style = undefined,
 }) {
   if (!isGuest) return null;
@@ -65,17 +66,32 @@ export default function PublicWholesalePricingBanner({
       <a
         href={defaultHref}
         onClick={handleSignInClick}
-        style={{
-          padding: '5px 12px',
-          borderRadius: '6px',
-          background: '#003666',
-          color: '#ffffff',
-          fontSize: '0.74rem',
-          fontWeight: 700,
-          textDecoration: 'none',
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-        }}
+        style={
+          secondaryAction
+            ? {
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: '#ffffff',
+                border: '1px solid #93c5fd',
+                color: '#003666',
+                fontSize: '0.74rem',
+                fontWeight: 650,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }
+            : {
+                padding: '5px 12px',
+                borderRadius: '6px',
+                background: '#003666',
+                color: '#ffffff',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }
+        }
       >
         {isEs ? 'Iniciar sesión para ver tus precios →' : 'Sign In for Your Company Pricing →'}
       </a>
