@@ -56,6 +56,27 @@ import { useLabelsWorklist } from './hooks/useLabelsWorklist';
 import { useLabelsQueue } from './hooks/useLabelsQueue';
 import { useBatchExport } from './hooks/useBatchExport';
 
+const GCC_CORRIDOR_COUNTRIES = new Set([
+  'uae',
+  'united arab emirates',
+  'dubai',
+  'abu dhabi',
+  'sharjah',
+  'saudi arabia',
+  'ksa',
+  'qatar',
+  'kuwait',
+  'bahrain',
+  'oman',
+]);
+
+function classifyPrescriptionCorridor(item) {
+  const raw = String(item?.doctorCountry || item?.clinicCountry || item?.country || 'UAE')
+    .trim()
+    .toLowerCase();
+  return GCC_CORRIDOR_COUNTRIES.has(raw) ? 'uae_gcc' : 'eu_intl';
+}
+
 export default function PublicLabelsAppClient({
   initialRx = null,
   initialLabels = [],
@@ -143,6 +164,25 @@ export default function PublicLabelsAppClient({
     updateWorklistItem
   } = useLabelsWorklist();
   const [worklistTestFilter, setWorklistTestFilter] = useState('all');
+  const [worklistCorridorFilter, setWorklistCorridorFilter] = useState(() => {
+    if (typeof window === 'undefined') return 'all';
+    try {
+      const saved = localStorage.getItem('atlas_labels_corridor_filter');
+      return saved === 'uae_gcc' || saved === 'eu_intl' ? saved : 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const handleCorridorFilterChange = useCallback((nextCorridor) => {
+    const normalized = nextCorridor === 'uae_gcc' || nextCorridor === 'eu_intl' ? nextCorridor : 'all';
+    setWorklistCorridorFilter(normalized);
+    setWorklistPage(1);
+    try {
+      localStorage.setItem('atlas_labels_corridor_filter', normalized);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
   const [isRailExpanded, setIsRailExpanded] = useState(true);
 
   const {
@@ -577,10 +617,20 @@ export default function PublicLabelsAppClient({
     return counts;
   }, [baseWorklistItems]);
 
+  const worklistCorridorCounts = useMemo(() => {
+    const counts = { all: baseWorklistItems.length, uae_gcc: 0, eu_intl: 0 };
+    for (const item of baseWorklistItems) {
+      const corridor = classifyPrescriptionCorridor(item);
+      counts[corridor] = (counts[corridor] || 0) + 1;
+    }
+    return counts;
+  }, [baseWorklistItems]);
+
   const filteredWorklistItems = useMemo(() => {
     const matched = baseWorklistItems
       .filter((item) => filterWorklistItem(item))
       .filter((item) => worklistTestFilter === 'all' || getWorklistTestKind(item) === worklistTestFilter)
+      .filter((item) => worklistCorridorFilter === 'all' || classifyPrescriptionCorridor(item) === worklistCorridorFilter)
       .filter((item) => worklistCountryFilter === 'all' || (item?.doctorCountry || item?.clinicCountry || item?.country || 'UAE') === worklistCountryFilter)
       .sort((a, b) => getImportTimestampMs(b) - getImportTimestampMs(a));
     // Phase 4: Group by patient before pagination so each page shows N unique patients
@@ -593,7 +643,61 @@ export default function PublicLabelsAppClient({
       grouped.push(item);
     }
     return grouped;
-  }, [baseWorklistItems, worklistTab, printCountsMap, getImportTimestampMs, worklistTestFilter, worklistCountryFilter, searchQuery]);
+  }, [baseWorklistItems, worklistTab, printCountsMap, getImportTimestampMs, worklistTestFilter, worklistCorridorFilter, worklistCountryFilter, searchQuery]);
+
+  const handleBulkMarkPrinted = useCallback(async (codes = []) => {
+    const targetList = Array.isArray(codes) ? codes.filter(Boolean) : [];
+    if (targetList.length === 0) return;
+    const normalizedTargets = new Set(targetList.map((c) => sanitizeRecentCode(c).toUpperCase()));
+    const matchedDocs = baseWorklistItems.filter((item) =>
+      normalizedTargets.has(sanitizeRecentCode(item.code).toUpperCase())
+    );
+    const stampedAt = new Date().toISOString();
+    const printedBy = user?.email || userProfile?.displayName || 'Label Studio';
+
+    setPrintCountsMap((prev) => {
+      const next = { ...prev };
+      targetList.forEach((rawCode) => {
+        const clean = sanitizeRecentCode(rawCode).toUpperCase();
+        const rawUpper = String(rawCode).toUpperCase();
+        next[clean] = (next[clean] ?? 0) + 1;
+        next[rawUpper] = (next[rawUpper] ?? 0) + 1;
+      });
+      return next;
+    });
+    setPrintDetailsMap((prev) => {
+      const next = { ...prev };
+      targetList.forEach((rawCode) => {
+        const clean = sanitizeRecentCode(rawCode).toUpperCase();
+        next[clean] = { lastPrintedAt: stampedAt, lastPrintedBy: printedBy };
+      });
+      return next;
+    });
+    setLabelsKpis((prev) => ({
+      ...prev,
+      totalPrintedA4Count: Number(prev?.totalPrintedA4Count || 0) + targetList.length,
+    }));
+
+    if (db && matchedDocs.length > 0) {
+      await Promise.allSettled(
+        matchedDocs
+          .filter((item) => item?.id)
+          .map((item) =>
+            updateDoc(doc(db, 'prescriptions', item.id), {
+              a4PrintCount: increment(1),
+              lastPrintedAt: stampedAt,
+              lastPrintedBy: printedBy,
+            })
+          )
+      );
+    }
+    toast.success(
+      isEs
+        ? `${targetList.length} receta(s) marcada(s) como impresa(s) ✓`
+        : `Marked ${targetList.length} prescription(s) as printed ✓`
+    );
+    refreshWorklist?.();
+  }, [baseWorklistItems, user?.email, userProfile?.displayName, setPrintCountsMap, setPrintDetailsMap, setLabelsKpis, isEs, refreshWorklist]);
 
   const totalWorklistPages = Math.max(1, Math.ceil(filteredWorklistItems.length / worklistPageSize));
   const safeWorklistPage = Math.min(worklistPage, totalWorklistPages);
@@ -926,6 +1030,10 @@ export default function PublicLabelsAppClient({
             worklistCountryFilter={worklistCountryFilter}
             setWorklistCountryFilter={setWorklistCountryFilter}
             worklistCountryCounts={worklistCountryCounts}
+            worklistCorridorFilter={worklistCorridorFilter}
+            setWorklistCorridorFilter={handleCorridorFilterChange}
+            worklistCorridorCounts={worklistCorridorCounts}
+            onBulkMarkPrinted={handleBulkMarkPrinted}
             setWorklistPage={setWorklistPage}
             recentPrescriptions={recentPrescriptions}
             filterWorklistItem={filterWorklistItem}

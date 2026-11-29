@@ -27,6 +27,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import DataTable from '@/components/ui/DataTable';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import LabelsRowQuickPreview from './LabelsRowQuickPreview';
+import LabelsQuickReprintDrawer from './LabelsQuickReprintDrawer';
 import PrescriptionStatusPopover from '@/components/prescription/PrescriptionStatusPopover';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { sanitizeRecentCode, getWorklistTestKind } from '../utils/labelHelpers';
@@ -55,6 +56,7 @@ function LabelsWorklistMobileCard({
   setPhoneDraft,
   handleSelectOrAddPatient,
   expandableRender,
+  onOpenQuickDrawer,
 }) {
   const [expanded, setExpanded] = useState(false);
   const cleanCode = sanitizeRecentCode(p.code);
@@ -226,7 +228,7 @@ function LabelsWorklistMobileCard({
         onClick={(e) => e.stopPropagation()}
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(56px, 1fr))',
           gap: '5px',
           marginTop: '8px',
           paddingTop: '8px',
@@ -234,6 +236,30 @@ function LabelsWorklistMobileCard({
           position: 'relative',
         }}
       >
+        <button
+          type="button"
+          onClick={() => onOpenQuickDrawer?.(p)}
+          title={isEs ? 'Panel rápido Zebra / A4' : 'Quick Reprint Drawer'}
+          style={{
+            minHeight: '34px',
+            borderRadius: '6px',
+            border: '1px solid #dadce0',
+            background: '#f8fafc',
+            color: '#003666',
+            fontSize: '0.7rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '3px',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Printer size={11} />
+          <span>{isEs ? 'Rápido' : 'Quick'}</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setOpenRowMenuCode(isMenuOpen ? null : p.code)}
@@ -439,6 +465,10 @@ export default function LabelsHomeView({
   worklistCountryFilter = 'all',
   setWorklistCountryFilter,
   worklistCountryCounts = {},
+  worklistCorridorFilter = 'all',
+  setWorklistCorridorFilter,
+  worklistCorridorCounts = { all: 0, uae_gcc: 0, eu_intl: 0 },
+  onBulkMarkPrinted,
   setWorklistPage,
   recentPrescriptions,
   filterWorklistItem,
@@ -468,6 +498,8 @@ export default function LabelsHomeView({
   const [missingPhoneCode, setMissingPhoneCode] = useState(null);
   const [phoneDraft, setPhoneDraft] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [quickDrawerRow, setQuickDrawerRow] = useState(null);
+  const [isBulkMarkingPrinted, setIsBulkMarkingPrinted] = useState(false);
   const [sharedRowCodes, setSharedRowCodes] = useState(() => {
     if (typeof window === 'undefined') return {};
     try {
@@ -971,6 +1003,7 @@ export default function LabelsHomeView({
           `}</style>
           {(() => {
             const activeSecondaryFilterCount =
+              (worklistCorridorFilter !== 'all' ? 1 : 0) +
               (worklistCountryFilter !== 'all' ? 1 : 0) +
               (worklistDateRange !== '30d' ? 1 : 0) +
               ((worklistTestFilter || 'all') !== 'all' ? 1 : 0);
@@ -1070,6 +1103,49 @@ export default function LabelsHomeView({
               className={!mobileFiltersOpen ? 'pls-secondary-filters-collapsed' : ''}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
             >
+              {/* Corridor Split Filter (UAE / GCC vs EU / Export) */}
+              <div
+                role="group"
+                aria-label={isEs ? 'Corredor de despacho' : 'Dispatch corridor'}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '6px',
+                  padding: '2px',
+                  gap: '2px',
+                }}
+              >
+                {[
+                  { id: 'all', label: isEs ? 'Todos' : 'All', count: worklistCorridorCounts?.all },
+                  { id: 'uae_gcc', label: '🇦🇪 UAE/GCC', count: worklistCorridorCounts?.uae_gcc ?? 0 },
+                  { id: 'eu_intl', label: '🇪🇺 EU/Export', count: worklistCorridorCounts?.eu_intl ?? 0 },
+                ].map((cor) => {
+                  const active = worklistCorridorFilter === cor.id;
+                  return (
+                    <button
+                      key={cor.id}
+                      type="button"
+                      onClick={() => setWorklistCorridorFilter?.(cor.id)}
+                      style={{
+                        border: 'none',
+                        borderRadius: '4px',
+                        padding: '3px 8px',
+                        fontSize: '0.7rem',
+                        fontWeight: active ? 700 : 600,
+                        background: active ? '#003666' : 'transparent',
+                        color: active ? '#ffffff' : '#475569',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {cor.label}{typeof cor.count === 'number' ? ` (${cor.count})` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+
               <select
                 aria-label={isEs ? 'País del médico' : 'Doctor country'}
                 value={worklistCountryFilter}
@@ -1220,6 +1296,9 @@ export default function LabelsHomeView({
                   onClick={() => {
                     setWorklistTab('all');
                     setWorklistDateRange('all');
+                    setWorklistCorridorFilter?.('all');
+                    setWorklistCountryFilter?.('all');
+                    setWorklistTestFilter?.('all');
                     setWorklistPage(1);
                   }}
                   style={{
@@ -1241,22 +1320,73 @@ export default function LabelsHomeView({
               {selectedCodes.length > 0 && (
                 <div
                   style={{
+                    position: 'sticky',
+                    top: '8px',
+                    zIndex: 25,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '10px',
                     flexWrap: 'wrap',
-                    padding: '8px 14px',
+                    padding: '9px 14px',
                     marginBottom: '8px',
                     borderRadius: '8px',
                     background: '#e8f0fe',
-                    border: '1px solid #c2e7ff'
+                    border: '1px solid #93c5fd',
+                    boxShadow: '0 4px 12px rgba(26, 115, 232, 0.14)',
                   }}
                 >
                   <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#174ea6' }}>
                     {isEs ? `${selectedCodes.length} seleccionada(s) para lote` : `${selectedCodes.length} selected for batch`}
                   </span>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const selectedSet = new Set(selectedCodes.map((c) => sanitizeRecentCode(c).toUpperCase()));
+                        const matched = (allWorklistItems.length > 0 ? allWorklistItems : paginatedWorklistItems).filter((item) =>
+                          selectedSet.has(sanitizeRecentCode(item.code).toUpperCase())
+                        );
+                        const lines = (matched.length > 0 ? matched : selectedCodes.map((code) => ({ code }))).map((item) => {
+                          const pName = item.name || item.patientName || `#${sanitizeRecentCode(item.code)}`;
+                          return `${pName} (#${sanitizeRecentCode(item.code)}): ${buildPatientShareUrl(item)}`;
+                        });
+                        if (typeof navigator !== 'undefined' && navigator.clipboard && lines.length > 0) {
+                          navigator.clipboard.writeText(lines.join('\n'));
+                        }
+                        selectedCodes.forEach((c) => markRowShared(sanitizeRecentCode(c)));
+                        toast.success(
+                          isEs
+                            ? `${selectedCodes.length} enlace(s) de paciente copiados ✓`
+                            : `Copied ${selectedCodes.length} patient link(s) ✓`
+                        );
+                      }}
+                      className="gcp-btn-secondary"
+                      style={{ minHeight: '36px', fontSize: '0.74rem', fontWeight: 600 }}
+                    >
+                      {isEs ? `Copiar Links (${selectedCodes.length})` : `Copy Links (${selectedCodes.length})`}
+                    </button>
+                    {onBulkMarkPrinted && (
+                      <button
+                        type="button"
+                        disabled={isBulkMarkingPrinted}
+                        onClick={async () => {
+                          setIsBulkMarkingPrinted(true);
+                          try {
+                            await onBulkMarkPrinted(selectedCodes);
+                            setSelectedCodes([]);
+                          } finally {
+                            setIsBulkMarkingPrinted(false);
+                          }
+                        }}
+                        className="gcp-btn-secondary"
+                        style={{ minHeight: '36px', fontSize: '0.74rem', fontWeight: 600 }}
+                      >
+                        {isBulkMarkingPrinted
+                          ? (isEs ? 'Marcando...' : 'Marking...')
+                          : (isEs ? `Marcar Impresas (${selectedCodes.length})` : `Mark Printed (${selectedCodes.length})`)}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={async () => {
@@ -1272,7 +1402,7 @@ export default function LabelsHomeView({
                       className="gcp-btn-secondary"
                       style={{ minHeight: '36px', fontSize: '0.74rem', fontWeight: 600 }}
                     >
-                      {isEs ? '+ Añadir a Zona de Trabajo' : '+ Add to Workspace'}
+                      {isEs ? '+ Añadir a Cola' : '+ Add to Queue'}
                     </button>
                     <button
                       type="button"
@@ -1575,7 +1705,7 @@ export default function LabelsHomeView({
                               }
                             }
                           `}</style>
-                          {/* GCP 4-in-1 Segmented Action Capsule: [ Share ▾ | Rx ↗ | Delivery | Shipping ] */}
+                          {/* GCP 5-in-1 Segmented Action Capsule: [ Quick | Share ▾ | Rx ↗ | Delivery | Shipping ] */}
                           <div
                             className="gcp-actions-capsule"
                             style={{
@@ -1589,6 +1719,33 @@ export default function LabelsHomeView({
                               flexShrink: 0,
                             }}
                           >
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setQuickDrawerRow(p);
+                              }}
+                              title={isEs ? 'Panel rápido Zebra / A4 y lote' : 'Quick Reprint & Label Drawer'}
+                              style={{
+                                padding: '4px 7px',
+                                border: 'none',
+                                borderRight: '1px solid #e2e8f0',
+                                borderRadius: '5px 0 0 5px',
+                                background: '#f8fafc',
+                                color: '#003666',
+                                fontSize: '0.69rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <Printer size={11} />
+                              <span>{isEs ? 'Rápido' : 'Quick'}</span>
+                            </button>
+
                             <div style={{ position: 'relative', display: 'flex' }}>
                               <button
                                 type="button"
@@ -1606,7 +1763,7 @@ export default function LabelsHomeView({
                                   padding: '4px 7px',
                                   border: 'none',
                                   borderRight: '1px solid #e2e8f0',
-                                  borderRadius: '5px 0 0 5px',
+                                  borderRadius: 0,
                                   background: isMenuOpen ? '#e8f0fe' : wasShared ? '#f0fdf4' : isDeliveredPendingGuide ? '#fffbeb' : 'transparent',
                                   color: isMenuOpen ? '#1a73e8' : wasShared ? '#15803d' : isDeliveredPendingGuide ? '#b45309' : '#3c4043',
                                   fontSize: '0.69rem',
@@ -1912,6 +2069,7 @@ export default function LabelsHomeView({
                   phoneDraft,
                   setPhoneDraft,
                   handleSelectOrAddPatient,
+                  onOpenQuickDrawer: setQuickDrawerRow,
                 }}
                 expandableRender={(row) => {
                   const pName = (row.name || row.patientName || '').trim().toLowerCase();
@@ -2020,6 +2178,35 @@ export default function LabelsHomeView({
           </div>
         </section>
       </div>
+
+      <LabelsQuickReprintDrawer
+        isOpen={Boolean(quickDrawerRow)}
+        onClose={() => setQuickDrawerRow(null)}
+        row={quickDrawerRow}
+        patientPrescriptions={(() => {
+          if (!quickDrawerRow) return [];
+          const targetName = (quickDrawerRow.name || quickDrawerRow.patientName || '').trim().toLowerCase();
+          if (!targetName || !Array.isArray(allWorklistItems)) return [quickDrawerRow];
+          const matches = allWorklistItems.filter(
+            (item) => (item.name || item.patientName || '').trim().toLowerCase() === targetName
+          );
+          return matches.length > 0 ? matches : [quickDrawerRow];
+        })()}
+        isEs={isEs}
+        renderPrintStatusBadge={renderPrintStatusBadge}
+        renderRefillTag={renderRefillTag}
+        formatResultDate={formatResultDate}
+        buildPatientShareUrl={buildPatientShareUrl}
+        markRowShared={markRowShared}
+        onOpenStudio={(code, mode) => {
+          setQuickDrawerRow(null);
+          handleSelectOrAddPatient(code, true, mode);
+        }}
+        onAddToQueue={(code) => {
+          handleSelectOrAddPatient(code, false);
+          toast.success(isEs ? 'Receta añadida a la cola de impresión ✓' : 'Added to print queue ✓');
+        }}
+      />
     </div>
   );
 }
