@@ -111,6 +111,39 @@ export default function AtlasLeftRailLayout({
 
   const isMini = railMode === 'mini';
 
+  const renderItemLead = (item, miniMode, isActive) => {
+    const Icon = item.icon || null;
+    if (miniMode && item.shortLabel && !item.useIconInMini) {
+      return (
+        <span
+          className="gcp-sb-item-icon"
+          style={{
+            fontSize: '0.66rem',
+            fontWeight: 700,
+            letterSpacing: '0.02em',
+            lineHeight: 1,
+            width: '24px',
+            height: '24px',
+            borderRadius: '6px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: isActive ? 'rgba(26, 115, 232, 0.14)' : '#f1f3f4',
+            color: isActive ? '#1a73e8' : '#5f6368',
+          }}
+        >
+          {item.shortLabel}
+        </span>
+      );
+    }
+    if (!Icon) return null;
+    return (
+      <span className="gcp-sb-item-icon">
+        <Icon size={16} />
+      </span>
+    );
+  };
+
   const renderRailContent = (inMobileDrawer = false) => {
     const miniMode = isMini && !inMobileDrawer;
 
@@ -155,7 +188,6 @@ export default function AtlasLeftRailLayout({
             )}
             <div className="gcp-sb-items" style={{ paddingRight: miniMode ? 0 : '0.45rem' }}>
               {navItems.map((item) => {
-                const Icon = item.icon || null;
                 const isActive = activeNavId === item.id;
                 const cls = `gcp-sb-item ${isActive ? 'is-active' : ''}`;
 
@@ -173,11 +205,7 @@ export default function AtlasLeftRailLayout({
                       }}
                     >
                       <span className="gcp-sb-item-main" style={{ justifyContent: miniMode ? 'center' : 'flex-start' }}>
-                        {Icon && (
-                          <span className="gcp-sb-item-icon">
-                            <Icon size={16} />
-                          </span>
-                        )}
+                        {renderItemLead(item, miniMode, isActive)}
                         {!miniMode && <span className="gcp-sb-item-label">{item.label}</span>}
                       </span>
                       {!miniMode && item.badge !== undefined && item.badge !== null && (
@@ -201,11 +229,7 @@ export default function AtlasLeftRailLayout({
                     }}
                   >
                     <span className="gcp-sb-item-main" style={{ justifyContent: miniMode ? 'center' : 'flex-start' }}>
-                      {Icon && (
-                        <span className="gcp-sb-item-icon">
-                          <Icon size={16} />
-                        </span>
-                      )}
+                      {renderItemLead(item, miniMode, isActive)}
                       {!miniMode && <span className="gcp-sb-item-label">{item.label}</span>}
                     </span>
                     {!miniMode && item.badge !== undefined && item.badge !== null && (

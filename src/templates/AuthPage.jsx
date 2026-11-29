@@ -164,9 +164,14 @@ export default function AuthPage({ onBack }) {
   useEffect(() => {
     if (isSwitchAccount) return;
     if (!loading && user && userProfile) {
+      if (userProfile?.role === 'pending') return;
       const targetPath = resolveTargetPortal(userProfile.role, user.email, redirectTo);
       if (targetPath) {
-        router.push(targetPath, { replace: true });
+        if (typeof window !== 'undefined') {
+          window.location.replace(targetPath);
+        } else {
+          router.replace(targetPath);
+        }
       }
     }
   }, [user, userProfile, loading, redirectTo, router, isSwitchAccount]);
@@ -181,9 +186,13 @@ export default function AuthPage({ onBack }) {
       setSuccess('Logged in successfully!');
 
       setTimeout(() => {
-        const targetPath = resolveTargetPortal(profile?.role, cred.user?.email || cleanEmail, redirectTo);
-        router.replace(targetPath || '/admin');
-      }, 300);
+        const targetPath = resolveTargetPortal(profile?.role, cred.user?.email || cleanEmail, redirectTo) || '/admin';
+        if (typeof window !== 'undefined') {
+          window.location.assign(targetPath);
+        } else {
+          router.replace(targetPath);
+        }
+      }, 150);
     } catch (err) {
       if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
         setError('Invalid email or password. If this account was originally created with Google, use "Sign in with Google" below or click "Forgot Password?" to set a password.');
@@ -392,9 +401,14 @@ export default function AuthPage({ onBack }) {
       const { cred, profile } = res;
       setSuccess('Logged in with Google successfully!');
       setTimeout(() => {
-        const targetPath = resolveTargetPortal(profile?.role || overrideRole, cred?.user?.email, redirectTo);
-        router.replace(targetPath || (profile?.role === 'pending' ? '/auth?tab=register' : '/admin'));
-      }, 300);
+        const targetPath = resolveTargetPortal(profile?.role || overrideRole, cred?.user?.email, redirectTo)
+          || (profile?.role === 'pending' ? '/auth?tab=register' : '/admin');
+        if (typeof window !== 'undefined') {
+          window.location.assign(targetPath);
+        } else {
+          router.replace(targetPath);
+        }
+      }, 150);
     } catch (err) {
       if (err.code === 'auth/popup-closed-by-user') {
         // User intentionally cancelled the popup, do not show an intrusive error

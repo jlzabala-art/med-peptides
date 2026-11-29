@@ -16,24 +16,8 @@ async function defaultIsAdmin() {
 }
 
 async function defaultResolveUser() {
-  try {
-    const [{ cookies }, { getTokens }, { serverConfig }] = await Promise.all([
-      import('next/headers.js'),
-      import('next-firebase-auth-edge'),
-      import('../../authConfig.js'),
-    ]);
-    const cookieStore = await cookies();
-    if (!cookieStore.has(serverConfig.cookieName)) return null;
-    const tokens = await getTokens(cookieStore, {
-      apiKey: serverConfig.firebaseApiKey,
-      cookieName: serverConfig.cookieName,
-      cookieSignatureKeys: serverConfig.cookieSignatureKeys,
-      serviceAccount: serverConfig.serviceAccount,
-    });
-    return tokens?.decodedToken || null;
-  } catch {
-    return null;
-  }
+  const { getServerSessionUser } = await import('../serverAdminAuth.js');
+  return getServerSessionUser();
 }
 
 async function defaultGetDb() {

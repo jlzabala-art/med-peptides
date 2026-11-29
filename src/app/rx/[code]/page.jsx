@@ -1,8 +1,6 @@
 import React, { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
-import { getTokens } from 'next-firebase-auth-edge';
-import { serverConfig } from '@/authConfig';
+import { getServerSessionUser, ADMIN_EMAILS } from '@/lib/serverAdminAuth';
 import { adminDb } from '@/lib/firebaseAdmin';
 import PublicPrescriptionClient from './PublicPrescriptionClient';
 
@@ -227,20 +225,14 @@ export default async function PublicPrescriptionPage({ params, searchParams }) {
   // 2. Server Authentication Verification (Admin, Doctor, Medical Director, Clinic)
   let isAuthorized = false;
   try {
-    const cookieStore = await cookies();
-    if (cookieStore.has(serverConfig.cookieName)) {
-      const tokens = await getTokens(cookieStore, {
-        apiKey: serverConfig.firebaseApiKey,
-        cookieName: serverConfig.cookieName,
-        cookieSignatureKeys: serverConfig.cookieSignatureKeys,
-        serviceAccount: serverConfig.serviceAccount,
-      });
-      const role = String(tokens?.decodedToken?.role || '').toLowerCase();
-      const email = String(tokens?.decodedToken?.email || '').toLowerCase().trim();
+    const decoded = await getServerSessionUser();
+    if (decoded) {
+      const role = String(decoded.role || '').toLowerCase().trim();
+      const email = String(decoded.email || '').toLowerCase().trim();
       if (
         ['admin', 'medical_director', 'doctor', 'clinic', 'account_manager', 'fagron_clinic', 'patient_coordinator'].includes(role) ||
-        tokens?.decodedToken?.admin === true ||
-        ['jlzabala@gmail.com', 'admin@atlashealth-services.com', 'kasia@mediluxeme.com', 'business@mediluxeme.com'].includes(email)
+        decoded.admin === true ||
+        ADMIN_EMAILS.includes(email)
       ) {
         isAuthorized = true;
       }

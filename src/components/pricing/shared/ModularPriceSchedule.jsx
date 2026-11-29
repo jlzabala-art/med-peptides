@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import {
   RotateCcw,
 } from 'lucide-react';
-import { FileText, Share2, Eye, Tag } from '@/lib/icons';
+import { FileText, Share2, Eye, Tag, LayoutGrid } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePricing } from '@/hooks/usePricing';
@@ -28,6 +28,18 @@ import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import { buildSchedulePdfBlob } from '@/lib/pdf/schedulePdfBuilder';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+
+function buildCategoryMonogram(label) {
+  const words = String(label || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  const clean = String(label || '').replace(/[^a-zA-Z0-9]/g, '');
+  return (clean.slice(0, 2) || 'CT').toUpperCase();
+}
 
 export default function ModularPriceSchedule({
   initialProducts = [],
@@ -306,7 +318,8 @@ export default function ModularPriceSchedule({
     return safeCats.map((cat) => ({
       id: cat,
       label: cat === 'all' ? t('All Formulations', 'Todas las Formulaciones') : cat,
-      icon: Tag,
+      icon: cat === 'all' ? LayoutGrid : Tag,
+      shortLabel: cat === 'all' ? undefined : buildCategoryMonogram(cat),
       badge: cat === 'all' ? processedProducts.length : undefined,
     }));
   }, [categories, processedProducts.length, t]);

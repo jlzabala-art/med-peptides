@@ -1,6 +1,7 @@
 import { cookies, headers } from 'next/headers';
 import { admin, adminDb } from './firebaseAdmin';
 import { apiError } from './apiResponse';
+import { ADMIN_EMAILS } from './serverAdminAuth';
 
 /**
  * serverAuth.js
@@ -54,9 +55,13 @@ export async function verifyAdminAuth(request) {
     if (!decodedToken && authService) {
       try {
         const cookieStore = await cookies();
-        const sessionCookie = cookieStore.get('AuthToken')?.value || cookieStore.get('session')?.value;
+        const sessionCookie =
+          cookieStore.get('__session')?.value ||
+          cookieStore.get('AuthToken')?.value ||
+          cookieStore.get('session')?.value;
         if (sessionCookie) {
           decodedToken = await authService.verifySessionCookie(sessionCookie, true).catch(() => null)
+            || await authService.verifySessionCookie(sessionCookie, false).catch(() => null)
             || await authService.verifyIdToken(sessionCookie).catch(() => null);
         }
       } catch {
@@ -76,8 +81,13 @@ export async function verifyAdminAuth(request) {
       };
     }
 
-    // Check role in custom claims first
-    if (decodedToken.role === 'admin' || decodedToken.admin === true) {
+    // Check role in custom claims or canonical admin allowlist first
+    const email = String(decodedToken.email || '').toLowerCase().trim();
+    if (
+      String(decodedToken.role || '').toLowerCase().trim() === 'admin' ||
+      decodedToken.admin === true ||
+      ADMIN_EMAILS.includes(email)
+    ) {
       return { isAuthorized: true, user: decodedToken };
     }
 

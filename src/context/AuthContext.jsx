@@ -53,9 +53,26 @@ export function useAuth() {
 export const ADMIN_EMAILS = [
   'jose@mediluxem.com',
   'jose@mediluxeme.com',
+  'jose@mediluxe.com',
   'admin@regenpept.test',
   'jlzabala@gmail.com'
 ];
+
+async function syncServerSessionCookie(firebaseUser, forceRefresh = false) {
+  if (!firebaseUser || typeof fetch !== 'function') return false;
+  try {
+    const token = await firebaseUser.getIdToken(forceRefresh);
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
+    });
+    return res.ok;
+  } catch (e) {
+    console.warn('[AuthContext] Failed to sync server session cookie:', e);
+    return false;
+  }
+}
 
 export const ACCOUNT_MANAGER_EMAILS = [
   'kasia@mediluxeme.com',
@@ -210,15 +227,8 @@ export function AuthProvider({ children, serverUser = null }) {
           localStorage.setItem('regenpept_userProfile', JSON.stringify(profile));
         }
 
-        // Sincronizar token con el servidor de Next.js
-        try {
-          const token = await cred.user.getIdToken();
-          await fetch('/api/login', {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-        } catch (e) {
-          console.warn('[AuthContext] Failed to sync auth token to server on redirect return:', e);
-        }
+        // Sync __session cookie with Next.js server before redirecting
+        await syncServerSessionCookie(cred.user, true);
 
         // Retrieve stored redirect origin and target
         let storedOrigin = '';
@@ -286,15 +296,8 @@ export function AuthProvider({ children, serverUser = null }) {
       clearTimeout(timeoutId);
       setUser(firebaseUser);
       if (firebaseUser) {
-        // Sincronizar token con el servidor de Next.js (Edge Middleware)
-        try {
-          const token = await firebaseUser.getIdToken();
-          await fetch('/api/login', {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-        } catch (e) {
-          console.error('Failed to sync auth token to server', e);
-        }
+        // Sync __session cookie with Next.js server (Cloud Run / Hosting)
+        await syncServerSessionCookie(firebaseUser, false);
 
         setIsMfaEnrolled(firebaseUser.multiFactor?.enrolledFactors?.length > 0);
         setAnalyticsUserId(firebaseUser.uid);
@@ -375,7 +378,7 @@ export function AuthProvider({ children, serverUser = null }) {
       } else {
         // Sincronizar logout con el servidor
         try {
-          await fetch('/api/logout');
+          await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
         } catch (e) {
           console.error('Failed to clear auth token from server', e);
         }
@@ -513,6 +516,7 @@ export function AuthProvider({ children, serverUser = null }) {
   const login = async (email, password) => {
     const safeEmail = email ? email.trim().toLowerCase() : email;
     const cred = await signInWithEmailAndPassword(auth, safeEmail, password);
+    await syncServerSessionCookie(cred.user, true);
     const docRef = doc(db, 'users', cred.user.uid);
     const docSnap = await getDoc(docRef);
     let profile = null;
@@ -567,6 +571,7 @@ export function AuthProvider({ children, serverUser = null }) {
     }
     setManualActiveRole(null);
     sessionStorage.removeItem('activeRole');
+
     return { cred, profile };
   };
 
@@ -574,6 +579,11 @@ export function AuthProvider({ children, serverUser = null }) {
   // for better modularity and separation of concerns.
 
   const logout = async () => {
+    try {
+      await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch {
+      // Ignore network error during logout cleanup
+    }
     await signOut(auth);
     setUser(null);
     setUserProfile(null);
@@ -699,6 +709,8 @@ export function AuthProvider({ children, serverUser = null }) {
       setUserProfile(profile);
     }
     
+    await syncServerSessionCookie(cred.user, true);
+
     return { cred, profile };
   };
 

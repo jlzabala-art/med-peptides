@@ -4,8 +4,8 @@ import '../styles/design-tokens.css';
 import '../styles/atlas-primitives.css';
 import NextProviders from './NextProviders';
 import { cookies } from 'next/headers';
-import { getTokens } from 'next-firebase-auth-edge';
 import { serverConfig } from '../authConfig';
+import { getServerSessionUser } from '@/lib/serverAdminAuth';
 import GlobalClientWrapper from './GlobalClientWrapper';
 import { Suspense } from 'react';
 import { Inter, JetBrains_Mono } from 'next/font/google';
@@ -121,14 +121,8 @@ async function AuthWrapper({ children }) {
   let serverUser = null;
   try {
     const cookieStore = await cookies();
-    if (cookieStore.has(serverConfig.cookieName)) {
-      const tokens = await getTokens(cookieStore, {
-        apiKey: serverConfig.firebaseApiKey,
-        cookieName: serverConfig.cookieName,
-        cookieSignatureKeys: serverConfig.cookieSignatureKeys,
-        serviceAccount: serverConfig.serviceAccount,
-      });
-      serverUser = tokens ? tokens.decodedToken : null;
+    if (cookieStore.has('__session') || cookieStore.has(serverConfig.cookieName)) {
+      serverUser = await getServerSessionUser();
     }
   } catch (err) {
     if (err?.digest?.startsWith('DYNAMIC_SERVER_USAGE') || err?.message?.includes('Dynamic server usage')) {
