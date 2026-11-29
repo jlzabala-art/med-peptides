@@ -2,6 +2,8 @@ import React from 'react';
 import { fetchBrandPricingProductsAction } from '@/actions/pricingActions';
 import ColwayPriceListClient from './ColwayPriceListClient';
 import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelper';
+import { isAdminServerSession } from '@/lib/serverAdminAuth';
+import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -186,9 +188,22 @@ export default async function ColwayPricingPage({ searchParams }) {
     excludeCombos: true,
   });
 
+  const isAdmin = await isAdminServerSession();
+  const visibleProducts = isAdmin
+    ? standaloneProducts
+    : standaloneProducts.map((p) => {
+        const clean = sanitizePublicProductForViewer(p, { isAdmin: false });
+        delete clean.landedCostAed;
+        delete clean.exWorksCostUsd;
+        delete clean.costPriceEur;
+        delete clean.cost;
+        delete clean.distributorPriceAed;
+        return clean;
+      });
+
   return (
     <ColwayPriceListClient
-      initialProducts={standaloneProducts}
+      initialProducts={visibleProducts}
       initialCurrency={initialCurrency}
       initialCategory={initialCategory}
       isHairLineFocus={isHairLineFocus}

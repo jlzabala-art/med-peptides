@@ -26,8 +26,8 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Package, List, ShieldCheck, Tag, ExternalLink,
-  Share2, Users, FileText, ChevronDown, Layers, X, Lock, Calculator,
-  Snowflake, Eye, DollarSign
+  Share2, Users, FileText, ChevronDown, Layers, X, Calculator,
+  Snowflake, Eye, DollarSign, LayoutGrid
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -36,6 +36,8 @@ import GlobalSearchBar     from '@/components/ui/GlobalSearchBar';
 import MetricCard          from '@/components/ui/MetricCard';
 import KpiScopeBar         from '@/components/ui/KpiScopeBar';
 import Breadcrumb          from '@/components/ui/Breadcrumb';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 
 import { usePriceTier, TIER_COLORS, TIER_LABELS } from '@/hooks/pricing/usePriceTier';
 import {
@@ -68,30 +70,6 @@ function TierBadge({ tier, tierLabel }) {
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: colors.dot || colors.text }} />
       {tierLabel}
     </span>
-  );
-}
-
-// ─── Auth Notice Banner ───────────────────────────────────────────────────────
-
-function AuthBanner({ tier, isAuthenticated }) {
-  if (isAuthenticated && tier !== 'guest') return null;
-
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-      padding: '10px 16px', borderRadius: 10, margin: '0 0 16px 0',
-      background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e',
-      fontSize: 13, lineHeight: 1.4,
-    }}>
-      <Lock size={16} style={{ flexShrink: 0 }} />
-      <span>
-        <strong>Viewing public wholesale prices</strong> — standard B2B distributor rates.{' '}
-        <Link href="/auth/login" style={{ color: '#d97706', fontWeight: 700, textDecoration: 'underline' }}>
-          Log in
-        </Link>{' '}
-        to unlock your clinic or contract-specific pricing tier.
-      </span>
-    </div>
   );
 }
 
@@ -440,7 +418,7 @@ export default function UnifiedPriceHub({
     [selectedGroup, activeCurrency, schedules.length, handleGeneratePdf]
   );
 
-  return (
+  const hubBody = (
     <div style={{ width: '100%', maxWidth: '100%', minWidth: 0, margin: '0 auto', boxSizing: 'border-box' }}>
       {/* ── Unified Compact GCP Resource Hero (Consistent across all platform screens) ── */}
       {!embedded && (
@@ -477,13 +455,18 @@ export default function UnifiedPriceHub({
       )}
 
       {/* ── Auth Banner ── */}
-      <AuthBanner tier={tier} isAuthenticated={isAuthenticated} />
+      <PublicWholesalePricingBanner
+        isGuest={!isAuthenticated || tier === 'guest'}
+        loginRedirect="/pricing"
+        lang="en"
+      />
 
-      {/* ── KPI Strip (Golden Rule #22) ── */}
-      <div className="atlas-kpi-grid-2x2" style={{ marginBottom: 14 }}>
+      {/* ── KPI Strip (Golden Rule #22 · Compact Micro-KPI) ── */}
+      <div className="atlas-micro-kpi-grid" style={{ marginBottom: 12 }}>
         {kpis.map((k) => (
           <MetricCard
             key={k.title}
+            compact
             title={k.title}
             value={k.value}
             subtitle={k.subtitle}
@@ -1012,5 +995,39 @@ export default function UnifiedPriceHub({
         </div>
       </div>
     </div>
+  );
+
+  if (embedded) return hubBody;
+
+  return (
+    <AtlasLeftRailLayout
+      title="Unified Price Hub"
+      status="published"
+      statusLabel={`${schedules.length} Schedules`}
+      entityId="ATLAS-B2B-HUB-2026"
+      storageKey="atlas_rail_unified_price_hub"
+      navTitle="B2B Schedules"
+      navItems={[
+        { id: 'all', label: 'All Catalogs', icon: LayoutGrid, badge: schedules.length },
+        ...schedules.map((g) => ({
+          id: g.id,
+          label: g.label,
+          icon: Tag,
+          badge: g.skuCount || undefined,
+        })),
+      ]}
+      activeNavId={activeGroupId}
+      onSelectNav={handleSelectGroup}
+      propertiesTitle="Hub Context"
+      properties={[
+        { label: 'Tier', value: effectiveTierLabel },
+        { label: 'Schedules', value: String(schedules.length) },
+        { label: 'Total SKUs', value: String(TOTAL_SKUS) },
+        { label: 'Ref', value: 'ATLAS-B2B-HUB-2026', copyable: true },
+      ]}
+      mobileTriggerLabel="B2B Schedules & Context"
+    >
+      {hubBody}
+    </AtlasLeftRailLayout>
   );
 }

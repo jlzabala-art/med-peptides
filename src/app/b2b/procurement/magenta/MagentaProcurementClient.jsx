@@ -20,7 +20,8 @@ import {
   ExternalLink,
   Sparkles,
   ArrowRight,
-  Filter
+  Filter,
+  CheckCircle2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DataTable, StatusBadge, CopyableId } from '@/components/ui';
@@ -28,6 +29,7 @@ import MetricCard from '@/components/ui/MetricCard';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import UniversalShareDrawer from '@/components/ui/UniversalShareDrawer';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import { buildNormaHellasStatementPdfBlob } from '@/lib/pdf/normaHellasStatementPdf';
@@ -41,6 +43,7 @@ export default function MagentaProcurementClient() {
   const [lang, setLang] = useState('en');
   const isEs = lang === 'es';
   const [searchQuery, setSearchFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
@@ -62,15 +65,19 @@ export default function MagentaProcurementClient() {
     : 'https://www.atlashealth-services.com/b2b/procurement/magenta';
 
   const filteredImports = useMemo(() => {
-    if (!searchQuery.trim()) return NORMA_HELLAS_IMPORTS;
+    let list = NORMA_HELLAS_IMPORTS;
+    if (statusFilter !== 'all') {
+      list = list.filter((imp) => String(imp.status || '').toLowerCase() === statusFilter);
+    }
+    if (!searchQuery.trim()) return list;
     const q = searchQuery.toLowerCase();
-    return NORMA_HELLAS_IMPORTS.filter(imp =>
+    return list.filter(imp =>
       imp.poNumber.toLowerCase().includes(q) ||
       imp.batchNumber.toLowerCase().includes(q) ||
       imp.status.toLowerCase().includes(q) ||
       String(imp.importNumber).includes(q)
     );
-  }, [searchQuery]);
+  }, [searchQuery, statusFilter]);
 
   const handleCopyWhatsAppSummary = async () => {
     const text = isEs
@@ -276,36 +283,80 @@ export default function MagentaProcurementClient() {
       </div>
 
       {/* Main Container */}
-      <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.5rem 1.5rem 6.5rem' }}>
-        {/* 4 KPIs Header Grid (Google Cloud Console Standard Rule #22) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginBottom: '1.5rem' }}>
+      <main className="atlas-page-shell" style={{ paddingBottom: '6.5rem' }}>
+        <AtlasLeftRailLayout
+          title="Magenta Procurement"
+          status="active"
+          statusLabel="EUR"
+          entityId="PRX00035"
+          storageKey="atlas_rail_magenta_procurement"
+          navTitle={isEs ? 'Envíos y Lotes' : 'Fulfillment Views'}
+          navItems={[
+            { id: 'all', label: isEs ? 'Todas las Órdenes' : 'All Shipments', icon: Layers, badge: NORMA_HELLAS_IMPORTS.length },
+            { id: 'delivered', label: isEs ? 'Entregadas' : 'Delivered', icon: CheckCircle2, badge: NORMA_HELLAS_IMPORTS.filter((i) => i.status === 'delivered').length },
+            { id: 'processing', label: isEs ? 'En Curso' : 'In Transit / Processing', icon: Clock, badge: NORMA_HELLAS_IMPORTS.filter((i) => i.status === 'processing').length },
+          ]}
+          activeNavId={statusFilter}
+          onSelectNav={setStatusFilter}
+          propertiesTitle={isEs ? 'Contexto de Importación' : 'Import Context'}
+          properties={[
+            { label: isEs ? 'Ampollas' : 'Total Ampoules', value: `${stats.totalUnits.toLocaleString()} uds` },
+            { label: isEs ? 'Valor' : 'Total Value', value: `€${stats.totalEur.toLocaleString(undefined, { minimumFractionDigits: 2 })}` },
+            { label: isEs ? 'Lotes' : 'Verified Lots', value: `${stats.activeBatchesCount} Lots` },
+            { label: isEs ? 'Lote Activo' : 'Active Lot', value: 'G4BJ1A', copyable: true },
+          ]}
+          primaryAction={{
+            label: isEs ? 'Compartir con Cliente' : 'Share with Client',
+            icon: Share2,
+            onClick: () => setIsShareOpen(true),
+          }}
+          secondaryActions={[
+            {
+              label: isEs ? 'Vista Previa PDF' : 'PDF Preview',
+              icon: FileText,
+              onClick: handleOpenPdfPreview,
+            },
+            {
+              label: copiedSummary ? (isEs ? 'Copiado ✓' : 'Copied ✓') : (isEs ? 'Resumen WhatsApp' : 'WhatsApp Summary'),
+              icon: copiedSummary ? Check : Copy,
+              onClick: handleCopyWhatsAppSummary,
+            },
+          ]}
+          mobileTriggerLabel={isEs ? 'Envíos y Contexto' : 'Shipments & Context'}
+        >
+        {/* 4 Micro-KPIs Header Grid (Google Cloud Console Standard Rule #22) */}
+        <div className="atlas-micro-kpi-grid" style={{ marginBottom: '1rem' }}>
           <MetricCard
+            compact
             title={isEs ? 'Total Ampollas Suministradas' : 'Total Ampoules Fulfilled'}
             value={`${stats.totalUnits.toLocaleString()} uds`}
             subtitle={isEs ? '1,25 kg Testosterona Enantato activa' : '1.25 kg active testosterone enanthate'}
             icon={Package}
-            color="primary"
+            color="#003666"
           />
           <MetricCard
+            compact
             title={isEs ? 'Inversión Total Acumulada' : 'Total Procurement Value'}
             value={`€${stats.totalEur.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
             subtitle={isEs ? 'Tarifa fija 4,99 € / ampolla' : 'Locked €4.99 / unit ex-works'}
             icon={ShieldCheck}
-            color="success"
+            color="#16a34a"
           />
           <MetricCard
+            compact
             title={isEs ? 'Lotes Oficiales Visados' : 'Verified Batch Lots'}
             value={`${stats.activeBatchesCount} Lotes`}
             subtitle={isEs ? 'Lote activo actual: G4BJ1A' : 'Current active batch: G4BJ1A'}
             icon={Layers}
-            color="purple"
+            color="#7c3aed"
           />
           <MetricCard
+            compact
             title={isEs ? 'Último Pedido en Curso' : 'Active In-Transit Order'}
             value={`${stats.pendingUnits.toLocaleString()} uds`}
             subtitle={isEs ? 'PO PRX00035 · Despacho Nov 2026' : 'PO PRX00035 · Nov 2026 release'}
             icon={Clock}
-            color="amber"
+            color="#d97706"
           />
         </div>
 
@@ -356,7 +407,8 @@ export default function MagentaProcurementClient() {
             )}
           />
         </div>
-      </div>
+        </AtlasLeftRailLayout>
+      </main>
 
       <UniversalShareDrawer
         isOpen={isShareOpen}

@@ -7,11 +7,11 @@ import { getPricingMarketMeta } from '@/constants/roles';
 
 const ROLE_DISPLAY = Object.freeze({
   admin: { en: 'Admin (All Tiers)', es: 'Admin (Todas las tarifas)' },
-  distributor: { en: 'Distributor (+15%)', es: 'Distribuidor (+15%)' },
-  wholeseller: { en: 'Wholeseller (15%+15%)', es: 'Wholeseller (15%+15%)' },
+  distributor: { en: 'Distributor B2B', es: 'Distribuidor B2B' },
+  wholeseller: { en: 'Wholeseller B2B', es: 'Wholeseller B2B' },
   clinic: { en: 'Clinic / Doctor', es: 'Clínica / Médico' },
   retail: { en: 'Retail / Patient', es: 'PVP / Paciente' },
-  guest: { en: 'Wholeseller (15%+15%)', es: 'Wholeseller (15%+15%)' },
+  guest: { en: 'Public Wholeseller', es: 'Wholeseller Público' },
 });
 
 /**
@@ -24,13 +24,16 @@ export default function ActivePricingContextBadge({
   currency = null,
   marketOverride = null,
   lang = 'en',
+  forceGuest = false,
   style = {},
 }) {
   const { pricingRole, market: sessionMarket, isSimulating } = usePricing();
   const isEs = lang === 'es';
   const activeMarket = marketOverride || sessionMarket || 'global';
   const marketMeta = getPricingMarketMeta(activeMarket);
-  const roleMeta = ROLE_DISPLAY[pricingRole] || ROLE_DISPLAY.wholeseller;
+  const effectiveKey = forceGuest ? 'guest' : pricingRole;
+  const showSimulating = Boolean(isSimulating && !forceGuest);
+  const roleMeta = ROLE_DISPLAY[effectiveKey] || ROLE_DISPLAY.wholeseller;
 
   return (
     <div
@@ -45,9 +48,9 @@ export default function ActivePricingContextBadge({
         gap: '6px',
         padding: '4px 10px',
         borderRadius: '999px',
-        border: isSimulating ? '1px solid #f59e0b' : '1px solid #dadce0',
-        backgroundColor: isSimulating ? '#fffbeb' : '#f8f9fa',
-        color: isSimulating ? '#92400e' : '#3c4043',
+        border: showSimulating ? '1px solid #f59e0b' : '1px solid #dadce0',
+        backgroundColor: showSimulating ? '#fffbeb' : '#f8f9fa',
+        color: showSimulating ? '#92400e' : '#3c4043',
         fontSize: '0.72rem',
         fontWeight: 600,
         lineHeight: 1.2,
@@ -55,7 +58,7 @@ export default function ActivePricingContextBadge({
         ...style,
       }}
     >
-      {isSimulating ? (
+      {showSimulating ? (
         <ShieldCheck size={12} style={{ color: '#d97706', flexShrink: 0 }} />
       ) : (
         <Globe size={12} style={{ color: '#5f6368', flexShrink: 0 }} />

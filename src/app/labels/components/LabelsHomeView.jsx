@@ -458,6 +458,7 @@ export default function LabelsHomeView({
   setWorklistTestFilter,
   allWorklistItems = [],
   onRefreshWorklist,
+  hideDesktopTabs = false,
 }) {
   const { role } = useRoleAccess();
   const [statusOverrides, setStatusOverrides] = useState({});
@@ -552,9 +553,22 @@ export default function LabelsHomeView({
 
   return (
     <div className="pls-gcp-home">
-      {/* 4 Clinical & Print Audit KPI Metric Cards */}
+      {/* 4 Clinical & Print Audit KPI Metric Cards (Clickable Quick-Filters) */}
       <div className="pls-gcp-kpis">
-        <div className="pls-gcp-kpi-card">
+        <button
+          type="button"
+          className="pls-gcp-kpi-card"
+          onClick={() => {
+            setWorklistTab?.('all');
+            setWorklistDateRange?.('all');
+            setWorklistPage?.(1);
+          }}
+          style={{
+            textAlign: 'left',
+            cursor: 'pointer',
+            borderColor: worklistTab === 'all' && worklistDateRange === 'all' ? '#1a73e8' : undefined,
+          }}
+        >
           <div className="pls-gcp-kpi-top">
             <span>{isEs ? 'Prescripciones Disponibles' : 'Available Prescriptions'}</span>
             <Database size={15} color="#1a73e8" />
@@ -565,9 +579,21 @@ export default function LabelsHomeView({
           <div className="pls-gcp-kpi-sub">
             {isEs ? 'Base de datos clínica centralizada' : 'Centralized clinical database'}
           </div>
-        </div>
+        </button>
 
-        <div className="pls-gcp-kpi-card">
+        <button
+          type="button"
+          className="pls-gcp-kpi-card"
+          onClick={() => {
+            setWorklistTab?.('unprinted');
+            setWorklistPage?.(1);
+          }}
+          style={{
+            textAlign: 'left',
+            cursor: 'pointer',
+            borderColor: worklistTab === 'unprinted' ? '#1a73e8' : undefined,
+          }}
+        >
           <div className="pls-gcp-kpi-top">
             <span>{isEs ? 'Pendientes de Imprimir' : 'Pending Print Queue'}</span>
             <Printer size={15} color="#0d9488" />
@@ -578,9 +604,21 @@ export default function LabelsHomeView({
           <div className="pls-gcp-kpi-sub">
             {isEs ? 'Recetas recientes sin imprimir' : 'Recent unprinted prescriptions'}
           </div>
-        </div>
+        </button>
 
-        <div className="pls-gcp-kpi-card">
+        <button
+          type="button"
+          className="pls-gcp-kpi-card"
+          onClick={() => {
+            setWorklistTab?.('printed');
+            setWorklistPage?.(1);
+          }}
+          style={{
+            textAlign: 'left',
+            cursor: 'pointer',
+            borderColor: worklistTab === 'printed' ? '#1a73e8' : undefined,
+          }}
+        >
           <div className="pls-gcp-kpi-top">
             <span>{isEs ? 'Etiquetas A4 Impresas' : 'A4 Labels Printed'}</span>
             <ShieldCheck size={15} color="#16a34a" />
@@ -591,9 +629,22 @@ export default function LabelsHomeView({
           <div className="pls-gcp-kpi-sub">
             {isEs ? 'Trazabilidad de impresión por lote' : 'Cumulative A4 batch audit trail'}
           </div>
-        </div>
+        </button>
 
-        <div className="pls-gcp-kpi-card">
+        <button
+          type="button"
+          className="pls-gcp-kpi-card"
+          onClick={() => {
+            setWorklistTab?.('all');
+            setWorklistDateRange?.('7d');
+            setWorklistPage?.(1);
+          }}
+          style={{
+            textAlign: 'left',
+            cursor: 'pointer',
+            borderColor: worklistTab === 'all' && worklistDateRange === '7d' ? '#1a73e8' : undefined,
+          }}
+        >
           <div className="pls-gcp-kpi-top">
             <span>{isEs ? 'Cargas Recientes (7 Días)' : 'Ingested (Last 7 Days)'}</span>
             <Clock size={15} color="#7c3aed" />
@@ -604,7 +655,7 @@ export default function LabelsHomeView({
           <div className="pls-gcp-kpi-sub">
             {isEs ? 'Prescripciones sincronizadas esta semana' : 'Prescriptions ingested this week'}
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Full-Width Prescriptions Worklist (Balanced Single-Column GCP Layout) */}
@@ -939,7 +990,10 @@ export default function LabelsHomeView({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 320px', maxWidth: '100%' }}>
-              <div className="atlas-chip-rail" style={{ maxWidth: '100%', flex: 1 }}>
+              <div
+                className={`atlas-chip-rail${hideDesktopTabs ? ' atlas-hide-desktop-when-rail-expanded' : ''}`}
+                style={{ maxWidth: '100%', flex: 1 }}
+              >
               {[
                 { id: 'unprinted', labelEs: 'Pendientes', labelEn: 'Unprinted' },
                 { id: 'pending_approval', labelEs: 'Por aprobar', labelEn: 'Pending Approval' },

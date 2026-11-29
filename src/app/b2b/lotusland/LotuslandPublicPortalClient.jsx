@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Download,
@@ -33,6 +33,8 @@ import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
 import AtlasAiLotuslandDrawer from '@/components/pricing/AtlasAiLotuslandDrawer';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import toast from 'react-hot-toast';
 
 /**
@@ -549,7 +551,7 @@ export default function LotuslandPublicPortalClient() {
     });
   }, [apis, searchQuery, selectedClasses]);
 
-  const handleExport = () => {
+  const handleExport = useCallback(() => {
     try {
       const fileName = exportLotuslandProcurementXlsx();
       toast.success(`Exported: ${fileName}`, { icon: '📊' });
@@ -557,7 +559,7 @@ export default function LotuslandPublicPortalClient() {
       console.error('Export error:', err);
       toast.error('Failed to generate Excel export.');
     }
-  };
+  }, []);
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
@@ -565,6 +567,31 @@ export default function LotuslandPublicPortalClient() {
       toast.success('Public link copied to clipboard!', { icon: '🔗' });
     }
   };
+
+  useRegisterAtlasContext(
+    {
+      contextType: 'b2b_portal',
+      title: 'Lotusland Limited · API Procurement Audit',
+      contextAnchor: {
+        sectionTitle: 'Lotusland Sourcing Audit',
+        totalSpendUSD: summary.totalSpendUSD,
+        uniqueApisCount: summary.uniqueApisCount,
+        invoicesCount: invoices.length,
+      },
+      bottomBar: {
+        summaryTitle: 'Lotusland Sourcing Audit',
+        summarySubtitle: `${summary.uniqueApisCount} APIs · $${summary.totalSpendUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} Reconciled`,
+        atlasAiLabel: 'Ask Atlas AI',
+        onOpenAtlasAi: () => setIsAtlasAiOpen(true),
+        primaryAction: {
+          label: 'Excel Audit',
+          icon: <Download size={14} />,
+          onClick: handleExport,
+        },
+      },
+    },
+    [summary.totalSpendUSD, summary.uniqueApisCount, invoices.length, handleExport]
+  );
 
   // Helper for 100% English Clinical Info
   const getClinicalInfo = (apiName) => {
@@ -967,7 +994,47 @@ export default function LotuslandPublicPortalClient() {
       />
 
       {/* Main Content Container */}
-      <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '1.5rem 1rem 4rem 1rem' }}>
+      <main className="atlas-page-shell" style={{ paddingBottom: '5.5rem' }}>
+        <AtlasLeftRailLayout
+          title="Lotusland Audit"
+          status="reconciled"
+          statusLabel="Reconciled"
+          entityId="HK-71705158"
+          storageKey="atlas_rail_lotusland_audit"
+          navTitle="Audit Ledger"
+          navItems={[
+            { id: 'apis', label: 'API Raw Materials', icon: Layers, badge: apis.length },
+            { id: 'invoices', label: 'Commercial Invoices', icon: FileText, badge: invoices.length },
+            { id: 'corporate', label: 'Corporate & Banking', icon: Building2 },
+          ]}
+          activeNavId={activeTab}
+          onSelectNav={setActiveTab}
+          propertiesTitle="Audit Context"
+          properties={[
+            { label: 'Capital', value: `$${summary.totalSpendUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}` },
+            { label: 'Mass', value: `${summary.totalGramsProcured.toLocaleString('en-US')} g` },
+            { label: 'Releases', value: `${invoices.length} Invoices` },
+            { label: 'HK Reg', value: '71705158', copyable: true },
+          ]}
+          primaryAction={{
+            label: 'Download Audit (.xlsx)',
+            icon: Download,
+            onClick: handleExport,
+          }}
+          secondaryActions={[
+            {
+              label: 'Atlas AI Copilot',
+              icon: Sparkles,
+              onClick: () => setIsAtlasAiOpen(true),
+            },
+            {
+              label: 'Share',
+              icon: Share2,
+              onClick: handleShare,
+            },
+          ]}
+          mobileTriggerLabel="Audit Ledger & Context"
+        >
         {/* Title & Institutional Eyebrow */}
         <div style={{ marginBottom: '1.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
@@ -1001,9 +1068,10 @@ export default function LotuslandPublicPortalClient() {
           </p>
         </div>
 
-        {/* 4 GCP Metric Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+        {/* 4 GCP Micro-KPI Cards */}
+        <div className="atlas-micro-kpi-grid" style={{ marginBottom: '1.15rem' }}>
           <MetricCard
+            compact
             title="Total Sourcing Capital"
             value={`$${summary.totalSpendUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
             subtitle={`${invoices.length} Commercial Releases Reconciled`}
@@ -1011,6 +1079,7 @@ export default function LotuslandPublicPortalClient() {
             color="#003666"
           />
           <MetricCard
+            compact
             title="Total API Mass Procured"
             value={`${summary.totalGramsProcured.toLocaleString('en-US')} g`}
             subtitle="Pure Lyophilized Bulk Mass"
@@ -1018,6 +1087,7 @@ export default function LotuslandPublicPortalClient() {
             color="#0284c7"
           />
           <MetricCard
+            compact
             title="Active Principles (APIs)"
             value={`${summary.uniqueApisCount} APIs`}
             subtitle="Metabolic, Healing & Bioregulators"
@@ -1025,6 +1095,7 @@ export default function LotuslandPublicPortalClient() {
             color="#16a34a"
           />
           <MetricCard
+            compact
             title="Audited Date Range"
             value={summary.dateRange}
             subtitle="100% Traceable to Signed Invoices"
@@ -1584,106 +1655,8 @@ export default function LotuslandPublicPortalClient() {
             </div>
           </div>
         )}
+        </AtlasLeftRailLayout>
       </main>
-
-      {/* ── Fixed Bottom Operations & Copilot Bar (Google Cloud Console Pattern) ── */}
-      <div style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: '#ffffff',
-        borderTop: '1px solid #dadce0',
-        boxShadow: '0 -2px 10px rgba(0, 0, 0, 0.08)',
-        zIndex: 50,
-        padding: '8px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '10px'
-      }}>
-        {/* Left: Living Status Indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            backgroundColor: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: '#166534',
-            padding: '4px 10px',
-            borderRadius: '12px',
-            fontSize: '0.74rem',
-            fontWeight: 750
-          }}>
-            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#16a34a', display: 'inline-block' }} />
-            <span>Sourcing Audit Reconciled</span>
-          </div>
-
-          <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
-            <strong style={{ color: '#003666' }}>{summary.uniqueApisCount} APIs</strong> · ${summary.totalSpendUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} Total Audited Capital
-          </div>
-        </div>
-
-        {/* Right Actions: Atlas AI + Magenta Quotation + Excel */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {/* Atlas AI Copilot Button */}
-          <button
-            type="button"
-            onClick={() => setIsAtlasAiOpen(true)}
-            style={{
-              backgroundColor: '#003666',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '6px',
-              padding: '6px 14px',
-              fontSize: '0.78rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 1px 3px rgba(0, 54, 102, 0.25)'
-            }}
-          >
-            <Sparkles size={14} color="#38bdf8" />
-            <span>Atlas AI Procurement Copilot</span>
-            <span style={{
-              backgroundColor: '#38bdf8',
-              color: '#002244',
-              fontSize: '0.62rem',
-              padding: '1px 5px',
-              borderRadius: '4px',
-              fontWeight: 800
-            }}>
-              Ask
-            </span>
-          </button>
-
-          {/* Download Audit Excel */}
-          <button
-            type="button"
-            onClick={handleExport}
-            style={{
-              backgroundColor: '#ffffff',
-              color: '#334155',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              padding: '6px 12px',
-              fontSize: '0.76rem',
-              fontWeight: 650,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px'
-            }}
-          >
-            <Download size={13} />
-            <span>Excel Audit</span>
-          </button>
-        </div>
-      </div>
 
       {/* Atlas AI Copilot Drawer */}
       <AtlasAiLotuslandDrawer

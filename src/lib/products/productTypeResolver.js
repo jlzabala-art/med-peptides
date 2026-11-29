@@ -164,3 +164,63 @@ export function resolveProductDomain(product = {}, slug = '') {
     isRawApi,
   };
 }
+
+/**
+ * Resolves the pre-filtered `/pricing/*` destination URL for a `/p/[slug]` product.
+ * Returns `null` when the product is raw bulk API (no public standard tariff).
+ */
+export function resolveProductPricingUrl(product = {}, options = {}) {
+  const slug = String(options.slug || product?.slug || '').toLowerCase().trim();
+  const domainInfo = resolveProductDomain(product, slug);
+
+  if (domainInfo.isRawApi) return null;
+
+  const presentation = String(options.presentation || product?.format || '').toLowerCase();
+  const catLower = String(product?.category || product?.categoryId || '').toLowerCase();
+  const nameLower = String(product?.canonicalName || product?.name || '').toLowerCase();
+
+  let basePath = '/pricing/peptides';
+  if (domainInfo.isLabEquipment) {
+    basePath = '/pricing/telstar-freeze-dryers';
+  } else if (domainInfo.isPellet) {
+    basePath = '/pricing/pellets';
+  } else if (domainInfo.isAesthetic) {
+    basePath = '/pricing/fillers';
+  } else if (domainInfo.isCosmetics) {
+    basePath = '/pricing/colway';
+  } else if (
+    slug.includes('bloodo') ||
+    catLower.includes('bloodo') ||
+    nameLower.includes('bloodo')
+  ) {
+    basePath = '/pricing/bloodo';
+  } else if (
+    domainInfo.isTeletest ||
+    domainInfo.isEterna ||
+    catLower.includes('genomic') ||
+    catLower.includes('dna') ||
+    slug.includes('24genetics') ||
+    slug.includes('trichotest') ||
+    slug.includes('telotest') ||
+    slug.includes('nutrigen') ||
+    slug.includes('acnetest')
+  ) {
+    basePath = '/pricing/24genetics';
+  } else if (presentation.includes('pen')) {
+    basePath = '/pricing/dnlab-pens';
+  }
+
+  const rawTitle = String(product?.canonicalName || product?.name || slug || '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const params = new URLSearchParams();
+  if (rawTitle) params.set('q', rawTitle);
+  if (options.dose) params.set('dose', String(options.dose).trim());
+  if (options.currency) params.set('currency', String(options.currency).toUpperCase().trim());
+  if (String(options.lang || '').toLowerCase() === 'es') params.set('lang', 'es');
+
+  const qs = params.toString();
+  return qs ? `${basePath}?${qs}` : basePath;
+}

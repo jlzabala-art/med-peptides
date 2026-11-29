@@ -107,17 +107,21 @@ export function useBrandPriceSchedule({
         ov.distributorPrice ??
         (useRegional && resolvedMarket.distributor != null
           ? resolvedMarket.distributor
-          : Number((landed * (1 + ATLAS_MARGIN_RATES.DISTRIBUTOR_MARKUP)).toFixed(2)));
+          : landed > 0
+            ? Number((landed * (1 + ATLAS_MARGIN_RATES.DISTRIBUTOR_MARKUP)).toFixed(2))
+            : Number(p.distributorPriceAed || 0));
 
       const wholesale =
         ov.wholesalePrice ??
         (useRegional && resolvedMarket.wholeseller != null
           ? resolvedMarket.wholeseller
-          : Number((landed * ATLAS_MARGIN_RATES.WHOLESELLER_COMPOUND).toFixed(2)));
+          : landed > 0
+            ? Number((landed * ATLAS_MARGIN_RATES.WHOLESELLER_COMPOUND).toFixed(2))
+            : Number(p.wholesalePriceAed || 0));
 
-      const marginAed = Number((wholesale - landed).toFixed(2));
+      const marginAed = landed > 0 ? Number((wholesale - landed).toFixed(2)) : 0;
       const marginPct =
-        wholesale > 0 ? Number(((marginAed / wholesale) * 100).toFixed(1)) : 0;
+        landed > 0 && wholesale > 0 ? Number(((marginAed / wholesale) * 100).toFixed(1)) : 0;
 
       const recommendedClinic =
         ov.clinicPrice ??

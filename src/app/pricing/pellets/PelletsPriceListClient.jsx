@@ -37,6 +37,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import PageHeroCard from '@/components/ui/PageHeroCard';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
+import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 import CatalogPricingBridgeBar from '@/components/shared/CatalogPricingBridgeBar';
 import { usePricingViewMode } from '@/hooks/pricing/usePricingViewMode';
 import { usePricing } from '@/hooks/usePricing';
@@ -692,7 +693,7 @@ export default function PelletsPriceListClient({
       key: 'singlePrice',
       label:
         pricingRole === 'distributor'
-          ? 'Distributor (+15%)'
+          ? (isAdmin ? 'Distributor (+15%)' : (isEs ? 'Distribuidor (1u)' : 'Distributor (1u)'))
           : pricingRole === 'clinic'
             ? (isEs ? 'Clínica (1u)' : 'Clinic (1u)')
             : pricingRole === 'retail'
@@ -1320,6 +1321,12 @@ export default function PelletsPriceListClient({
             </>
           }
         />
+        <PublicWholesalePricingBanner
+          isGuest={!isAdmin && (!pricingRole || pricingRole === 'guest')}
+          loginRedirect="/pricing/pellets"
+          lang={lang}
+        />
+
         {/* ── 4 KPIs with Scope Switcher (Strict Golden Rule #22) ── */}
         <div className="pellets-kpi-bar">
           {/* Mobile compact 1-line KPI summary strip (shown instead of full grid on mobile) */}

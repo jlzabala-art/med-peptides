@@ -13,21 +13,20 @@ import {
   Layers,
   Eye,
 } from '@/lib/icons';
-import { CATEGORY_ORDER } from '@/constants/peptideCategories';
+import {
+  CATEGORY_ORDER,
+  CATEGORY_MAP,
+  FDA_FILTERS,
+  MEDICAL_SPECIALTIES,
+  getCategoryIcon,
+} from '@/constants/peptideCategories';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import toast from 'react-hot-toast';
 import DataTable from '@/components/ui/DataTable';
 import EmptyState from '@/components/ui/EmptyState';
 import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
-
-// Extracted Domain Constants
-import {
-  CATEGORY_MAP,
-  FDA_FILTERS,
-  MEDICAL_SPECIALTIES,
-  getCategoryIcon
-} from '@/constants/peptideCategories';
+import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 
 // Extracted UI Components
 import PeptidesPageHeader from '@/components/pricing/peptides/PeptidesPageHeader';
@@ -924,6 +923,11 @@ export default function PeptidesPriceListClient({
         />
 
         {/* Workspace Content (Left rail handled by PricingScheduleShell -> AtlasLeftRailLayout) */}
+        <PublicWholesalePricingBanner
+          isGuest={!isAdmin && (!pricingRole || pricingRole === 'guest')}
+          loginRedirect="/pricing/peptides"
+          lang={lang}
+        />
         <div className="gcp-pricing-workspace">
             {/* Search, Mobile Category Strip & Unified Filter Rail */}
             <PeptidesFilterToolbar

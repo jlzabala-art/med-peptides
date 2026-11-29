@@ -16,14 +16,78 @@ import {
 
 function KpiCard({ icon: Icon, iconWrapClass, label, value, valueClass = '', sub }) {
   return (
-    <div className="kpi-card">
-      <div className={`kpi-icon-wrap ${iconWrapClass}`}>
-        <Icon size={20} />
+    <div
+      style={{
+        background: '#ffffff',
+        border: '1px solid #dadce0',
+        borderRadius: '8px',
+        padding: '8px 11px',
+        boxShadow: '0 1px 2px rgba(60, 64, 67, 0.05)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '3px',
+        minWidth: 0,
+        boxSizing: 'border-box',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0 }}>
+        <span
+          className={iconWrapClass}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '18px',
+            height: '18px',
+            borderRadius: '4px',
+            flexShrink: 0,
+          }}
+        >
+          <Icon size={12} />
+        </span>
+        <span
+          style={{
+            fontSize: '0.66rem',
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
+            color: '#5f6368',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+          title={label}
+        >
+          {label}
+        </span>
       </div>
-      <div className="kpi-info">
-        <div className="kpi-label">{label}</div>
-        <div className={`kpi-value ${valueClass}`}>{value}</div>
-        <div className="kpi-sub">{sub}</div>
+      <div
+        className={valueClass}
+        style={{
+          fontSize: '1.02rem',
+          fontWeight: 800,
+          lineHeight: 1.25,
+          color: '#0f172a',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+        title={String(value || '')}
+      >
+        {value}
+      </div>
+      <div
+        style={{
+          fontSize: '0.68rem',
+          color: '#64748b',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+        title={sub}
+      >
+        {sub}
       </div>
     </div>
   );
@@ -40,11 +104,45 @@ export default function PricingKpiStrip({
   hasActiveFilters,
   scopeMode,
   setScopeMode,
-  markupPct,
   hasCustomOverrides,
   formatPrice,
+  guestKpis = null,
 }) {
   const isFilteredScope = scopeMode === 'filtered' && hasActiveFilters;
+  const resolvedGuestKpis = Array.isArray(guestKpis) && guestKpis.length === 4 ? guestKpis : [
+    {
+      icon: Package,
+      iconWrapClass: 'bg-blue-500/10 text-blue-500',
+      label: 'Verified Portfolio',
+      value: `${totals.count} SKUs`,
+      valueClass: '',
+      sub: 'Standardized clinical formulations',
+    },
+    {
+      icon: Sparkles,
+      iconWrapClass: 'bg-emerald-500/10 text-emerald-500',
+      label: 'Public B2B Tariff',
+      value: 'Wholeseller Tier',
+      valueClass: 'text-emerald-600',
+      sub: 'Log in for partner-specific pricing',
+    },
+    {
+      icon: ShieldCheck,
+      iconWrapClass: 'bg-teal-500/10 text-teal-500',
+      label: 'Warehouse Origin',
+      value: 'Dubai Free Zone',
+      valueClass: 'text-teal-600',
+      sub: 'Immediate GCC cold-chain delivery',
+    },
+    {
+      icon: BadgeCheck,
+      iconWrapClass: 'bg-sky-500/10 text-sky-500',
+      label: 'Quality Assurance',
+      value: 'EU GMP / CE',
+      valueClass: 'text-sky-600',
+      sub: 'Batch traceability & documentation',
+    },
+  ];
 
   return (
     <>
@@ -56,8 +154,8 @@ export default function PricingKpiStrip({
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '0.75rem',
-          marginBottom: '0.75rem',
+          gap: '0.5rem',
+          marginBottom: '0.45rem',
         }}
       >
         <div
@@ -131,52 +229,41 @@ export default function PricingKpiStrip({
         )}
       </div>
 
-      <section className="kpi-grid no-print">
+      <section className="atlas-micro-kpi-grid no-print" style={{ marginBottom: '0.75rem' }}>
         {isGuest && (
           <>
-            <KpiCard
-              icon={Package}
-              iconWrapClass="bg-blue-500/10 text-blue-500"
-              label="Verified Portfolio"
-              value={`${totals.count} Formulations`}
-              sub="Professional cellular & trichology range"
-            />
-            <KpiCard
-              icon={Sparkles}
-              iconWrapClass="bg-emerald-500/10 text-emerald-500"
-              label="Bioactive Technology"
-              value="Triple Helix"
-              valueClass="text-emerald-600"
-              sub="Native biologically active tropocollagen"
-            />
-            <KpiCard
-              icon={ShieldCheck}
-              iconWrapClass="bg-teal-500/10 text-teal-500"
-              label="Warehouse Origin"
-              value="Dubai Free Zone"
-              valueClass="text-teal-600"
-              sub="Immediate GCC cold-chain delivery"
-            />
-            <KpiCard
-              icon={BadgeCheck}
-              iconWrapClass="bg-sky-500/10 text-sky-500"
-              label="Regulatory Standard"
-              value="EU / ISO 22716"
-              valueClass="text-sky-600"
-              sub="cGMP Certified · UAE FTA VAT Compliant"
-            />
+            {resolvedGuestKpis.map((item, idx) => {
+              const fallbackIcons = [Package, Sparkles, ShieldCheck, BadgeCheck];
+              const fallbackWraps = [
+                'bg-blue-500/10 text-blue-500',
+                'bg-emerald-500/10 text-emerald-500',
+                'bg-teal-500/10 text-teal-500',
+                'bg-sky-500/10 text-sky-500',
+              ];
+              return (
+                <KpiCard
+                  key={item.label}
+                  icon={item.icon || fallbackIcons[idx % fallbackIcons.length]}
+                  iconWrapClass={item.iconWrapClass || fallbackWraps[idx % fallbackWraps.length]}
+                  label={item.label}
+                  value={item.value}
+                  valueClass={item.valueClass || ''}
+                  sub={item.sub}
+                />
+              );
+            })}
           </>
         )}
 
-        {isClinicOrDoctor && !isWholesaler && (
+        {!isGuest && isClinicOrDoctor && !isWholesaler && !isAdmin && (
           <>
             <KpiCard
-              icon={TrendingUp}
+              icon={BadgeCheck}
               iconWrapClass="bg-emerald-500/10 text-emerald-500"
-              label="Clinic Margin on MSRP"
-              value="~25% – 30% Net"
+              label="Active Pricing Tier"
+              value="Clinic B2B"
               valueClass="text-emerald-600"
-              sub="Recommended clinic markup over wholesale"
+              sub="Institutional clinic & doctor tariff"
             />
             <KpiCard
               icon={Package}
@@ -188,10 +275,10 @@ export default function PricingKpiStrip({
             <KpiCard
               icon={FileText}
               iconWrapClass="bg-indigo-500/10 text-indigo-500"
-              label="Professional Protocols"
-              value={`${totals.count} Dossiers`}
+              label="Portfolio Coverage"
+              value={`${totals.count} SKUs`}
               valueClass="text-indigo-600"
-              sub="In-clinic and homecare regimens"
+              sub="Standardized clinical formulations"
             />
             <KpiCard
               icon={ShieldCheck}
@@ -204,7 +291,7 @@ export default function PricingKpiStrip({
           </>
         )}
 
-        {isWholesaler && !isAdmin && (
+        {!isGuest && isWholesaler && !isAdmin && (
           <>
             <KpiCard
               icon={Coins}
@@ -215,19 +302,19 @@ export default function PricingKpiStrip({
               sub={`Total 1-unit basket of ${totals.count} SKUs`}
             />
             <KpiCard
-              icon={TrendingUp}
+              icon={BadgeCheck}
               iconWrapClass="bg-emerald-500/10 text-emerald-500"
-              label="Gross Margin vs Clinic"
-              value="~25% Spread"
+              label="Active Pricing Tier"
+              value="Wholeseller B2B"
               valueClass="text-emerald-600"
-              sub="Wholesale to clinic distribution spread"
+              sub="Authorized partner wholesale schedule"
             />
             <KpiCard
-              icon={Percent}
+              icon={Package}
               iconWrapClass="bg-indigo-500/10 text-indigo-500"
-              label="Active Volume Tier"
-              value={`+${markupPct}% Net Tier`}
-              sub="Configured partner wholesale rate"
+              label="Portfolio Coverage"
+              value={`${totals.count} SKUs`}
+              sub="Active formulations in this view"
             />
             <KpiCard
               icon={Building2}
@@ -270,7 +357,7 @@ export default function PricingKpiStrip({
               label="Formula Overrides"
               value={hasCustomOverrides ? 'Custom Rates Active' : 'Standard Formula'}
               valueClass="text-amber-600"
-              sub={hasCustomOverrides ? 'Custom inline overrides' : (isAdmin ? '+32.25% (15%+15%) Wholesale · +15% Distributor' : 'Official B2B Wholesale Schedule')}
+              sub={hasCustomOverrides ? 'Custom inline overrides' : '+32.25% (15%+15%) Wholesale · +15% Distributor'}
             />
           </>
         )}

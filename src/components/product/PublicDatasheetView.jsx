@@ -117,6 +117,7 @@ import { PUBLIC_APP_VERSION, getPublicVersionInfo } from '../../config/publicVer
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
+import { resolveProductPricingUrl } from '@/lib/products/productTypeResolver';
 
 export default function PublicDatasheetView({
   product,
@@ -1511,6 +1512,32 @@ export default function PublicDatasheetView({
     return exists ? activeSection : 'overview';
   }, [activeSection, tocSections]);
 
+  const pricingUrl = useMemo(() => {
+    if (isCorporateService || isSpainResidency || isCompoundingService || isPeptideSupplyService) {
+      return null;
+    }
+    return resolveProductPricingUrl(product, {
+      slug,
+      presentation: activeFormat?.id || activeFormatId || '',
+      dose: selectedStrength?.name || selectedStrengthId || '',
+      currency,
+      lang,
+    });
+  }, [
+    product,
+    slug,
+    activeFormat?.id,
+    activeFormatId,
+    selectedStrength?.name,
+    selectedStrengthId,
+    currency,
+    lang,
+    isCorporateService,
+    isSpainResidency,
+    isCompoundingService,
+    isPeptideSupplyService,
+  ]);
+
   useRegisterAtlasContext(
     {
       contextAnchor: {
@@ -1555,21 +1582,38 @@ export default function PublicDatasheetView({
             );
           }
         },
-        primaryAction: {
-          label: isDiagnosticKit
-            ? (lang === 'es' ? 'Consultar Test' : 'Inquire Test')
-            : isSpainResidency
-              ? (lang === 'es' ? 'Consultar Programa' : 'Inquire Program')
-              : isCompoundingService
-                ? (lang === 'es' ? 'Consultar Formulación' : 'Inquire Formulation')
-                : isPeptideSupplyService
-                  ? (lang === 'es' ? 'Consultar Suministro' : 'Inquire Supply')
-                  : (lang === 'es' ? 'Consultar Producto' : 'Inquire Product'),
-          onClick: handleOpenInquiry,
-        },
+        ...(pricingUrl
+          ? {
+              secondaryAction: {
+                label: lang === 'es' ? 'Consultar' : 'Inquire',
+                onClick: handleOpenInquiry,
+              },
+              primaryAction: {
+                label: lang === 'es' ? 'Ver Precio Mayorista' : 'View Wholesale Price',
+                onClick: () => {
+                  if (typeof window !== 'undefined') {
+                    window.location.assign(pricingUrl);
+                  }
+                },
+              },
+            }
+          : {
+              primaryAction: {
+                label: isDiagnosticKit
+                  ? (lang === 'es' ? 'Consultar Test' : 'Inquire Test')
+                  : isSpainResidency
+                    ? (lang === 'es' ? 'Consultar Programa' : 'Inquire Program')
+                    : isCompoundingService
+                      ? (lang === 'es' ? 'Consultar Formulación' : 'Inquire Formulation')
+                      : isPeptideSupplyService
+                        ? (lang === 'es' ? 'Consultar Suministro' : 'Inquire Supply')
+                        : (lang === 'es' ? 'Consultar Producto' : 'Inquire Product'),
+                onClick: handleOpenInquiry,
+              },
+            }),
       },
     },
-    [slug, product?.canonicalName, product?.name, product?.format, product?.purity, selectedStrength?.name, isDiagnosticKit, isSpainResidency, isCompoundingService, isPeptideSupplyService, isPeptideCompound, tocSections.length, lang]
+    [slug, product?.canonicalName, product?.name, product?.format, product?.purity, selectedStrength?.name, isDiagnosticKit, isSpainResidency, isCompoundingService, isPeptideSupplyService, isPeptideCompound, tocSections.length, lang, pricingUrl]
   );
 
   // Reactive Dynamic Share URL respecting active state — Guaranteed https://www.atlashealth-services.com
@@ -2585,6 +2629,29 @@ export default function PublicDatasheetView({
                               <Printer size={13} />
                               <span>{lang === 'es' ? 'Ficha Imprimible (PDF)' : 'Print / PDF Monograph'}</span>
                             </button>
+
+                            {pricingUrl && (
+                              <Link
+                                href={pricingUrl}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '5px 12px',
+                                  borderRadius: '6px',
+                                  background: '#003666',
+                                  border: '1px solid #003666',
+                                  color: '#ffffff',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                  boxShadow: '0 1px 2px rgba(0,54,102,0.16)',
+                                }}
+                                title={lang === 'es' ? 'Ir al tarifario mayorista ya filtrado para este producto' : 'Open pre-filtered wholesale price schedule'}
+                              >
+                                <span>{lang === 'es' ? 'Ver Precio Mayorista →' : 'View Wholesale Price →'}</span>
+                              </Link>
+                            )}
                           </div>
                         )}
                       </>
@@ -3456,6 +3523,7 @@ export default function PublicDatasheetView({
               onOpenPreviewModal={() => setIsPreviewModalOpen(true)}
               onOpenCoaModal={() => setIsCoaModalOpen(true)}
               onOpenInquiry={() => setIsInquiryDrawerOpen(true)}
+              pricingUrl={pricingUrl}
               isDiagnosticKit={isDiagnosticKit}
               isBloodoDiagnostic={isBloodoDiagnostic}
               isCosmeticProduct={isCosmeticProduct}

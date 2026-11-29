@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import BrandLogo from '@/components/common/BrandLogo';
 import GenomicsExplainerVideoCard from '@/components/genomics/GenomicsExplainerVideoCard';
@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ChevronDown,
   Filter,
-  Lock,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
@@ -47,6 +46,8 @@ import CatalogMasterDetailPanel from '@/components/pricing/shared/CatalogMasterD
 import PriceScheduleRowActions from '@/components/pricing/shared/PriceScheduleRowActions';
 import PriceScheduleExpandedActions from '@/components/pricing/shared/PriceScheduleExpandedActions';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
+import MetricCard from '@/components/ui/MetricCard';
+import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 import CopyableId from '@/components/ui/CopyableId';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import PageHeroCard from '@/components/ui/PageHeroCard';
@@ -85,7 +86,17 @@ export default function GenomicsPriceListClient({
   const [copied, setCopied] = useState(false);
   const [showCostBasis, setShowCostBasis] = useState(true);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  const [isRailExpanded, setIsRailExpanded] = useState(true);
   const [selectedAssistantKey, setSelectedAssistantKey] = useState('skin-and-hair');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get('q');
+    const cat = sp.get('category') || sp.get('cat');
+    if (q) setSearchQuery(q);
+    if (cat) setSelectedCategory(cat);
+  }, []);
 
   // Quick Order Drawer State
   const [isOrderDrawerOpen, setIsOrderDrawerOpen] = useState(false);
@@ -378,7 +389,7 @@ export default function GenomicsPriceListClient({
     if (isAdmin || isDistributor) {
       cols.push({
         key: 'distributorPriceEur',
-        label: 'Distributor (+15%)',
+        label: isAdmin ? 'Distributor (+15%)' : 'Distributor Price',
         width: '14%',
         sortable: true,
         render: (val, row) => {
@@ -390,7 +401,7 @@ export default function GenomicsPriceListClient({
                 {formatPrice(distPrice)}
               </span>
               <span style={{ fontSize: '0.62rem', color: '#64748b' }}>
-                Cost + 15%
+                {isAdmin ? 'Cost + 15%' : 'Authorized Tier'}
               </span>
             </div>
           );
@@ -682,6 +693,7 @@ export default function GenomicsPriceListClient({
         statusLabel: 'CE-IVD',
         entityId: 'DOC-24G-B2B-2026',
         storageKey: 'atlas_rail_24genetics',
+        onRailModeChange: (mode) => setIsRailExpanded(mode === 'expanded'),
         navTitle: 'Panel Categories',
         navItems: genomicsNavItems,
         activeNavId: selectedCategory,
@@ -766,15 +778,10 @@ export default function GenomicsPriceListClient({
                   onClick={() => setShowCostBasis(prev => !prev)}
                   className="gcp-btn-secondary"
                   style={{
-                    padding: '8px 12px',
+                    height: '36px',
+                    padding: '0 12px',
                     fontSize: '0.78rem',
                     fontWeight: 650,
-                    background: showCostBasis ? '#fef2f2' : '#ffffff',
-                    border: '1px solid',
-                    borderColor: showCostBasis ? '#fca5a5' : '#cbd5e1',
-                    color: showCostBasis ? '#b91c1c' : '#475569',
-                    borderRadius: '6px',
-                    cursor: 'pointer'
                   }}
                 >
                   {showCostBasis ? 'Hide Lab Cost Basis' : 'View Lab Cost Basis (Admin)'}
@@ -812,144 +819,56 @@ export default function GenomicsPriceListClient({
         />
 
         {/* ── Role Banner (Informed Login UX) ── */}
-        <div style={{
-          marginBottom: '1.25rem',
-          padding: '10px 14px',
-          borderRadius: '8px',
-          background: isGuest ? '#fffbeb' : (isClinicOrDoctor ? '#f0fdfa' : '#f8fafc'),
-          border: `1px solid ${isGuest ? '#fef3c7' : (isClinicOrDoctor ? '#ccfbf1' : '#e2e8f0')}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {isGuest ? (
-              <Lock size={16} className="text-amber-600" />
-            ) : (
-              <ShieldCheck size={16} className={isClinicOrDoctor ? 'text-teal-600' : 'text-slate-600'} />
-            )}
-            <span style={{ fontSize: '0.80rem', color: isGuest ? '#92400e' : '#334155', fontWeight: 600 }}>
-              {isGuest && (
-                <>
-                  Viewing <strong>Public Retail MSRP Schedule</strong>. Are you a verified clinic, physician or distributor?{' '}
-                  <Link href="/login?redirect=/pricing/24genetics" style={{ color: '#0284c7', textDecoration: 'underline', fontWeight: 700 }}>
-                    Sign in here
-                  </Link>{' '}
-                  to unlock professional B2B pricing.
-                </>
-              )}
-              {!isGuest && isClinicOrDoctor && !isWholesaler && (
-                <>
-                  Authenticated as <strong>Clinical Practitioner</strong>. Professional Clinic Price Schedule is unlocked.
-                </>
-              )}
-              {!isGuest && isWholesaler && (
-                <>
-                  Authenticated as <strong>Wholesaler / Distributor</strong>. Volume B2B Wholesale Pricing is unlocked.
-                </>
-              )}
-            </span>
-          </div>
-
-          <span style={{
-            fontSize: '0.70rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            padding: '2px 8px',
-            borderRadius: '4px',
-            background: isGuest ? '#fef3c7' : '#e0f2fe',
-            color: isGuest ? '#b45309' : '#0369a1'
-          }}>
-            Active Tier: {isGuest ? 'Retail (Public)' : (isWholesaler ? 'Wholesaler B2B' : 'Clinic / Doctor')}
-          </span>
-        </div>
-
-        {/* ── 4 KPIs with Scope Switcher (Golden Rule #22) ── */}
-        <div className="atlas-card" style={{
-          padding: '1.25rem',
-          marginBottom: '1.5rem',
-        }}>
+        {isGuest ? (
+          <PublicWholesalePricingBanner
+            isGuest={true}
+            loginRedirect="/pricing/24genetics"
+            lang={lang}
+          />
+        ) : (
           <div style={{
+            marginBottom: '0.75rem',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            background: isClinicOrDoctor ? '#f0fdfa' : '#f8fafc',
+            border: `1px solid ${isClinicOrDoctor ? '#ccfbf1' : '#e2e8f0'}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: '1rem',
-            paddingBottom: '0.75rem',
-            borderBottom: '1px solid #f1f5f9',
             flexWrap: 'wrap',
             gap: '8px'
           }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <ShieldCheck size={15} className={isClinicOrDoctor ? 'text-teal-600' : 'text-slate-600'} />
+              <span style={{ fontSize: '0.78rem', color: '#334155', fontWeight: 600 }}>
+                {isClinicOrDoctor && !isWholesaler ? (
+                  <>
+                    Authenticated as <strong>Clinical Practitioner</strong>. Professional Clinic Price Schedule is unlocked.
+                  </>
+                ) : (
+                  <>
+                    Authenticated as <strong>Wholesaler / Distributor</strong>. Volume B2B Wholesale Pricing is unlocked.
+                  </>
+                )}
+              </span>
+            </div>
+
             <span style={{
-              fontSize: '0.72rem',
+              fontSize: '0.68rem',
               fontWeight: 700,
-              color: '#0d9488',
-              background: '#f0fdfa',
-              border: '1px solid #99f6e4',
+              textTransform: 'uppercase',
               padding: '2px 8px',
-              borderRadius: '4px'
+              borderRadius: '4px',
+              background: '#e0f2fe',
+              color: '#0369a1'
             }}>
-              {filteredProducts.length === initialProducts.length
-                ? `${initialProducts.length} Available Panels & Subscriptions`
-                : `${filteredProducts.length} of ${initialProducts.length} Panels`
-              }
+              Active Tier: {isWholesaler ? 'Wholesaler B2B' : 'Clinic / Doctor'}
             </span>
           </div>
+        )}
 
-          <div className="atlas-kpi-grid-2x2">
-            <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 650, color: '#64748b', textTransform: 'uppercase' }}>
-                Total Genomic Panels
-              </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
-                {scopeMode === 'filtered' ? filteredProducts.length : initialProducts.length}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#0d9488', marginTop: '2px' }}>
-                Saliva Swab CE-IVD Kits
-              </div>
-            </div>
-
-            <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 650, color: '#64748b', textTransform: 'uppercase' }}>
-                Genomic Coverage
-              </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0284c7', marginTop: '2px' }}>
-                +700,000
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#0284c7', marginTop: '2px' }}>
-                Illumina GSA SNPs Analyzed
-              </div>
-            </div>
-
-            <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 650, color: '#64748b', textTransform: 'uppercase' }}>
-                Volume Pack Tier
-              </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#059669', marginTop: '2px' }}>
-                -15% Off
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#059669', marginTop: '2px' }}>
-                Pack ×10 Box Orders
-              </div>
-            </div>
-
-            <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 650, color: '#64748b', textTransform: 'uppercase' }}>
-                Turnaround Time
-              </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>
-                3-4 Wks
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                Certified EU Laboratory (Madrid)
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Global Search & Filters (Golden Rule #7) ── */}
-        <div style={{ marginBottom: '1.25rem' }}>
+        {/* ── Global Search & Filters FIRST (Golden Rule #7) ── */}
+        <div style={{ marginBottom: '0.75rem' }}>
           <GlobalSearchBar
             namespace="genomics"
             searchScope="local"
@@ -958,7 +877,10 @@ export default function GenomicsPriceListClient({
             size="lg"
             resultCount={filteredProducts.length}
             filters={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <div
+                className={isRailExpanded ? 'atlas-hide-desktop-when-rail-expanded' : undefined}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+              >
                 {categories.map((cat) => {
                   const active = selectedCategory === cat;
                   const label = cat === 'all' ? `All Panels (${initialProducts.length})` : cat;
@@ -984,6 +906,42 @@ export default function GenomicsPriceListClient({
                 })}
               </div>
             }
+          />
+        </div>
+
+        {/* ── 4 Micro-KPIs (Golden Rule #22 · Keeps Table Above the Fold) ── */}
+        <div className="atlas-micro-kpi-grid" style={{ marginBottom: '0.9rem' }}>
+          <MetricCard
+            compact
+            title="Total Genomic Panels"
+            value={String(scopeMode === 'filtered' ? filteredProducts.length : initialProducts.length)}
+            subtitle="Saliva Swab CE-IVD Kits"
+            icon={Dna}
+            color="#0d9488"
+          />
+          <MetricCard
+            compact
+            title="Genomic Coverage"
+            value="+700,000"
+            subtitle="Illumina GSA SNPs Analyzed"
+            icon={Activity}
+            color="#0284c7"
+          />
+          <MetricCard
+            compact
+            title="Volume Pack Tier"
+            value="-15% Off"
+            subtitle="Pack ×10 Box Orders"
+            icon={Layers}
+            color="#059669"
+          />
+          <MetricCard
+            compact
+            title="Turnaround Time"
+            value="3-4 Wks"
+            subtitle="Certified EU Laboratory (Madrid)"
+            icon={Award}
+            color="#475569"
           />
         </div>
 

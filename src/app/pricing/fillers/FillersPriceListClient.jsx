@@ -17,10 +17,23 @@ export default function FillersPriceListClient({
 }) {
   const normalizedProducts = useMemo(() => {
     return (initialProducts || []).map((p) => {
+      const hasLanded = p.landedCostAed != null && Number(p.landedCostAed) > 0;
       const costEur = Number(extractCost(p) || p.costPriceEur || p.cost || 0);
-      const landedAed = p.landedCostAed ?? Number((costEur * FX_RATES_FROM_EUR.AED).toFixed(2));
-      const clinicEur = Number(p.pricing?.clinic?.perUnit ?? p.clinicPriceEur ?? Number((costEur * 1.3225 * 1.15).toFixed(2)));
-      const retailEur = Number(p.pricing?.retail?.perUnit ?? p.retailPriceEur ?? Number((clinicEur * 1.3).toFixed(2)));
+      const landedAed = hasLanded
+        ? Number(p.landedCostAed)
+        : costEur > 0
+          ? Number((costEur * FX_RATES_FROM_EUR.AED).toFixed(2))
+          : 0;
+      const clinicEur = Number(
+        p.pricing?.clinic?.perUnit ??
+        p.clinicPriceEur ??
+        (costEur > 0 ? Number((costEur * 1.3225 * 1.15).toFixed(2)) : 0)
+      );
+      const retailEur = Number(
+        p.pricing?.retail?.perUnit ??
+        p.retailPriceEur ??
+        (clinicEur > 0 ? Number((clinicEur * 1.3).toFixed(2)) : 0)
+      );
 
       return {
         ...p,
@@ -34,11 +47,17 @@ export default function FillersPriceListClient({
         presentation: p.subcategory || 'Sterile Prefilled Syringe',
         keyActives: p.technology || p.indication || '',
         clinicalFocus: p.description || '',
-        landedCostAed: Number(landedAed),
-        distributorPriceAed: Number((landedAed * 1.15).toFixed(2)),
-        wholesalePriceAed: Number((landedAed * 1.3225).toFixed(2)),
-        clinicPriceAed: p.clinicPriceAed ?? Number((clinicEur * FX_RATES_FROM_EUR.AED).toFixed(2)),
-        retailPriceAed: p.retailPriceAed ?? Number((retailEur * FX_RATES_FROM_EUR.AED).toFixed(2)),
+        ...(landedAed > 0
+          ? {
+              landedCostAed: Number(landedAed),
+              distributorPriceAed: p.distributorPriceAed ?? Number((landedAed * 1.15).toFixed(2)),
+              wholesalePriceAed: p.wholesalePriceAed ?? Number((landedAed * 1.3225).toFixed(2)),
+            }
+          : {
+              wholesalePriceAed: Number(p.wholesalePriceAed || 0),
+            }),
+        clinicPriceAed: p.clinicPriceAed ?? (clinicEur > 0 ? Number((clinicEur * FX_RATES_FROM_EUR.AED).toFixed(2)) : 0),
+        retailPriceAed: p.retailPriceAed ?? (retailEur > 0 ? Number((retailEur * FX_RATES_FROM_EUR.AED).toFixed(2)) : 0),
         stockStatus: p.stockStatus || 'In Stock (Dubai · Express Dispatch)',
       };
     });
@@ -67,6 +86,12 @@ export default function FillersPriceListClient({
         exportBrandTitle: 'Atlas Aesthetic Injectables',
         exportFilePrefix: 'Aesthetic_Injectables_B2B_Schedule',
         whatsappHeader: '*ATLAS AESTHETIC INJECTABLES — OFFICIAL B2B SCHEDULE*',
+        guestKpis: [
+          { label: 'Verified Portfolio', value: `${normalizedProducts.length} Formulations`, sub: 'CE-marked original injectables' },
+          { label: 'CE Brands', value: '8 Leading Lines', sub: 'Juvéderm, Restylane, Teoxane & more' },
+          { label: 'Warehouse Origin', value: 'Dubai Free Zone', sub: 'Immediate cold-chain allocation' },
+          { label: 'Public Tariff', value: 'Wholeseller B2B', sub: 'Log in for partner-specific pricing' },
+        ],
         persistInlineEdits: true,
       }}
     />

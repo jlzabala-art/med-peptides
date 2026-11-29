@@ -13,9 +13,95 @@ export default function MetricCard({
   trend, // 'up', 'down', or undefined
   trendValue, // text next to trend arrow
   onClick,
+  compact = false,
   className = ''
 }) {
   const [isHovered, setIsHovered] = React.useState(false);
+
+  if (compact) {
+    return (
+      <div
+        className={`metric-card metric-card--compact ${className} ${onClick ? 'cursor-pointer hover:shadow-sm' : ''}`}
+        onClick={onClick}
+        style={{
+          backgroundColor: 'var(--surface, #ffffff)',
+          borderRadius: '8px',
+          border: `1px solid ${isHovered && onClick ? 'var(--primary, #1a73e8)' : 'var(--border, #dadce0)'}`,
+          padding: '8px 11px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          gap: '3px',
+          minWidth: 0,
+          boxSizing: 'border-box',
+          position: 'relative',
+          transition: 'all 0.15s ease',
+          ...(onClick ? { cursor: 'pointer' } : {}),
+        }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0, flex: 1 }}>
+            {Icon && (
+              <Icon size={13} style={{ color: color || '#5f6368', flexShrink: 0 }} />
+            )}
+            <span
+              style={{
+                fontSize: '0.66rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                color: '#5f6368',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+              title={title}
+            >
+              {title}
+            </span>
+          </div>
+          {badge && (
+            <span style={{ fontSize: '0.64rem', fontWeight: 700, color: color || '#1a73e8', whiteSpace: 'nowrap' }}>
+              {badge}
+            </span>
+          )}
+        </div>
+        {loading ? (
+          <div className="skeleton" style={{ height: '20px', width: '65%', borderRadius: '4px' }} />
+        ) : (
+          <div
+            style={{
+              fontSize: '1.02rem',
+              fontWeight: 800,
+              color: '#0f172a',
+              lineHeight: 1.25,
+              letterSpacing: '-0.01em',
+              wordBreak: 'break-word',
+            }}
+          >
+            {value}
+          </div>
+        )}
+        {subtitle && (
+          <div
+            style={{
+              fontSize: '0.68rem',
+              color: '#64748b',
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+            title={typeof subtitle === 'string' ? subtitle : undefined}
+          >
+            {subtitle}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div 

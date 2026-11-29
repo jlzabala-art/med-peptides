@@ -261,10 +261,6 @@ export default function GlobalBottomStickyBar() {
       };
     }
 
-    if (pathname.startsWith('/calculator')) {
-      return { hidden: true };
-    }
-
     return {
       summaryTitle: 'Atlas Health Services',
       summarySubtitle: isSpanish ? 'Medicina de Precisión y Regenerativa' : 'Precision & Regenerative Medicine',

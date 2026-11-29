@@ -28,16 +28,17 @@ import { useActiveClinicalStore } from '@/stores/useActiveClinicalStore';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PharmacyOpsWorkspaceBar from '@/components/shared/PharmacyOpsWorkspaceBar';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import {
-  Search,
-  Database,
-  ShieldCheck,
+  CheckCircle2,
   Clock,
-  ChevronRight,
-  Upload,
-  Printer,
   Layers,
-  Plus
+  LayoutGrid,
+  Plus,
+  Printer,
+  Repeat,
+  Tag,
+  Upload,
 } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { doc, updateDoc, increment } from 'firebase/firestore';
@@ -47,11 +48,11 @@ import {
   FEATURED_PATIENTS,
   sanitizeRecentCode,
   getDoctorSlug,
-  formatResultDate
+  formatResultDate,
+  getWorklistTestKind,
 } from './utils/labelHelpers';
 import { useWorkstationPrefs } from './hooks/useWorkstationPrefs';
 import { useLabelsWorklist } from './hooks/useLabelsWorklist';
-import { getWorklistTestKind } from './utils/labelHelpers';
 import { useLabelsQueue } from './hooks/useLabelsQueue';
 import { useBatchExport } from './hooks/useBatchExport';
 
@@ -142,6 +143,7 @@ export default function PublicLabelsAppClient({
     updateWorklistItem
   } = useLabelsWorklist();
   const [worklistTestFilter, setWorklistTestFilter] = useState('all');
+  const [isRailExpanded, setIsRailExpanded] = useState(true);
 
   const {
     patientQueue,
@@ -418,9 +420,6 @@ export default function PublicLabelsAppClient({
   const handleShareType = async (type = 'active') => {
     if (typeof window === 'undefined') return;
     const origin = window.location.origin;
-    let url = '';
-    let title = '';
-    let text = '';
 
     if (type === 'whatsapp_patient' || type === 'whatsapp_partner') {
       const currentLabel = labels[labelIndex] || {};
@@ -441,6 +440,7 @@ export default function PublicLabelsAppClient({
       return;
     }
 
+    let url;
     if (type === 'patient') {
       const currentLabel = labels[labelIndex] || {};
       const lotVal = currentLabel?.lotNumber || currentLabel?.batchCode || currentRx?.lotNumber || currentRx?.lote || '';
@@ -448,25 +448,14 @@ export default function PublicLabelsAppClient({
       const lotQs = lotVal ? `&lot=${encodeURIComponent(lotVal)}` : '';
       const budQs = budVal ? `&bud=${encodeURIComponent(budVal)}` : '';
       url = `${origin}/rx/${encodeURIComponent(activeCode)}?view=patient&src=shared_link&lang=${lang}${lotQs}${budQs}`;
-      title = `${patientName} • #${rxCode} Patient Instructions`;
-      text = isEs ? `📱 Instrucciones del tratamiento #${rxCode}` : `📱 Treatment instructions for #${rxCode}`;
     } else if (type === 'clean') {
       url = `${origin}/labels`;
-      title = 'Compounding Label Studio • Atlas Health';
-      text = isEs ? '🏷️ Atlas Compounding Studio — Espacio de trabajo.' : '🏷️ Atlas Compounding Studio — Compounding workspace.';
     } else if (type === 'batch') {
       if (!patientQueue.length) return;
       const allCodes = patientQueue.map(p => p.code).filter(Boolean).join(',');
       url = `${origin}/labels?rx=${encodeURIComponent(allCodes)}&lang=${lang}`;
-      const names = patientQueue.map(p => p.rx?.patientName || p.code).join(', ');
-      title = `Atlas Compounding Studio • ${patientQueue.length} ${isEs ? 'Prescripciones' : 'Prescriptions'}`;
-      text = `🏷️ Atlas Compounding Studio • ${names}`;
     } else {
       url = getShareUrl();
-      const currentLabel = labels[labelIndex] || {};
-      const formulaTitle = currentLabel?.productTitle || currentLabel?.productName || currentRx?.treatmentTitle || 'Compounded Formula';
-      title = `${patientName} • #${rxCode} Compounding Label`;
-      text = `🏷️ ${patientName} • #${rxCode} • ${formulaTitle}`;
     }
 
     if (navigator?.clipboard) {
@@ -704,14 +693,25 @@ export default function PublicLabelsAppClient({
               : (isEs ? 'Worklist GMP · Impresión Zebra & A4' : 'GMP Worklist · Zebra & A4 Print'),
             badge: 'EU GMP Label Studio',
             atlasAiLabel: 'Ask Atlas AI',
-            primaryAction: {
-              label: isEs ? `Imprimir Lote A4 (${totalBatchLabelsCount})` : `Print Batch A4 (${totalBatchLabelsCount})`,
-              onClick: handleDownloadA4BatchPdf,
-            },
+            primaryAction:
+              patientQueue.length > 0
+                ? {
+                    label: isEs ? `Imprimir Lote A4 (${totalBatchLabelsCount})` : `Print Batch A4 (${totalBatchLabelsCount})`,
+                    onClick: handleDownloadA4BatchPdf,
+                  }
+                : unprintedCodes.length > 0
+                  ? {
+                      label: isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`,
+                      onClick: () => handleAddMultipleToQueue(unprintedCodes),
+                    }
+                  : {
+                      label: isEs ? 'Crear Receta' : 'Create Rx',
+                      onClick: () => setShowManualRxModal(true),
+                    },
           }
         : undefined,
     },
-    [activeCode, patientName, patientQueue.length, totalBatchLabelsCount, embedded, isEs, handleDownloadA4BatchPdf]
+    [activeCode, patientName, patientQueue.length, totalBatchLabelsCount, embedded, isEs, handleDownloadA4BatchPdf, unprintedCodes, handleAddMultipleToQueue]
   );
 
   const workspaceContextValue = {
@@ -901,7 +901,13 @@ export default function PublicLabelsAppClient({
         />
       )}
 
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingBottom: '48px' }}>
+      <main
+        className={!embedded && !isStudioFocus ? 'atlas-page-shell' : undefined}
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingBottom: !embedded ? '5.5rem' : '48px' }}
+      >
+        {(() => {
+          const studioBody = (
+            <>
         {patientQueue.length === 0 ? (
           <LabelsHomeView
             isEs={isEs}
@@ -925,7 +931,6 @@ export default function PublicLabelsAppClient({
             filterWorklistItem={filterWorklistItem}
             handleClearRecent={handleClearRecent}
             handleSelectOrAddPatient={handleSelectOrAddPatient}
-            handleAddMultipleToQueue={handleAddMultipleToQueue}
             formatResultDate={formatResultDate}
             renderPrintStatusBadge={renderPrintStatusBadge}
             paginatedWorklistItems={paginatedWorklistItems}
@@ -940,6 +945,7 @@ export default function PublicLabelsAppClient({
             setWorklistTestFilter={setWorklistTestFilter}
             allWorklistItems={baseWorklistItems}
             onRefreshWorklist={refreshWorklist}
+            hideDesktopTabs={isRailExpanded}
           />
         ) : isLoadingRx ? (
           <LabelsWorkspaceSkeleton isEs={isEs} />
@@ -1147,6 +1153,85 @@ export default function PublicLabelsAppClient({
         )}
 
         <LabelsOffscreenRenderer patientQueue={patientQueue} colorMode={colorMode} />
+            </>
+          );
+
+          if (embedded || isStudioFocus) return studioBody;
+
+          return (
+            <AtlasLeftRailLayout
+              title={isEs ? 'Estudio EU GMP' : 'EU GMP Studio'}
+              status={unprintedCodes.length > 0 ? 'pending' : 'active'}
+              statusLabel={isEs ? `${unprintedCodes.length} pendientes` : `${unprintedCodes.length} ready`}
+              entityId={isEs ? 'Colas de Dispensación' : 'Dispensing Queues'}
+              storageKey="atlas_rail_labels"
+              onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
+              navTitle={isEs ? 'Colas de Trabajo' : 'Worklist Queues'}
+              navItems={[
+                { id: 'unprinted', label: isEs ? 'Pendientes' : 'Unprinted', icon: Printer, badge: worklistTabCounts?.unprinted ?? 0 },
+                { id: 'pending_approval', label: isEs ? 'Por aprobar' : 'Pending Approval', icon: Clock, badge: worklistTabCounts?.pending_approval ?? 0 },
+                { id: 'refills', label: 'Refills', icon: Repeat, badge: worklistTabCounts?.refills ?? 0 },
+                { id: 'printed', label: isEs ? 'Impresas (1×)' : 'Printed (1×)', icon: CheckCircle2, badge: worklistTabCounts?.printed ?? 0 },
+                { id: 'reprint', label: isEs ? 'Reimpresiones' : 'Reprints', icon: Layers, badge: worklistTabCounts?.reprint ?? 0 },
+                { id: 'delivered_pending_guide', label: isEs ? 'Sin Guía' : 'Guide Pending', icon: Tag, badge: worklistTabCounts?.delivered_pending_guide ?? 0 },
+                { id: 'all', label: isEs ? 'Todas' : 'All', icon: LayoutGrid, badge: worklistTabCounts?.all ?? 0 },
+              ]}
+              activeNavId={worklistTab}
+              onSelectNav={(tabId) => {
+                setWorklistTab(tabId);
+                setWorklistPage(1);
+                if (patientQueue.length > 0) {
+                  workspaceContextValue.backToWorklist();
+                }
+              }}
+              propertiesTitle={isEs ? 'Resumen de Cola' : 'Queue Telemetry'}
+              properties={[
+                {
+                  label: isEs ? 'En Cola' : 'In Queue',
+                  value: patientQueue.length > 0
+                    ? `${patientQueue.length} (${totalBatchLabelsCount})`
+                    : `0 (${unprintedCodes.length} ${isEs ? 'listas' : 'ready'})`,
+                },
+                { label: isEs ? 'Pendientes' : 'Unprinted Ready', value: String(unprintedCodes.length) },
+                { label: isEs ? 'Impresas A4' : 'A4 Printed', value: String(labelsKpis?.totalPrintedA4Count ?? 0) },
+              ]}
+              primaryAction={
+                patientQueue.length > 0
+                  ? {
+                      label: isEs ? `Imprimir Lote A4 (${totalBatchLabelsCount})` : `Print Batch A4 (${totalBatchLabelsCount})`,
+                      icon: Printer,
+                      onClick: handleDownloadA4BatchPdf,
+                    }
+                  : unprintedCodes.length > 0
+                    ? {
+                        label: isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`,
+                        icon: Layers,
+                        onClick: () => handleAddMultipleToQueue(unprintedCodes),
+                      }
+                    : {
+                        label: isEs ? 'Importar Recetas' : 'Import Rx',
+                        icon: Upload,
+                        onClick: () => setShowImport(true),
+                      }
+              }
+              secondaryActions={[
+                {
+                  label: isEs ? 'Importar Recetas' : 'Import Rx',
+                  icon: Upload,
+                  onClick: () => setShowImport(true),
+                },
+                {
+                  label: isEs ? 'Nueva Receta' : 'New Manual Rx',
+                  icon: Plus,
+                  onClick: () => setShowManualRxModal(true),
+                },
+              ]}
+              mobileTriggerLabel={isEs ? 'Colas y Acciones' : 'Queues & Actions'}
+            >
+              {studioBody}
+            </AtlasLeftRailLayout>
+          );
+        })()}
       </main>
 
       <QuickManualRxModal

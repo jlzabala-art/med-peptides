@@ -370,7 +370,7 @@ export default function TieredPriceShield({
       if (storedCur && ['EUR', 'USD', 'AED'].includes(storedCur.toUpperCase())) {
         setSyncedCurrency(storedCur.toUpperCase());
       }
-    } catch (_) {}
+    } catch { /* ignore storage errors */ }
 
     const handleCurrencyEvent = (e) => {
       const nextCur = e?.detail;
@@ -387,7 +387,7 @@ export default function TieredPriceShield({
     try {
       const storedPreview = localStorage.getItem('atlas_b2b_verified_preview');
       if (storedPreview) setLocalPreview(JSON.parse(storedPreview));
-    } catch (_) {}
+    } catch { /* ignore storage errors */ }
 
     let parsedCatCtx = null;
     try {
@@ -396,7 +396,7 @@ export default function TieredPriceShield({
         parsedCatCtx = JSON.parse(storedCat);
         setCatalogContext(parsedCatCtx);
       }
-    } catch (_) {}
+    } catch { /* ignore storage errors */ }
 
     let parsedUrlCtx = null;
     try {
@@ -414,7 +414,7 @@ export default function TieredPriceShield({
         };
         setUrlContext(parsedUrlCtx);
       }
-    } catch (_) {}
+    } catch { /* ignore storage errors */ }
 
     // Live check with Firebase so if the user registers or their role/pricingChannel changes, we display the updated role price
     const targetCat = parsedUrlCtx?.catalogId || parsedCatCtx?.catalogId || '';
@@ -517,8 +517,8 @@ export default function TieredPriceShield({
       amount: Math.round(effectiveCost * markupFactor * 100) / 100
     },
     distributor: {
-      label: isEs ? 'TARIFA DISTRIBUITOR (+15%)' : 'DISTRIBUTOR TIER (+15%)',
-      badge: isEs ? 'Distribuitor (+15%)' : 'Distributor (+15%)',
+      label: isAdmin ? (isEs ? 'TARIFA DISTRIBUITOR (+15%)' : 'DISTRIBUTOR TIER (+15%)') : (isEs ? 'TARIFA DISTRIBUIDOR B2B' : 'DISTRIBUTOR B2B TIER'),
+      badge: isAdmin ? (isEs ? 'Distribuitor (+15%)' : 'Distributor (+15%)') : (isEs ? 'Distribuidor B2B' : 'Distributor B2B'),
       badgeBg: '#eff6ff',
       badgeColor: '#1d4ed8',
       badgeBorder: '#bfdbfe',

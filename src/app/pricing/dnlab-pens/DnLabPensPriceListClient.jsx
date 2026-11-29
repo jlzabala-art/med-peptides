@@ -33,7 +33,9 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
+import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 import PriceScheduleRowActions from '@/components/pricing/shared/PriceScheduleRowActions';
+import { useAuth } from '@/context/AuthContext';
 import PriceScheduleExpandedActions from '@/components/pricing/shared/PriceScheduleExpandedActions';
 import PenDialVisualizer from '@/components/reconstitution/PenDialVisualizer';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
@@ -335,17 +337,11 @@ export default function DnLabPensClient({
   initialLang = 'en',
 }) {
   const workspace = usePublicWorkspace();
+  const { user } = useAuth();
   const [localLang, setLocalLang] = useState(initialLang === 'es' ? 'es' : 'en');
   const lang = workspace?.lang || localLang || 'en';
   const isEs = lang === 'es';
   const currency = workspace?.currency || initialCurrency || 'USD';
-
-  useEffect(() => {
-    if (initialLang === 'es' && workspace?.setLang && workspace?.lang !== 'es') {
-      workspace.setLang('es');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const handleLangChange = useCallback(
     (nextLang) => {
@@ -366,6 +362,20 @@ export default function DnLabPensClient({
   const [viewMode, setViewMode] = useState('cards'); // 'cards' (default editorial brochure) | 'table'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  useEffect(() => {
+    if (initialLang === 'es' && workspace?.setLang && workspace?.lang !== 'es') {
+      workspace.setLang('es');
+    }
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      const q = sp.get('q');
+      const cat = sp.get('category') || sp.get('cat');
+      if (q) setSearchQuery(q);
+      if (cat) setSelectedCategory(cat);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [selectedItemForInquiry, setSelectedItemForInquiry] = useState(null);
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -1411,6 +1421,11 @@ export default function DnLabPensClient({
         </section>
 
         {/* ── SEARCH BAR + VIEW MODE SWITCHER (Rule #7) ── */}
+        <PublicWholesalePricingBanner
+          isGuest={!user}
+          loginRedirect="/pricing/dnlab-pens"
+          lang={lang}
+        />
         <div className="atlas-pens-toolbar-row">
           <div style={{ flex: 1, minWidth: 0 }}>
             <GlobalSearchBar

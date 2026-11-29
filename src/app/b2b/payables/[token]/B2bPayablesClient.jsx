@@ -36,6 +36,7 @@ import DataTable from '@/components/ui/DataTable';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import StatusBadge from '@/components/ui/StatusBadge';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import GcpUserBadge from '@/components/shared/GcpUserBadge';
 import toast from 'react-hot-toast';
 
@@ -725,7 +726,28 @@ export default function PayablesStatementPage() {
       </nav>
 
       {/* ── MAIN CONTENT CONTAINER ── */}
-      <main style={{ flex: 1, maxWidth: '1280px', width: '100%', margin: '0 auto', padding: '2rem 1.5rem' }}>
+      <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '5.5rem' }}>
+        <AtlasLeftRailLayout
+          title={isLocked ? 'Payables Portal' : (statement.wholesalerName || 'Payables Statement')}
+          status={isLocked ? 'pending' : 'active'}
+          statusLabel="Zoho Books"
+          entityId={statement.vendorNumber || ''}
+          storageKey="atlas_rail_b2b_payables"
+          navTitle={lang === 'es' ? 'Facturas' : 'Ledger'}
+          navItems={[
+            { id: 'pending', label: lang === 'es' ? 'Pendientes' : 'Pending Bills', icon: Clock, badge: openBills.length },
+            { id: 'paid', label: lang === 'es' ? 'Pagadas' : 'Paid Bills', icon: CheckCircle2, badge: paidBills.length },
+          ]}
+          activeNavId={activeTab}
+          onSelectNav={setActiveTab}
+          propertiesTitle={lang === 'es' ? 'Estado Contable' : 'Account Summary'}
+          properties={[
+            { label: lang === 'es' ? 'Moneda' : 'Currency', value: statement.currency || kpis.currency || 'AED' },
+            { label: lang === 'es' ? 'Abiertas' : 'Open Bills', value: String(openBills.length) },
+            { label: lang === 'es' ? 'Pagadas' : 'Paid Bills', value: String(paidBills.length) },
+          ]}
+          mobileTriggerLabel={lang === 'es' ? 'Facturas y Resumen' : 'Ledger & Summary'}
+        >
         {/* Title & Metadata Row */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
@@ -1291,6 +1313,7 @@ export default function PayablesStatementPage() {
             </div>
           )}
         </div>
+        </AtlasLeftRailLayout>
       </main>
 
       <PublicUnifiedFooter />

@@ -16,6 +16,7 @@ import PriceDisplay from '@/components/pricing/PriceDisplay';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PageHeroCard from '@/components/ui/PageHeroCard';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 
 const COLLECTIONS_LIST = [
   { id: 'vials', label: 'Peptides (Vials)', Icon: FlaskConical },
@@ -522,6 +523,32 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
         }
       `}</style>
       <main className="atlas-page-shell" style={{ overflowX: 'hidden', paddingBottom: totalUnits > 0 ? '150px' : '84px' }}>
+        <AtlasLeftRailLayout
+          title={isPatientView ? 'Patient Guides' : 'Clinical Directory'}
+          status="published"
+          statusLabel={`${vials.length} SKUs`}
+          storageKey="atlas_rail_vials_catalog"
+          navTitle={isEs ? 'Colecciones' : 'Collections'}
+          navItems={COLLECTIONS_LIST.map((col) => ({
+            id: col.id,
+            label: col.label,
+            icon: col.Icon,
+          }))}
+          activeNavId={activeCollection}
+          onSelectNav={handleSwitchCollection}
+          propertiesTitle={isEs ? 'Contexto del Catálogo' : 'Directory Context'}
+          properties={[
+            { label: isEs ? 'Colección' : 'Collection', value: COLLECTIONS_LIST.find((c) => c.id === activeCollection)?.label || activeCollection },
+            { label: 'SKUs', value: `${filteredVials.length} / ${vials.length}` },
+            { label: isEs ? 'Audiencia' : 'Audience', value: isPatientView ? 'Patient' : 'Physician / Clinic' },
+          ]}
+          primaryAction={!isPatientView ? {
+            label: `Order Request${totalUnits > 0 ? ` (${totalUnits})` : ''}`,
+            icon: ShoppingCart,
+            onClick: () => setIsCartModalOpen(true),
+          } : null}
+          mobileTriggerLabel={isEs ? 'Colecciones y Resumen' : 'Collections & Context'}
+        >
         <div className="vials-hero-wrap">
           <PageHeroCard
             brandLeft={isPatientView ? 'PATIENT GUIDE' : 'ATLAS HEALTH'}
@@ -1160,6 +1187,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
             })}
           </div>
         )}
+        </AtlasLeftRailLayout>
       </main>
 
       {/* ── Sticky Bottom Cart Bar (Appears when items are selected) ── */}

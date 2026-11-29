@@ -1,13 +1,25 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Menu, Lock } from '@/lib/icons';
+import { ChevronLeft, ChevronRight, Menu, Lock, LayoutGrid } from '@/lib/icons';
 import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import UnifiedMobileSidebarDrawer from '@/components/shared/public/UnifiedMobileSidebarDrawer';
 
 const STORAGE_KEY_DEFAULT = 'atlas_left_rail_mode';
+
+function buildAutoMonogram(label) {
+  const words = String(label || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  const clean = String(label || '').replace(/[^a-zA-Z0-9]/g, '');
+  return (clean.slice(0, 2) || 'IT').toUpperCase();
+}
 
 /**
  * AtlasLeftRailLayout
@@ -32,6 +44,8 @@ export default function AtlasLeftRailLayout({
   extraRailContent = null,
   storageKey = STORAGE_KEY_DEFAULT,
   defaultLaptopMode = 'mini', // 'mini' | 'expanded'
+  onRailModeChange = null,
+  hideSecondaryInMini = true,
   showMobilePill = true,
   mobileTriggerLabel = 'Sections & Context',
   containerClassName = '',
@@ -63,13 +77,16 @@ export default function AtlasLeftRailLayout({
     }
 
     Promise.resolve().then(() => {
-      if (active) setRailMode(initialMode);
+      if (active) {
+        setRailMode(initialMode);
+        onRailModeChange?.(initialMode);
+      }
     });
 
     return () => {
       active = false;
     };
-  }, [storageKey, defaultLaptopMode]);
+  }, [storageKey, defaultLaptopMode, onRailModeChange]);
 
   const toggleRailMode = useCallback(() => {
     setRailMode((prev) => {
@@ -79,9 +96,12 @@ export default function AtlasLeftRailLayout({
       } catch {
         // ignore storage errors
       }
+      Promise.resolve().then(() => {
+        onRailModeChange?.(next);
+      });
       return next;
     });
-  }, [storageKey]);
+  }, [storageKey, onRailModeChange]);
 
   // Listen to unified mobile toggle + Cmd/Ctrl + \ shortcut
   useEffect(() => {
@@ -111,30 +131,58 @@ export default function AtlasLeftRailLayout({
 
   const isMini = railMode === 'mini';
 
+  const repeatedIcons = useMemo(() => {
+    const counts = new Map();
+    for (const item of navItems) {
+      if (item?.icon) {
+        counts.set(item.icon, (counts.get(item.icon) || 0) + 1);
+      }
+    }
+    const repeated = new Set();
+    counts.forEach((count, iconRef) => {
+      if (count >= 2) repeated.add(iconRef);
+    });
+    return repeated;
+  }, [navItems]);
+
+  const renderMonogramBadge = (text, isActive) => (
+    <span
+      className="gcp-sb-item-icon"
+      style={{
+        fontSize: '0.66rem',
+        fontWeight: 700,
+        letterSpacing: '0.02em',
+        lineHeight: 1,
+        width: '24px',
+        height: '24px',
+        borderRadius: '6px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: isActive ? 'rgba(26, 115, 232, 0.14)' : '#f1f3f4',
+        color: isActive ? '#1a73e8' : '#5f6368',
+      }}
+    >
+      {text}
+    </span>
+  );
+
   const renderItemLead = (item, miniMode, isActive) => {
     const Icon = item.icon || null;
-    if (miniMode && item.shortLabel && !item.useIconInMini) {
-      return (
-        <span
-          className="gcp-sb-item-icon"
-          style={{
-            fontSize: '0.66rem',
-            fontWeight: 700,
-            letterSpacing: '0.02em',
-            lineHeight: 1,
-            width: '24px',
-            height: '24px',
-            borderRadius: '6px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: isActive ? 'rgba(26, 115, 232, 0.14)' : '#f1f3f4',
-            color: isActive ? '#1a73e8' : '#5f6368',
-          }}
-        >
-          {item.shortLabel}
-        </span>
-      );
+    if (miniMode && !item.useIconInMini) {
+      if (item.shortLabel) {
+        return renderMonogramBadge(item.shortLabel, isActive);
+      }
+      if (Icon && repeatedIcons.has(Icon)) {
+        if (String(item.id || '').toLowerCase() === 'all') {
+          return (
+            <span className="gcp-sb-item-icon">
+              <LayoutGrid size={16} />
+            </span>
+          );
+        }
+        return renderMonogramBadge(buildAutoMonogram(item.label), isActive);
+      }
     }
     if (!Icon) return null;
     return (
@@ -190,6 +238,10 @@ export default function AtlasLeftRailLayout({
               {navItems.map((item) => {
                 const isActive = activeNavId === item.id;
                 const cls = `gcp-sb-item ${isActive ? 'is-active' : ''}`;
+                const tooltipText =
+                  item.badge !== undefined && item.badge !== null
+                    ? `${item.label} · ${item.badge}`
+                    : item.label;
 
                 if (item.href) {
                   return (
@@ -197,8 +249,8 @@ export default function AtlasLeftRailLayout({
                       key={item.id}
                       href={item.href}
                       className={cls}
-                      data-tooltip={miniMode ? item.label : undefined}
-                      title={miniMode ? item.label : undefined}
+                      data-tooltip={miniMode ? tooltipText : undefined}
+                      aria-label={item.label}
                       onClick={() => {
                         item.onClick?.();
                         if (inMobileDrawer) setMobileOpen(false);
@@ -220,8 +272,8 @@ export default function AtlasLeftRailLayout({
                     key={item.id}
                     type="button"
                     className={cls}
-                    data-tooltip={miniMode ? item.label : undefined}
-                    title={miniMode ? item.label : undefined}
+                    data-tooltip={miniMode ? tooltipText : undefined}
+                    aria-label={item.label}
                     onClick={() => {
                       if (onSelectNav) onSelectNav(item.id);
                       else item.onClick?.();
@@ -287,7 +339,7 @@ export default function AtlasLeftRailLayout({
         )}
 
         {/* Zone 4: Pinned Action Footer */}
-        {(primaryAction || secondaryActions.length > 0) && (
+        {(primaryAction || (secondaryActions.length > 0 && !(miniMode && hideSecondaryInMini))) && (
           <div className="gcp-sb-actions atlas-left-z4" style={{ alignItems: miniMode ? 'center' : 'stretch' }}>
             {primaryAction && (
               <button
@@ -297,7 +349,8 @@ export default function AtlasLeftRailLayout({
                   if (inMobileDrawer) setMobileOpen(false);
                 }}
                 className="gcp-btn-primary"
-                title={miniMode ? primaryAction.label : undefined}
+                data-tooltip={miniMode ? primaryAction.label : undefined}
+                aria-label={primaryAction.label}
                 style={{ width: miniMode ? '40px' : '100%', padding: miniMode ? '0' : undefined, minHeight: '36px', justifyContent: 'center' }}
               >
                 {primaryAction.icon && <primaryAction.icon size={15} />}
@@ -305,7 +358,7 @@ export default function AtlasLeftRailLayout({
               </button>
             )}
 
-            {secondaryActions.map((act) => (
+            {!(miniMode && hideSecondaryInMini) && secondaryActions.map((act) => (
               <button
                 key={act.label}
                 type="button"
@@ -314,7 +367,8 @@ export default function AtlasLeftRailLayout({
                   if (inMobileDrawer) setMobileOpen(false);
                 }}
                 className="gcp-btn-secondary"
-                title={miniMode ? act.label : undefined}
+                data-tooltip={miniMode ? act.label : undefined}
+                aria-label={act.label}
                 style={{
                   width: miniMode ? '40px' : '100%',
                   padding: miniMode ? '0' : '0.42rem 0.75rem',

@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import {
   RotateCcw,
 } from 'lucide-react';
-import { FileText, Share2, Eye, Tag, LayoutGrid } from '@/lib/icons';
+import { FileText, Share2, Eye, EyeOff, Tag, LayoutGrid } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePricing } from '@/hooks/usePricing';
@@ -24,6 +24,7 @@ import PricingKpiStrip from './PricingKpiStrip';
 import ActivePricingContextBadge from './ActivePricingContextBadge';
 import PricingDataTable from './PricingDataTable';
 import PricingExportModal from './PricingExportModal';
+import PublicWholesalePricingBanner from './PublicWholesalePricingBanner';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import { buildSchedulePdfBlob } from '@/lib/pdf/schedulePdfBuilder';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
@@ -69,29 +70,34 @@ export default function ModularPriceSchedule({
 
   const { user } = useAuth();
   const { is, effectiveRole } = useRoleAccess();
-  const { pricingRole, market: sessionMarket } = usePricing();
+  const { pricingRole, market: sessionMarket, isAdmin: pricingIsAdmin, isSimulating } = usePricing();
   const workspace = usePublicWorkspace?.() || null;
   const workspaceT = workspace?.t;
   const t = useCallback((en, es) => (workspaceT ? workspaceT(en, es) : en), [workspaceT]);
 
-  const isAdmin = is('admin') || is('medical_director');
-  const isDistributor = is('distributor');
-  const isWholesaler = is('wholesaler') || is('wholeseller') || isAdmin;
+  const rawIsAdmin = Boolean(user) && (Boolean(pricingIsAdmin) || is('admin') || is('medical_director')) && !isSimulating;
+  const [clientPreviewMode, setClientPreviewMode] = useState(false);
+
+  const isAdmin = rawIsAdmin && !clientPreviewMode;
+  const isDistributor = !clientPreviewMode && is('distributor');
+  const isWholesaler = !clientPreviewMode && (is('wholesaler') || is('wholeseller') || isAdmin);
   const isClinicOrDoctor =
-    is('doctor') ||
-    is('clinic') ||
-    is('fagron_clinic') ||
-    is('medical_director') ||
-    isWholesaler ||
-    isDistributor;
-  const isGuest = !user || effectiveRole === 'guest';
+    !clientPreviewMode &&
+    (is('doctor') ||
+      is('clinic') ||
+      is('fagron_clinic') ||
+      is('medical_director') ||
+      isWholesaler ||
+      isDistributor);
+  const isGuest = (!user || effectiveRole === 'guest' || clientPreviewMode) && !isAdmin;
   const canViewLanded = Boolean(isAdmin);
 
   const [copied, setCopied] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  const [isRailExpanded, setIsRailExpanded] = useState(true);
   const { viewMode, handleViewModeChange: setViewMode } = usePricingViewMode(config.defaultViewMode || 'table');
-  const showLandedCost = true;
+  const showLandedCost = isAdmin;
 
   const { currency, setCurrency, fxRate, formatPrice } = useCurrencyConverter({
     defaultCurrency,
@@ -167,10 +173,6 @@ export default function ModularPriceSchedule({
         summaryTitle: `${brandRight} · ${filteredProducts.length} SKUs`,
         summarySubtitle: `${currency} · ${isGuest ? 'Public Wholeseller Schedule' : 'Authorized Partner Schedule'}`,
         atlasAiLabel: 'Ask Atlas AI',
-        secondaryAction: {
-          label: 'Export CSV',
-          onClick: () => setIsExportModalOpen(true),
-        },
         primaryAction: {
           label: 'Preview PDF',
           onClick: () => setIsPdfPreviewOpen(true),
@@ -235,12 +237,12 @@ export default function ModularPriceSchedule({
     const tierLabel = isAdmin
       ? 'Admin Master Schedule'
       : pricingRole === 'distributor'
-        ? 'Distributor (+15%) Schedule'
+        ? 'Authorized Distributor Schedule'
         : isGuest
-          ? 'Wholeseller Schedule (15%+15%)'
+          ? 'Public Wholeseller B2B Schedule'
           : showClinic
             ? 'Authenticated Clinic & Partner Schedule'
-            : 'Wholeseller (15%+15%) Schedule';
+            : 'Authorized Wholeseller Schedule';
 
     return buildSchedulePdfBlob({
       title: `${brandLeft} — ${brandRight}`,
@@ -315,14 +317,22 @@ export default function ModularPriceSchedule({
 
   const railNavItems = useMemo(() => {
     const safeCats = Array.isArray(categories) && categories.length > 0 ? categories : ['all'];
-    return safeCats.map((cat) => ({
-      id: cat,
-      label: cat === 'all' ? t('All Formulations', 'Todas las Formulaciones') : cat,
-      icon: cat === 'all' ? LayoutGrid : Tag,
-      shortLabel: cat === 'all' ? undefined : buildCategoryMonogram(cat),
-      badge: cat === 'all' ? processedProducts.length : undefined,
-    }));
-  }, [categories, processedProducts.length, t]);
+    return safeCats.map((cat) => {
+      const count =
+        cat === 'all'
+          ? processedProducts.length
+          : processedProducts.filter(
+              (p) => p.category && p.category.toLowerCase().includes(String(cat).toLowerCase())
+            ).length;
+      return {
+        id: cat,
+        label: cat === 'all' ? t('All Formulations', 'Todas las Formulaciones') : cat,
+        icon: cat === 'all' ? LayoutGrid : Tag,
+        shortLabel: cat === 'all' ? undefined : buildCategoryMonogram(cat),
+        badge: count,
+      };
+    });
+  }, [categories, processedProducts, t]);
 
   return (
     <div className="colway-price-root atlas-page-bg">
@@ -354,6 +364,7 @@ export default function ModularPriceSchedule({
           statusLabel={currency}
           entityId={documentRef}
           storageKey={`atlas_rail_${storageNamespace}`}
+          onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
           navTitle={t('Categories', 'Categorías')}
           navItems={railNavItems}
           activeNavId={selectedCategory}
@@ -361,26 +372,9 @@ export default function ModularPriceSchedule({
           propertiesTitle={t('Schedule Context', 'Contexto de Tarifa')}
           properties={[
             { label: t('Currency', 'Moneda'), value: currency },
-            { label: t('Tier', 'Nivel'), value: String(effectiveRole || 'guest') },
+            { label: t('Tier', 'Nivel'), value: isGuest ? 'Wholeseller' : String(effectiveRole || 'wholeseller') },
             { label: t('Visible SKUs', 'SKUs Visibles'), value: `${filteredProducts.length} / ${processedProducts.length}` },
             { label: t('Ref', 'Ref'), value: documentRef, copyable: true },
-          ]}
-          primaryAction={{
-            label: t('Export PDF / Excel', 'Exportar PDF / Excel'),
-            icon: FileText,
-            onClick: () => setIsExportModalOpen(true),
-          }}
-          secondaryActions={[
-            {
-              label: t('Preview PDF', 'Vista Previa PDF'),
-              icon: Eye,
-              onClick: () => setIsPdfPreviewOpen(true),
-            },
-            {
-              label: copied ? t('Copied', 'Copiado') : t('Copy Link', 'Copiar Enlace'),
-              icon: Share2,
-              onClick: handleCopyLink,
-            },
           ]}
           mobileTriggerLabel={t('Categories & Schedule', 'Categorías y Tarifa')}
         >
@@ -395,18 +389,47 @@ export default function ModularPriceSchedule({
           ]}
           actions={
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <ActivePricingContextBadge currency={currency} lang={workspace?.lang || 'en'} />
-              <button type="button" className="gcp-btn-secondary" onClick={() => setIsPdfPreviewOpen(true)} style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650 }}>
-                {t('Preview PDF', 'Vista Previa PDF')}
+              <ActivePricingContextBadge currency={currency} lang={workspace?.lang || 'en'} forceGuest={clientPreviewMode} />
+              {rawIsAdmin && (
+                <button
+                  type="button"
+                  className="gcp-btn-secondary"
+                  onClick={() => setClientPreviewMode((prev) => !prev)}
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  title={t('Preview exact view seen by external clients / logged-out visitors', 'Previsualizar vista exacta de cliente externo / sin sesión')}
+                >
+                  {clientPreviewMode ? <EyeOff size={14} color="#5f6368" /> : <Eye size={14} color="#5f6368" />}
+                  <span>{clientPreviewMode ? t('Exit Client View', 'Salir Vista Cliente') : t('Client View', 'Vista Cliente')}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="gcp-btn-secondary"
+                onClick={handleCopyLink}
+                style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Share2 size={14} color="#5f6368" />
+                <span>{copied ? t('Copied', 'Copiado') : t('Share', 'Compartir')}</span>
               </button>
-              <button type="button" className="gcp-btn-secondary" onClick={handleCopyLink} style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650 }}>
-                {copied ? t('Copied', 'Copiado') : t('Share', 'Compartir')}
-              </button>
-              <button type="button" className="gcp-btn-secondary" onClick={handleCopyWhatsappPitch} style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650 }} title={t('Copy clinical WhatsApp pitch without prices', 'Copiar resumen clínico para WhatsApp sin precios')}>
-                {t('WhatsApp Pitch', 'Pitch WhatsApp')}
-              </button>
-              <button type="button" className="gcp-btn-primary" onClick={() => setIsExportModalOpen(true)} style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750 }}>
-                {t('Export PDF / Excel', 'Exportar PDF / Excel')}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="gcp-btn-secondary"
+                  onClick={handleCopyWhatsappPitch}
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650 }}
+                  title={t('Copy clinical WhatsApp pitch without prices', 'Copiar resumen clínico para WhatsApp sin precios')}
+                >
+                  {t('WhatsApp Pitch', 'Pitch WhatsApp')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="gcp-btn-primary"
+                onClick={() => setIsExportModalOpen(true)}
+                style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <FileText size={14} />
+                <span>{t('Export PDF / Excel', 'Exportar PDF / Excel')}</span>
               </button>
             </div>
           }
@@ -414,47 +437,11 @@ export default function ModularPriceSchedule({
 
         {topShellSlot}
 
-        {isGuest && (
-          <div
-            className="no-print"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '8px',
-              padding: '9px 14px',
-              marginBottom: '12px',
-              borderRadius: '8px',
-              background: '#eff6ff',
-              border: '1px solid #bfdbfe',
-              fontSize: '0.78rem',
-              color: '#1e3a8a',
-            }}
-          >
-            <span>
-              {t(
-                'Clinical Catalog View — Sign in with your clinic or distributor account to unlock wholesale & clinic pricing.',
-                'Vista de Catálogo Clínico — Inicia sesión con tu cuenta de clínica o distribuidor para ver tarifas B2B.'
-              )}
-            </span>
-            <a
-              href={`/login?redirect=${encodeURIComponent(loginRedirect)}`}
-              style={{
-                padding: '4px 11px',
-                borderRadius: '6px',
-                background: '#003666',
-                color: '#ffffff',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                textDecoration: 'none',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {t('Sign In for B2B Pricing →', 'Iniciar Sesión B2B →')}
-            </a>
-          </div>
-        )}
+        <PublicWholesalePricingBanner
+          isGuest={isGuest}
+          loginRedirect={loginRedirect}
+          lang={workspace?.lang || 'en'}
+        />
 
         {/* Rule #7: GlobalSearchBar always first above KPIs and data controls */}
         <div className="no-print" style={{ marginBottom: '1rem' }}>
@@ -466,8 +453,18 @@ export default function ModularPriceSchedule({
             totalCount={processedProducts.length}
             size="lg"
             storageNamespace={storageNamespace}
-            filters={
-              selectedCategory !== 'all'
+            filters={[
+              ...(searchQuery.trim()
+                ? [
+                    {
+                      key: 'query',
+                      label: t('Filter', 'Filtro'),
+                      value: searchQuery.trim(),
+                      onRemove: () => setSearchQuery(''),
+                    },
+                  ]
+                : []),
+              ...(selectedCategory !== 'all'
                 ? [
                     {
                       key: 'category',
@@ -476,8 +473,8 @@ export default function ModularPriceSchedule({
                       onRemove: () => setSelectedCategory('all'),
                     },
                   ]
-                : []
-            }
+                : []),
+            ]}
           />
         </div>
 
@@ -495,21 +492,29 @@ export default function ModularPriceSchedule({
           markupPct={markupPct}
           hasCustomOverrides={hasCustomOverrides}
           formatPrice={formatPrice}
+          guestKpis={config.guestKpis || null}
         />
 
-        <div className="controls-strip no-print">
-          <div className="controls-left">
-            <div className="category-chips">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`category-chip ${selectedCategory === cat ? 'active' : ''}`}
-                >
-                  {cat === 'all' ? t('All Formulations', 'Todas las Formulaciones') : cat}
-                </button>
-              ))}
+        <div className="atlas-schedule-toolbar controls-strip no-print">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+            {isRailExpanded && (
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#5f6368', whiteSpace: 'nowrap' }}>
+                {t('Showing', 'Mostrando')} <strong style={{ color: '#202124' }}>{filteredProducts.length}</strong> {t('of', 'de')} {processedProducts.length} {t('formulations', 'formulaciones')}
+              </span>
+            )}
+            <div className={isRailExpanded ? 'controls-left atlas-hide-desktop-when-rail-expanded' : 'controls-left'}>
+              <div className="atlas-category-chips category-chips">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`atlas-category-chip category-chip ${selectedCategory === cat ? 'active' : ''}`}
+                  >
+                    {cat === 'all' ? t('All Formulations', 'Todas las Formulaciones') : cat}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -551,7 +556,7 @@ export default function ModularPriceSchedule({
               </button>
             </div>
 
-            {hasCustomOverrides && (
+            {isAdmin && hasCustomOverrides && (
               <button
                 type="button"
                 onClick={() => {
@@ -615,7 +620,7 @@ export default function ModularPriceSchedule({
         currency={currency}
         fxRate={fxRate}
         markupPct={markupPct}
-        canViewMaster={isWholesaler}
+        canViewMaster={isAdmin}
         isGuest={isGuest}
         onPrint={handlePrint}
       />

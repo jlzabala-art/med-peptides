@@ -24,6 +24,7 @@ import CopyableId from '@/components/ui/CopyableId';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 import {
   MAGENTA_OFFICIAL_QUOTATION_202611,
@@ -242,7 +243,36 @@ export default function MagentaQuotationClient() {
       />
 
       {/* ── Main Container ── */}
-      <main style={{ maxWidth: '1440px', width: '100%', margin: '0 auto', padding: '1.25rem 1.5rem', flex: 1, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '5.5rem' }}>
+        <AtlasLeftRailLayout
+          title="Magenta Quotations"
+          status="active"
+          statusLabel="USD"
+          entityId={quote.quoteId}
+          storageKey="atlas_rail_magenta_quotes"
+          navTitle="Official Quotes"
+          navItems={[
+            { id: 'QT-MAG-20261127', label: 'QT-MAG-20261127 · 270g', icon: FileText, shortLabel: '27' },
+            { id: 'QT-MAG-20261104', label: 'QT-MAG-20261104 · 60.2g', icon: FileText, shortLabel: '04' },
+          ]}
+          activeNavId={selectedQuoteId}
+          onSelectNav={setSelectedQuoteId}
+          propertiesTitle="Quotation Context"
+          properties={[
+            { label: 'Quote Ref', value: quote.quoteId, copyable: true },
+            { label: 'Currency', value: 'USD' },
+            { label: 'Line Items', value: String(quote.items?.length || 0) },
+            { label: 'Grand Total', value: `$${quote.totals.grandTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}` },
+          ]}
+          primaryAction={{
+            label: 'Print / Save PDF',
+            icon: Printer,
+            onClick: handlePrint,
+          }}
+          links={[{ label: 'Lotusland Audit Ledger', href: '/lotusland' }]}
+          mobileTriggerLabel="Official Quotes & Totals"
+        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {/* Breadcrumb */}
         <Breadcrumb items={[
           { label: 'B2B Procurement', href: '/lotusland' },
@@ -519,6 +549,8 @@ export default function MagentaQuotationClient() {
             </div>
           </div>
         </div>
+        </div>
+        </AtlasLeftRailLayout>
       </main>
 
       <PublicUnifiedFooter lang="en" />

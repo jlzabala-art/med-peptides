@@ -28,9 +28,9 @@ import {
   Sparkles,
   Stethoscope,
 } from '@/lib/icons';
-import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatusBadge from '@/components/ui/StatusBadge';
 import MetricCard from '@/components/ui/MetricCard';
+import PageHeroCard from '@/components/ui/PageHeroCard';
 import CopyableId from '@/components/ui/CopyableId';
 import DataTable from '@/components/ui/DataTable';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
@@ -746,149 +746,8 @@ export default function MediluxeCompanyProfile() {
 
   return (
     <div className="ml-gcp-page">
-      {/* ── Flat GCP Resource Header (using <section>, zero ad-hoc <header>) ── */}
-      <section className="ml-gcp-header" aria-label="MediLuxe Institutional Resource Header">
-        <div className="ml-gcp-container">
-          <Breadcrumb
-            items={[
-              { label: 'Atlas Health', href: '/' },
-              { label: 'Corporate Profile', href: '/atlas' },
-              { label: 'MediLuxe Medical Supplies L.L.C.' },
-            ]}
-          />
-
-          <div className="ml-gcp-header-top">
-            <div style={{ minWidth: 0, flex: '1 1 360px' }}>
-              <div className="ml-gcp-title-row">
-                <div className="ml-gcp-logo-badge" aria-hidden="true">M</div>
-                <h1 className="ml-gcp-title">Mediluxe Health Solutions</h1>
-                <StatusBadge status="active" customLabel="Est. 2011 · Mediluxe Medical Supplies L.L.C." />
-              </div>
-              <div style={{
-                marginTop: '0.45rem',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                letterSpacing: '0.09em',
-                color: '#1a73e8',
-                textTransform: 'uppercase',
-              }}>
-                BIOTECH · COMPOUNDING · PLATFORMS (ATLAS &amp; ETERNA) · IMPORT/EXPORT &amp; COLD-CHAIN
-              </div>
-              <p className="ml-gcp-subtitle">
-                Connecting European biotechnology, EU GMP compounding, flagship peptides &amp; hormone pellets,
-                preventative genomic profiling, and validated EU ↔ GCC cold-chain logistics through two
-                dedicated platforms: <strong>Atlas</strong> (Suppliers ↔ Clinics) and <strong>Eterna</strong> (Patients ↔ Physicians).
-              </p>
-            </div>
-
-            {/* Single solid Primary CTA + Monochrome Secondary Actions (Rules #40 & #57) */}
-            <div className="ml-gcp-toolbar no-print">
-              <button
-                type="button"
-                onClick={handleBookMeeting}
-                className="gcp-btn-primary"
-                title="Schedule an executive meeting via Bigin"
-              >
-                <Calendar size={15} />
-                <span>Book a Meeting</span>
-              </button>
-              <button
-                type="button"
-                onClick={downloadVCard}
-                className="gcp-btn-secondary ml-gcp-btn-neutral"
-                title="Download executive digital contact card (.vcf)"
-              >
-                <Download size={15} />
-                <span>vCard (.vcf)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleShareWhatsApp}
-                className="gcp-btn-secondary ml-gcp-btn-neutral ml-gcp-btn-wa"
-                title="Share official dossier on WhatsApp"
-              >
-                <Share2 size={15} />
-                <span>WhatsApp</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCopy(PROFILE_URL, 'Profile URL')}
-                className="gcp-btn-secondary ml-gcp-btn-neutral"
-                title="Copy canonical profile link"
-              >
-                <Copy size={15} />
-                <span>Copy URL</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsPdfPreviewOpen(true)}
-                className="gcp-btn-secondary ml-gcp-btn-neutral"
-                title="Preview and download 2-page Executive Corporate Dossier PDF"
-              >
-                <FileText size={15} />
-                <span>Executive PDF</span>
-              </button>
-            </div>
-          </div>
-
-          {/* ── GCP Resource Tab Navigation ── */}
-          <nav className="ml-gcp-tabs no-print" aria-label="MediLuxe Resource Sections">
-            {TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => handleTabChange(tab.id)}
-                  className={`ml-gcp-tab ${isActive ? 'is-active' : ''}`}
-                >
-                  <Icon size={15} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </section>
-
-      {/* ── Main Resource Body ── */}
-      <div className="ml-gcp-container">
-        {/* 4 Unified MetricCards (Golden Rules #22 & #41) */}
-        <div className="ml-gcp-kpi-grid">
-          <MetricCard
-            title="Integrated Services"
-            value="5"
-            subtitle="Portfolio · Compounding · Platforms · Trade · Logistics"
-            icon={Layers}
-            color="#003666"
-          />
-          <MetricCard
-            title="Clinical Portfolio"
-            value="580+"
-            subtitle="Peptides, Pellets, Compounding & Profiling"
-            icon={FlaskConical}
-            color="#1a73e8"
-          />
-          <MetricCard
-            title="International Reach"
-            value="EU & GCC"
-            subtitle="Spain · UAE · QAT · KWT · KSA"
-            icon={Globe}
-            color="#1e8e3e"
-          />
-          <MetricCard
-            title="Institutional Heritage"
-            value="14+ Yrs"
-            subtitle="Est. 2011 · Abu Dhabi & Dubai"
-            icon={Award}
-            color="#0d9488"
-          />
-        </div>
-
-        {/* Canonical Always-Left 4-Zone Contextual Shell (Desktop 268px / Laptop 64px / Mobile Left Drawer) */}
+      {/* ── Main Resource Body (Homogeneous Top-Level AtlasLeftRailLayout + PageHeroCard + Micro-KPIs) ── */}
+      <div className="atlas-page-shell" style={{ paddingBottom: '5.5rem' }}>
         <AtlasLeftRailLayout
           title="Mediluxe Health"
           status="active"
@@ -937,6 +796,105 @@ export default function MediluxeCompanyProfile() {
             </div>
           }
         >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <PageHeroCard
+              brandLeft="MEDILUXE"
+              brandRight="MEDILUXE MEDICAL SUPPLIES L.L.C."
+              badges={['EST. 2011', 'BIOTECH · COMPOUNDING', 'ATLAS & ETERNA']}
+              title="Mediluxe Health Solutions"
+              subtitle="Connecting European biotechnology, EU GMP compounding, flagship peptides & hormone pellets, preventative genomic profiling, and validated EU ↔ GCC cold-chain logistics through two dedicated platforms: Atlas (Suppliers ↔ Clinics) and Eterna (Patients ↔ Physicians)."
+              actions={
+                <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleBookMeeting}
+                    className="gcp-btn-primary"
+                    style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 700 }}
+                    title="Schedule an executive meeting via Bigin"
+                  >
+                    <Calendar size={14} />
+                    <span>Book a Meeting</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadVCard}
+                    className="gcp-btn-secondary ml-gcp-btn-neutral"
+                    style={{ height: '36px', padding: '0 11px', fontSize: '0.76rem', fontWeight: 650 }}
+                    title="Download executive digital contact card (.vcf)"
+                  >
+                    <Download size={14} />
+                    <span>vCard (.vcf)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShareWhatsApp}
+                    className="gcp-btn-secondary ml-gcp-btn-neutral ml-gcp-btn-wa"
+                    style={{ height: '36px', padding: '0 11px', fontSize: '0.76rem', fontWeight: 650 }}
+                    title="Share official dossier on WhatsApp"
+                  >
+                    <Share2 size={14} />
+                    <span>WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(PROFILE_URL, 'Profile URL')}
+                    className="gcp-btn-secondary ml-gcp-btn-neutral"
+                    style={{ height: '36px', padding: '0 11px', fontSize: '0.76rem', fontWeight: 650 }}
+                    title="Copy canonical profile link"
+                  >
+                    <Copy size={14} />
+                    <span>Copy URL</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPdfPreviewOpen(true)}
+                    className="gcp-btn-secondary ml-gcp-btn-neutral"
+                    style={{ height: '36px', padding: '0 11px', fontSize: '0.76rem', fontWeight: 650 }}
+                    title="Preview and download 2-page Executive Corporate Dossier PDF"
+                  >
+                    <FileText size={14} />
+                    <span>Executive PDF</span>
+                  </button>
+                </div>
+              }
+            />
+
+            {/* 4 Unified Micro-KPIs (Golden Rule #22 · Above-the-Fold Workspace) */}
+            <div className="atlas-micro-kpi-grid" style={{ marginBottom: 0 }}>
+              <MetricCard
+                compact
+                title="Integrated Services"
+                value="5"
+                subtitle="Portfolio · Compounding · Platforms · Trade · Logistics"
+                icon={Layers}
+                color="#003666"
+              />
+              <MetricCard
+                compact
+                title="Clinical Portfolio"
+                value="580+"
+                subtitle="Peptides, Pellets, Compounding & Profiling"
+                icon={FlaskConical}
+                color="#1a73e8"
+              />
+              <MetricCard
+                compact
+                title="International Reach"
+                value="EU & GCC"
+                subtitle="Spain · UAE · QAT · KWT · KSA"
+                icon={Globe}
+                color="#1e8e3e"
+              />
+              <MetricCard
+                compact
+                title="Institutional Heritage"
+                value="14+ Yrs"
+                subtitle="Est. 2011 · Abu Dhabi & Dubai"
+                icon={Award}
+                color="#0d9488"
+              />
+            </div>
+
           <main className="ml-gcp-main">
             {/* ═══ TAB 1: OVERVIEW ═══ */}
             {activeTab === 'overview' && (
@@ -1656,6 +1614,7 @@ export default function MediluxeCompanyProfile() {
               </section>
             )}
           </main>
+          </div>
         </AtlasLeftRailLayout>
 
         {/* Print-Only Complete Corporate One-Pager Summary */}

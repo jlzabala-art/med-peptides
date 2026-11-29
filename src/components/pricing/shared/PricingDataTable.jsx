@@ -334,10 +334,11 @@ export default function PricingDataTable({
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.6rem' }}>
             <div>
               <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                Presentation &amp; Margin
+                {isAdmin ? 'Presentation & Margin' : 'Presentation & Pack'}
               </div>
               <p style={{ margin: '0.3rem 0 0', fontSize: '0.83rem', color: '#334155' }}>
-                {row.presentation || row.volume || 'Standard Pack'} · Spread: {row.calculatedRetailMarginPct}% MSRP
+                {row.presentation || row.volume || 'Standard Pack'}
+                {isAdmin && row.calculatedRetailMarginPct ? ` · Spread: ${row.calculatedRetailMarginPct}% MSRP` : ''}
               </p>
             </div>
             <div>
@@ -368,7 +369,11 @@ export default function PricingDataTable({
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               {row.variants.map((v) => {
                 const isRef = v.tierRole === 'lowest' || v.tierRole === 'middle' || v.tierRole === 'highest';
-                const eurPrice = Number(v.costPriceEur || v.price_eur || 0).toFixed(2);
+                const eurPrice = Number(
+                  isAdmin
+                    ? (v.costPriceEur || v.price_eur || 0)
+                    : (v.wholesalePriceEur || v.price_eur || 0)
+                ).toFixed(2);
                 const rxLine = `${row.name} — ${v.strength} (${row.packSize || row.volume || 'Pack'}) · €${eurPrice}`;
                 return (
                   <button

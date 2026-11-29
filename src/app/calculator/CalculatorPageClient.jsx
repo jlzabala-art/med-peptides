@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PharmacyOpsWorkspaceBar from '@/components/shared/PharmacyOpsWorkspaceBar';
@@ -14,6 +16,7 @@ import PenDialVisualizer from '@/components/reconstitution/PenDialVisualizer';
 import NonInjectableVisualizer from '@/components/reconstitution/NonInjectableVisualizer';
 import StepTimelineList from '@/components/ui/StepTimelineList';
 import PageHeroCard from '@/components/ui/PageHeroCard';
+import MetricCard from '@/components/ui/MetricCard';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
@@ -25,8 +28,11 @@ import { useReconstitution } from '@/hooks/useReconstitution';
 import {
   Copy,
   Check,
-  QrCode,
   Droplets,
+  FileText,
+  FlaskConical,
+  PenTool,
+  Pill,
   Syringe,
   Sliders,
   ShieldCheck,
@@ -54,6 +60,7 @@ const FORMAT_SHORT_BADGE = {
 };
 
 export default function CalculatorClient() {
+  const router = useRouter();
   const workspace = usePublicWorkspace?.() || null;
   const { activeRxCode, patientName: activePatientName, formulaTitle: activeFormulaTitle } = useActiveClinicalStore();
   const selector = useAlgoliaPeptideSelector({ syncUrl: false });
@@ -78,7 +85,6 @@ export default function CalculatorClient() {
     buildSharePath,
     copiedLink,
     handleCopyShareUrl,
-    handleOpenQr,
     formatOptions,
     quickPeptides,
     hasUserInteracted,
@@ -238,6 +244,49 @@ export default function CalculatorClient() {
     return recon.topicalDoseLabel;
   }, [recon, isEs]);
 
+  const prescribeHref = useMemo(
+    () =>
+      `/rx/intake?peptide=${encodeURIComponent(selectedProduct?.name || '')}&dose=${encodeURIComponent(
+        `${recon.doseDisplayValue || ''} ${recon.doseUnit || ''}`.trim()
+      )}&lang=${lang}`,
+    [selectedProduct?.name, recon.doseDisplayValue, recon.doseUnit, lang]
+  );
+
+  const handleCopyDosingLine = useCallback(() => {
+    const pName = selectedProduct?.name || 'Peptide';
+    const sName = selectedStrength?.name || `${recon.vialMg}mg`;
+    const doseVal = `${recon.doseDisplayValue || ''} ${recon.doseUnit || ''}`.trim();
+    let line = `${pName} (${sName}) — Dose: ${doseVal}`;
+    if (recon.isVial) {
+      line += ` · Reconstitute with ${recon.bacWaterMl} mL BAC → Draw ${recon.unitsToInject} U-100 units (${recon.volumeMl} mL) · ${recon.totalDoses} doses/vial`;
+    } else if (recon.isPenOrCartridge) {
+      line += ` · Dial ${recon.penClicks} clicks (${recon.volumeMl} mL) · ${recon.totalDoses} doses/pen`;
+    } else if (recon.isSpray) {
+      line += ` · ${recon.sprayPuffs} sprays (${recon.sprayDoseMcg} mcg)`;
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(line);
+      toast.success(isEs ? 'Pauta copiada para etiqueta / WhatsApp' : 'Dosing line copied for label / WhatsApp');
+    }
+  }, [
+    selectedProduct?.name,
+    selectedStrength?.name,
+    recon.vialMg,
+    recon.doseDisplayValue,
+    recon.doseUnit,
+    recon.isVial,
+    recon.bacWaterMl,
+    recon.unitsToInject,
+    recon.volumeMl,
+    recon.totalDoses,
+    recon.isPenOrCartridge,
+    recon.penClicks,
+    recon.isSpray,
+    recon.sprayPuffs,
+    recon.sprayDoseMcg,
+    isEs,
+  ]);
+
   // Register live contextual metadata for Atlas AI & HelpDrawer (?)
   useRegisterAtlasContext(
     {
@@ -246,6 +295,19 @@ export default function CalculatorClient() {
         ? 'Guía Universal de Preparación y Dosificación de Péptidos'
         : 'Universal Peptide Administration & Dosing Guide',
       lang,
+      bottomBar: {
+        summaryTitle: `${selectedProduct.name} (${selectedStrength.name})`,
+        summarySubtitle: activeActionSummary,
+        atlasAiLabel: 'Ask Atlas AI',
+        secondaryAction: {
+          label: isEs ? 'Copiar Pauta' : 'Copy Dosing Line',
+          onClick: handleCopyDosingLine,
+        },
+        primaryAction: {
+          label: copiedLink ? (isEs ? 'Enlace Copiado' : 'Link Copied') : (isEs ? 'Copiar Guía' : 'Copy Share Link'),
+          onClick: () => handleCopyShareUrl(currentShareOverrides),
+        },
+      },
       contextAnchor: {
         type: 'peptide_calculator',
         lang,
@@ -309,6 +371,10 @@ export default function CalculatorClient() {
       recon.totalDoses,
       recon.penClicks,
       activeCartridgeVolMl,
+      handleCopyDosingLine,
+      copiedLink,
+      handleCopyShareUrl,
+      currentShareOverrides,
     ]
   );
 
@@ -340,10 +406,18 @@ export default function CalculatorClient() {
           navTitle={isEs ? 'Formato de Entrega' : 'Delivery Format'}
           navItems={availableFormatIds.map((fid) => {
             const meta = FORMAT_SHORT_BADGE[fid] || { en: fid, es: fid };
+            const iconMap = {
+              vial: FlaskConical,
+              pen: PenTool,
+              cartridge: Syringe,
+              spray: Droplets,
+              capsule: Pill,
+              topical: Sparkles,
+            };
             return {
               id: fid,
               label: isEs ? meta.es : meta.en,
-              icon: fid === 'vial' || fid === 'pen' || fid === 'cartridge' ? Syringe : Droplets,
+              icon: iconMap[fid] || Droplets,
             };
           })}
           activeNavId={formatId}
@@ -356,15 +430,15 @@ export default function CalculatorClient() {
             { label: isEs ? 'Rendimiento' : 'Yield', value: `~${recon.totalDoses || 0}` },
           ]}
           primaryAction={{
-            label: copiedLink ? (isEs ? 'Enlace Copiado' : 'Link Copied') : (isEs ? 'Copiar Guía' : 'Copy Share Link'),
-            icon: copiedLink ? Check : Copy,
-            onClick: () => handleCopyShareUrl(currentShareOverrides),
+            label: isEs ? 'Prescribir Cálculo' : 'Prescribe Calculation',
+            icon: FileText,
+            onClick: () => router.push(prescribeHref),
           }}
           secondaryActions={[
             {
-              label: isEs ? 'Código QR' : 'Share QR Code',
-              icon: QrCode,
-              onClick: () => handleOpenQr?.(currentShareOverrides),
+              label: isEs ? 'Copiar Pauta' : 'Copy Dosing Line',
+              icon: Copy,
+              onClick: handleCopyDosingLine,
             },
           ]}
           links={[
@@ -493,15 +567,6 @@ export default function CalculatorClient() {
               ) : null}
               <button
                 type="button"
-                onClick={() => handleOpenQr(currentShareOverrides)}
-                className="gcp-btn-secondary"
-                style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <QrCode size={14} color="#5f6368" />
-                <span>{isEs ? 'Código QR' : 'Share QR'}</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => handleCopyShareUrl(currentShareOverrides)}
                 className="gcp-btn-primary"
                 style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
@@ -562,30 +627,14 @@ export default function CalculatorClient() {
                 </span>
               )}
             </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => {
-                  const pName = selectedProduct?.name || 'Peptide';
-                  const sName = selectedStrength?.name || `${recon.vialMg}mg`;
-                  const doseVal = `${recon.doseDisplayValue || ''} ${recon.doseUnit || ''}`.trim();
-                  let line = `${pName} (${sName}) — Dose: ${doseVal}`;
-                  if (recon.isVial) {
-                    line += ` · Reconstitute with ${recon.bacWaterMl} mL BAC → Draw ${recon.unitsToInject} U-100 units (${recon.volumeMl} mL) · ${recon.totalDoses} doses/vial`;
-                  } else if (recon.isPenOrCartridge) {
-                    line += ` · Dial ${recon.penClicks} clicks (${recon.volumeMl} mL) · ${recon.totalDoses} doses/pen`;
-                  } else if (recon.isSpray) {
-                    line += ` · ${recon.sprayPuffs} sprays (${recon.sprayDoseMcg} mcg)`;
-                  }
-                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                    navigator.clipboard.writeText(line);
-                    toast.success(isEs ? 'Pauta copiada para etiqueta / WhatsApp' : 'Dosing line copied for label / WhatsApp');
-                  }
-                }}
+                onClick={handleCopyDosingLine}
                 className="gcp-btn-secondary"
                 style={{
-                  minHeight: '36px',
-                  padding: '6px 12px',
+                  minHeight: '34px',
+                  padding: '5px 11px',
                   borderRadius: '6px',
                   fontSize: '0.74rem',
                   fontWeight: 600,
@@ -596,14 +645,15 @@ export default function CalculatorClient() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                📋 {isEs ? 'Copiar Pauta' : 'Copy Dosing Line'}
+                <Copy size={13} color="#5f6368" />
+                <span>{isEs ? 'Copiar Pauta' : 'Copy Dosing Line'}</span>
               </button>
-              <a
-                href={`/rx/intake?peptide=${encodeURIComponent(selectedProduct?.name || '')}&dose=${encodeURIComponent(`${recon.doseDisplayValue || ''} ${recon.doseUnit || ''}`.trim())}&lang=${lang}`}
+              <Link
+                href={prescribeHref}
                 className="gcp-btn-secondary"
                 style={{
-                  minHeight: '36px',
-                  padding: '6px 12px',
+                  minHeight: '34px',
+                  padding: '5px 11px',
                   borderRadius: '6px',
                   fontSize: '0.74rem',
                   fontWeight: 600,
@@ -614,7 +664,7 @@ export default function CalculatorClient() {
                 }}
               >
                 {isEs ? 'Prescribir este cálculo →' : 'Prescribe This Calculation →'}
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -721,164 +771,6 @@ export default function CalculatorClient() {
             }
           }
         ` }} />
-
-        {/* ── GOOGLE CLOUD UX 4-KPI ACTIVE CONFIGURATION SUMMARY + STEP-1 CALLOUT (Rule #22) ── */}
-        <section
-          aria-label={isEs ? 'Resumen de Configuración Activa' : 'Active Dosing Configuration Summary'}
-          style={{
-            background: '#ffffff',
-            border: '1px solid #dadce0',
-            borderRadius: '12px',
-            padding: '10px 14px 12px',
-            boxShadow: '0 1px 2px rgba(60,64,67,0.05)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '9px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {isEs ? 'RESUMEN DE DOSIFICACIÓN ACTIVA' : 'ACTIVE DOSING SUMMARY'}
-              </span>
-              <span style={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                color: '#1e40af',
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                padding: '2px 8px',
-                borderRadius: '999px',
-              }}>
-                {isEs
-                  ? 'Paso 1: Elige primero cualquier péptido y su presentación abajo'
-                  : 'First: Choose any peptide & presentation in Steps 1 & 2 below'}
-              </span>
-            </div>
-            <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>
-              {isEs
-                ? `Mostrando guía para: ${selectedProduct.name} (${selectedStrength.name})`
-                : `Showing guide for: ${selectedProduct.name} (${selectedStrength.name})`}
-            </span>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  const pName = selectedProduct?.name || 'Peptide';
-                  const sName = selectedStrength?.name || `${recon.vialMg}mg`;
-                  const doseVal = `${recon.doseDisplayValue || ''} ${recon.doseUnit || ''}`.trim();
-                  let line = `${pName} (${sName}) — Dose: ${doseVal}`;
-                  if (recon.isVial) {
-                    line += ` · Reconstitute with ${recon.bacWaterMl} mL BAC → Draw ${recon.unitsToInject} U-100 units (${recon.volumeMl} mL) · ${recon.totalDoses} doses/vial`;
-                  } else if (recon.isPenOrCartridge) {
-                    line += ` · Dial ${recon.penClicks} clicks (${recon.volumeMl} mL) · ${recon.totalDoses} doses/pen`;
-                  } else if (recon.isSpray) {
-                    line += ` · ${recon.sprayPuffs} sprays (${recon.sprayDoseMcg} mcg)`;
-                  }
-                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                    navigator.clipboard.writeText(line);
-                    toast.success(isEs ? 'Pauta copiada para etiqueta / WhatsApp' : 'Dosing line copied for label / WhatsApp');
-                  }
-                }}
-                className="gcp-btn-secondary"
-                style={{
-                  minHeight: '36px',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                📋 {isEs ? 'Copiar Pauta' : 'Copy Dosing Line'}
-              </button>
-              <a
-                href={`/rx/intake?peptide=${encodeURIComponent(selectedProduct?.name || '')}&dose=${encodeURIComponent(`${recon.doseDisplayValue || ''} ${recon.doseUnit || ''}`.trim())}&lang=${lang}`}
-                className="gcp-btn-secondary"
-                style={{
-                  minHeight: '36px',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {isEs ? 'Prescribir este cálculo →' : 'Prescribe This Calculation →'}
-              </a>
-            </div>
-          </div>
-
-          <div className="calc-gcp-kpi-grid">
-            {/* KPI 1: Selected Peptide */}
-            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 11px', minWidth: 0 }}>
-              <div style={{ fontSize: '0.63rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? '1. PÉPTIDO SELECCIONADO' : '1. SELECTED PEPTIDE'}
-              </div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#003666', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {selectedProduct.name}
-              </div>
-              <div style={{ fontSize: '0.67rem', color: '#64748b', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {isEs
-                  ? `${availableFormatIds.length} presentaciones disponibles`
-                  : `${availableFormatIds.length} presentations available`}
-              </div>
-            </div>
-
-            {/* KPI 2: Presentation Format */}
-            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 11px', minWidth: 0 }}>
-              <div style={{ fontSize: '0.63rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? '2. PRESENTACIÓN / FORMATO' : '2. PRESENTATION FORMAT'}
-              </div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: activeFormatBadge.color, marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {isEs ? activeFormat.nameEs : activeFormat.name}
-              </div>
-              <div style={{ fontSize: '0.67rem', color: '#64748b', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {isEs ? activeFormat.shortEs : activeFormat.shortEn}
-              </div>
-            </div>
-
-            {/* KPI 3: Strength & Concentration */}
-            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 11px', minWidth: 0 }}>
-              <div style={{ fontSize: '0.63rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? '3. CONTENIDO Y CONCENTRACIÓN' : '3. CONTENT & CONCENTRATION'}
-              </div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {selectedStrength.name}
-                {(recon.isVial || recon.isPenOrCartridge) ? ` / ${recon.effectiveLiquidMl.toFixed(1)} mL` : ''}
-              </div>
-              <div style={{ fontSize: '0.67rem', color: '#64748b', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {(recon.isVial || recon.isPenOrCartridge)
-                  ? `${recon.concentrationMgMl} mg/mL (${recon.concentrationMcgUnit} mcg/clic)`
-                  : (isEs ? 'Fórmula lista para administrar' : 'Ready-to-use formulation')}
-              </div>
-            </div>
-
-            {/* KPI 4: Exact Dose & Action */}
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '8px 11px', minWidth: 0 }}>
-              <div style={{ fontSize: '0.63rem', fontWeight: 800, color: '#15803d', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? '4. DOSIS Y PAUTA EXACTA' : '4. EXACT DOSE & ACTION'}
-              </div>
-              <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#14532d', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {activeActionSummary}
-              </div>
-              <div style={{ fontSize: '0.67rem', color: '#15803d', marginTop: '1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 650 }}>
-                {(recon.isVial || recon.isPenOrCartridge)
-                  ? `~${recon.totalDoses} ${isEs ? 'dosis totales por envase' : 'total doses per unit'}`
-                  : recon.isSpray
-                    ? `~${recon.sprayRemainingDoses} ${isEs ? 'tomas por frasco' : 'doses per bottle'}`
-                    : (isEs ? 'Guía paso a paso abajo' : 'Step-by-step guide below')}
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* ── STEP 1: SEARCH READY-TO-USE PEPTIDES (ZERO RAW APIs · ZERO SUPPLIER LABELS) ── */}
         <section style={{
@@ -1081,6 +973,71 @@ export default function CalculatorClient() {
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        {/* ── GOOGLE CLOUD UX 4-MICRO-KPI ACTIVE CONFIGURATION SUMMARY (Rule #22) ── */}
+        <section
+          aria-label={isEs ? 'Resumen de Configuración Activa' : 'Active Dosing Configuration Summary'}
+          style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              {isEs ? 'RESUMEN DE DOSIFICACIÓN ACTIVA' : 'ACTIVE DOSING SUMMARY'}
+            </span>
+            <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>
+              {isEs
+                ? `Mostrando guía para: ${selectedProduct.name} (${selectedStrength.name})`
+                : `Showing guide for: ${selectedProduct.name} (${selectedStrength.name})`}
+            </span>
+          </div>
+          <div className="atlas-micro-kpi-grid">
+            <MetricCard
+              compact
+              title={isEs ? '1. Péptido Seleccionado' : '1. Selected Peptide'}
+              value={selectedProduct.name}
+              subtitle={
+                isEs
+                  ? `${availableFormatIds.length} presentaciones disponibles`
+                  : `${availableFormatIds.length} presentations available`
+              }
+              icon={FlaskConical}
+              color="#003666"
+            />
+            <MetricCard
+              compact
+              title={isEs ? '2. Presentación / Formato' : '2. Presentation Format'}
+              value={isEs ? activeFormat.nameEs : activeFormat.name}
+              subtitle={isEs ? activeFormat.shortEs : activeFormat.shortEn}
+              icon={Syringe}
+              color={activeFormatBadge.color}
+            />
+            <MetricCard
+              compact
+              title={isEs ? '3. Contenido y Concentración' : '3. Content & Concentration'}
+              value={`${selectedStrength.name}${(recon.isVial || recon.isPenOrCartridge) ? ` / ${recon.effectiveLiquidMl.toFixed(1)} mL` : ''}`}
+              subtitle={
+                (recon.isVial || recon.isPenOrCartridge)
+                  ? `${recon.concentrationMgMl} mg/mL (${recon.concentrationMcgUnit} mcg/clic)`
+                  : (isEs ? 'Fórmula lista para administrar' : 'Ready-to-use formulation')
+              }
+              icon={Sliders}
+              color="#0f172a"
+            />
+            <MetricCard
+              compact
+              title={isEs ? '4. Dosis y Pauta Exacta' : '4. Exact Dose & Action'}
+              value={activeActionSummary}
+              subtitle={
+                (recon.isVial || recon.isPenOrCartridge)
+                  ? `~${recon.totalDoses} ${isEs ? 'dosis totales por envase' : 'total doses per unit'}`
+                  : recon.isSpray
+                    ? `~${recon.sprayRemainingDoses} ${isEs ? 'tomas por frasco' : 'doses per bottle'}`
+                    : (isEs ? 'Guía paso a paso abajo' : 'Step-by-step guide below')
+              }
+              icon={CheckCircle2}
+              color="#15803d"
+            />
           </div>
         </section>
 
