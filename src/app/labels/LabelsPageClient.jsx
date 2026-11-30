@@ -30,23 +30,15 @@ import PharmacyOpsWorkspaceBar from '@/components/shared/PharmacyOpsWorkspaceBar
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import {
-  Activity,
   CheckCircle2,
-  ChevronDown,
   Clock,
-  Dna,
-  FlaskConical,
-  Globe,
+  FilePlus,
   Layers,
   LayoutGrid,
-  Leaf,
-  MapPin,
-  Plane,
   Printer,
   Repeat,
-  RotateCcw,
-  Sparkles,
   Tag,
+  Upload,
 } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { doc, updateDoc, increment } from 'firebase/firestore';
@@ -886,17 +878,6 @@ export default function PublicLabelsAppClient({
     }
   }, [patientQueue.length, setPatientQueue, setActiveQueueIndex, setLabelIndex, setLabels, setCurrentRx, updateUrlWithQueue]);
 
-  const handleSelectCorridorFilter = useCallback((corId) => {
-    handleCorridorFilterChange(corId);
-    returnToWorklistIfOpen();
-  }, [handleCorridorFilterChange, returnToWorklistIfOpen]);
-
-  const handleSelectTestFilter = useCallback((testId) => {
-    setWorklistTestFilter(testId);
-    setWorklistPage(1);
-    returnToWorklistIfOpen();
-  }, [setWorklistPage, returnToWorklistIfOpen]);
-
   const workspaceContextValue = {
     lang,
     isEs,
@@ -1085,8 +1066,13 @@ export default function PublicLabelsAppClient({
       )}
 
       <main
-        className={!embedded && !isStudioFocus ? 'atlas-page-shell' : undefined}
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingBottom: !embedded ? '5.5rem' : '48px' }}
+        className={!embedded && !isStudioFocus ? 'pls-console-main' : undefined}
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          ...(embedded || isStudioFocus ? { paddingBottom: !embedded ? '5.5rem' : '48px' } : {}),
+        }}
       >
         {(() => {
           const studioBody = (
@@ -1130,6 +1116,7 @@ export default function PublicLabelsAppClient({
             onOpenManualRx={() => setShowManualRxModal(true)}
             worklistTestFilter={worklistTestFilter}
             setWorklistTestFilter={setWorklistTestFilter}
+            worklistTestCounts={worklistTestCounts}
             allWorklistItems={baseWorklistItems}
             onRefreshWorklist={refreshWorklist}
             hideDesktopTabs={isRailExpanded}
@@ -1351,137 +1338,49 @@ export default function PublicLabelsAppClient({
 
           if (embedded || isStudioFocus) return studioBody;
 
-          const hasActiveFacets =
-            worklistCorridorFilter !== 'all' ||
-            worklistCountryFilter !== 'all' ||
-            worklistDateRange !== '30d' ||
-            worklistTestFilter !== 'all';
-
-          const activeCorridorSummary =
-            worklistCorridorFilter === 'uae_gcc'
-              ? 'UAE / GCC'
-              : worklistCorridorFilter === 'eu_intl'
-                ? 'EU / Export'
-                : '';
-
-          const testFilterItems = [
-            { id: 'all', label: isEs ? 'Todos' : 'All Tests', icon: LayoutGrid },
-            { id: 'trichotest', label: 'TrichoTest™', icon: Dna },
-            { id: 'telotest', label: 'TeloTest™', icon: Activity },
-            { id: 'acnetest', label: 'AcneTest™', icon: Sparkles },
-            { id: 'nutrigen', label: 'NutriGen™', icon: Leaf },
-            { id: 'compounding', label: isEs ? 'Magistral' : 'Compounding', icon: FlaskConical },
+          const studioTools = [
+            {
+              id: 'import-rx',
+              label: isEs ? 'Importar Receta' : 'Import Rx',
+              icon: Upload,
+              onClick: () => setShowImport(true),
+            },
+            {
+              id: 'manual-rx',
+              label: isEs ? 'Receta Manual' : 'Manual Rx',
+              icon: FilePlus,
+              onClick: () => setShowManualRxModal(true),
+            },
+            ...(patientQueue.length > 0
+              ? [
+                  {
+                    id: 'batch-a4',
+                    label: isEs ? 'Imprimir Lote A4' : 'Print Batch A4',
+                    icon: Printer,
+                    badge: totalBatchLabelsCount,
+                    onClick: handleDownloadA4BatchPdf,
+                  },
+                ]
+              : []),
           ];
-          const activeTestSummary =
-            worklistTestFilter && worklistTestFilter !== 'all'
-              ? (testFilterItems.find((t) => t.id === worklistTestFilter)?.label || worklistTestFilter)
-              : '';
-
-          const railFacetContent = (
-            <div className="pls-rail-facets-wrap">
-              <details className="atlas-left-z3 pls-rail-details" open>
-                <summary className="atlas-left-z3-summary">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                    <Globe size={12} style={{ color: '#5f6368', flexShrink: 0 }} />
-                    <span>{isEs ? 'Corredor de Despacho' : 'Dispatch Corridor'}</span>
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-                    {activeCorridorSummary && (
-                      <span className="pls-rail-active-pill">{activeCorridorSummary}</span>
-                    )}
-                    <ChevronDown size={13} className="pls-rail-chevron" />
-                  </span>
-                </summary>
-                <div className="gcp-sb-items pls-rail-compact-items" role="group" aria-label={isEs ? 'Corredor de despacho' : 'Dispatch corridor'}>
-                  {[
-                    { id: 'all', label: isEs ? 'Todos' : 'All Corridors', icon: Globe, count: worklistCorridorCounts?.all ?? 0 },
-                    { id: 'uae_gcc', label: 'UAE / GCC', icon: MapPin, count: worklistCorridorCounts?.uae_gcc ?? 0 },
-                    { id: 'eu_intl', label: 'EU / Export', icon: Plane, count: worklistCorridorCounts?.eu_intl ?? 0 },
-                  ].map((cor) => {
-                    const active = worklistCorridorFilter === cor.id;
-                    const Icon = cor.icon;
-                    return (
-                      <button
-                        key={cor.id}
-                        type="button"
-                        onClick={() => handleSelectCorridorFilter(cor.id)}
-                        className={`gcp-sb-item pls-rail-compact-item${active ? ' is-active' : ''}`}
-                      >
-                        <span className="gcp-sb-item-main">
-                          <span className="gcp-sb-item-icon"><Icon size={15} /></span>
-                          <span className="gcp-sb-item-label">{cor.label}</span>
-                        </span>
-                        <span className={`gcp-sb-count${cor.count === 0 ? ' is-zero' : ''}`}>{cor.count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </details>
-
-              <details className="atlas-left-z3 pls-rail-details" open>
-                <summary className="atlas-left-z3-summary">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                    <Tag size={12} style={{ color: '#5f6368', flexShrink: 0 }} />
-                    <span>{isEs ? 'Tipo de Test / Fórmula' : 'Test / Formula Type'}</span>
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-                    {activeTestSummary && (
-                      <span className="pls-rail-active-pill">{activeTestSummary}</span>
-                    )}
-                    <ChevronDown size={13} className="pls-rail-chevron" />
-                  </span>
-                </summary>
-                <div className="gcp-sb-items pls-rail-compact-items" role="group" aria-label={isEs ? 'Tipo de test o fórmula' : 'Test or formula type'}>
-                  {testFilterItems.map((kind) => {
-                    const active = (worklistTestFilter || 'all') === kind.id;
-                    const count = worklistTestCounts[kind.id] ?? 0;
-                    const Icon = kind.icon;
-                    return (
-                      <button
-                        key={kind.id}
-                        type="button"
-                        onClick={() => handleSelectTestFilter(kind.id)}
-                        className={`gcp-sb-item pls-rail-compact-item${active ? ' is-active' : ''}`}
-                      >
-                        <span className="gcp-sb-item-main">
-                          <span className="gcp-sb-item-icon"><Icon size={15} /></span>
-                          <span className="gcp-sb-item-label">{kind.label}</span>
-                        </span>
-                        <span className={`gcp-sb-count${count === 0 ? ' is-zero' : ''}`}>{count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </details>
-
-              {hasActiveFacets && (
-                <div style={{ padding: '6px 0.75rem 0.65rem', borderTop: '1px solid var(--gcp-sb-divider, #e8eaed)' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleResetWorklistFilters();
-                      returnToWorklistIfOpen();
-                    }}
-                    className="gcp-btn-secondary"
-                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.72rem', padding: '5px 8px', minHeight: '30px' }}
-                  >
-                    <RotateCcw size={12} />
-                    <span>{isEs ? 'Restablecer filtros' : 'Reset filters'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          );
 
           return (
             <AtlasLeftRailLayout
+              variant="console"
+              productIcon={Printer}
               title={isEs ? 'Estudio EU GMP' : 'EU GMP Studio'}
-              status={worklistTabCounts.unprinted > 0 ? 'pending' : 'active'}
-              statusLabel={isEs ? `${worklistTabCounts.unprinted} pendientes` : `${worklistTabCounts.unprinted} ready`}
-              entityId=""
               storageKey="atlas_rail_labels"
               containerClassName="pls-labels-rail-shell"
+              autoMini={patientQueue.length > 0}
               onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
+              backAction={
+                patientQueue.length > 0
+                  ? {
+                      label: isEs ? 'Volver a Colas' : 'Back to Worklist',
+                      onClick: returnToWorklistIfOpen,
+                    }
+                  : null
+              }
               navTitle={isEs ? 'Colas de Trabajo' : 'Worklist Queues'}
               navItems={[
                 { id: 'unprinted', label: isEs ? 'Pendientes' : 'Unprinted', icon: Printer, badge: worklistTabCounts?.unprinted ?? 0 },
@@ -1498,13 +1397,15 @@ export default function PublicLabelsAppClient({
                 setWorklistPage(1);
                 returnToWorklistIfOpen();
               }}
-              properties={[]}
-              extraRailContent={railFacetContent}
-              primaryAction={null}
-              secondaryActions={[]}
-              mobileTriggerLabel={isEs ? 'Colas y Filtros' : 'Queues & Filters'}
+              secondaryNavTitle={isEs ? 'Acciones' : 'Studio Tools'}
+              secondaryNavItems={studioTools}
+              collapseLabel={isEs ? 'Colapsar' : 'Collapse'}
+              expandLabel={isEs ? 'Expandir' : 'Expand'}
+              mobileTriggerLabel={isEs ? 'Colas y Acciones' : 'Queues & Tools'}
             >
-              {studioBody}
+              <div className="atlas-page-shell pls-console-inner">
+                {studioBody}
+              </div>
             </AtlasLeftRailLayout>
           );
         })()}

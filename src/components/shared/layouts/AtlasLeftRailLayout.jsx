@@ -1,8 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Menu, Lock, LayoutGrid } from '@/lib/icons';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  Lock,
+  LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from '@/lib/icons';
 import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import UnifiedMobileSidebarDrawer from '@/components/shared/public/UnifiedMobileSidebarDrawer';
@@ -28,14 +37,19 @@ function buildAutoMonogram(label) {
  * Compact Laptop (1024px-1279px -> smart 64px Mini-Rail), and Mobile (<1024px).
  */
 export default function AtlasLeftRailLayout({
+  variant = 'card', // 'card' | 'console'
+  productIcon = null,
   title = 'Navigation',
   status = null,
   statusLabel = '',
   entityId = '',
+  backAction = null, // { label, onClick }
   navItems = [], // [{ id, label, icon, badge?, href?, onClick? }]
   activeNavId = '',
   onSelectNav = null,
   navTitle = 'Context',
+  secondaryNavTitle = '',
+  secondaryNavItems = [], // [{ id, label, icon, badge?, href?, onClick? }]
   propertiesTitle = 'Entity Properties',
   properties = [], // [{ label, value, copyable?, status?, statusLabel? }]
   primaryAction = null,
@@ -44,15 +58,24 @@ export default function AtlasLeftRailLayout({
   extraRailContent = null,
   storageKey = STORAGE_KEY_DEFAULT,
   defaultLaptopMode = 'mini', // 'mini' | 'expanded'
+  autoMini = false,
   onRailModeChange = null,
   hideSecondaryInMini = true,
+  collapseLabel = 'Collapse',
+  expandLabel = 'Expand',
   showMobilePill = true,
   mobileTriggerLabel = 'Sections & Context',
   containerClassName = '',
   children,
 }) {
   const [railMode, setRailMode] = useState('expanded'); // 'expanded' | 'mini'
+  const [detailOverride, setDetailOverride] = useState(null); // { forAutoMini: true, mode: 'expanded' | 'mini' }
   const [mobileOpen, setMobileOpen] = useState(false);
+  const onRailModeChangeRef = useRef(onRailModeChange);
+
+  useEffect(() => {
+    onRailModeChangeRef.current = onRailModeChange;
+  }, [onRailModeChange]);
 
   // Hydration-safe viewport + localStorage initialization
   useEffect(() => {
@@ -79,16 +102,43 @@ export default function AtlasLeftRailLayout({
     Promise.resolve().then(() => {
       if (active) {
         setRailMode(initialMode);
-        onRailModeChange?.(initialMode);
       }
     });
 
     return () => {
       active = false;
     };
-  }, [storageKey, defaultLaptopMode, onRailModeChange]);
+  }, [storageKey, defaultLaptopMode]);
+
+  const activeDetailOverride =
+    autoMini && detailOverride?.forAutoMini === true ? detailOverride.mode : null;
+  const isMini = autoMini
+    ? (activeDetailOverride ? activeDetailOverride === 'mini' : true)
+    : railMode === 'mini';
+
+  useEffect(() => {
+    onRailModeChangeRef.current?.(isMini ? 'mini' : 'expanded');
+  }, [isMini]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || variant !== 'console') return undefined;
+    const rootEl = document.documentElement;
+    rootEl.setAttribute('data-atlas-console-rail', '1');
+    rootEl.style.setProperty('--atlas-console-rail-w', isMini ? '64px' : '256px');
+    return () => {
+      rootEl.removeAttribute('data-atlas-console-rail');
+      rootEl.style.removeProperty('--atlas-console-rail-w');
+    };
+  }, [variant, isMini]);
 
   const toggleRailMode = useCallback(() => {
+    if (autoMini) {
+      setDetailOverride((prev) => {
+        const current = prev?.forAutoMini ? prev.mode : 'mini';
+        return { forAutoMini: true, mode: current === 'mini' ? 'expanded' : 'mini' };
+      });
+      return;
+    }
     setRailMode((prev) => {
       const next = prev === 'mini' ? 'expanded' : 'mini';
       try {
@@ -96,12 +146,9 @@ export default function AtlasLeftRailLayout({
       } catch {
         // ignore storage errors
       }
-      Promise.resolve().then(() => {
-        onRailModeChange?.(next);
-      });
       return next;
     });
-  }, [storageKey, onRailModeChange]);
+  }, [autoMini, storageKey]);
 
   // Listen to unified mobile toggle + Cmd/Ctrl + \ shortcut
   useEffect(() => {
@@ -128,8 +175,6 @@ export default function AtlasLeftRailLayout({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [toggleRailMode]);
-
-  const isMini = railMode === 'mini';
 
   const repeatedIcons = useMemo(() => {
     const counts = new Map();
@@ -388,6 +433,210 @@ export default function AtlasLeftRailLayout({
       </div>
     );
   };
+
+  const renderConsoleNavList = (items, { miniMode, inMobileDrawer, allowActive }) => (
+    <div className="gcp-sb-items">
+      {items.map((item) => {
+        const isActive = allowActive && activeNavId === item.id;
+        const cls = `gcp-sb-item ${isActive ? 'is-active' : ''}`;
+        const Icon = item.icon || null;
+        const hasBadge = item.badge !== undefined && item.badge !== null;
+        const isZero = hasBadge && Number(item.badge) === 0;
+        const tooltipText = hasBadge ? `${item.label} · ${item.badge}` : item.label;
+
+        const leadNode = miniMode ? (
+          renderItemLead(item, true, isActive)
+        ) : Icon ? (
+          <span className="gcp-sb-item-icon">
+            <Icon size={18} strokeWidth={1.75} />
+          </span>
+        ) : null;
+
+        if (item.href) {
+          return (
+            <Link
+              key={item.id}
+              href={item.href}
+              className={cls}
+              data-tooltip={miniMode ? tooltipText : undefined}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => {
+                item.onClick?.();
+                if (inMobileDrawer) setMobileOpen(false);
+              }}
+            >
+              <span className="gcp-sb-item-main" style={{ justifyContent: miniMode ? 'center' : 'flex-start' }}>
+                {leadNode}
+                {!miniMode && <span className="gcp-sb-item-label">{item.label}</span>}
+              </span>
+              {!miniMode && hasBadge && (
+                <span className={`gcp-sb-count${isZero ? ' is-zero' : ''}`}>{item.badge}</span>
+              )}
+            </Link>
+          );
+        }
+
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={cls}
+            data-tooltip={miniMode ? tooltipText : undefined}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => {
+              if (allowActive && onSelectNav) onSelectNav(item.id);
+              else item.onClick?.();
+              if (inMobileDrawer) setMobileOpen(false);
+            }}
+          >
+            <span className="gcp-sb-item-main" style={{ justifyContent: miniMode ? 'center' : 'flex-start' }}>
+              {leadNode}
+              {!miniMode && <span className="gcp-sb-item-label">{item.label}</span>}
+            </span>
+            {!miniMode && hasBadge && (
+              <span className={`gcp-sb-count${isZero ? ' is-zero' : ''}`}>{item.badge}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderConsoleContent = (inMobileDrawer = false) => {
+    const miniMode = isMini && !inMobileDrawer;
+    const ProductIcon = productIcon;
+
+    const scrollBody = (
+      <div className={inMobileDrawer ? 'atlas-console-drawer-body' : 'atlas-console-scroll'}>
+        {backAction && (
+          <button
+            type="button"
+            onClick={() => {
+              backAction.onClick?.();
+              if (inMobileDrawer) setMobileOpen(false);
+            }}
+            className="atlas-console-back"
+            data-tooltip={miniMode ? backAction.label : undefined}
+            aria-label={backAction.label}
+          >
+            <ArrowLeft size={16} />
+            {!miniMode && <span>{backAction.label}</span>}
+          </button>
+        )}
+
+        {navItems.length > 0 && (
+          <nav aria-label={navTitle || title}>
+            {!miniMode && navTitle && (
+              <div className="atlas-console-section-title">{navTitle}</div>
+            )}
+            {renderConsoleNavList(navItems, { miniMode, inMobileDrawer, allowActive: true })}
+          </nav>
+        )}
+
+        {secondaryNavItems.length > 0 && (
+          <>
+            <div className="atlas-console-divider" />
+            <div>
+              {!miniMode && secondaryNavTitle && (
+                <div className="atlas-console-section-title">{secondaryNavTitle}</div>
+              )}
+              {renderConsoleNavList(secondaryNavItems, { miniMode, inMobileDrawer, allowActive: false })}
+            </div>
+          </>
+        )}
+
+        {!miniMode && extraRailContent}
+      </div>
+    );
+
+    if (inMobileDrawer) {
+      return scrollBody;
+    }
+
+    return (
+      <>
+        <div
+          className="atlas-console-header"
+          data-tooltip={miniMode ? title : undefined}
+        >
+          {ProductIcon && (
+            <span className="atlas-console-header-icon">
+              <ProductIcon size={20} strokeWidth={1.75} />
+            </span>
+          )}
+          {!miniMode && <span className="atlas-console-header-title">{title}</span>}
+        </div>
+
+        {scrollBody}
+
+        <div className="atlas-console-footer">
+          <button
+            type="button"
+            onClick={toggleRailMode}
+            className="atlas-console-collapse-btn"
+            data-tooltip={miniMode ? expandLabel : undefined}
+            aria-label={miniMode ? expandLabel : collapseLabel}
+            title={miniMode ? `${expandLabel} (Ctrl/Cmd+\\)` : `${collapseLabel} (Ctrl/Cmd+\\)`}
+          >
+            {miniMode ? (
+              <PanelLeftOpen size={16} />
+            ) : (
+              <>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                  <PanelLeftClose size={16} />
+                  <span>{collapseLabel}</span>
+                </span>
+                <span className="atlas-console-shortcut">⌘\</span>
+              </>
+            )}
+          </button>
+        </div>
+      </>
+    );
+  };
+
+  if (variant === 'console') {
+    return (
+      <div className={containerClassName}>
+        {showMobilePill && (
+          <div className="atlas-console-mobile-pill-wrap no-print">
+            <div className="atlas-left-mobile-pill">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="gcp-btn-secondary"
+                style={{ minHeight: '38px', padding: '4px 10px', color: '#202124', borderColor: '#dadce0', background: '#ffffff', fontSize: '0.8rem' }}
+              >
+                <Menu size={16} />
+                <span>{mobileTriggerLabel}</span>
+              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden' }}>
+                {status && <StatusBadge status={status} customLabel={statusLabel || undefined} />}
+                {entityId && <CopyableId value={entityId} maxLength={16} />}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={`atlas-console-shell ${isMini ? 'is-mini' : ''}`}>
+          <aside className={`atlas-console-rail no-print ${isMini ? 'is-mini' : ''}`} aria-label={title}>
+            {renderConsoleContent(false)}
+          </aside>
+          <div className="atlas-console-content">{children}</div>
+        </div>
+
+        <UnifiedMobileSidebarDrawer
+          isOpen={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          title={title}
+        >
+          {renderConsoleContent(true)}
+        </UnifiedMobileSidebarDrawer>
+      </div>
+    );
+  }
 
   return (
     <div className={containerClassName}>

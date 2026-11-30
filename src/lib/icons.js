@@ -227,6 +227,8 @@ export { default as PackageX } from 'lucide-react/dist/esm/icons/package-x';
 export { default as Paintbrush } from 'lucide-react/dist/esm/icons/paintbrush';
 export { default as Palette } from 'lucide-react/dist/esm/icons/palette';
 export { default as PanelLeft } from 'lucide-react/dist/esm/icons/panel-left';
+export { default as PanelLeftClose } from 'lucide-react/dist/esm/icons/panel-left-close';
+export { default as PanelLeftOpen } from 'lucide-react/dist/esm/icons/panel-left-open';
 export { default as PiggyBank } from 'lucide-react/dist/esm/icons/piggy-bank';
 export { default as Pin } from 'lucide-react/dist/esm/icons/pin';
 export { default as PinOff } from 'lucide-react/dist/esm/icons/pin-off';

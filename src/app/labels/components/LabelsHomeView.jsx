@@ -489,6 +489,7 @@ export default function LabelsHomeView({
   onOpenManualRx,
   worklistTestFilter = 'all',
   setWorklistTestFilter,
+  worklistTestCounts = null,
   allWorklistItems = [],
   onRefreshWorklist,
   hideDesktopTabs = false,
@@ -990,7 +991,7 @@ export default function LabelsHomeView({
                 telotest: 'TeloTest™',
                 acnetest: 'AcneTest™',
                 nutrigen: 'NutriGen™',
-                compounding: isEs ? 'Magistral' : 'Compounding',
+                compounding: isEs ? 'Hormonas' : 'Hormones',
               };
               if (worklistTab && worklistTab !== 'all') {
                 activeChips.push({
@@ -1023,7 +1024,7 @@ export default function LabelsHomeView({
               if (worklistTestFilter && worklistTestFilter !== 'all') {
                 activeChips.push({
                   key: 'test',
-                  label: `Test: ${testLabels[worklistTestFilter] || worklistTestFilter}`,
+                  label: `${isEs ? 'Tipo' : 'Type'}: ${testLabels[worklistTestFilter] || worklistTestFilter}`,
                   onRemove: () => { setWorklistTestFilter?.('all'); setWorklistPage?.(1); },
                 });
               }
@@ -1065,8 +1066,67 @@ export default function LabelsHomeView({
                     )}
                   </div>
 
-                  {/* GCP Inline Time Window & Physician Country Controls (moved out of Left Rail) */}
+                  {/* GCP Inline Corridor, Type, Time Window & Physician Country Controls (Option A) */}
                   <div className="pls-inline-table-controls">
+                    <div className="pls-segmented" role="group" aria-label={isEs ? 'Corredor de despacho' : 'Dispatch corridor'}>
+                      {[
+                        { id: 'all', label: isEs ? 'Todos' : 'All', count: worklistCorridorCounts?.all },
+                        { id: 'uae_gcc', label: 'UAE / GCC', count: worklistCorridorCounts?.uae_gcc ?? 0 },
+                        { id: 'eu_intl', label: 'EU / Export', count: worklistCorridorCounts?.eu_intl ?? 0 },
+                      ].map((cor) => {
+                        const active = worklistCorridorFilter === cor.id;
+                        return (
+                          <button
+                            key={cor.id}
+                            type="button"
+                            onClick={() => {
+                              setWorklistCorridorFilter?.(cor.id);
+                              setWorklistPage?.(1);
+                            }}
+                            className={`pls-segmented-btn${active ? ' is-active' : ''}`}
+                          >
+                            <span>{cor.label}</span>
+                            {typeof cor.count === 'number' && (
+                              <span className="pls-segmented-count">{cor.count}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <select
+                      aria-label={isEs ? 'Tipo de prescripción' : 'Prescription type'}
+                      value={worklistTestFilter || 'all'}
+                      onChange={(e) => {
+                        setWorklistTestFilter?.(e.target.value);
+                        setWorklistPage?.(1);
+                      }}
+                      className={`pls-country-select${(worklistTestFilter || 'all') !== 'all' ? ' is-filtered' : ''}`}
+                    >
+                      <option value="all">
+                        {isEs ? 'Tipo: Todos' : 'Type: All'}
+                        {worklistTestCounts?.all != null ? ` (${worklistTestCounts.all})` : ''}
+                      </option>
+                      {[
+                        { id: 'trichotest', label: 'TrichoTest™' },
+                        { id: 'telotest', label: 'TeloTest™' },
+                        { id: 'acnetest', label: 'AcneTest™' },
+                        { id: 'nutrigen', label: 'NutriGen™' },
+                        { id: 'compounding', label: isEs ? 'Hormonas' : 'Hormones' },
+                      ].map((kind) => {
+                        const cnt =
+                          worklistTestCounts?.[kind.id] ??
+                          (Array.isArray(allWorklistItems)
+                            ? allWorklistItems.filter((item) => getWorklistTestKind(item) === kind.id).length
+                            : 0);
+                        return (
+                          <option key={kind.id} value={kind.id}>
+                            {kind.label} ({cnt})
+                          </option>
+                        );
+                      })}
+                    </select>
+
                     <div className="pls-segmented" role="group" aria-label={isEs ? 'Rango temporal' : 'Time window'}>
                       {[
                         { id: '7d', label: '7d' },
@@ -1115,30 +1175,6 @@ export default function LabelsHomeView({
           </div>
 
           {/* Worklist Filter Tabs + Collapsible Secondary Filters (Hidden on desktop >=1024px because Left Rail holds them) */}
-          <style>{`
-            .pls-mobile-filters-toggle { display: none; }
-            @media (max-width: 768px) {
-              .pls-mobile-filters-toggle {
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-                padding: 4px 10px;
-                min-height: 30px;
-                border-radius: 16px;
-                border: 1px solid #cbd5e1;
-                background: #ffffff;
-                color: #334155;
-                font-size: 0.72rem;
-                font-weight: 700;
-                cursor: pointer;
-                flex-shrink: 0;
-                white-space: nowrap;
-              }
-              .pls-secondary-filters-collapsed {
-                display: none !important;
-              }
-            }
-          `}</style>
           {(() => {
             const activeSecondaryFilterCount =
               (worklistCorridorFilter !== 'all' ? 1 : 0) +
@@ -1258,8 +1294,8 @@ export default function LabelsHomeView({
               >
                 {[
                   { id: 'all', label: isEs ? 'Todos' : 'All', count: worklistCorridorCounts?.all },
-                  { id: 'uae_gcc', label: '🇦🇪 UAE/GCC', count: worklistCorridorCounts?.uae_gcc ?? 0 },
-                  { id: 'eu_intl', label: '🇪🇺 EU/Export', count: worklistCorridorCounts?.eu_intl ?? 0 },
+                  { id: 'uae_gcc', label: 'UAE/GCC', count: worklistCorridorCounts?.uae_gcc ?? 0 },
+                  { id: 'eu_intl', label: 'EU/Export', count: worklistCorridorCounts?.eu_intl ?? 0 },
                 ].map((cor) => {
                   const active = worklistCorridorFilter === cor.id;
                   return (
@@ -1306,14 +1342,11 @@ export default function LabelsHomeView({
                 <option value="all">{isEs ? 'Todos los países' : 'All countries'}</option>
                 {Object.entries(worklistCountryCounts)
                   .sort((a, b) => b[1] - a[1])
-                  .map(([country, cnt]) => {
-                    const flag = country === 'UAE' ? '🇦🇪 ' : country === 'Saudi Arabia' ? '🇸🇦 ' : country === 'Qatar' ? '🇶🇦 ' : country === 'Kuwait' ? '🇰🇼 ' : country === 'Spain' ? '🇪🇸 ' : country === 'UK' ? '🇬🇧 ' : country === 'USA' ? '🇺🇸 ' : '🌐 ';
-                    return (
-                      <option key={country} value={country}>
-                        {flag}{country} ({cnt})
-                      </option>
-                    );
-                  })}
+                  .map(([country, cnt]) => (
+                    <option key={country} value={country}>
+                      {country} ({cnt})
+                    </option>
+                  ))}
               </select>
 
               <select
@@ -1352,7 +1385,7 @@ export default function LabelsHomeView({
             }}
           >
             <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#64748b', marginRight: '4px', flexShrink: 0, whiteSpace: 'nowrap' }}>
-              {isEs ? 'Tipo de test:' : 'Test type:'}
+              {isEs ? 'Tipo:' : 'Type:'}
             </span>
             {[
               { id: 'all', label: isEs ? 'Todos' : 'All' },
@@ -1360,7 +1393,7 @@ export default function LabelsHomeView({
               { id: 'telotest', label: 'TeloTest™' },
               { id: 'acnetest', label: 'AcneTest™' },
               { id: 'nutrigen', label: 'NutriGen™' },
-              { id: 'compounding', label: isEs ? 'Magistral' : 'Compounding' },
+              { id: 'compounding', label: isEs ? 'Hormonas' : 'Hormones' },
             ].map((kind) => {
               const active = (worklistTestFilter || 'all') === kind.id;
               const count = kind.id === 'all'
@@ -1794,36 +1827,6 @@ export default function LabelsHomeView({
 
                       return (
                         <div className="gcp-actions-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', position: 'relative', paddingRight: '4px' }}>
-                          <style>{`
-                            @media (max-width: 768px) {
-                              .gcp-actions-wrap {
-                                width: 100%;
-                                justify-content: stretch !important;
-                                padding-right: 0 !important;
-                              }
-                              .gcp-actions-capsule {
-                                display: grid !important;
-                                grid-template-columns: repeat(2, minmax(0, 1fr));
-                                width: 100%;
-                                overflow: visible !important;
-                              }
-                              .gcp-actions-capsule > *,
-                              .gcp-actions-capsule > div > button {
-                                min-height: 44px !important;
-                                justify-content: center !important;
-                                width: 100%;
-                                font-size: 0.78rem !important;
-                              }
-                              .gcp-share-popover {
-                                position: static !important;
-                                grid-column: 1 / -1;
-                                width: 100% !important;
-                                min-width: 0 !important;
-                                margin-top: 6px;
-                                box-shadow: none !important;
-                              }
-                            }
-                          `}</style>
                           {/* GCP 5-in-1 Segmented Action Capsule: [ Quick | Share ▾ | Rx ↗ | Delivery | Shipping ] */}
                           <div
                             className="gcp-actions-capsule"
