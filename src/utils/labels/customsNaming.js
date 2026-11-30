@@ -1,37 +1,26 @@
 /**
  * Customs-safe naming & date formatting for Shipping labels (pure functions, no React).
  */
+import { parseFlexibleLabelDate } from '../../constants/labelDateRules.js';
 
 /**
  * Formats dates for customs and shipping bottle labels (e.g. "30 September 2026" or "September 2027").
  */
 export function formatCustomsDate(dateStr, style = 'full') {
   if (!dateStr) return style === 'bud' ? 'September 2027' : '30 September 2026';
-  const str = String(dateStr).trim();
-  if (/[a-zA-Z]{3,}/.test(str)) return str;
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const dmy = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
-  const ymd = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-
-  let day, monthIdx, year;
-  if (dmy) {
-    day = parseInt(dmy[1], 10);
-    monthIdx = parseInt(dmy[2], 10) - 1;
-    year = dmy[3];
-  } else if (ymd) {
-    year = ymd[1];
-    monthIdx = parseInt(ymd[2], 10) - 1;
-    day = parseInt(ymd[3], 10);
-  }
-
-  if (monthIdx >= 0 && monthIdx < 12 && year) {
-    const monthName = MONTHS[monthIdx];
-    if (style === 'bud') {
-      return `${monthName} ${year}`;
+  const parsed = parseFlexibleLabelDate(dateStr);
+  if (parsed) {
+    const monthName = MONTHS[parsed.month - 1];
+    if (style === 'bud' || parsed.monthOnly) {
+      return `${monthName} ${parsed.year}`;
     }
-    return `${day} ${monthName} ${year}`;
+    return `${parsed.day} ${monthName} ${parsed.year}`;
   }
+
+  const str = String(dateStr).trim();
+  if (/[a-zA-Z]{3,}/.test(str)) return str;
   return str;
 }
 

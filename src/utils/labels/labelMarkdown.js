@@ -1,4 +1,5 @@
 import { normalizeStorageCondition, getDefaultStorageForLabel } from '../../constants/labelStoragePresets.js';
+import { formatLabelDateDmy } from '../../constants/labelDateRules.js';
 
 /**
  * Markdown <-> label object conversion (single source of truth for the label editor).
@@ -37,8 +38,8 @@ export function labelToMarkdown(item) {
   const batch = item.batchCode || item.lote || fileNo || '';
   const volume = item.volume || item.size || item.netContent || '100 mL';
   const dosageForm = item.dosageForm || 'Topical Scalp Solution';
-  const mfg = item.prodDate || item.mfgDate || '05-10-2026';
-  const exp = item.expDate || item.expiryDate || item.caducidad || item.expirationDate || '04-10-2027';
+  const mfg = formatLabelDateDmy(item.prodDate || item.mfgDate, '05-10-2026');
+  const exp = formatLabelDateDmy(item.expDate || item.expiryDate || item.caducidad || item.expirationDate, '04-10-2027');
   const pharmacy = item.pharmacyName || item.dispensingPharmacy || item.pharmacy || 'PHARMAPOLIS';
   const pharmacyAddress = item.pharmacyAddress || item.dispensingPharmacyAddress || item.dispensaryAddress || '1A Arhimandrit Evlogi Street, 4013 Plovdiv, Bulgaria';
   const doctor = item.doctorName !== undefined ? item.doctorName : (item.physician || '');

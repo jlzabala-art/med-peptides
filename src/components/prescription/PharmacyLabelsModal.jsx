@@ -34,6 +34,7 @@ import {
   FontLegibilityPill,
 } from './labels/labelModalHelpers';
 import {
+  formatLabelDateDmy,
   validateLabelDates,
   getNextDayIso,
   addDaysToDate,
@@ -3877,9 +3878,9 @@ export default function PharmacyLabelsModal({
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span><b>Mfg:</b> {toIsoDateInput(currentItem.prodDate || currentItem.mfgDate) || getFormattedDate()}</span>
+                            <span><b>Mfg:</b> {formatLabelDateDmy(currentItem.prodDate || currentItem.mfgDate, getFormattedDate())}</span>
                             <span style={{ color: '#94a3b8' }}>·</span>
-                            <span><b>Exp:</b> {toIsoDateInput(currentItem.expDate) || getOffsetDate(90)}</span>
+                            <span><b>Exp:</b> {formatLabelDateDmy(currentItem.expDate || currentItem.expiryDate || currentItem.bud, getOffsetDate(180, mfgIsoValue))}</span>
                             <span style={{ color: '#94a3b8' }}>·</span>
                             <span><b>Storage:</b> {currentItem.storage ? currentItem.storage.slice(0, 28) + (currentItem.storage.length > 28 ? '…' : '') : 'Default'}</span>
                           </div>

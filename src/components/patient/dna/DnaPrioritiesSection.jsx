@@ -67,26 +67,38 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Executive 60-Second Ancestry × Nutrition Bridge */}
+      {/* Executive 60-Second Ancestry × Nutrition Bridge (Calm GCP Clinical White Surface) */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #003666 0%, #0f4c81 60%, #0d9488 100%)',
-          borderRadius: '10px',
-          padding: '20px',
-          color: '#ffffff',
-          boxShadow: '0 4px 14px rgba(0, 54, 102, 0.14)'
+          backgroundColor: '#ffffff',
+          borderRadius: '8px',
+          border: '1px solid #dadce0',
+          borderTop: '3px solid #0d9488',
+          padding: '16px 20px',
+          color: '#202124',
+          boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
           <div>
-            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#99f6e4', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               ANCESTRY × NUTRITION BRIDGE · 60-SECOND SUMMARY
             </span>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: '2px 0 0 0', color: '#ffffff' }}>
+            <h3 style={{ fontSize: '1.08rem', fontWeight: 600, margin: '2px 0 0 0', color: '#202124' }}>
               {patientName ? `${patientName}'s Combined DNA Story` : 'Your Combined DNA Story'}
             </h3>
           </div>
-          <span style={{ fontSize: '0.70rem', fontWeight: 700, backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.28)', padding: '4px 10px', borderRadius: '999px' }}>
+          <span
+            style={{
+              fontSize: '0.70rem',
+              fontWeight: 600,
+              backgroundColor: isNutritionist ? '#f0fdfa' : '#f8f9fa',
+              color: isNutritionist ? '#0f766e' : '#3c4043',
+              border: `1px solid ${isNutritionist ? '#99f6e4' : '#dadce0'}`,
+              padding: '3px 10px',
+              borderRadius: '999px'
+            }}
+          >
             {isNutritionist ? 'Nutritionist Mode · Full Biomarkers' : 'Patient Mode · Practical Actions'}
           </span>
         </div>
@@ -94,17 +106,18 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
         {/* 2-Step Methodology Explainer (Why Ancestry First -> Then Nutrition) */}
         <div
           style={{
-            backgroundColor: 'rgba(0, 20, 45, 0.28)',
-            border: '1px solid rgba(153, 246, 228, 0.30)',
-            borderRadius: '8px',
-            padding: '10px 14px',
+            backgroundColor: '#f8f9fa',
+            border: '1px solid #e8eaed',
+            borderLeft: '3px solid #1a73e8',
+            borderRadius: '6px',
+            padding: '9px 12px',
             marginBottom: '12px',
-            fontSize: '0.76rem',
-            lineHeight: 1.5,
-            color: '#e2e8f0'
+            fontSize: '0.75rem',
+            lineHeight: 1.48,
+            color: '#3c4043'
           }}
         >
-          <strong style={{ color: '#99f6e4' }}>
+          <strong style={{ color: '#1a73e8' }}>
             {isNutritionist
               ? '2-Step Methodology (Ancestry → Nutrition): '
               : 'Why we test Ancestry first, then Nutrition: '}
@@ -114,27 +127,40 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
             : 'Your genes remember where your ancestors thrived. Testing Ancestry first shows the foods your body evolved to digest best; testing Nutrition second fine-tunes your exact daily vitamins, carbs, and fats so your plan fits both your biology and your food culture.'}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-          <div style={{ backgroundColor: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: '8px', padding: '12px' }}>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#99f6e4', textTransform: 'uppercase', marginBottom: '4px' }}>
+        <div className="dna-story-grid">
+          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e8eaed', borderRadius: '6px', padding: '11px 12px' }}>
+            <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0f766e', textTransform: 'uppercase', marginBottom: '4px' }}>
               1. Ancestral Origin → Adaptation
             </div>
-            <div style={{ fontSize: '0.78rem', lineHeight: 1.45, color: '#f8fafc' }}>
+            <div style={{ fontSize: '0.76rem', lineHeight: 1.45, color: '#3c4043' }}>
               {ancestry.clinicalSynthesisEn || 'Combines your ancestral metabolic heritage with your active nutritional traits to personalize carbs, fats, and micronutrients.'}
             </div>
           </div>
 
           {topAxes.slice(0, 2).map((ax, idx) => (
-            <div key={ax.id || idx} style={{ backgroundColor: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: '8px', padding: '12px' }}>
-              <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#fde68a', textTransform: 'uppercase', marginBottom: '4px' }}>
+            <div key={ax.id || idx} style={{ backgroundColor: '#f8fafc', border: '1px solid #e8eaed', borderRadius: '6px', padding: '11px 12px' }}>
+              <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', marginBottom: '4px' }}>
                 {idx + 2}. Priority: {ax.titleEn}
               </div>
-              <div style={{ fontSize: '0.78rem', lineHeight: 1.45, color: '#f8fafc' }}>
+              <div style={{ fontSize: '0.76rem', lineHeight: 1.45, color: '#3c4043' }}>
                 {ax.proteinTargetEn || ax.clinicalFindingEn}
               </div>
             </div>
           ))}
         </div>
+
+        <style jsx>{`
+          .dna-story-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+          }
+          @media (max-width: 900px) {
+            .dna-story-grid {
+              grid-template-columns: minmax(0, 1fr);
+            }
+          }
+        `}</style>
       </div>
 
       {/* Recommended Diet Effectiveness & Weight Rebound Profile (100% 24Genomics Genotypes) */}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
+import { formatLabelDateDmy } from '@/constants/labelDateRules';
 import {
   Pill,
   Droplets,
@@ -1270,7 +1271,7 @@ export default function PatientPrescriptionGuide({
                   : (isEs ? 'Tómala a la misma hora cada día' : 'Take at the same time each day');
 
                 const lotVal = urlLot || rx?.lotNumber || rx?.lote || rx?.batchCode;
-                const budVal = urlBud || rx?.expDate || rx?.bud;
+                const budVal = formatLabelDateDmy(urlBud || rx?.expDate || rx?.bud, '');
 
                 const phases = isNasal
                   ? (isEs

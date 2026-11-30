@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import process from 'node:process';
 import test from 'node:test';
 import path from 'node:path';
 import { ESLint } from 'eslint';
@@ -17,8 +18,10 @@ import {
   addDaysToDate,
   validateLabelDates,
   enforceValidLabelDates,
+  formatLabelDateDmy,
   getNextDayIso,
 } from '../src/constants/labelDateRules.js';
+import { formatCustomsDate } from '../src/utils/labels/customsNaming.js';
 import { prescriptionSchema } from '../src/schemas/prescriptionSchema.js';
 
 test('Nadeen multi-formula Rx (51524): builds payload cleanly without ReferenceError and merges patient + duration', () => {
@@ -387,4 +390,26 @@ test('GMP Label Date Rules: offsets compute from Mfg Date and repair stale histo
   });
   assert.equal(untouched.autoCorrected, false);
   assert.equal(untouched.expDate, '19-11-2027');
+});
+
+test('GMP Label Display Dates: never read backward (ISO YYYY-MM-DD converts to DD-MM-YYYY)', () => {
+  assert.equal(formatLabelDateDmy('2026-11-23'), '23-11-2026');
+  assert.equal(formatLabelDateDmy('2027-11-23'), '23-11-2027');
+  assert.equal(formatLabelDateDmy('2026-04-14T09:00:00.000Z'), '14-04-2026');
+  assert.equal(formatLabelDateDmy('23/11/2026'), '23-11-2026');
+  assert.equal(formatLabelDateDmy({ _seconds: 1795392000 }), '23-11-2026');
+  assert.equal(formatLabelDateDmy('November 2027'), 'November 2027');
+  assert.equal(formatLabelDateDmy('', '2026-11-23'), '23-11-2026');
+
+  assert.equal(formatCustomsDate('2026-11-23', 'full'), '23 November 2026');
+  assert.equal(formatCustomsDate('2027-11-23', 'bud'), 'November 2027');
+  assert.equal(formatCustomsDate({ _seconds: 1795392000 }, 'full'), '23 November 2026');
+
+  const svgSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/prescription/PharmapolisLabelSvg.jsx'),
+    'utf8'
+  );
+  assert.equal(svgSrc.includes('formatLabelDateDmy'), true);
+  assert.equal(svgSrc.includes('str.length > 10'), false);
+  assert.equal(svgSrc.includes('const formatLabelDate ='), false);
 });

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import StatusBadge from '@/components/ui/StatusBadge';
 import notifier from '@/services/NotificationService';
 import { auth } from '@/firebase';
+import { formatLabelDateDmy } from '@/constants/labelDateRules';
 
 /**
  * LabelsRowQuickPreview
@@ -233,9 +234,9 @@ export default function LabelsRowQuickPreview({
                     <strong style={{ color: '#3c4043' }}>{isEs ? 'Lote:' : 'Lot:'}</strong>{' '}
                     {rx?.batchCode || rx?.lotNumber || rx?.lote || (isEs ? 'Pendiente' : 'Pending')}
                   </span>
-                  {(rx?.bud || rx?.expDate) && (
+                  {(rx?.bud || rx?.expDate || rx?.expiryDate) && (
                     <span>
-                      <strong style={{ color: '#3c4043' }}>BUD:</strong> {rx.bud || rx.expDate}
+                      <strong style={{ color: '#3c4043' }}>BUD:</strong> {formatLabelDateDmy(rx.bud || rx.expDate || rx.expiryDate)}
                     </span>
                   )}
                   {(rx?.duration || rx?.durationDays) && (

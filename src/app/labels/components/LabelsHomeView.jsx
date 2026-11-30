@@ -1036,32 +1036,79 @@ export default function LabelsHomeView({
                 Boolean(searchQuery?.trim());
 
               return (
-                <div className="pls-active-filter-chips">
-                  {activeChips.map((chip) => (
-                    <span key={chip.key} className="pls-active-filter-chip">
-                      <span>{chip.label}</span>
-                      {chip.onRemove && (
-                        <button
-                          type="button"
-                          onClick={chip.onRemove}
-                          aria-label={`Remove ${chip.label}`}
-                          className="pls-active-filter-chip-x"
-                        >
-                          <X size={11} />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                  {hasNonDefaultFilter && (
-                    <button
-                      type="button"
-                      onClick={handleResetAllFilters}
-                      className="pls-reset-filters-link"
+                <div className="pls-search-filter-row">
+                  <div className="pls-active-filter-chips">
+                    {activeChips.map((chip) => (
+                      <span key={chip.key} className="pls-active-filter-chip">
+                        <span>{chip.label}</span>
+                        {chip.onRemove && (
+                          <button
+                            type="button"
+                            onClick={chip.onRemove}
+                            aria-label={`Remove ${chip.label}`}
+                            className="pls-active-filter-chip-x"
+                          >
+                            <X size={11} />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                    {hasNonDefaultFilter && (
+                      <button
+                        type="button"
+                        onClick={handleResetAllFilters}
+                        className="pls-reset-filters-link"
+                      >
+                        <RotateCcw size={11} />
+                        <span>{isEs ? 'Restablecer filtros' : 'Reset filters'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* GCP Inline Time Window & Physician Country Controls (moved out of Left Rail) */}
+                  <div className="pls-inline-table-controls">
+                    <div className="pls-segmented" role="group" aria-label={isEs ? 'Rango temporal' : 'Time window'}>
+                      {[
+                        { id: '7d', label: '7d' },
+                        { id: '30d', label: '30d' },
+                        { id: 'all', label: isEs ? 'Todo' : 'All' },
+                      ].map((rng) => {
+                        const active = worklistDateRange === rng.id;
+                        return (
+                          <button
+                            key={rng.id}
+                            type="button"
+                            onClick={() => {
+                              setWorklistDateRange?.(rng.id);
+                              setWorklistPage?.(1);
+                            }}
+                            className={`pls-segmented-btn${active ? ' is-active' : ''}`}
+                          >
+                            {rng.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <select
+                      aria-label={isEs ? 'País del médico' : 'Physician country'}
+                      value={worklistCountryFilter}
+                      onChange={(e) => {
+                        setWorklistCountryFilter?.(e.target.value);
+                        setWorklistPage?.(1);
+                      }}
+                      className={`pls-country-select${worklistCountryFilter !== 'all' ? ' is-filtered' : ''}`}
                     >
-                      <RotateCcw size={11} />
-                      <span>{isEs ? 'Restablecer filtros' : 'Reset filters'}</span>
-                    </button>
-                  )}
+                      <option value="all">{isEs ? 'País: Todos' : 'Country: All'}</option>
+                      {Object.entries(worklistCountryCounts || {})
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([country, cnt]) => (
+                          <option key={country} value={country}>
+                            {country} ({cnt})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
                 </div>
               );
             })()}

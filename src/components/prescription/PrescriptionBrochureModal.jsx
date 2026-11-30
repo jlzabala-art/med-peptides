@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { X, Printer, Download, QrCode, FileText, User, ShieldCheck, Stethoscope, Check, ExternalLink, Calendar, MapPin, Pill, Share2, Clock, Sparkles } from '@/lib/icons';
 import { QRCodeSVG } from 'qrcode.react';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
+import { formatLabelDateDmy } from '@/constants/labelDateRules';
 
 // Clean Doctor Name & Credentials to Professional Standards
 const formatDoctorName = (name) => {
@@ -107,7 +108,7 @@ const translateTherapeuticClass = (rawClass) => {
 
 const formatApiDose = (rawDose) => {
   if (!rawDose) return '';
-  let str = String(rawDose).trim();
+  const str = String(rawDose).trim();
   if (/dose\s+to\s+calibrate/i.test(str)) {
     return 'Personalized Calibrated Dose';
   }
@@ -473,8 +474,8 @@ export default function PrescriptionBrochureModal({
   const clinicName = rx.clinicName || 'NOVA Clinic Day Surgery Center, Dubai';
   const doctorLicense = rx.doctorLicense || 'DHA-91105367';
   const batchCode = rx.batchCode || 'PHARM-2026-B948';
-  const issueDate = rx.date || rx.createdAt || '15-09-2026';
-  const expiryDate = rx.expiryDate || rx.expDate || '15-09-2027';
+  const issueDate = formatLabelDateDmy(rx.date || rx.createdAt, '15-09-2026');
+  const expiryDate = formatLabelDateDmy(rx.expiryDate || rx.expDate, '15-09-2027');
 
   // Target URLs for QR codes
   const doctorQrUrl = publicUrl || `https://www.atlashealth-services.com/rx/${rxId}`;

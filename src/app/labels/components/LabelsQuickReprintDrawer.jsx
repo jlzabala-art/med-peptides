@@ -3,6 +3,7 @@
 import React from 'react';
 import toast from 'react-hot-toast';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
+import { formatLabelDateDmy } from '@/constants/labelDateRules';
 import {
   CheckCircle2,
   ExternalLink,
@@ -54,7 +55,8 @@ export default function LabelsQuickReprintDrawer({
   const dateLabel = formatResultDate ? formatResultDate(row.importedAt || row.createdAt || row.date) : '';
   const rowStatus = row.status || row.state || 'approved';
   const lotNumber = row.lotNumber || row.batchCode || row.lote || 'Auto GMP Lot';
-  const budDate = row.bud || row.expDate || row.expiryDate || 'Standard BUD';
+  const rawBudDate = row.bud || row.expDate || row.expiryDate;
+  const budDate = rawBudDate ? formatLabelDateDmy(rawBudDate) : 'Standard BUD';
   const parts = extractPrescribedParts(row);
   const patientUrl = buildPatientShareUrl ? buildPatientShareUrl(row) : '';
 

@@ -24,6 +24,8 @@ import {
   Globe,
   HelpCircle,
   User,
+  Users,
+  Dna,
   LogIn,
   LogOut,
   Lock,
@@ -40,9 +42,8 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import NominalWelcomeBanner from '@/components/shared/NominalWelcomeBanner';
 import CopyableId from '@/components/ui/CopyableId';
-import PortalContextSwitcher from '@/components/shared/PortalContextSwitcher';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { filterAdminDirectoryGroups } from '@/constants/publicAdminDirectory';
 import {
@@ -66,13 +67,13 @@ import DnaLocalPharmacyOptionA from '@/components/patient/dna/DnaLocalPharmacyOp
 import DnaDownloadsSection from '@/components/patient/dna/DnaDownloadsSection';
 
 const CHAPTERS = [
-  { id: 'priorities', label: '1. DNA Priorities', icon: '🧬', subtitle: 'Metabolism & 5 Nutrition Axes', patientSubtitle: 'Your 5 Body Priorities' },
-  { id: 'ancestry', label: '2. Ancestral Origins', icon: '🌍', subtitle: 'MENA / Nile Valley & Haplogroups', patientSubtitle: 'Origins & Food Heritage' },
-  { id: 'foods', label: '3. 17 Food Families', icon: '🥗', subtitle: '116 Foods Classified (🟢🟡🔴)', patientSubtitle: 'What to Eat & Avoid (🟢🟡🔴)' },
-  { id: 'mealplan', label: '4. 7-Day Meal Plan', icon: '📅', subtitle: 'Daily Menus & 24h Routine', patientSubtitle: 'Daily Menus & Routine' },
-  { id: 'grocery', label: '5. Grocery Checklist', icon: '🛒', subtitle: 'Monoprix / Lulu Qatar Ready', patientSubtitle: 'Supermarket Shopping List' },
-  { id: 'prescription', label: '6. Supplement Plan', icon: '💊', subtitle: 'Compounded vs Local OTC', patientSubtitle: 'Daily Supplement Guide' },
-  { id: 'downloads', label: '7. PDF Dossiers', icon: '📥', subtitle: 'Nutritionist & Patient PDFs', patientSubtitle: 'Simple Patient PDF (11p)' }
+  { id: 'priorities', label: '1. DNA Priorities', icon: Dna, subtitle: 'Metabolism & 5 Nutrition Axes', patientSubtitle: 'Your 5 Body Priorities' },
+  { id: 'ancestry', label: '2. Ancestral Origins', icon: Globe, subtitle: 'MENA / Nile Valley & Haplogroups', patientSubtitle: 'Origins & Food Heritage' },
+  { id: 'foods', label: '3. 17 Food Families', icon: Utensils, subtitle: '116 Foods · Eat / Limit / Avoid', patientSubtitle: 'What to Eat, Limit & Avoid' },
+  { id: 'mealplan', label: '4. 7-Day Meal Plan', icon: Calendar, subtitle: 'Daily Menus & 24h Routine', patientSubtitle: 'Daily Menus & Routine' },
+  { id: 'grocery', label: '5. Grocery Checklist', icon: ShoppingBag, subtitle: 'Monoprix / Lulu Qatar Ready', patientSubtitle: 'Supermarket Shopping List' },
+  { id: 'prescription', label: '6. Supplement Plan', icon: Pill, subtitle: 'Compounded vs Local OTC', patientSubtitle: 'Daily Supplement Guide' },
+  { id: 'downloads', label: '7. PDF Dossiers', icon: FileText, subtitle: 'Nutritionist & Patient PDFs', patientSubtitle: 'Simple Patient PDF (11p)' }
 ];
 
 export default function PatientDnaPortalClient({
@@ -382,18 +383,7 @@ export default function PatientDnaPortalClient({
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* ── 1-Click Verified Nominal Welcome Header (Streamlined) ── */}
-      <NominalWelcomeBanner
-        recipientName={patientName}
-        role="patient"
-        clinicName={clinic}
-        verifiedBy="Atlas Nutrition & Wellness Team"
-        sessionDuration="90 days"
-        storageKey={`atlas_patient_dna_${sampleCode}`}
-        lang={selectedLanguage}
-      />
-
-      {/* ── Unified Google Cloud Console-Style Top Navigation Bar ── */}
+      {/* ── Unified 56px Google Cloud Console Top Navigation Bar ── */}
       <header
         style={{
           backgroundColor: '#ffffff',
@@ -405,19 +395,20 @@ export default function PatientDnaPortalClient({
         }}
       >
         <div
+          className="dna-topbar-inner"
           style={{
             maxWidth: '1440px',
             margin: '0 auto',
-            padding: '8px 1.25rem',
+            minHeight: '56px',
+            padding: '6px 1.25rem',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '0.75rem',
-            flexWrap: 'wrap'
+            gap: '0.75rem'
           }}
         >
-          {/* Left: Brand & GCP-Style Resource Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 'fit-content' }}>
+          {/* Left: Brand Identity (Patient Dossier lives in Sidebar on Desktop; Mobile Chip on Small Screens) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flexShrink: 0 }}>
             <div
               style={{
                 width: '32px',
@@ -430,52 +421,38 @@ export default function PatientDnaPortalClient({
                 justifyContent: 'center',
                 fontWeight: 700,
                 fontSize: '0.92rem',
-                boxShadow: '0 1px 3px rgba(26,115,232,0.3)'
+                boxShadow: '0 1px 3px rgba(26,115,232,0.3)',
+                flexShrink: 0
               }}
             >
               A
             </div>
             <div className="dna-hide-mobile">
-              <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.1 }}>
                 ATLAS HEALTH SERVICES
               </div>
-              <div style={{ fontSize: '0.76rem', fontWeight: 600, color: '#202124' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', lineHeight: 1.2 }}>
                 Precision Genomics
               </div>
             </div>
 
-            {/* Vertical Divider */}
-            <div style={{ width: '1px', height: '22px', backgroundColor: '#dadce0', margin: '0 4px' }} className="dna-hide-mobile" />
-
-            {/* GCP Project / Resource Selector Pill */}
+            {/* Compact Specimen Chip ONLY on Mobile (<1024px) where Sidebar is hidden */}
             <div
+              className="dna-mobile-only-flex"
               style={{
-                display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
+                gap: '6px',
                 backgroundColor: '#f8fafc',
                 border: '1px solid #dadce0',
                 padding: '3px 8px',
-                borderRadius: '6px'
+                borderRadius: '6px',
+                minWidth: 0
               }}
             >
-              <User size={13} color="#5f6368" />
-              <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#202124' }}>{patientName}</span>
-              <CopyableId value={sampleCode} displayValue={`#${sampleCode}`} />
-              <span
-                style={{
-                  fontSize: '0.62rem',
-                  fontWeight: 600,
-                  backgroundColor: '#e6f4ea',
-                  color: '#137333',
-                  border: '1px solid #ceead6',
-                  padding: '1px 5px',
-                  borderRadius: '3px'
-                }}
-                className="dna-hide-mobile"
-              >
-                ✓ Verified
+              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '125px' }}>
+                {patientName}
               </span>
+              <CopyableId value={sampleCode} displayValue={`#${sampleCode}`} />
             </div>
           </div>
 
@@ -484,9 +461,9 @@ export default function PatientDnaPortalClient({
             ref={searchContainerRef}
             style={{
               position: 'relative',
-              flex: '1 1 280px',
-              maxWidth: '460px',
-              minWidth: '200px'
+              flex: '1 1 240px',
+              maxWidth: '420px',
+              minWidth: '160px'
             }}
           >
             <div
@@ -578,36 +555,39 @@ export default function PatientDnaPortalClient({
                         <div style={{ padding: '4px 14px', fontSize: '0.64rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                           {selectedLanguage === 'es' ? 'Índice de este Informe (7 Capítulos)' : 'This Report Index (7 Chapters)'}
                         </div>
-                        {searchResults.chapters.map((ch) => (
-                          <div
-                            key={ch.id}
-                            onClick={() => {
-                              setActiveChapter(ch.id);
-                              setIsSearchOpen(false);
-                              setSearchQuery('');
-                            }}
-                            style={{
-                              padding: '8px 14px',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '8px',
-                              fontSize: '0.78rem',
-                              color: '#202124'
-                            }}
-                            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
-                            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <span>{ch.icon}</span>
-                              <span style={{ fontWeight: 600 }}>{ch.label}</span>
+                        {searchResults.chapters.map((ch) => {
+                          const ChapterIcon = ch.icon;
+                          return (
+                            <div
+                              key={ch.id}
+                              onClick={() => {
+                                setActiveChapter(ch.id);
+                                setIsSearchOpen(false);
+                                setSearchQuery('');
+                              }}
+                              style={{
+                                padding: '8px 14px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '8px',
+                                fontSize: '0.78rem',
+                                color: '#202124'
+                              }}
+                              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <ChapterIcon size={14} color="#5f6368" />
+                                <span style={{ fontWeight: 600 }}>{ch.label}</span>
+                              </div>
+                              <span style={{ fontSize: '0.66rem', color: '#5f6368' }}>
+                                {isNutritionistView ? ch.subtitle : (ch.patientSubtitle || ch.subtitle)}
+                              </span>
                             </div>
-                            <span style={{ fontSize: '0.66rem', color: '#5f6368' }}>
-                              {isNutritionistView ? ch.subtitle : (ch.patientSubtitle || ch.subtitle)}
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
 
@@ -840,15 +820,62 @@ export default function PatientDnaPortalClient({
               )}
             </div>
 
-            {/* Unified 4-Portal & Dual-Profile Switcher (Doctors / Patients / DNA Patient / DNA Nutritionist) */}
-            <PortalContextSwitcher
-              canAccessNutritionist={canAccessNutritionist}
-              currentAudienceMode={audienceMode}
-              onSelectDnaAudience={setAudienceMode}
-              lang={selectedLanguage}
-            />
+            {/* Authorized Clinical Staff Only: Compact 2-Mode Toggle (Patient | Nutritionist) */}
+            {(canAccessNutritionist || isAdminUser) && (
+              <div
+                className="dna-hide-mobile"
+                role="group"
+                aria-label="Audience mode"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  backgroundColor: '#f1f3f4',
+                  border: '1px solid #dadce0',
+                  borderRadius: '6px',
+                  padding: '2px',
+                  gap: '2px'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setAudienceMode('patient')}
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: '4px',
+                    border: 'none',
+                    backgroundColor: audienceMode === 'patient' ? '#ffffff' : 'transparent',
+                    color: audienceMode === 'patient' ? '#1a73e8' : '#5f6368',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    boxShadow: audienceMode === 'patient' ? '0 1px 2px rgba(60,64,67,0.12)' : 'none',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  Patient
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAudienceMode('nutritionist')}
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: '4px',
+                    border: 'none',
+                    backgroundColor: audienceMode === 'nutritionist' ? '#ffffff' : 'transparent',
+                    color: audienceMode === 'nutritionist' ? '#0f766e' : '#5f6368',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    boxShadow: audienceMode === 'nutritionist' ? '0 1px 2px rgba(60,64,67,0.12)' : 'none',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  Nutritionist
+                </button>
+              </div>
+            )}
 
-            {/* QR Codes Button */}
+            {/* QR Codes Button (Monochrome Neutral) */}
             <button
               type="button"
               onClick={() => setIsQrModalOpen(true)}
@@ -860,18 +887,18 @@ export default function PatientDnaPortalClient({
                 borderRadius: '4px',
                 backgroundColor: '#ffffff',
                 border: '1px solid #dadce0',
-                color: '#3c4043',
+                color: '#5f6368',
                 fontSize: '0.74rem',
                 fontWeight: 600,
                 cursor: 'pointer'
               }}
               title="View & Share Portal QR Codes"
             >
-              <QrCode size={14} color="#1a73e8" />
+              <QrCode size={14} color="#5f6368" />
               <span className="dna-hide-mobile">QR</span>
             </button>
 
-            {/* Consolidated Export / PDF Dropdown */}
+            {/* Primary CTA: Export / PDF Dropdown (Single Solid Primary per Rule #40/#57) */}
             <div ref={exportMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -880,14 +907,15 @@ export default function PatientDnaPortalClient({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
-                  padding: '5px 10px',
+                  padding: '5px 11px',
                   borderRadius: '4px',
-                  backgroundColor: '#e8f0fe',
-                  border: '1px solid #d2e3fc',
-                  color: '#1a73e8',
+                  backgroundColor: '#1a73e8',
+                  border: '1px solid #1a73e8',
+                  color: '#ffffff',
                   fontSize: '0.74rem',
                   fontWeight: 600,
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 <Download size={14} />
@@ -1269,6 +1297,7 @@ export default function PatientDnaPortalClient({
       <div className="dna-mobile-pill-bar">
         {CHAPTERS.map((ch) => {
           const isActive = activeChapter === ch.id;
+          const ChapterIcon = ch.icon;
           return (
             <button
               key={ch.id}
@@ -1291,7 +1320,7 @@ export default function PatientDnaPortalClient({
                 flexShrink: 0
               }}
             >
-              <span>{ch.icon}</span>
+              <ChapterIcon size={14} />
               <span>{ch.label}</span>
             </button>
           );
@@ -1309,178 +1338,126 @@ export default function PatientDnaPortalClient({
         }}
       >
         <div className="dna-portal-grid">
-          {/* ── Left Sidebar (Laptop / Desktop >= 1024px) ── */}
+          {/* ── Unified Single-Card Google Cloud Left Sidebar (>= 1024px) ── */}
           <aside className="dna-desktop-sidebar">
-            {/* Patient Clinical Profile Card */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                padding: '1rem',
-                marginBottom: '0.75rem',
-                boxShadow: '0 1px 2px rgba(60,64,67,0.06)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <span style={{ fontSize: '0.64rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '1px 6px', borderRadius: '4px' }}>
-                  CE-IVD CERTIFIED
-                </span>
-                <span style={{ fontSize: '0.66rem', color: '#137333', fontWeight: 600 }}>✓ Active</span>
-              </div>
-              <h3 style={{ margin: '0 0 2px 0', fontSize: '1.0rem', fontWeight: 600, color: '#202124' }}>
-                {patientName}
-              </h3>
-              <div style={{ fontSize: '0.72rem', color: '#5f6368', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>Specimen ID:</span>
-                <CopyableId value={sampleCode} displayValue={sampleCode} />
-              </div>
-              <div style={{ fontSize: '0.70rem', color: '#5f6368', borderTop: '1px solid #dadce0', paddingTop: '6px' }}>
-                <strong>Clinic:</strong> {clinic}
-              </div>
-              {currentDoctor && (
-                <div style={{ fontSize: '0.70rem', color: '#5f6368', paddingTop: '3px' }}>
-                  <strong>Doctor:</strong> {currentDoctor}
+            <div className="gcp-sb-card">
+              {/* Zone 1: Verified Clinical Specimen Identity */}
+              <div style={{ padding: '0.85rem 0.9rem', borderBottom: '1px solid #e8eaed' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '0.62rem', fontWeight: 700, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '1px 6px', borderRadius: '4px', letterSpacing: '0.03em' }}>
+                    CE-IVD CERTIFIED
+                  </span>
+                  <StatusBadge status="active" customLabel="Active" />
                 </div>
-              )}
-            </div>
-
-            {/* Vertical Chapter Navigation */}
-            <nav
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                padding: '0.5rem',
-                boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '2px'
-              }}
-            >
-              <div style={{ padding: '6px 10px', fontSize: '0.66rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Report Chapters
+                <h3 style={{ margin: '0 0 3px 0', fontSize: '0.96rem', fontWeight: 600, color: '#202124' }}>
+                  {patientName}
+                </h3>
+                <div style={{ fontSize: '0.72rem', color: '#5f6368', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span>Specimen:</span>
+                  <CopyableId value={sampleCode} displayValue={sampleCode} />
+                </div>
+                <div style={{ fontSize: '0.70rem', color: '#5f6368', borderTop: '1px solid #f1f3f4', paddingTop: '6px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <div><strong style={{ color: '#3c4043' }}>Clinic:</strong> {clinic}</div>
+                  {currentDoctor && <div><strong style={{ color: '#3c4043' }}>Doctor:</strong> {currentDoctor}</div>}
+                </div>
               </div>
 
-              {CHAPTERS.map((ch) => {
-                const isActive = activeChapter === ch.id;
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => setActiveChapter(ch.id)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 10px',
-                      borderRadius: isActive ? '0 4px 4px 0' : '4px',
-                      border: 'none',
-                      borderLeft: isActive ? '3px solid #1a73e8' : '3px solid transparent',
-                      backgroundColor: isActive ? '#e8f0fe' : 'transparent',
-                      color: isActive ? '#1a73e8' : '#3c4043',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'all 0.12s ease'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '1.0rem' }}>{ch.icon}</span>
-                      <div>
-                        <div style={{ fontSize: '0.80rem', fontWeight: isActive ? 600 : 500 }}>
-                          {ch.label}
-                        </div>
-                        <div style={{ fontSize: '0.66rem', color: isActive ? '#1a73e8' : '#70757a', marginTop: '1px' }}>
-                          {isNutritionistView ? ch.subtitle : (ch.patientSubtitle || ch.subtitle)}
-                        </div>
-                      </div>
-                    </div>
-                    {isActive && <ChevronRight size={14} color="#1a73e8" />}
-                  </button>
-                );
-              })}
-            </nav>
+              {/* Zone 2: Report Chapters (Standard GCP Rail Rows) */}
+              <nav aria-label="Report Chapters" style={{ padding: '0.55rem 0' }}>
+                <div className="gcp-sb-section-title gcp-sb-section-title--static" style={{ marginBottom: '4px' }}>
+                  Report Chapters
+                </div>
+                <div className="gcp-sb-items" style={{ paddingRight: '0.45rem' }}>
+                  {CHAPTERS.map((ch) => {
+                    const isActive = activeChapter === ch.id;
+                    const ChapterIcon = ch.icon;
+                    return (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => setActiveChapter(ch.id)}
+                        className={`gcp-sb-item${isActive ? ' is-active' : ''}`}
+                        style={{ paddingTop: '7px', paddingBottom: '7px', minHeight: '40px' }}
+                      >
+                        <span className="gcp-sb-item-main" style={{ alignItems: 'center' }}>
+                          <span className="gcp-sb-item-icon">
+                            <ChapterIcon size={15} />
+                          </span>
+                          <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+                            <span className="gcp-sb-item-label" style={{ fontSize: '0.79rem' }}>
+                              {ch.label}
+                            </span>
+                            <span style={{ fontSize: '0.66rem', color: isActive ? '#1a73e8' : '#70757a', fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {isNutritionistView ? ch.subtitle : (ch.patientSubtitle || ch.subtitle)}
+                            </span>
+                          </span>
+                        </span>
+                        {isActive && <ChevronRight size={14} color="#1a73e8" style={{ flexShrink: 0 }} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
 
-            {/* Sticky Sidebar Quick Actions */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                padding: '1rem',
-                marginTop: '0.75rem',
-                boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px'
-              }}
-            >
-              <div style={{ fontSize: '0.66rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Quick Action Links
-              </div>
-              <button
-                type="button"
-                onClick={handleChefWhatsAppShare}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '8px 10px',
-                  borderRadius: '4px',
-                  backgroundColor: '#ffffff',
-                  color: '#188038',
-                  border: '1px solid #dadce0',
-                  fontSize: '0.74rem',
-                  fontWeight: 500,
-                  cursor: 'pointer'
-                }}
-              >
-                <MessageSquare size={14} />
-                <span>Send Menu to Chef (WA)</span>
-              </button>
-
-              <a
-                href={isNutritionistView ? mealPlanPdfUrl : mealPlanPdfUrlLight}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '8px 10px',
-                  borderRadius: '4px',
-                  backgroundColor: '#ffffff',
-                  color: '#1a73e8',
-                  border: '1px solid #dadce0',
-                  fontSize: '0.74rem',
-                  fontWeight: 500,
-                  textDecoration: 'none'
-                }}
-              >
-                <Printer size={14} />
-                <span>{isNutritionistView ? 'Nutritionist Dossier PDF' : 'Print Kitchen Guide (5p)'}</span>
-              </a>
-
-              {isNutritionistView && (
-                <a
-                  href={`/rx/intake?patient=${encodeURIComponent(patientName)}&dna=${encodeURIComponent(sampleCode)}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 10px',
-                    borderRadius: '4px',
-                    backgroundColor: '#003666',
-                    color: '#ffffff',
-                    border: '1px solid #003666',
-                    fontSize: '0.74rem',
-                    fontWeight: 600,
-                    textDecoration: 'none'
-                  }}
+              {/* Zone 3: Quick Actions (Monochrome Neutral Resting State per Rules #40/#57) */}
+              <div style={{ padding: '0.75rem 0.9rem', borderTop: '1px solid #e8eaed', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '2px' }}>
+                  Quick Actions
+                </div>
+                <button
+                  type="button"
+                  onClick={handleChefWhatsAppShare}
+                  className="dna-qa-btn dna-qa-btn--whatsapp"
                 >
-                  <Pill size={14} />
-                  <span>{selectedLanguage === 'es' ? 'Crear Prescripción / Plan' : 'Create Rx / Supplement Plan'}</span>
+                  <MessageSquare size={14} />
+                  <span>Send Menu to Chef (WA)</span>
+                </button>
+
+                <a
+                  href={isNutritionistView ? mealPlanPdfUrl : mealPlanPdfUrlLight}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dna-qa-btn dna-qa-btn--pdf"
+                >
+                  <Printer size={14} />
+                  <span>{isNutritionistView ? 'Nutritionist Dossier PDF' : 'Print Kitchen Guide (5p)'}</span>
                 </a>
+
+                {isNutritionistView && (
+                  <a
+                    href={`/rx/intake?patient=${encodeURIComponent(patientName)}&dna=${encodeURIComponent(sampleCode)}`}
+                    className="gcp-btn-primary"
+                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.74rem', minHeight: '34px', textDecoration: 'none' }}
+                  >
+                    <Pill size={14} />
+                    <span>{selectedLanguage === 'es' ? 'Crear Prescripción / Plan' : 'Create Rx / Supplement Plan'}</span>
+                  </a>
+                )}
+              </div>
+
+              {/* Zone 4: Staff-Only External Portal Switcher (Hidden from pure patients) */}
+              {(canAccessNutritionist || isAdminUser) && (
+                <div style={{ padding: '0.65rem 0', borderTop: '1px solid #e8eaed' }}>
+                  <div className="gcp-sb-section-title gcp-sb-section-title--static" style={{ marginBottom: '4px' }}>
+                    External Portals
+                  </div>
+                  <div className="gcp-sb-items" style={{ paddingRight: '0.45rem' }}>
+                    <a href="/dr" className="gcp-sb-item" style={{ minHeight: '32px', fontSize: '0.76rem' }}>
+                      <span className="gcp-sb-item-main">
+                        <span className="gcp-sb-item-icon"><Users size={14} /></span>
+                        <span className="gcp-sb-item-label">Doctors Portal</span>
+                      </span>
+                      <ExternalLink size={12} color="#80868b" />
+                    </a>
+                    <a href="/patient" className="gcp-sb-item" style={{ minHeight: '32px', fontSize: '0.76rem' }}>
+                      <span className="gcp-sb-item-main">
+                        <span className="gcp-sb-item-icon"><User size={14} /></span>
+                        <span className="gcp-sb-item-label">Patients Portal</span>
+                      </span>
+                      <ExternalLink size={12} color="#80868b" />
+                    </a>
+                  </div>
+                </div>
               )}
             </div>
           </aside>
@@ -1489,38 +1466,15 @@ export default function PatientDnaPortalClient({
           <main style={{ minWidth: 0 }}>
             {/* Executive Roadmap: Rendered ONLY in Chapter 1 to avoid cluttering Chapters 2–7 */}
             {activeChapter === 'priorities' && showRoadmap && (
-              <div style={{ position: 'relative' }}>
-                <DnaReportRoadmap
-                  onSelectSection={(sec) => {
-                    if (sec === 'mealplan') setActiveChapter('mealplan');
-                    if (sec === 'prescription') setActiveChapter('prescription');
-                  }}
-                  onSetFoodViewMode={() => setActiveChapter('foods')}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowRoadmap(false)}
-                  style={{
-                    position: 'absolute',
-                    top: '16px',
-                    right: '16px',
-                    border: 'none',
-                    backgroundColor: '#f1f3f4',
-                    color: '#5f6368',
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    fontSize: '0.66rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}
-                >
-                  <X size={12} />
-                  <span>Dismiss</span>
-                </button>
-              </div>
+              <DnaReportRoadmap
+                onSelectSection={(sec) => {
+                  if (sec === 'priorities') setActiveChapter('priorities');
+                  if (sec === 'mealplan') setActiveChapter('mealplan');
+                  if (sec === 'prescription') setActiveChapter('prescription');
+                }}
+                onSetFoodViewMode={() => setActiveChapter('foods')}
+                onDismiss={() => setShowRoadmap(false)}
+              />
             )}
 
             {/* Chapter 1: DNA Priorities & Plate Sequencing */}
@@ -2185,13 +2139,46 @@ export default function PatientDnaPortalClient({
         .dna-desktop-sidebar {
           display: none;
         }
+        .dna-mobile-only-flex {
+          display: flex;
+        }
+        .dna-qa-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 7px 10px;
+          border-radius: 4px;
+          background-color: #ffffff;
+          color: #5f6368;
+          border: 1px solid #dadce0;
+          font-size: 0.74rem;
+          font-weight: 500;
+          text-decoration: none;
+          cursor: pointer;
+          transition: all 0.14s ease;
+        }
+        .dna-qa-btn:hover {
+          background-color: #f8f9fa;
+          color: #202124;
+          border-color: #cbd5e1;
+        }
+        .dna-qa-btn--whatsapp:hover {
+          color: #137333;
+          background-color: #f0fdf4;
+          border-color: #86efac;
+        }
+        .dna-qa-btn--pdf:hover {
+          color: #1a73e8;
+          background-color: #e8f0fe;
+          border-color: #bfdbfe;
+        }
         .dna-mobile-pill-bar {
           display: flex;
           overflow-x: auto;
           gap: 8px;
           padding: 10px 1rem;
           position: sticky;
-          top: 50px;
+          top: 56px;
           z-index: 35;
           background: #ffffff;
           border-bottom: 1px solid #e2e8f0;
@@ -2211,6 +2198,12 @@ export default function PatientDnaPortalClient({
           z-index: 50;
         }
 
+        @media (max-width: 900px) {
+          .dna-topbar-inner {
+            flex-wrap: wrap;
+          }
+        }
+
         @media (max-width: 768px) {
           .dna-hide-mobile {
             display: none !important;
@@ -2227,17 +2220,20 @@ export default function PatientDnaPortalClient({
         }
 
         @media (min-width: 1024px) {
+          .dna-mobile-only-flex {
+            display: none !important;
+          }
           .dna-portal-grid {
-            grid-template-columns: 280px minmax(0, 1fr);
-            gap: 1.75rem;
+            grid-template-columns: 272px minmax(0, 1fr);
+            gap: 1.5rem;
             align-items: start;
           }
           .dna-desktop-sidebar {
             display: flex;
             flex-direction: column;
             position: sticky;
-            top: 68px;
-            max-height: calc(100vh - 84px);
+            top: 72px;
+            max-height: calc(100vh - 88px);
             overflow-y: auto;
           }
           .dna-mobile-pill-bar {

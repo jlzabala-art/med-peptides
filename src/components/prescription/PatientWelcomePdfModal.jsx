@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { Download, X, FileText, CheckCircle2, Calendar, RefreshCw, MessageCircle } from '@/lib/icons';
 import { computeRefillSchedule, formatShortDate } from '@/utils/refillSchedule';
+import { formatLabelDateDmy } from '@/constants/labelDateRules';
 import toast from 'react-hot-toast';
 
 function cleanTreatmentTitle(rawTitle, apis = [], pdfEs = false) {
@@ -387,7 +388,7 @@ export default function PatientWelcomePdfModal({
     primaryFormulation?.storage ||
     (pdfEs ? 'Nevera 2°C – 8°C' : '2°C – 8°C Refrigerated');
   const lotVal = urlLot || rx?.lotNumber || rx?.lote || rx?.batchCode || '';
-  const budVal = urlBud || rx?.expDate || rx?.bud || '';
+  const budVal = formatLabelDateDmy(urlBud || rx?.expDate || rx?.bud, '');
 
   const refillSchedule = computeRefillSchedule(rx || {}, compoundedFormulations);
   const tentativeRefillStr = refillSchedule.tentativeRefillDate

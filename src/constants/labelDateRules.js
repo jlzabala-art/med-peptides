@@ -41,6 +41,21 @@ const MONTH_NAMES_SHORT = [
   'dec',
 ];
 
+const MONTH_NAMES_DISPLAY = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 function pad2(n) {
   return String(n).padStart(2, '0');
 }
@@ -166,6 +181,30 @@ export function parseFlexibleLabelDate(raw) {
 export function formatIsoToDmy(raw) {
   const parsed = parseFlexibleLabelDate(raw);
   return parsed ? parsed.dmy : String(raw || '').trim();
+}
+
+/**
+ * Formats any supported label date (ISO YYYY-MM-DD, timestamp, Firestore Timestamp,
+ * DD-MM-YYYY, or Month YYYY) into clinical EU GMP DD-MM-YYYY display format,
+ * preserving explicit month-year BUD strings like "November 2027".
+ */
+export function formatLabelDateDmy(raw, fallback = '') {
+  const fallbackFormatted = fallback ? formatLabelDateDmy(fallback, '') : '';
+  if (raw === undefined || raw === null || raw === '') {
+    return fallbackFormatted;
+  }
+  const str = String(raw).trim();
+  if (!str) {
+    return fallbackFormatted;
+  }
+  const parsed = parseFlexibleLabelDate(raw);
+  if (parsed) {
+    if (parsed.monthOnly) {
+      return `${MONTH_NAMES_DISPLAY[parsed.month - 1]} ${parsed.year}`;
+    }
+    return parsed.dmy;
+  }
+  return str || fallbackFormatted;
 }
 
 export function getTodayIsoDate(now = new Date()) {

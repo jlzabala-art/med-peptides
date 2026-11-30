@@ -186,8 +186,8 @@ export default function B2BUniversalMenu({
         }
       `}</style>
 
-      {/* ── Laptop Left-Edge Persistent Trigger (always reachable, 0 layout squeeze) ── */}
-      {!isOpen && (
+      {/* ── Laptop Left-Edge Persistent Trigger (hidden on /labels where left rail owns left edge) ── */}
+      {!isOpen && !pathname.startsWith('/labels') && (
         <button
           type="button"
           className="b2b-edge-trigger no-print"

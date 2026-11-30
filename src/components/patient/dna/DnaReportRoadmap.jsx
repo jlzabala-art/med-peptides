@@ -1,34 +1,36 @@
 'use client';
 
 import React from 'react';
+import { User, ShoppingBag, Utensils, Pill, X } from 'lucide-react';
 
 /**
  * 4-Step Executive Patient Roadmap
- * Provides an immediate 15-second orientation and quick jump links for the patient, kitchen, and doctor.
+ * Symmetric 4-column GCP grid on desktop (>=1100px), 2x2 on tablet, 1-col on mobile.
+ * Zero overlapping Dismiss controls and zero OS emoji icons.
  */
-export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode }) {
+export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode, onDismiss }) {
   const steps = [
     {
       step: 'PART 1',
       title: 'Your DNA in Plain Language',
       desc: 'Your 5 body priorities (appetite, energy, blood sugar, dairy digestion & sleep) explained without medical jargon.',
-      shareWith: '👤 For You (2-min read)',
-      shareBg: '#e0f2fe',
-      shareColor: '#0369a1',
+      shareWith: 'For You (2-min read)',
+      ShareIcon: User,
+      dots: null,
       onClick: () => {
-        onSelectSection?.('mealplan');
+        onSelectSection?.('priorities');
         if (typeof document !== 'undefined') {
-          document.getElementById('dna-axes-section')?.scrollIntoView({ behavior: 'smooth' });
+          setTimeout(() => document.getElementById('dna-axes-section')?.scrollIntoView({ behavior: 'smooth' }), 60);
         }
       }
     },
     {
       step: 'PART 2',
-      title: 'Complete Food List (All 17 Food Families)',
-      desc: 'All 116 foods classified into 🟢 Eat Freely, 🟡 Normal Portion (1-2x/wk), and 🔴 Avoid across CARBO+, PROTEIN+, LIPID+, and EXTRAS.',
-      shareWith: '🛒 For Supermarket / Home Kitchen',
-      shareBg: '#dcfce7',
-      shareColor: '#166534',
+      title: 'Complete Food List (17 Families)',
+      desc: 'All 116 foods classified into Eat Freely, Normal Portion (1-2x/wk), and Avoid across CARBO+, PROTEIN+, LIPID+, and EXTRAS.',
+      shareWith: 'Supermarket / Kitchen',
+      ShareIcon: ShoppingBag,
+      dots: ['#16a34a', '#d97706', '#dc2626'],
       onClick: () => {
         onSelectSection?.('mealplan');
         onSetFoodViewMode?.('fagron_matrix');
@@ -40,10 +42,10 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode })
     {
       step: 'PART 3',
       title: '7-Day Meal Plan & 24h Routine',
-      desc: 'Breakfast, lunch, snack, and dinner for the whole week + the 1-2-3 plate order rule (Vegetables → Protein → Carbs).',
-      shareWith: '👨‍🍳 For Catering / Chef / Family',
-      shareBg: '#fef3c7',
-      shareColor: '#92400e',
+      desc: 'Breakfast, lunch, snack, and dinner for the whole week + the 1-2-3 plate order rule (Vegetables -> Protein -> Carbs).',
+      shareWith: 'Catering / Chef / Family',
+      ShareIcon: Utensils,
+      dots: null,
       onClick: () => {
         onSelectSection?.('mealplan');
         if (typeof document !== 'undefined') {
@@ -53,11 +55,11 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode })
     },
     {
       step: 'PART 4',
-      title: 'Your 3 Daily Capsules & Pharmacy Order',
+      title: '3 Daily Capsules & Pharmacy Order',
       desc: 'Your key nutrients grouped into 3 simple decision packs + ready-to-dispense local or compounded pharmacy order.',
-      shareWith: '💊 For Your Doctor or Pharmacy',
-      shareBg: '#f3e8ff',
-      shareColor: '#6b21a8',
+      shareWith: 'Doctor or Pharmacy',
+      ShareIcon: Pill,
+      dots: null,
       onClick: () => {
         onSelectSection?.('prescription');
       }
@@ -70,70 +72,140 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode })
         backgroundColor: '#ffffff',
         borderRadius: '8px',
         border: '1px solid #dadce0',
-        padding: '16px 20px',
-        marginBottom: '1.25rem',
+        padding: '14px 18px',
+        marginBottom: '1rem',
         boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)'
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
         <div>
-          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             15-SECOND EXECUTIVE ROADMAP
           </span>
-          <h2 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
+          <h2 style={{ fontSize: '1.0rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
             Guide Structure &amp; Who to Share Each Section With
           </h2>
         </div>
-        <span style={{ fontSize: '0.72rem', color: '#5f6368', backgroundColor: '#f1f3f4', border: '1px solid #e8eaed', padding: '3px 8px', borderRadius: '4px', fontWeight: 500 }}>
-          Click any card to jump to section
-        </span>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <span style={{ fontSize: '0.70rem', color: '#5f6368', backgroundColor: '#f8f9fa', border: '1px solid #e8eaed', padding: '3px 8px', borderRadius: '4px', fontWeight: 500 }}>
+            Click any card to jump to section
+          </span>
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label="Dismiss roadmap"
+              style={{
+                border: '1px solid #dadce0',
+                backgroundColor: '#ffffff',
+                color: '#5f6368',
+                padding: '3px 8px',
+                borderRadius: '4px',
+                fontSize: '0.70rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              <X size={12} />
+              <span>Dismiss</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
-        {steps.map((item, idx) => (
-          <div
-            key={idx}
-            onClick={item.onClick}
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #dadce0',
-              borderRadius: '6px',
-              padding: '14px',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              transition: 'all 0.15s ease',
-              boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#1a73e8';
-              e.currentTarget.style.boxShadow = '0 2px 6px rgba(60,64,67,0.12)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#dadce0';
-              e.currentTarget.style.boxShadow = '0 1px 2px rgba(60,64,67,0.04)';
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 6px', borderRadius: '4px' }}>
+      <div className="dna-roadmap-grid">
+        {steps.map((item, idx) => {
+          const ShareIcon = item.ShareIcon;
+          return (
+            <button
+              type="button"
+              key={idx}
+              onClick={item.onClick}
+              className="dna-roadmap-card"
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '8px', width: '100%' }}>
+                <span style={{ fontSize: '0.64rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 6px', borderRadius: '4px', flexShrink: 0 }}>
                   {item.step}
                 </span>
-                <span style={{ fontSize: '0.66rem', fontWeight: 600, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '2px 6px', borderRadius: '4px' }}>
-                  {item.shareWith}
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    fontSize: '0.64rem',
+                    fontWeight: 600,
+                    backgroundColor: '#f8f9fa',
+                    color: '#3c4043',
+                    border: '1px solid #e8eaed',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    minWidth: 0,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <ShareIcon size={11} color="#5f6368" style={{ flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.shareWith}</span>
                 </span>
               </div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#202124', marginBottom: '4px' }}>
-                {item.title}
+              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#202124', marginBottom: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', width: '100%' }}>
+                <span>{item.title}</span>
+                {item.dots && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }} aria-hidden="true">
+                    {item.dots.map((clr) => (
+                      <span key={clr} style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: clr }} />
+                    ))}
+                  </span>
+                )}
               </div>
-              <p style={{ margin: 0, fontSize: '0.74rem', color: '#5f6368', lineHeight: 1.45 }}>
+              <p style={{ margin: 0, fontSize: '0.73rem', color: '#5f6368', lineHeight: 1.45 }}>
                 {item.desc}
               </p>
-            </div>
-          </div>
-        ))}
+            </button>
+          );
+        })}
       </div>
+
+      <style jsx>{`
+        .dna-roadmap-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .dna-roadmap-card {
+          background-color: #ffffff;
+          border: 1px solid #dadce0;
+          border-radius: 6px;
+          padding: 12px;
+          cursor: pointer;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          text-align: left;
+          transition: border-color 0.14s ease, box-shadow 0.14s ease;
+          box-shadow: 0 1px 2px rgba(60, 64, 67, 0.04);
+          font-family: inherit;
+        }
+        .dna-roadmap-card:hover {
+          border-color: #1a73e8;
+          box-shadow: 0 2px 6px rgba(60, 64, 67, 0.12);
+        }
+        @media (max-width: 1120px) {
+          .dna-roadmap-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 640px) {
+          .dna-roadmap-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      `}</style>
     </div>
   );
 }

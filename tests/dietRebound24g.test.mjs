@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import test from 'node:test';
 import {
   ALLOWED_24GENOMICS_DIET_GENES,
@@ -102,4 +103,41 @@ test('evaluateNutrigenomicProfile integrates 24Genomics Diet Effectiveness & Wei
     assert.ok(d.scorePercent >= 15 && d.scorePercent <= 95);
   }
   assert.ok(plan.weightReboundProfile.riskPercent >= 12 && plan.weightReboundProfile.riskPercent <= 95);
+});
+
+test('DNA Patient Portal & Labels Rail GCP UX guards: zero colliding TopBar switchers, zero OS emoji nav icons, symmetric 4-col roadmap', () => {
+  const dnaPortalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/PatientDnaPortalClient.jsx'),
+    'utf8'
+  );
+  assert.equal(dnaPortalSrc.includes('<PortalContextSwitcher'), false);
+  assert.equal(dnaPortalSrc.includes('<NominalWelcomeBanner'), false);
+  const chaptersBlock = dnaPortalSrc.match(/const CHAPTERS = \[[\s\S]*?\];/)?.[0] || '';
+  assert.ok(chaptersBlock.length > 0, 'CHAPTERS array must exist');
+  for (const emoji of ['🧬', '🌍', '🥗', '📅', '🛒', '💊', '📥']) {
+    assert.equal(chaptersBlock.includes(emoji), false, `CHAPTERS must not use OS emoji ${emoji}`);
+  }
+
+  const roadmapSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaReportRoadmap.jsx'),
+    'utf8'
+  );
+  assert.equal(roadmapSrc.includes('dna-roadmap-grid'), true);
+  assert.equal(roadmapSrc.includes("onSelectSection?.('priorities')"), true);
+  for (const emoji of ['👤', '🛒', '👨‍🍳', '💊']) {
+    assert.equal(roadmapSrc.includes(emoji), false, `Roadmap must not use OS emoji ${emoji}`);
+  }
+
+  const b2bMenuSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/B2BUniversalMenu.jsx'),
+    'utf8'
+  );
+  assert.equal(b2bMenuSrc.includes("!pathname.startsWith('/labels')"), true);
+
+  const labelsClientSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/labels/LabelsPageClient.jsx'),
+    'utf8'
+  );
+  assert.equal(labelsClientSrc.includes('pls-rail-facet-btn'), false);
+  assert.equal(labelsClientSrc.includes('returnToWorklistIfOpen'), true);
 });

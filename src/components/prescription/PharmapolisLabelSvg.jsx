@@ -4,7 +4,7 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { sanitizeDoctorLicense } from '@/utils/doctorLicenseSanitizer';
 import { formatCustomsDate, getCustomsFriendlyDefault } from '@/utils/labels/customsNaming';
-import { validateLabelDates } from '@/constants/labelDateRules';
+import { formatLabelDateDmy, validateLabelDates } from '@/constants/labelDateRules';
 
 /**
  * Wraps text into lines with a maximum character limit.
@@ -535,28 +535,13 @@ export default function PharmapolisLabelSvg({
     return basePosology;
   }, [rawDirections, rawExtraAppInstructions, productTitle, vehicleSearchCorpus]);
   const warnings = labelData.warnings || labelData.warning || 'For external / patient use only. Keep out of reach of children.';
-  const formatLabelDate = (val, fallback = '15-09-2026') => {
-    if (!val) return fallback;
-    if (typeof val === 'object' && (val._seconds != null || val.seconds != null)) {
-      const s = val._seconds ?? val.seconds;
-      const dt = new Date(s * 1000);
-      return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
-    }
-    const str = String(val).trim();
-    if (str.includes('T') || (str.includes('-') && str.length > 10)) {
-      const d = new Date(str);
-      if (!isNaN(d.getTime())) {
-        const dd = String(d.getDate()).padStart(2, '0');
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const yyyy = d.getFullYear();
-        return `${dd}-${mm}-${yyyy}`;
-      }
-    }
-    return str.replace(/T.*$/, '');
-  };
-
-  const prodDate = formatLabelDate(labelData.prodDate || labelData.mfgDate, '05-10-2026');
-  const expDate = formatLabelDate(labelData.expDate, '04-10-2027');
+  const rawProdDate = labelData.prodDate || labelData.mfgDate;
+  const rawExpDate = labelData.expDate || labelData.expiryDate || labelData.bud;
+  const labelDateCheck = validateLabelDates({ prodDate: rawProdDate, expDate: rawExpDate });
+  const prodDate = formatLabelDateDmy(rawProdDate, '05-10-2026');
+  const expDate = labelDateCheck.valid
+    ? formatLabelDateDmy(rawExpDate, '04-10-2027')
+    : 'INVALID EXP (<= MFG)';
   const storage = labelData.storage || 'Store at room temperature';
   const rawDoctorName = labelData.doctorName !== undefined && labelData.doctorName !== null ? String(labelData.doctorName).trim() : (labelData.physician || '');
   const doctorName = rawDoctorName && !/^(dr\.?|dra\.?)\s+/i.test(rawDoctorName) ? `Dr. ${rawDoctorName}` : rawDoctorName;
@@ -595,11 +580,11 @@ export default function PharmapolisLabelSvg({
     const partParam = pIdx !== undefined && pIdx !== null ? `&part=${Number(pIdx) + 1}` : '';
     const productParam = productTitle ? `&product=${encodeURIComponent(productTitle)}` : '';
     const lotVal = labelData.lotNumber || labelData.batchCode || '';
-    const budVal = labelData.bud || labelData.expiryDate || labelData.expDate || '';
+    const budVal = formatLabelDateDmy(labelData.bud || labelData.expiryDate || labelData.expDate, '');
     const lotParam = lotVal ? `&lot=${encodeURIComponent(lotVal)}` : '';
     const budParam = budVal ? `&bud=${encodeURIComponent(budVal)}` : '';
     return `${base}${partParam}${productParam}${lotParam}${budParam}&src=label_qr&action=refill`;
-  }, [labelData.targetRxUrl, labelData.url, fileNumber, labelData.partIndex, labelData.phaseIndex, productTitle]);
+  }, [labelData.targetRxUrl, labelData.url, fileNumber, labelData.partIndex, labelData.phaseIndex, productTitle, labelData.bud, labelData.expiryDate, labelData.expDate]);
   const cleanDisplayUrl = targetRxUrl.replace(/^https?:\/\//, '');
 
   // Secondary QR URL pointing to Clinical Product Monograph / Patient Guide
