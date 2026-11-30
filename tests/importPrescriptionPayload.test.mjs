@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import path from 'node:path';
+import { ESLint } from 'eslint';
+import {
+  buildImportedPrescriptionPayload,
+  extractCourseDurationDays,
+} from '../src/features/prescriptions/utils/buildImportedPrescriptionPayload.js';
+import { prescriptionSchema } from '../src/schemas/prescriptionSchema.js';
+
+test('Nadeen multi-formula Rx (51524): builds payload cleanly without ReferenceError and merges patient + duration', () => {
+  const reviewData = {
+    isLabResult: false,
+    patientName: 'Nadeen A A M Albahar',
+    patientCode: '51524',
+    patientDob: '1977-05-18',
+    patientAge: 49,
+    patientGender: 'Female',
+    mfgDate: '2026-11-19',
+    prescriptionDate: '2026-11-19',
+    protocolNumber: '51524',
+    extractedData: {
+      documentType: 'CompoundingFormula',
+      prescriptionNumber: '51524',
+      fileNumber: '51524',
+      prescriptionDate: '2026-11-19',
+      patient: {
+        name: 'Nadeen A A M Albahar',
+        dob: '1977-05-18',
+        gender: 'Female',
+      },
+      doctor: {
+        name: 'Dr. Marina Cordeiro Fernandes',
+        clinicName: 'Nova Plastic Surgery Clinic',
+        licenseNumber: 'DHA 91105387',
+      },
+      formulationBlocks: [
+        {
+          phaseNumber: 1,
+          treatmentType: 'Oral Capsules',
+          dispensingForm: 'Oral Capsules',
+          volume: '60 Capsules',
+          duration: '60 days (2 months)',
+          treatmentDays: 60,
+          posology: 'Take 1 capsule (300 mg) orally once daily at bedtime.',
+        },
+        {
+          phaseNumber: 2,
+          treatmentType: 'Transdermal Cream',
+          dispensingForm: 'Transdermal Cream',
+          volume: '60 mL',
+          duration: '60 days (2 months)',
+          treatmentDays: 60,
+          posology: 'Apply 1 mL topically once daily in the morning to clean, dry, hairless, and intact skin.',
+          safetyWarnings: ['Wash hands thoroughly with soap and water immediately after application.'],
+        },
+      ],
+    },
+  };
+
+  const parts = [
+    {
+      partIndex: 1,
+      phaseNumber: 1,
+      title: 'Oral Capsules',
+      treatmentType: 'Oral Capsules',
+      treatmentProgram: 'Compounding',
+      volume: '60 Capsules',
+      dispensingForm: 'Oral Capsules',
+      duration: '60 days (2 months)',
+      treatmentDays: 60,
+      posology: 'Take 1 capsule (300 mg) orally once daily at bedtime.',
+      items: [
+        {
+          id: 'item_1',
+          productName: 'Micronized Progesterone',
+          dose: '300 mg',
+          isVehicleOrBase: false,
+          _needsProductMapping: false,
+        },
+      ],
+    },
+    {
+      partIndex: 2,
+      phaseNumber: 2,
+      title: 'Transdermal Cream',
+      treatmentType: 'Transdermal Cream',
+      treatmentProgram: 'Compounding',
+      volume: '60 mL',
+      dispensingForm: 'Transdermal Cream',
+      duration: '60 days (2 months)',
+      treatmentDays: 60,
+      posology: 'Apply 1 mL topically once daily in the morning to clean, dry, hairless, and intact skin.',
+      safetyWarnings: ['Wash hands thoroughly with soap and water immediately after application.'],
+      items: [
+        {
+          id: 'item_2',
+          productName: 'Testosterone (Micronized Base)',
+          dose: '0.75 mg / mL',
+          isVehicleOrBase: false,
+          _needsProductMapping: false,
+        },
+        {
+          id: 'item_3',
+          productName: 'Pentravan Transdermal Base',
+          dose: 'q.s. to 1 mL',
+          isVehicleOrBase: true,
+          _needsProductMapping: false,
+        },
+      ],
+    },
+  ];
+
+  const allMappedItems = parts.flatMap((p) => p.items);
+
+  const newRx = buildImportedPrescriptionPayload({
+    prescriptionSchema,
+    context: {},
+    reviewData,
+    cleanCode: '51524',
+    cleanPatientName: 'Nadeen A A M Albahar',
+    doctorInfo: {
+      finalDoctorName: 'Dr. Marina Cordeiro Fernandes',
+      finalDoctorId: 'dr-marina',
+      finalDoctorSlug: 'dr-marina',
+      finalDoctorLicense: 'DHA 91105387',
+      finalClinicName: 'Nova Plastic Surgery Clinic',
+      finalClinicId: 'nova-clinic',
+    },
+    parts,
+    allMappedItems,
+    resolvedKind: 'Compounded Rx',
+    baseTreatmentLabel: '2-Part Multi-Formula Regimen (Oral Capsules, Transdermal Cream)',
+    finalTreatmentTitle: '2-Part Multi-Formula Regimen (Oral Capsules, Transdermal Cream)',
+    nowIso: '2026-11-30T09:00:00.000Z',
+    createdAt: 'SERVER_TS',
+    updatedAt: 'SERVER_TS',
+  });
+
+  assert.equal(newRx.code, '51524');
+  assert.equal(newRx.patientName, 'Nadeen A A M Albahar');
+  assert.deepEqual(newRx.patient, {
+    name: 'Nadeen A A M Albahar',
+    code: '51524',
+    dob: '1977-05-18',
+    gender: 'Female',
+    age: 49,
+  });
+  assert.equal(newRx.duration, '60 days (2 months)');
+  assert.equal(newRx.courseDurationDays, 60);
+  assert.equal(newRx.partsCount, 2);
+  assert.equal(newRx.isMultiPart, true);
+  assert.equal(newRx.parts.length, 2);
+  assert.equal(newRx.items.length, 3);
+  assert.deepEqual(newRx.applicationInstructions, [
+    'Wash hands thoroughly with soap and water immediately after application.',
+  ]);
+  assert.equal(newRx.validationStatus, 'Ready');
+  assert.equal(newRx.prescriptionDate, '2026-11-19');
+});
+
+test('buildImportedPrescriptionPayload handles missing extractedData safely without throwing', () => {
+  const newRx = buildImportedPrescriptionPayload({
+    prescriptionSchema,
+    reviewData: {},
+    cleanCode: 'RX-9999',
+    cleanPatientName: 'Jane Doe',
+    parts: [{ treatmentProgram: 'Compounding', treatmentType: 'Cream', posology: 'Apply daily', items: [] }],
+    allMappedItems: [],
+    nowIso: '2026-11-30T09:00:00.000Z',
+  });
+
+  assert.equal(newRx.code, 'RX-9999');
+  assert.deepEqual(newRx.patient, {
+    name: 'Jane Doe',
+    code: 'RX-9999',
+    dob: null,
+    gender: null,
+    age: null,
+  });
+  assert.equal(newRx.duration, null);
+  assert.equal(newRx.courseDurationDays, null);
+  assert.deepEqual(newRx.applicationInstructions, []);
+});
+
+test('extractCourseDurationDays resolves months, days, and Fagron defaults', () => {
+  assert.equal(extractCourseDurationDays({ extractedData: { duration: '3 months' } }), 90);
+  assert.equal(extractCourseDurationDays({ parts: [{ duration: '2 months (60 days)' }] }), 60);
+  assert.equal(extractCourseDurationDays({ parts: [{ posology: 'Use for 30 days' }] }), 30);
+  assert.equal(
+    extractCourseDurationDays({ baseTreatmentLabel: 'Fagron TrichoTest', cleanCode: 'BOX03048AATRI' }),
+    90
+  );
+  assert.equal(extractCourseDurationDays({ baseTreatmentLabel: 'Custom Cream', cleanCode: '51524' }), null);
+});
+
+test('Rx import & labels pipeline has zero no-undef or no-dupe-keys ESLint errors', async () => {
+  const filesToCheck = [
+    'src/features/prescriptions/components/ImportPrescriptionModal.jsx',
+    'src/features/prescriptions/utils/buildImportedPrescriptionPayload.js',
+    'src/app/rx/intake/PublicPrescriptionIntakeClient.jsx',
+    'src/app/rx/intake/components/IntakeDoctorSelector.jsx',
+    'src/app/rx/[code]/labels/RxLabelsStandaloneClient.jsx',
+    'src/hooks/usePrescriptionExtraction.js',
+    'src/app/api/labels/import/route.js',
+    'src/app/labels/LabelsPageClient.jsx',
+    'src/app/labels/hooks/useBatchExport.js',
+  ].map((rel) => path.resolve(process.cwd(), rel));
+
+  const eslint = new ESLint({
+    overrideConfig: [
+      {
+        rules: {
+          'no-undef': 'error',
+          'no-dupe-keys': 'error',
+        },
+      },
+    ],
+  });
+
+  const results = await eslint.lintFiles(filesToCheck);
+  const violations = [];
+
+  for (const res of results) {
+    for (const msg of res.messages) {
+      if (msg.ruleId === 'no-undef' || msg.ruleId === 'no-dupe-keys') {
+        violations.push(`${path.relative(process.cwd(), res.filePath)}:${msg.line}:${msg.column} [${msg.ruleId}] ${msg.message}`);
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [], `Found no-undef / no-dupe-keys violations:\n${violations.join('\n')}`);
+});

@@ -29,7 +29,6 @@ export default function RxLabelsStandaloneClient({
 
   return (
     <div style={{
-      minHeight: '100vh',
       minHeight: '100dvh',
       background: '#f8fafc',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',

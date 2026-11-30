@@ -21,6 +21,8 @@ import PhysicianPicker from '../../../components/admin/patients/PhysicianPicker'
 import PharmapolisLabelSvg from '../../../components/prescription/PharmapolisLabelSvg';
 import AlgoliaIngredientSearchInput from './AlgoliaIngredientSearchInput';
 import { usePrescriptionExtraction } from '../../../hooks/usePrescriptionExtraction';
+import { buildImportedPrescriptionPayload } from '../utils/buildImportedPrescriptionPayload';
+import { isGalenicVehicleOrBase } from '../../../services/prescriptionAiService';
 
 function extractIngredientTokens(obj = {}) {
   const names = [];
@@ -472,17 +474,22 @@ export default function ImportPrescriptionModal({
 
       const normalizedBlocks = rawBlocks.map((b, bIdx) => {
         const rawItems = Array.isArray(b.items) ? b.items : (Array.isArray(b.ingredients) ? b.ingredients : []);
+        const parsedDays = Number(b.treatmentDays);
         return {
           treatmentType: b.treatmentType || b.phaseName || b.treatmentProgram || `Formula ${bIdx + 1}`,
           treatmentProgram: b.treatmentProgram || 'Compounding',
           dispensingForm: b.dispensingForm || 'Magistral Solution',
           volume: b.volume || '100 mL',
+          duration: b.duration || '',
+          treatmentDays: Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : null,
           posology: resolveBlockPosology(b),
+          posologySteps: Array.isArray(b.posologySteps) ? b.posologySteps : [],
+          safetyWarnings: Array.isArray(b.safetyWarnings) ? b.safetyWarnings : [],
           items: rawItems.map((it, itIdx) => ({
             id: `item_${bIdx}_${itIdx}_${Date.now()}`,
             name: it.name || it.activeIngredient || '',
             dose: it.dose || it.strength || it.dosage || '',
-            isVehicleOrBase: !!it.isVehicleOrBase,
+            isVehicleOrBase: Boolean(it.isVehicleOrBase || isGalenicVehicleOrBase(it.name || it.activeIngredient || '')),
             productId: it.productId || null,
             sku: it.sku || '',
             isPlaceholder: !!it._isPlaceholder
@@ -510,8 +517,9 @@ export default function ImportPrescriptionModal({
         // Clinical attribution & patient fields
         patientName,
         patientCode: pCode,
+        patientDob: extractedData.patient?.dob || extractedData.dob || '',
         patientAge: lr.patientAge || extractedData.patient?.age || '',
-        patientGender: lr.patientGender || extractedData.patient?.gender || 'Male',
+        patientGender: lr.patientGender || extractedData.patient?.gender || (isLab ? 'Male' : ''),
         clinicName,
         clinicId: extractedData.matchedClinic?.id || '',
         doctorName,
@@ -725,8 +733,6 @@ export default function ImportPrescriptionModal({
         doctorName,
         doctorId,
         doctorLicense,
-        mfgDate,
-        prescriptionDate,
         protocolNumber,
         blocks
       } = reviewData;
@@ -792,9 +798,10 @@ export default function ImportPrescriptionModal({
           let prodSku = item.sku || '';
           let isPlace = !!item.isPlaceholder;
           let matchedName = item.name;
+          const isVehicle = Boolean(item.isVehicleOrBase || isGalenicVehicleOrBase(item.name));
 
-          // If not linked to catalog yet, attempt Algolia/Genomics resolution
-          if (!prodId && item.name) {
+          // If not linked to catalog yet and not a galenic vehicle/base, attempt Algolia/Genomics resolution
+          if (!prodId && item.name && !isVehicle) {
             try {
               const res = await resolveIngredients([{ name: item.name, dose: item.dose }], {
                 supplierHint: 'Fagron Iberia',
@@ -837,14 +844,14 @@ export default function ImportPrescriptionModal({
             concentration: item.dose || '',
             dosage: item.dose || '',
             dose: item.dose || '',
-            isVehicleOrBase: !!item.isVehicleOrBase,
+            isVehicleOrBase: isVehicle,
             quantity: 1,
             price: 0,
             instructions: block.posology || '',
             _aiRawName: item.name,
             _aiRawDose: item.dose,
             _isPlaceholder: isPlace,
-            _needsProductMapping: !prodId || isPlace,
+            _needsProductMapping: !isVehicle && (!prodId || isPlace),
             status: 'Pending'
           };
           mappedBlockItems.push(itemObj);
@@ -859,7 +866,11 @@ export default function ImportPrescriptionModal({
           treatmentProgram: block.treatmentProgram || 'Compounding',
           volume: block.volume || '100 mL',
           dispensingForm: block.dispensingForm || block.treatmentType || 'Magistral Formulation',
+          duration: block.duration || '',
+          treatmentDays: block.treatmentDays || null,
           posology: block.posology || '',
+          posologySteps: Array.isArray(block.posologySteps) ? block.posologySteps : [],
+          safetyWarnings: Array.isArray(block.safetyWarnings) ? block.safetyWarnings : [],
           instructions: block.posology || '',
           items: mappedBlockItems
         });
@@ -879,86 +890,29 @@ export default function ImportPrescriptionModal({
         ? `${testPrefix}${baseTreatmentLabel}`
         : baseTreatmentLabel;
 
-      const newRx = {
-        ...prescriptionSchema,
-        ...context,
-        code: cleanCode,
-        rxCode: cleanCode,
-        prescriptionNumber: cleanCode,
-        fileNumber: cleanCode,
-        patientName: cleanPatientName,
-        patient: typeof reviewData.extractedData?.patient === 'object' ? {
-          ...reviewData.extractedData.patient,
-          name: cleanPatientName,
-          code: cleanCode
-        } : { name: cleanPatientName, code: cleanCode },
-        doctorName: finalDoctorName,
-        doctorId: finalDoctorId,
-        doctorSlug: finalDoctorSlug,
-        doctorLicense: finalDoctorLicense,
-        doctor: {
-          id: finalDoctorId,
-          name: finalDoctorName,
-          displayName: finalDoctorName,
-          license: finalDoctorLicense,
-          clinic: finalClinicName,
-          clinicName: finalClinicName
+      const newRx = buildImportedPrescriptionPayload({
+        prescriptionSchema,
+        context,
+        reviewData,
+        cleanCode,
+        cleanPatientName,
+        doctorInfo: {
+          finalDoctorName,
+          finalDoctorId,
+          finalDoctorSlug,
+          finalDoctorLicense,
+          finalClinicName,
+          finalClinicId
         },
-        clinicName: finalClinicName,
-        clinic: finalClinicName,
-        clinicId: finalClinicId,
-        sourceType: 'fagron_genomics',
-        source: 'fagron',
-        testType: resolvedKind.toLowerCase().replace(/\s+/g, '_'),
-        testName: resolvedKind,
-        status: 'approved',
-        state: 'approved',
-        clinicalStatus: 'approved',
-        isSigned: true,
-        signedAt: new Date().toISOString(),
-        signedBy: finalDoctorName || 'Treating Physician (Clinical Lab Report)',
-        approvalStatus: 'approved',
-        doctorApproval: {
-          approved: true,
-          approvedAt: new Date().toISOString(),
-          approvedBy: finalDoctorName || 'Treating Physician',
-          source: 'imported_signed_clinical_report'
-        },
-        validationStatus: allMappedItems.some(i => i._needsProductMapping) ? 'Needs Review' : 'Ready',
-        treatmentProgram: parts[0]?.treatmentProgram || 'Compounding',
-        treatmentType: baseTreatmentLabel,
-        treatmentTitle: finalTreatmentTitle,
-        importSource: 'fagron_genomics',
-        posology: parts[0]?.posology || '',
-        volume: parts[0]?.volume || '100 mL',
-        dispensingForm: parts[0]?.dispensingForm || 'Magistral Formulation',
-        prescriptionDate: mfgDate || prescriptionDate || new Date().toISOString().split('T')[0],
-        duration: extractedData?.duration || null,
-        courseDurationDays: (() => {
-          const durStr = String(extractedData?.duration || parts[0]?.posology || '').toLowerCase();
-          if (/\b3\s*months?\b|\b90\s*days?\b/.test(durStr)) return 90;
-          if (/\b2\s*months?\b|\b60\s*days?\b/.test(durStr)) return 60;
-          if (/\b1\s*month\b|\b30\s*days?\b/.test(durStr)) return 30;
-          return /fagron|tricho|telo|acne|nutri/i.test(`${baseTreatmentLabel} ${cleanCode}`) ? 90 : null;
-        })(),
-        applicationInstructions: Array.isArray(extractedData?.applicationInstructions) ? extractedData.applicationInstructions : [],
-        patient: {
-          name: cleanPatientName,
-          code: cleanCode,
-          dob: extractedData?.patient?.dob || extractedData?.dob || null,
-          gender: extractedData?.patient?.gender || extractedData?.gender || null,
-          age: extractedData?.patient?.age || extractedData?.age || null,
-        },
-        parts: parts,
-        formulationBlocks: parts,
-        partsCount: parts.length,
-        isMultiPart: parts.length > 1,
-        items: allMappedItems,
-        prescriptionLines: allMappedItems,
-        importedAt: new Date().toISOString(),
+        parts,
+        allMappedItems,
+        resolvedKind,
+        baseTreatmentLabel,
+        finalTreatmentTitle,
+        nowIso: new Date().toISOString(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
-      };
+      });
 
       if (persistEndpoint) {
         pendingDocs.push(newRx);
