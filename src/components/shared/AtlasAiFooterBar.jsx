@@ -8,6 +8,7 @@ import { usePricing } from '@/hooks/usePricing';
 import {
   getContextualAtlasChips,
   resolveFallbackContextTitle,
+  resolveSafeContextTitle,
 } from '@/constants/atlasAiContextChips';
 import '@/styles/atlasAiDrawerGcp.css';
 
@@ -45,10 +46,10 @@ export default function AtlasAiFooterBar({
 
   const contextTitle = useMemo(() => {
     return (
-      portalContextTitle ||
-      screenContext?.contextAnchor?.sectionTitle ||
-      screenContext?.contextAnchor?.name ||
-      screenContext?.title ||
+      resolveSafeContextTitle(portalContextTitle) ||
+      resolveSafeContextTitle(screenContext?.contextAnchor?.sectionTitle) ||
+      resolveSafeContextTitle(screenContext?.contextAnchor?.name) ||
+      resolveSafeContextTitle(screenContext?.title) ||
       resolveFallbackContextTitle(pathname, domTitle, isEs)
     );
   }, [portalContextTitle, screenContext, pathname, domTitle, isEs]);

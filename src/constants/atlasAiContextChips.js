@@ -9,6 +9,38 @@
  */
 
 /**
+ * Safely coerces a string, number, or pageContext/screenContext object
+ * (e.g. { activeTab, label, group }) into a renderable string so React never
+ * throws Minified React error #31 when rendering context titles.
+ */
+export function resolveSafeContextTitle(value, fallback = '') {
+  const safeFallback = typeof fallback === 'string' ? fallback.trim() : '';
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed || safeFallback;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
+  if (value && typeof value === 'object') {
+    const candidates = [
+      value.label,
+      value.sectionTitle,
+      value.title,
+      value.name,
+      value.activeTab,
+      value.group,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim();
+      }
+    }
+  }
+  return safeFallback;
+}
+
+/**
  * Derives a human-readable screen label when a page did not explicitly call
  * useRegisterAtlasContext().
  */

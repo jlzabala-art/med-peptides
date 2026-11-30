@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import path from 'node:path';
 import { ESLint } from 'eslint';
@@ -6,6 +7,7 @@ import {
   buildImportedPrescriptionPayload,
   extractCourseDurationDays,
 } from '../src/features/prescriptions/utils/buildImportedPrescriptionPayload.js';
+import { resolveSafeContextTitle } from '../src/constants/atlasAiContextChips.js';
 import { prescriptionSchema } from '../src/schemas/prescriptionSchema.js';
 
 test('Nadeen multi-formula Rx (51524): builds payload cleanly without ReferenceError and merges patient + duration', () => {
@@ -230,4 +232,46 @@ test('Rx import & labels pipeline has zero no-undef or no-dupe-keys ESLint error
   }
 
   assert.deepEqual(violations, [], `Found no-undef / no-dupe-keys violations:\n${violations.join('\n')}`);
+});
+
+test('resolveSafeContextTitle prevents React error #31 when given pageContext objects', () => {
+  const adminPageCtx = { activeTab: 'prescriptions', label: 'Prescripciones', group: 'Gestión Clínica' };
+  const tabOnlyCtx = { activeTab: 'patients' };
+  const nestedObjCtx = { label: { nested: true }, activeTab: 'overview' };
+
+  assert.equal(resolveSafeContextTitle(adminPageCtx), 'Prescripciones');
+  assert.equal(resolveSafeContextTitle(tabOnlyCtx), 'patients');
+  assert.equal(resolveSafeContextTitle(nestedObjCtx), 'overview');
+  assert.equal(resolveSafeContextTitle({}, 'Admin Portal'), 'Admin Portal');
+  assert.equal(resolveSafeContextTitle(null, 'Admin Portal'), 'Admin Portal');
+  assert.equal(resolveSafeContextTitle(undefined, 'Admin Portal'), 'Admin Portal');
+
+  for (const input of [adminPageCtx, tabOnlyCtx, nestedObjCtx, {}, null, undefined, 42, 'Custom']) {
+    assert.equal(typeof resolveSafeContextTitle(input, 'Fallback'), 'string');
+  }
+});
+
+test('PanelShell and AtlasAiFooterBar guard portalContextTitle with resolveSafeContextTitle', () => {
+  const panelShellSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shell/PanelShell.jsx'),
+    'utf8'
+  );
+  const footerBarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/AtlasAiFooterBar.jsx'),
+    'utf8'
+  );
+
+  assert.equal(
+    panelShellSrc.includes('portalContextTitle={pageContext ||'),
+    false,
+    'PanelShell must not pass raw pageContext object to AtlasAiFooterBar portalContextTitle'
+  );
+  assert.ok(
+    panelShellSrc.includes('resolveSafeContextTitle('),
+    'PanelShell must sanitize portalContextTitle via resolveSafeContextTitle'
+  );
+  assert.ok(
+    footerBarSrc.includes('resolveSafeContextTitle(portalContextTitle)'),
+    'AtlasAiFooterBar must sanitize portalContextTitle via resolveSafeContextTitle'
+  );
 });

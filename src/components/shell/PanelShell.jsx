@@ -12,6 +12,7 @@ import OfflineSyncProvider from '../shared/OfflineSyncProvider';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import AtlasAiFooterBar from '../shared/AtlasAiFooterBar';
 import { useAtlasContext } from '../../context/AtlasContextProvider';
+import { resolveSafeContextTitle } from '../../constants/atlasAiContextChips';
 
 const GlobalQuickCreateHandler = dynamic(() => import('../shared/GlobalQuickCreateHandler'), { ssr: false });
 const PushNotificationPrompt = dynamic(() => import('../ui/PushNotificationPrompt'), { ssr: false });
@@ -114,7 +115,7 @@ export default function PanelShell({
         </PortalLayout>
         <AtlasAiFooterBar
           compact={true}
-          portalContextTitle={pageContext || portalTitle || 'Atlas Portal'}
+          portalContextTitle={resolveSafeContextTitle(pageContext, resolveSafeContextTitle(portalTitle, 'Atlas Portal'))}
           onOpenPortalDrawer={(initialPrompt) => {
             openAtlasAi(initialPrompt ? { query: initialPrompt, initialPrompt } : null);
           }}
