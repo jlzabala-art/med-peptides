@@ -5,7 +5,6 @@ import {
   Download,
   Share2,
   Check,
-  ChevronRight,
   ChevronDown,
   ShieldCheck,
   MessageSquare,
@@ -44,6 +43,7 @@ import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { filterAdminDirectoryGroups } from '@/constants/publicAdminDirectory';
 import {
@@ -382,7 +382,7 @@ export default function PatientDnaPortalClient({
   };
 
   return (
-    <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ backgroundColor: '#f8f9fa', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* ── Unified 56px Google Cloud Console Top Navigation Bar ── */}
       <header
         style={{
@@ -397,8 +397,7 @@ export default function PatientDnaPortalClient({
         <div
           className="dna-topbar-inner"
           style={{
-            maxWidth: '1440px',
-            margin: '0 auto',
+            width: '100%',
             minHeight: '56px',
             padding: '6px 1.25rem',
             display: 'flex',
@@ -770,13 +769,14 @@ export default function PatientDnaPortalClient({
                       backgroundColor: selectedLanguage === 'en' ? '#f1f3f4' : 'transparent',
                       fontSize: '0.74rem',
                       fontWeight: selectedLanguage === 'en' ? 700 : 500,
+                      color: '#202124',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px'
                     }}
                   >
-                    🇬🇧 English
+                    EN · English
                   </button>
                   <button
                     type="button"
@@ -789,13 +789,14 @@ export default function PatientDnaPortalClient({
                       backgroundColor: selectedLanguage === 'ar' ? '#f1f3f4' : 'transparent',
                       fontSize: '0.74rem',
                       fontWeight: selectedLanguage === 'ar' ? 700 : 500,
+                      color: '#202124',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px'
                     }}
                   >
-                    🇦🇪 العربية (AR)
+                    AR · العربية
                   </button>
                   <button
                     type="button"
@@ -808,13 +809,14 @@ export default function PatientDnaPortalClient({
                       backgroundColor: selectedLanguage === 'es' ? '#f1f3f4' : 'transparent',
                       fontSize: '0.74rem',
                       fontWeight: selectedLanguage === 'es' ? 700 : 500,
+                      color: '#202124',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px'
                     }}
                   >
-                    🇪🇸 Español
+                    ES · Español
                   </button>
                 </div>
               )}
@@ -862,7 +864,7 @@ export default function PatientDnaPortalClient({
                     borderRadius: '4px',
                     border: 'none',
                     backgroundColor: audienceMode === 'nutritionist' ? '#ffffff' : 'transparent',
-                    color: audienceMode === 'nutritionist' ? '#0f766e' : '#5f6368',
+                    color: audienceMode === 'nutritionist' ? '#1a73e8' : '#5f6368',
                     fontSize: '0.72rem',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -960,7 +962,7 @@ export default function PatientDnaPortalClient({
                         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                       >
-                        <Utensils size={14} color="#1a73e8" />
+                        <Utensils size={14} color="#5f6368" />
                         <div>
                           <div style={{ fontWeight: 600 }}>Nutritionist Dossier (Merged 24Genetics)</div>
                           <div style={{ fontSize: '0.66rem', color: '#5f6368' }}>Full guide + original 24Genetics report</div>
@@ -984,7 +986,7 @@ export default function PatientDnaPortalClient({
                         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                       >
-                        <Pill size={14} color="#188038" />
+                        <Pill size={14} color="#5f6368" />
                         <div>
                           <div style={{ fontWeight: 600 }}>Formulation &amp; SNPs Dossier (Merged)</div>
                           <div style={{ fontSize: '0.66rem', color: '#5f6368' }}>Includes 24Genetics CE-IVD annex</div>
@@ -1010,7 +1012,7 @@ export default function PatientDnaPortalClient({
                     onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
                     onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                   >
-                    <Printer size={14} color="#0d9488" />
+                    <Printer size={14} color="#5f6368" />
                     <div>
                       <div style={{ fontWeight: 600 }}>Patient Meal &amp; Food Guide (11p)</div>
                       <div style={{ fontSize: '0.66rem', color: '#5f6368' }}>Simple edition · No lab annexes</div>
@@ -1061,13 +1063,13 @@ export default function PatientDnaPortalClient({
                       border: 'none',
                       backgroundColor: 'transparent',
                       fontSize: '0.76rem',
-                      color: '#188038',
+                      color: '#202124',
                       cursor: 'pointer'
                     }}
                     onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
                     onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
                   >
-                    <MessageSquare size={14} color="#188038" />
+                    <MessageSquare size={14} color="#5f6368" />
                     <span>Share on WhatsApp</span>
                   </button>
                 </div>
@@ -1327,143 +1329,70 @@ export default function PatientDnaPortalClient({
         })}
       </div>
 
-      {/* ── Main Master Layout (2-Column Grid on Laptop / 1-Column on Mobile) ── */}
-      <div
-        style={{
-          maxWidth: '1440px',
-          margin: '0 auto',
-          width: '100%',
-          padding: '1.25rem 1.25rem 5rem 1.25rem',
-          flex: 1
-        }}
-      >
-        <div className="dna-portal-grid">
-          {/* ── Unified Single-Card Google Cloud Left Sidebar (>= 1024px) ── */}
-          <aside className="dna-desktop-sidebar">
-            <div className="gcp-sb-card">
-              {/* Zone 1: Verified Clinical Specimen Identity */}
-              <div style={{ padding: '0.85rem 0.9rem', borderBottom: '1px solid #e8eaed' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '0.62rem', fontWeight: 700, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '1px 6px', borderRadius: '4px', letterSpacing: '0.03em' }}>
-                    CE-IVD CERTIFIED
-                  </span>
-                  <StatusBadge status="active" customLabel="Active" />
-                </div>
-                <h3 style={{ margin: '0 0 3px 0', fontSize: '0.96rem', fontWeight: 600, color: '#202124' }}>
-                  {patientName}
-                </h3>
-                <div style={{ fontSize: '0.72rem', color: '#5f6368', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>Specimen:</span>
-                  <CopyableId value={sampleCode} displayValue={sampleCode} />
-                </div>
-                <div style={{ fontSize: '0.70rem', color: '#5f6368', borderTop: '1px solid #f1f3f4', paddingTop: '6px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <div><strong style={{ color: '#3c4043' }}>Clinic:</strong> {clinic}</div>
-                  {currentDoctor && <div><strong style={{ color: '#3c4043' }}>Doctor:</strong> {currentDoctor}</div>}
-                </div>
+      {/* ── Main Master Layout (GCP Edge-to-Edge Console Rail >= 1024px) ── */}
+      <div style={{ flex: 1, '--atlas-console-top': '56px' }}>
+        <AtlasLeftRailLayout
+          variant="console"
+          productIcon={Dna}
+          title={patientName}
+          storageKey="atlas_rail_dna_portal"
+          showMobilePill={false}
+          navTitle="Report Chapters"
+          navItems={CHAPTERS.map((ch) => ({
+            id: ch.id,
+            label: ch.label,
+            icon: ch.icon,
+          }))}
+          activeNavId={activeChapter}
+          onSelectNav={setActiveChapter}
+          secondaryNavTitle="Quick Actions"
+          secondaryNavItems={[
+            {
+              id: 'share-chef',
+              label: 'Share Menu with Chef',
+              icon: MessageSquare,
+              onClick: handleChefWhatsAppShare,
+            },
+            ...(isNutritionistView
+              ? [
+                  {
+                    id: 'create-rx',
+                    label: selectedLanguage === 'es' ? 'Crear Prescripción' : 'Create Rx / Plan',
+                    icon: Pill,
+                    href: `/rx/intake?patient=${encodeURIComponent(patientName)}&dna=${encodeURIComponent(sampleCode)}`,
+                  },
+                ]
+              : []),
+            ...(canAccessNutritionist || isAdminUser
+              ? [
+                  { id: 'doctors-portal', label: 'Doctors Portal', icon: Users, href: '/dr' },
+                  { id: 'patients-portal', label: 'Patients Portal', icon: User, href: '/patient' },
+                ]
+              : []),
+          ]}
+          extraRailContent={
+            <div style={{ margin: '10px 16px 4px', paddingTop: '10px', borderTop: '1px solid #e8eaed' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '6px' }}>
+                <span style={{ fontSize: '0.62rem', fontWeight: 700, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '1px 6px', borderRadius: '4px', letterSpacing: '0.03em' }}>
+                  CE-IVD CERTIFIED
+                </span>
+                <StatusBadge status="active" customLabel="Active" />
               </div>
-
-              {/* Zone 2: Report Chapters (Standard GCP Rail Rows) */}
-              <nav aria-label="Report Chapters" style={{ padding: '0.55rem 0' }}>
-                <div className="gcp-sb-section-title gcp-sb-section-title--static" style={{ marginBottom: '4px' }}>
-                  Report Chapters
-                </div>
-                <div className="gcp-sb-items" style={{ paddingRight: '0.45rem' }}>
-                  {CHAPTERS.map((ch) => {
-                    const isActive = activeChapter === ch.id;
-                    const ChapterIcon = ch.icon;
-                    return (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        onClick={() => setActiveChapter(ch.id)}
-                        className={`gcp-sb-item${isActive ? ' is-active' : ''}`}
-                        style={{ paddingTop: '7px', paddingBottom: '7px', minHeight: '40px' }}
-                      >
-                        <span className="gcp-sb-item-main" style={{ alignItems: 'center' }}>
-                          <span className="gcp-sb-item-icon">
-                            <ChapterIcon size={15} />
-                          </span>
-                          <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-                            <span className="gcp-sb-item-label" style={{ fontSize: '0.79rem' }}>
-                              {ch.label}
-                            </span>
-                            <span style={{ fontSize: '0.66rem', color: isActive ? '#1a73e8' : '#70757a', fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {isNutritionistView ? ch.subtitle : (ch.patientSubtitle || ch.subtitle)}
-                            </span>
-                          </span>
-                        </span>
-                        {isActive && <ChevronRight size={14} color="#1a73e8" style={{ flexShrink: 0 }} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
-
-              {/* Zone 3: Quick Actions (Monochrome Neutral Resting State per Rules #40/#57) */}
-              <div style={{ padding: '0.75rem 0.9rem', borderTop: '1px solid #e8eaed', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '2px' }}>
-                  Quick Actions
-                </div>
-                <button
-                  type="button"
-                  onClick={handleChefWhatsAppShare}
-                  className="dna-qa-btn dna-qa-btn--whatsapp"
-                >
-                  <MessageSquare size={14} />
-                  <span>Send Menu to Chef (WA)</span>
-                </button>
-
-                <a
-                  href={isNutritionistView ? mealPlanPdfUrl : mealPlanPdfUrlLight}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="dna-qa-btn dna-qa-btn--pdf"
-                >
-                  <Printer size={14} />
-                  <span>{isNutritionistView ? 'Nutritionist Dossier PDF' : 'Print Kitchen Guide (5p)'}</span>
-                </a>
-
-                {isNutritionistView && (
-                  <a
-                    href={`/rx/intake?patient=${encodeURIComponent(patientName)}&dna=${encodeURIComponent(sampleCode)}`}
-                    className="gcp-btn-primary"
-                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.74rem', minHeight: '34px', textDecoration: 'none' }}
-                  >
-                    <Pill size={14} />
-                    <span>{selectedLanguage === 'es' ? 'Crear Prescripción / Plan' : 'Create Rx / Supplement Plan'}</span>
-                  </a>
-                )}
+              <div style={{ fontSize: '0.72rem', color: '#5f6368', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>Specimen:</span>
+                <CopyableId value={sampleCode} displayValue={sampleCode} />
               </div>
-
-              {/* Zone 4: Staff-Only External Portal Switcher (Hidden from pure patients) */}
-              {(canAccessNutritionist || isAdminUser) && (
-                <div style={{ padding: '0.65rem 0', borderTop: '1px solid #e8eaed' }}>
-                  <div className="gcp-sb-section-title gcp-sb-section-title--static" style={{ marginBottom: '4px' }}>
-                    External Portals
-                  </div>
-                  <div className="gcp-sb-items" style={{ paddingRight: '0.45rem' }}>
-                    <a href="/dr" className="gcp-sb-item" style={{ minHeight: '32px', fontSize: '0.76rem' }}>
-                      <span className="gcp-sb-item-main">
-                        <span className="gcp-sb-item-icon"><Users size={14} /></span>
-                        <span className="gcp-sb-item-label">Doctors Portal</span>
-                      </span>
-                      <ExternalLink size={12} color="#80868b" />
-                    </a>
-                    <a href="/patient" className="gcp-sb-item" style={{ minHeight: '32px', fontSize: '0.76rem' }}>
-                      <span className="gcp-sb-item-main">
-                        <span className="gcp-sb-item-icon"><User size={14} /></span>
-                        <span className="gcp-sb-item-label">Patients Portal</span>
-                      </span>
-                      <ExternalLink size={12} color="#80868b" />
-                    </a>
-                  </div>
-                </div>
-              )}
+              <div style={{ fontSize: '0.70rem', color: '#5f6368', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <div><strong style={{ color: '#3c4043' }}>Clinic:</strong> {clinic}</div>
+                {currentDoctor && <div><strong style={{ color: '#3c4043' }}>Doctor:</strong> {currentDoctor}</div>}
+              </div>
             </div>
-          </aside>
-
+          }
+          collapseLabel="Collapse"
+          expandLabel="Expand"
+        >
           {/* ── Main Content Canvas (Renders Active Chapter) ── */}
-          <main style={{ minWidth: 0 }}>
+          <main className="dna-console-main">
             {/* Executive Roadmap: Rendered ONLY in Chapter 1 to avoid cluttering Chapters 2–7 */}
             {activeChapter === 'priorities' && showRoadmap && (
               <DnaReportRoadmap
@@ -1595,7 +1524,7 @@ export default function PatientDnaPortalClient({
               />
             )}
           </main>
-        </div>
+        </AtlasLeftRailLayout>
       </div>
 
       {/* ── GCP Modal: Clinician & Patient Authentication (Login) ── */}
@@ -1677,10 +1606,15 @@ export default function PatientDnaPortalClient({
                   color: loginRole === 'doctor' ? '#1a73e8' : '#5f6368',
                   fontWeight: loginRole === 'doctor' ? 600 : 500,
                   fontSize: '0.78rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
                 }}
               >
-                👨‍⚕️ Nutritionist / Specialist
+                <Lock size={13} />
+                <span>Nutritionist / Specialist</span>
               </button>
               <button
                 type="button"
@@ -1694,10 +1628,15 @@ export default function PatientDnaPortalClient({
                   color: loginRole === 'patient' ? '#1a73e8' : '#5f6368',
                   fontWeight: loginRole === 'patient' ? 600 : 500,
                   fontSize: '0.78rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
                 }}
               >
-                👤 Patient Portal
+                <User size={13} />
+                <span>Patient Portal</span>
               </button>
             </div>
 
@@ -1911,11 +1850,21 @@ export default function PatientDnaPortalClient({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 <div style={{ border: '1px solid #dadce0', borderRadius: '6px', padding: '10px' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124' }}>
-                    How do I read the 🟢🟡🔴 traffic lights?
+                  <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span>How do I read the traffic lights?</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }} aria-hidden="true">
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e' }} />
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#f29900' }} />
+                      <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ea4335' }} />
+                    </span>
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
-                    🟢 <strong>Eat Freely:</strong> Genetically optimal. 🟡 <strong>Normal Portion:</strong> Consume 1-2x/week with plate sequencing. 🔴 <strong>Avoid:</strong> Triggers inflammatory or insulin spikes.
+                  <div style={{ fontSize: '0.72rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.5 }}>
+                    <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e', marginRight: '5px' }} />
+                    <strong>Eat Freely:</strong> Genetically optimal.{' '}
+                    <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#f29900', marginRight: '5px' }} />
+                    <strong>Normal Portion:</strong> Consume 1-2x/week with plate sequencing.{' '}
+                    <span style={{ display: 'inline-block', width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ea4335', marginRight: '5px' }} />
+                    <strong>Avoid:</strong> Triggers inflammatory or insulin spikes.
                   </div>
                 </div>
 
@@ -1943,21 +1892,8 @@ export default function PatientDnaPortalClient({
               <button
                 type="button"
                 onClick={() => handleWhatsAppShare(selectedLanguage)}
-                style={{
-                  width: '100%',
-                  padding: '10px',
-                  backgroundColor: '#188038',
-                  color: '#ffffff',
-                  borderRadius: '6px',
-                  border: 'none',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  cursor: 'pointer'
-                }}
+                className="gcp-btn-primary"
+                style={{ width: '100%', justifyContent: 'center', minHeight: '38px' }}
               >
                 <MessageSquare size={16} />
                 <span>Chat with Nutrition Genetics Concierge</span>
@@ -1980,7 +1916,7 @@ export default function PatientDnaPortalClient({
             gap: '6px',
             padding: '10px 12px',
             backgroundColor: '#ffffff',
-            color: '#188038',
+            color: '#3c4043',
             borderRadius: '4px',
             border: '1px solid #dadce0',
             fontWeight: 500,
@@ -2046,17 +1982,17 @@ export default function PatientDnaPortalClient({
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
+                <h3 style={{ margin: 0, fontSize: '1.0rem', fontWeight: 600, color: '#202124' }}>
                   {canAccessNutritionist ? 'Portal QR Codes · Patient & Nutritionist' : 'My Personal DNA Portal QR'}
                 </h3>
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748b' }}>
+                <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#5f6368' }}>
                   {patientName} · Sample #{sampleCode}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsQrModalOpen(false)}
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#5f6368' }}
               >
                 <X size={18} />
               </button>
@@ -2064,63 +2000,45 @@ export default function PatientDnaPortalClient({
 
             <div style={{ display: 'grid', gridTemplateColumns: canAccessNutritionist && nutritionistPortalUrl ? 'repeat(auto-fit, minmax(240px, 1fr))' : '1fr', gap: '16px' }}>
               {/* Patient QR (Always visible) */}
-              <div style={{ border: '1.5px solid #99f6e4', borderRadius: '10px', padding: '16px', backgroundColor: '#f0fdfa', textAlign: 'center' }}>
-                <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 800, color: '#0f766e', backgroundColor: '#ccfbf1', padding: '2px 8px', borderRadius: '4px', marginBottom: '10px', textTransform: 'uppercase' }}>
+              <div style={{ border: '1px solid #dadce0', borderRadius: '8px', padding: '16px', backgroundColor: '#ffffff', textAlign: 'center' }}>
+                <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', backgroundColor: '#e8f0fe', border: '1px solid #d2e3fc', padding: '2px 8px', borderRadius: '4px', marginBottom: '10px', textTransform: 'uppercase' }}>
                   Patient QR · Practical View Only
                 </span>
-                <div style={{ backgroundColor: '#ffffff', padding: '12px', borderRadius: '8px', display: 'inline-block', border: '1px solid #e2e8f0', marginBottom: '10px' }}>
+                <div style={{ backgroundColor: '#ffffff', padding: '12px', borderRadius: '8px', display: 'inline-block', border: '1px solid #e8eaed', marginBottom: '10px' }}>
                   <QRCodeSVG value={patientPortalUrl} size={156} level="M" includeMargin={false} />
                 </div>
-                <p style={{ fontSize: '0.72rem', color: '#475569', margin: '0 0 10px 0', lineHeight: 1.4 }}>
+                <p style={{ fontSize: '0.72rem', color: '#5f6368', margin: '0 0 10px 0', lineHeight: 1.4 }}>
                   Share with the patient. Shows meal plan, food traffic lights &amp; simple PDF only (no SNPs or lab annexes).
                 </p>
                 <button
                   type="button"
                   onClick={() => handleCopySpecificUrl('patient', patientPortalUrl)}
-                  style={{
-                    width: '100%',
-                    padding: '7px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid #0d9488',
-                    backgroundColor: copiedQrType === 'patient' ? '#0d9488' : '#ffffff',
-                    color: copiedQrType === 'patient' ? '#ffffff' : '#0f766e',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
+                  className="gcp-btn-primary"
+                  style={{ width: '100%', justifyContent: 'center', fontSize: '0.74rem' }}
                 >
-                  {copiedQrType === 'patient' ? '✓ Patient Link Copied' : 'Copy Patient Link'}
+                  {copiedQrType === 'patient' ? 'Patient Link Copied' : 'Copy Patient Link'}
                 </button>
               </div>
 
               {/* Nutritionist QR (ONLY visible when authorized) */}
               {canAccessNutritionist && nutritionistPortalUrl && (
-                <div style={{ border: '1.5px solid #bfdbfe', borderRadius: '10px', padding: '16px', backgroundColor: '#eff6ff', textAlign: 'center' }}>
-                  <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 800, color: '#003666', backgroundColor: '#dbeafe', padding: '2px 8px', borderRadius: '4px', marginBottom: '10px', textTransform: 'uppercase' }}>
+                <div style={{ border: '1px solid #dadce0', borderRadius: '8px', padding: '16px', backgroundColor: '#ffffff', textAlign: 'center' }}>
+                  <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 700, color: '#3c4043', backgroundColor: '#f1f3f4', border: '1px solid #dadce0', padding: '2px 8px', borderRadius: '4px', marginBottom: '10px', textTransform: 'uppercase' }}>
                     Nutritionist QR · Full SNPs + Preview
                   </span>
-                  <div style={{ backgroundColor: '#ffffff', padding: '12px', borderRadius: '8px', display: 'inline-block', border: '1px solid #e2e8f0', marginBottom: '10px' }}>
+                  <div style={{ backgroundColor: '#ffffff', padding: '12px', borderRadius: '8px', display: 'inline-block', border: '1px solid #e8eaed', marginBottom: '10px' }}>
                     <QRCodeSVG value={nutritionistPortalUrl} size={156} level="M" includeMargin={false} />
                   </div>
-                  <p style={{ fontSize: '0.72rem', color: '#475569', margin: '0 0 10px 0', lineHeight: 1.4 }}>
+                  <p style={{ fontSize: '0.72rem', color: '#5f6368', margin: '0 0 10px 0', lineHeight: 1.4 }}>
                     For specialist use. Unlocks full SNPs/rsIDs, merged 24Genetics PDF &amp; Patient Preview toggle.
                   </p>
                   <button
                     type="button"
                     onClick={() => handleCopySpecificUrl('nutritionist', nutritionistPortalUrl)}
-                    style={{
-                      width: '100%',
-                      padding: '7px 12px',
-                      borderRadius: '6px',
-                      border: '1px solid #003666',
-                      backgroundColor: copiedQrType === 'nutritionist' ? '#003666' : '#ffffff',
-                      color: copiedQrType === 'nutritionist' ? '#ffffff' : '#003666',
-                      fontSize: '0.74rem',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
+                    className="gcp-btn-secondary"
+                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.74rem' }}
                   >
-                    {copiedQrType === 'nutritionist' ? '✓ Nutritionist Link Copied' : 'Copy Nutritionist Link'}
+                    {copiedQrType === 'nutritionist' ? 'Nutritionist Link Copied' : 'Copy Nutritionist Link'}
                   </button>
                 </div>
               )}
@@ -2131,46 +2049,16 @@ export default function PatientDnaPortalClient({
 
       {/* ── Responsive CSS Rules ── */}
       <style jsx>{`
-        .dna-portal-grid {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 1.5rem;
-        }
-        .dna-desktop-sidebar {
-          display: none;
+        .dna-console-main {
+          min-width: 0;
+          width: 100%;
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 1.25rem 1.5rem 5rem;
+          box-sizing: border-box;
         }
         .dna-mobile-only-flex {
           display: flex;
-        }
-        .dna-qa-btn {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 7px 10px;
-          border-radius: 4px;
-          background-color: #ffffff;
-          color: #5f6368;
-          border: 1px solid #dadce0;
-          font-size: 0.74rem;
-          font-weight: 500;
-          text-decoration: none;
-          cursor: pointer;
-          transition: all 0.14s ease;
-        }
-        .dna-qa-btn:hover {
-          background-color: #f8f9fa;
-          color: #202124;
-          border-color: #cbd5e1;
-        }
-        .dna-qa-btn--whatsapp:hover {
-          color: #137333;
-          background-color: #f0fdf4;
-          border-color: #86efac;
-        }
-        .dna-qa-btn--pdf:hover {
-          color: #1a73e8;
-          background-color: #e8f0fe;
-          border-color: #bfdbfe;
         }
         .dna-mobile-pill-bar {
           display: flex;
@@ -2181,7 +2069,7 @@ export default function PatientDnaPortalClient({
           top: 56px;
           z-index: 35;
           background: #ffffff;
-          border-bottom: 1px solid #e2e8f0;
+          border-bottom: 1px solid #dadce0;
           -webkit-overflow-scrolling: touch;
         }
         .dna-mobile-bottom-bar {
@@ -2193,7 +2081,7 @@ export default function PatientDnaPortalClient({
           right: 0;
           padding: 10px 1rem;
           background: #ffffff;
-          border-top: 1px solid #e2e8f0;
+          border-top: 1px solid #dadce0;
           box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
           z-index: 50;
         }
@@ -2205,6 +2093,9 @@ export default function PatientDnaPortalClient({
         }
 
         @media (max-width: 768px) {
+          .dna-console-main {
+            padding: 1rem 0.9rem 5rem;
+          }
           .dna-hide-mobile {
             display: none !important;
           }
@@ -2222,19 +2113,6 @@ export default function PatientDnaPortalClient({
         @media (min-width: 1024px) {
           .dna-mobile-only-flex {
             display: none !important;
-          }
-          .dna-portal-grid {
-            grid-template-columns: 272px minmax(0, 1fr);
-            gap: 1.5rem;
-            align-items: start;
-          }
-          .dna-desktop-sidebar {
-            display: flex;
-            flex-direction: column;
-            position: sticky;
-            top: 72px;
-            max-height: calc(100vh - 88px);
-            overflow-y: auto;
           }
           .dna-mobile-pill-bar {
             display: none;
