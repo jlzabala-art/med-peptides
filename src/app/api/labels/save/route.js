@@ -7,6 +7,8 @@ import { getCustomsFriendlySuggestions } from '@/utils/labels/customsNaming';
 import { deepSanitize, resolvePrescriptionDocAdmin } from '@/lib/labels/resolvePrescriptionAdmin';
 import { normalizePrescriptionWritePayload } from '@/utils/firestoreModelGuard';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
+import { normalizeStorageCondition, getDefaultStorageForLabel } from '@/constants/labelStoragePresets';
+import { validateLabelDates } from '@/constants/labelDateRules';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,6 +80,21 @@ export async function POST(request) {
     const phaseIdx = Math.max(0, (currentItem.phaseNumber || selectedProductIdx + 1) - 1);
     const partKey = `part_${phaseIdx + 1}`;
 
+    // Strict GMP Date Guard: reject BUD <= Date of preparation
+    const dateValidation = validateLabelDates({
+      prodDate: currentItem.prodDate || currentItem.mfgDate || existingData?.mfgDate || existingData?.prodDate || existingData?.date,
+      expDate: currentItem.expDate || currentItem.expiryDate || currentItem.bud,
+    });
+    if (!dateValidation.valid) {
+      return NextResponse.json({
+        success: false,
+        error: dateValidation.messageEn,
+        code: dateValidation.code,
+        mfgDate: dateValidation.mfgIso,
+        expDate: dateValidation.expIso,
+      }, { status: 400 });
+    }
+
     // Resolve Customs & Delivery Titles
     const shippingTitleResolved = currentItem.shippingTitle
       || getCustomsFriendlySuggestions(currentItem)[0]
@@ -89,11 +106,12 @@ export async function POST(request) {
 
     // Dual Delivery Label Options: 1) Clinical 100% Prescription vs 2) Customs GCC Discreet
     const customsDefaultTitle = getCustomsFriendlySuggestions(currentItem)[0] || 'Botanical Nutrient Complex';
+    const normalizedStorage = normalizeStorageCondition(currentItem.storage, getDefaultStorageForLabel(currentItem));
     const deliveryLabelsDual = {
       clinical: {
         title: currentItem.productTitle || currentItem.productName || deliveryTitleResolved,
         directions: currentItem.directions || '',
-        storage: currentItem.storage || 'Store at room temperature.',
+        storage: normalizedStorage,
         type: 'clinical_100_percent',
         updatedAt: nowIso
       },
@@ -143,6 +161,7 @@ export async function POST(request) {
     const updatedLabelRecord = {
       ...prevLabel,
       ...currentItem,
+      storage: normalizedStorage,
       phaseNumber: phaseIdx + 1,
       partKey,
       version: nextVersion,

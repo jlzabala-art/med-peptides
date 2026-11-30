@@ -21,10 +21,13 @@ import {
   BookOpen,
   SlidersHorizontal,
   ChevronDown,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DataTable from '@/components/ui/DataTable';
+import EmptyState from '@/components/ui/EmptyState';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import LabelsRowQuickPreview from './LabelsRowQuickPreview';
 import LabelsQuickReprintDrawer from './LabelsQuickReprintDrawer';
@@ -489,6 +492,12 @@ export default function LabelsHomeView({
   allWorklistItems = [],
   onRefreshWorklist,
   hideDesktopTabs = false,
+  kpiScope = 'filtered',
+  setKpiScope,
+  filteredWorklistKpis = null,
+  globalUnprintedCount = 0,
+  worklistSourceCount = 0,
+  onResetFilters,
 }) {
   const { role } = useRoleAccess();
   const [statusOverrides, setStatusOverrides] = useState({});
@@ -583,8 +592,70 @@ export default function LabelsHomeView({
     );
   };
 
+  const isGlobalScope = kpiScope === 'global';
+  const filteredTotalDossiers = filteredWorklistKpis?.totalDossiers ?? allWorklistItems?.length ?? 0;
+  const filteredPendingCount = filteredWorklistKpis?.pendingPrintCount ?? worklistTabCounts?.unprinted ?? 0;
+  const filteredPrintedCount = filteredWorklistKpis?.printedA4Count ?? 0;
+  const filteredIngested7d = filteredWorklistKpis?.uploadedThisWeek ?? 0;
+
+  const globalTotalDossiers = labelsKpis?.totalPrescriptions ?? worklistSourceCount ?? filteredTotalDossiers;
+  const globalPendingTotal = globalUnprintedCount || (worklistTabCounts?.unprinted ?? 0);
+  const globalPrintedTotal = labelsKpis?.totalPrintedA4Count ?? 0;
+  const globalIngested7d = labelsKpis?.uploadedThisWeek ?? 0;
+
+  const displayTotalDossiers = isGlobalScope ? globalTotalDossiers : filteredTotalDossiers;
+  const displayPendingCount = isGlobalScope ? globalPendingTotal : filteredPendingCount;
+  const displayPrintedCount = isGlobalScope ? globalPrintedTotal : filteredPrintedCount;
+  const displayIngested7d = isGlobalScope ? globalIngested7d : filteredIngested7d;
+
+  const handleResetAllFilters = () => {
+    if (onResetFilters) {
+      onResetFilters();
+      return;
+    }
+    setWorklistTab?.('all');
+    setWorklistDateRange?.('30d');
+    setWorklistCorridorFilter?.('all');
+    setWorklistCountryFilter?.('all');
+    setWorklistTestFilter?.('all');
+    setSearchQuery?.('');
+    setWorklistPage?.(1);
+  };
+
   return (
     <div className="pls-gcp-home">
+      {/* Golden Rule #22: Explicit KPI Scope Indicator + Scope Switcher */}
+      <div className="pls-kpi-scope-bar">
+        <div className="pls-kpi-scope-badge">
+          <span
+            className="pls-kpi-scope-dot"
+            style={{ backgroundColor: isGlobalScope ? '#0f766e' : '#1a73e8' }}
+          />
+          <span>
+            {isGlobalScope
+              ? `Entire Database (Unfiltered · ${globalTotalDossiers} dossiers)`
+              : `Matching Active Filters (${filteredTotalDossiers} dossiers)`}
+          </span>
+        </div>
+
+        <div className="pls-kpi-scope-switcher" role="group" aria-label="KPI metrics scope">
+          <button
+            type="button"
+            className={`pls-scope-btn${!isGlobalScope ? ' is-active' : ''}`}
+            onClick={() => setKpiScope?.('filtered')}
+          >
+            Filtered View
+          </button>
+          <button
+            type="button"
+            className={`pls-scope-btn${isGlobalScope ? ' is-active' : ''}`}
+            onClick={() => setKpiScope?.('global')}
+          >
+            Global DB
+          </button>
+        </div>
+      </div>
+
       {/* 4 Clinical & Print Audit KPI Metric Cards (Clickable Quick-Filters) */}
       <div className="pls-gcp-kpis">
         <button
@@ -602,14 +673,14 @@ export default function LabelsHomeView({
           }}
         >
           <div className="pls-gcp-kpi-top">
-            <span>{isEs ? 'Prescripciones Disponibles' : 'Available Prescriptions'}</span>
+            <span>Available Prescriptions</span>
             <Database size={15} color="#1a73e8" />
           </div>
           <div className="pls-gcp-kpi-val">
-            {labelsKpis.totalPrescriptions || 339} {isEs ? 'Recetas' : 'Dossiers'}
+            {displayTotalDossiers} Dossiers
           </div>
           <div className="pls-gcp-kpi-sub">
-            {isEs ? 'Base de datos clínica centralizada' : 'Centralized clinical database'}
+            {isGlobalScope ? 'Centralized clinical database' : `Scoped to ${worklistDateRange === 'all' ? 'all time' : worklistDateRange} & facets`}
           </div>
         </button>
 
@@ -627,14 +698,14 @@ export default function LabelsHomeView({
           }}
         >
           <div className="pls-gcp-kpi-top">
-            <span>{isEs ? 'Pendientes de Imprimir' : 'Pending Print Queue'}</span>
+            <span>Pending Print Queue</span>
             <Printer size={15} color="#0d9488" />
           </div>
           <div className="pls-gcp-kpi-val">
-            {worklistTabCounts?.unprinted ?? unprintedCodes.length} {isEs ? 'Listas' : 'Ready'}
+            {displayPendingCount} Ready
           </div>
           <div className="pls-gcp-kpi-sub">
-            {isEs ? 'Recetas recientes sin imprimir' : 'Recent unprinted prescriptions'}
+            {isGlobalScope ? 'All unprinted prescriptions in DB' : 'Unprinted in active filter view'}
           </div>
         </button>
 
@@ -652,14 +723,14 @@ export default function LabelsHomeView({
           }}
         >
           <div className="pls-gcp-kpi-top">
-            <span>{isEs ? 'Etiquetas A4 Impresas' : 'A4 Labels Printed'}</span>
+            <span>A4 Labels Printed</span>
             <ShieldCheck size={15} color="#16a34a" />
           </div>
           <div className="pls-gcp-kpi-val">
-            {labelsKpis.totalPrintedA4Count ?? 0} {isEs ? 'Impresas' : 'Printed'}
+            {displayPrintedCount} Printed
           </div>
           <div className="pls-gcp-kpi-sub">
-            {isEs ? 'Trazabilidad de impresión por lote' : 'Cumulative A4 batch audit trail'}
+            {isGlobalScope ? 'Cumulative A4 batch audit trail' : 'Printed dossiers in active view'}
           </div>
         </button>
 
@@ -678,14 +749,14 @@ export default function LabelsHomeView({
           }}
         >
           <div className="pls-gcp-kpi-top">
-            <span>{isEs ? 'Cargas Recientes (7 Días)' : 'Ingested (Last 7 Days)'}</span>
+            <span>Ingested (Last 7 Days)</span>
             <Clock size={15} color="#7c3aed" />
           </div>
           <div className="pls-gcp-kpi-val">
-            {labelsKpis.uploadedThisWeek ?? 0} {isEs ? 'Nuevas' : 'New RXs'}
+            {displayIngested7d} New RXs
           </div>
           <div className="pls-gcp-kpi-sub">
-            {isEs ? 'Prescripciones sincronizadas esta semana' : 'Prescriptions ingested this week'}
+            {isGlobalScope ? 'Prescriptions ingested this week' : 'Recent RXs in active view'}
           </div>
         </button>
       </div>
@@ -694,7 +765,7 @@ export default function LabelsHomeView({
       <div style={{ width: '100%' }}>
         <section className="pls-gcp-card" style={{ width: '100%' }}>
           <div className="pls-gcp-card-header">
-            <div>
+            <div style={{ minWidth: 0, flex: '1 1 300px' }}>
               <h2 className="pls-gcp-card-title">
                 <Search size={17} color="#1a73e8" />
                 <span>
@@ -710,28 +781,14 @@ export default function LabelsHomeView({
               </p>
             </div>
 
-            <div className="atlas-chip-rail" style={{ maxWidth: '100%' }}>
+            <div className="pls-gcp-toolbar-actions">
               {onOpenImport && (
                 <button
                   type="button"
                   onClick={onOpenImport}
-                  style={{
-                    padding: '7px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#1a73e8',
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    flexShrink: 0,
-                    whiteSpace: 'nowrap',
-                  }}
+                  className="pls-btn-mono-secondary"
                 >
-                  <Upload size={14} color="#1a73e8" />
+                  <Upload size={14} />
                   <span>{isEs ? 'Importar Receta' : 'Import Rx'}</span>
                 </button>
               )}
@@ -739,23 +796,9 @@ export default function LabelsHomeView({
                 <button
                   type="button"
                   onClick={onOpenManualRx}
-                  style={{
-                    padding: '7px 12px',
-                    borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#334155',
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    flexShrink: 0,
-                    whiteSpace: 'nowrap',
-                  }}
+                  className="pls-btn-mono-secondary"
                 >
-                  <FilePlus2 size={14} color="#1a73e8" />
+                  <FilePlus2 size={14} />
                   <span>{isEs ? 'Crear Rx' : 'Create Rx'}</span>
                 </button>
               )}
@@ -764,22 +807,10 @@ export default function LabelsHomeView({
                   type="button"
                   onClick={() => setManualsMenuOpen((v) => !v)}
                   title={isEs ? 'Manuales operativos en PDF (EN)' : 'Operations User Manuals (PDF)'}
-                  style={{
-                    padding: '7px 11px',
-                    borderRadius: '6px',
-                    border: '1px solid #dadce0',
-                    background: manualsMenuOpen ? '#f1f5f9' : '#ffffff',
-                    color: '#5f6368',
-                    fontSize: '0.75rem',
-                    fontWeight: 650,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    whiteSpace: 'nowrap',
-                  }}
+                  className="pls-btn-mono-secondary"
+                  style={manualsMenuOpen ? { background: '#f1f5f9', color: '#1a73e8' } : undefined}
                 >
-                  <BookOpen size={14} color="#5f6368" />
+                  <BookOpen size={14} />
                   <span>{isEs ? 'Manuales ▾' : 'Manuals ▾'}</span>
                 </button>
                 {manualsMenuOpen && (
@@ -859,56 +890,20 @@ export default function LabelsHomeView({
                 <button
                   type="button"
                   onClick={() => handleAddMultipleToQueue(unprintedCodes)}
+                  className="gcp-btn-primary"
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '6px 11px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    background: '#1a73e8',
-                    color: '#ffffff',
-                    fontSize: '0.73rem',
+                    padding: '7px 13px',
+                    fontSize: '0.76rem',
                     fontWeight: 700,
-                    cursor: 'pointer',
-                    flexShrink: 0,
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  <Layers size={13} />
+                  <Layers size={14} />
                   <span>
                     {isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`}
                   </span>
                 </button>
               )}
-
-              <div
-                className="pls-desktop-only"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '5px 9px',
-                  fontSize: '0.72rem',
-                  fontWeight: 650,
-                  color: '#5f6368',
-                  background: '#f1f5f9',
-                  borderRadius: '6px',
-                }}
-              >
-                <kbd
-                  style={{
-                    padding: '1px 5px',
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '4px',
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
-                  }}
-                >
-                  ⌘K
-                </kbd>
-              </div>
             </div>
           </div>
 
@@ -974,9 +969,105 @@ export default function LabelsHomeView({
                 </button>
               </div>
             )}
+            {(() => {
+              const activeChips = [];
+              const tabLabels = {
+                unprinted: isEs ? 'Pendientes' : 'Unprinted',
+                pending_approval: isEs ? 'Por aprobar' : 'Pending Approval',
+                refills: 'Refills',
+                printed: isEs ? 'Impresas (1×)' : 'Printed (1×)',
+                reprint: isEs ? 'Reimpresiones' : 'Reprints',
+                delivered_pending_guide: isEs ? 'Sin Guía' : 'Guide Pending',
+                all: isEs ? 'Todas' : 'All',
+              };
+              const dateLabels = {
+                '7d': isEs ? 'Últimos 7 días' : 'Last 7 days',
+                '30d': isEs ? 'Últimos 30 días' : 'Last 30 days',
+                all: isEs ? 'Todo el historial' : 'All time',
+              };
+              const testLabels = {
+                trichotest: 'TrichoTest™',
+                telotest: 'TeloTest™',
+                acnetest: 'AcneTest™',
+                nutrigen: 'NutriGen™',
+                compounding: isEs ? 'Magistral' : 'Compounding',
+              };
+              if (worklistTab && worklistTab !== 'all') {
+                activeChips.push({
+                  key: 'tab',
+                  label: `${isEs ? 'Cola' : 'Queue'}: ${tabLabels[worklistTab] || worklistTab}`,
+                  onRemove: () => { setWorklistTab?.('all'); setWorklistPage?.(1); },
+                });
+              }
+              activeChips.push({
+                key: 'date',
+                label: `${isEs ? 'Ventana' : 'Range'}: ${dateLabels[worklistDateRange] || worklistDateRange}`,
+                onRemove: worklistDateRange !== 'all'
+                  ? () => { setWorklistDateRange?.('all'); setWorklistPage?.(1); }
+                  : null,
+              });
+              if (worklistCorridorFilter && worklistCorridorFilter !== 'all') {
+                activeChips.push({
+                  key: 'corridor',
+                  label: `Corridor: ${worklistCorridorFilter === 'uae_gcc' ? 'UAE / GCC' : 'EU / Export'}`,
+                  onRemove: () => { setWorklistCorridorFilter?.('all'); setWorklistPage?.(1); },
+                });
+              }
+              if (worklistCountryFilter && worklistCountryFilter !== 'all') {
+                activeChips.push({
+                  key: 'country',
+                  label: `${isEs ? 'País' : 'Country'}: ${worklistCountryFilter}`,
+                  onRemove: () => { setWorklistCountryFilter?.('all'); setWorklistPage?.(1); },
+                });
+              }
+              if (worklistTestFilter && worklistTestFilter !== 'all') {
+                activeChips.push({
+                  key: 'test',
+                  label: `Test: ${testLabels[worklistTestFilter] || worklistTestFilter}`,
+                  onRemove: () => { setWorklistTestFilter?.('all'); setWorklistPage?.(1); },
+                });
+              }
+              const hasNonDefaultFilter =
+                worklistTab !== 'all' ||
+                worklistDateRange !== '30d' ||
+                worklistCorridorFilter !== 'all' ||
+                worklistCountryFilter !== 'all' ||
+                worklistTestFilter !== 'all' ||
+                Boolean(searchQuery?.trim());
+
+              return (
+                <div className="pls-active-filter-chips">
+                  {activeChips.map((chip) => (
+                    <span key={chip.key} className="pls-active-filter-chip">
+                      <span>{chip.label}</span>
+                      {chip.onRemove && (
+                        <button
+                          type="button"
+                          onClick={chip.onRemove}
+                          aria-label={`Remove ${chip.label}`}
+                          className="pls-active-filter-chip-x"
+                        >
+                          <X size={11} />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                  {hasNonDefaultFilter && (
+                    <button
+                      type="button"
+                      onClick={handleResetAllFilters}
+                      className="pls-reset-filters-link"
+                    >
+                      <RotateCcw size={11} />
+                      <span>{isEs ? 'Restablecer filtros' : 'Reset filters'}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
-          {/* Worklist Filter Tabs + Collapsible Secondary Filters */}
+          {/* Worklist Filter Tabs + Collapsible Secondary Filters (Hidden on desktop >=1024px because Left Rail holds them) */}
           <style>{`
             .pls-mobile-filters-toggle { display: none; }
             @media (max-width: 768px) {
@@ -1011,6 +1102,7 @@ export default function LabelsHomeView({
             return (
               <>
           <div
+            className={hideDesktopTabs ? 'pls-desktop-hide-when-rail' : ''}
             style={{
               padding: '10px 20px',
               background: '#f8fafc',
@@ -1202,9 +1294,9 @@ export default function LabelsHomeView({
             </div>
           </div>
 
-          {/* Test kind filter sub-bar */}
+          {/* Test kind filter sub-bar (shown on mobile/tablet or when left rail is hidden) */}
           <div
-            className={`atlas-chip-rail${!mobileFiltersOpen ? ' pls-secondary-filters-collapsed' : ''}`}
+            className={`atlas-chip-rail${hideDesktopTabs ? ' pls-desktop-hide-when-rail' : ''}${!mobileFiltersOpen ? ' pls-secondary-filters-collapsed' : ''}`}
             style={{
               padding: '7px 20px',
               background: '#ffffff',
@@ -1284,37 +1376,17 @@ export default function LabelsHomeView({
             </div>
 
             {paginatedWorklistItems.length === 0 ? (
-              <div style={{ padding: '2rem 1.5rem', textAlign: 'center', color: '#64748b' }}>
-                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                  {isEs ? 'No hay recetas que coincidan con los filtros activos' : 'No prescriptions match the active filters'}
-                </div>
-                <div style={{ fontSize: '0.76rem', marginBottom: '12px' }}>
-                  {isEs ? 'Prueba cambiando la pestaña de estado o ampliando el rango temporal.' : 'Try switching the status tab or expanding the date range.'}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorklistTab('all');
-                    setWorklistDateRange('all');
-                    setWorklistCorridorFilter?.('all');
-                    setWorklistCountryFilter?.('all');
-                    setWorklistTestFilter?.('all');
-                    setWorklistPage(1);
-                  }}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: '6px',
-                    border: '1px solid #1a73e8',
-                    background: '#e8f0fe',
-                    color: '#1a73e8',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {isEs ? 'Limpiar filtros' : 'Reset filters'}
-                </button>
-              </div>
+              <EmptyState
+                icon={Search}
+                title={isEs ? 'No hay recetas que coincidan con los filtros activos' : 'No prescriptions match the active filters'}
+                subtitle={isEs ? 'Prueba cambiando la cola, el rango temporal o los filtros geográficos en el panel izquierdo.' : 'Try adjusting the queue status, time window, or geography facets in the left sidebar.'}
+                action={{
+                  label: isEs ? 'Restablecer filtros' : 'Reset filters',
+                  onClick: handleResetAllFilters,
+                  icon: RotateCcw,
+                }}
+                compact
+              />
             ) : (
               <>
               {selectedCodes.length > 0 && (

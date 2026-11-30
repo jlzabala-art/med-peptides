@@ -4,6 +4,7 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { sanitizeDoctorLicense } from '@/utils/doctorLicenseSanitizer';
 import { formatCustomsDate, getCustomsFriendlyDefault } from '@/utils/labels/customsNaming';
+import { validateLabelDates } from '@/constants/labelDateRules';
 
 /**
  * Wraps text into lines with a maximum character limit.
@@ -916,7 +917,13 @@ export default function PharmapolisLabelSvg({
       : 'Pharmapolislab/pharmapolisplovdiv@gmail.com';
 
     const prepDateFormatted = formatCustomsDate(labelData.prodDate || labelData.mfgDate, 'full');
-    const budDateFormatted = formatCustomsDate(labelData.expDate, 'bud');
+    const shippingDateCheck = validateLabelDates({
+      prodDate: labelData.prodDate || labelData.mfgDate,
+      expDate: labelData.expDate || labelData.expiryDate || labelData.bud,
+    });
+    const budDateFormatted = shippingDateCheck.valid
+      ? formatCustomsDate(labelData.expDate || labelData.expiryDate || labelData.bud, 'bud')
+      : 'INVALID BUD (<= MFG)';
 
     // Directions text with wrapping (compact when boldPosology is false)
     const rawDir = labelData.directions || labelData.instructions || 'Take 2 capsules (one dose) with lunch and 2 capsules (one dose) with dinner.';
@@ -1028,10 +1035,10 @@ export default function PharmapolisLabelSvg({
           y={budY}
           fontFamily="Georgia, 'Times New Roman', Garamond, serif"
           fontSize={baseFontSize}
-          fill="#000000"
+          fill={!shippingDateCheck.valid && !isMono ? '#dc2626' : '#000000'}
         >
           <tspan fontWeight="bold">Use-by date / BUD: </tspan>
-          <tspan fontWeight="normal">{budDateFormatted}</tspan>
+          <tspan fontWeight={!shippingDateCheck.valid ? 'bold' : 'normal'}>{budDateFormatted}</tspan>
         </text>
 
         {/* ── STORAGE CONDITIONS ── */}

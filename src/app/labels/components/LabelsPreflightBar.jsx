@@ -13,6 +13,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { detectLabelOverflow } from '@/utils/labels/labelOverflowDetector';
+import { validateLabelDates } from '@/constants/labelDateRules';
 import { useLabelsExport } from '../hooks/useLabelsExport';
 
 const CONTAINER_QUICK_PRESETS = [
@@ -119,11 +120,15 @@ export default function LabelsPreflightBar({
     activeLabel?.activesSummary
   );
   const hasLotBud = Boolean(
-    (activeLabel?.batchNumber || activeLabel?.lotNumber) &&
-    (activeLabel?.expiryDate || activeLabel?.bud)
+    (activeLabel?.batchNumber || activeLabel?.lotNumber || activeLabel?.batchCode || activeLabel?.lote) &&
+    (activeLabel?.expiryDate || activeLabel?.expDate || activeLabel?.bud)
   );
+  const dateCheck = validateLabelDates({
+    prodDate: activeLabel?.prodDate || activeLabel?.mfgDate || currentRx?.mfgDate || currentRx?.date,
+    expDate: activeLabel?.expiryDate || activeLabel?.expDate || activeLabel?.bud || currentRx?.expDate,
+  });
   const isApproved = currentRx?.status === 'approved' || Boolean(currentRx?.isSigned);
-  const gmpBlocked = Boolean(strictGmpGate && (!hasFormula || !hasLotBud || !isApproved || overflow.hasOverflow));
+  const gmpBlocked = Boolean(!dateCheck.valid || (strictGmpGate && (!hasFormula || !hasLotBud || !isApproved || overflow.hasOverflow)));
 
   return (
     <div
@@ -320,6 +325,27 @@ export default function LabelsPreflightBar({
             <CheckCircle2 size={11} />
             <span>2. {hasLotBud ? 'Lot & BUD' : (isEs ? 'Falta Lote/BUD' : 'No Lot/BUD')}</span>
           </button>
+
+          {!dateCheck.valid && (
+            <span
+              title={isEs ? dateCheck.messageEs : dateCheck.messageEn}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '2px 8px',
+                borderRadius: '12px',
+                background: '#fef2f2',
+                color: '#dc2626',
+                border: '1px solid #fecaca',
+                fontSize: '0.70rem',
+                fontWeight: 700,
+              }}
+            >
+              <AlertTriangle size={11} />
+              <span>{isEs ? 'Error GMP: BUD ≤ Mfg' : 'GMP Block: BUD ≤ Mfg'}</span>
+            </span>
+          )}
 
           {overflow.hasOverflow && (
             <button

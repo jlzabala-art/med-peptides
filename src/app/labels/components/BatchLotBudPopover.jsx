@@ -2,10 +2,10 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Calendar, Hash } from 'lucide-react';
+import { addDaysToDate, getNextDayIso, getTodayIsoDate, validateLabelDates } from '@/constants/labelDateRules';
 
 function addDaysIso(days) {
-  const d = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-  return d.toISOString().slice(0, 10);
+  return addDaysToDate(getTodayIsoDate(), days);
 }
 
 /**
@@ -36,9 +36,14 @@ export default function BatchLotBudPopover({ onApplyBatchLotBud, isEs = false })
     };
   }, [open]);
 
+  const todayIso = getTodayIsoDate();
+  const minBudIso = getNextDayIso(todayIso);
+  const dateCheck = validateLabelDates({ prodDate: todayIso, expDate: expiryDate });
+
   const handleApply = (e) => {
     e.preventDefault();
     if (!batchNumber.trim() && !expiryDate) return;
+    if (expiryDate && !dateCheck.valid) return;
     onApplyBatchLotBud?.({
       batchNumber: batchNumber.trim() || undefined,
       expiryDate: expiryDate || undefined
@@ -118,15 +123,21 @@ export default function BatchLotBudPopover({ onApplyBatchLotBud, isEs = false })
             </span>
             <input
               type="date"
+              min={minBudIso}
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
               style={{
                 padding: '6px 8px',
                 borderRadius: '6px',
-                border: '1px solid #cbd5e1',
+                border: dateCheck.valid ? '1px solid #cbd5e1' : '1px solid #dc2626',
                 fontSize: '0.75rem'
               }}
             />
+            {!dateCheck.valid && (
+              <span style={{ color: '#dc2626', fontSize: '0.67rem', fontWeight: 600 }}>
+                {isEs ? 'La caducidad debe ser posterior a hoy.' : 'BUD must be strictly after preparation date.'}
+              </span>
+            )}
           </label>
 
           <div style={{ display: 'flex', gap: '4px' }}>

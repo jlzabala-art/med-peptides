@@ -8,6 +8,17 @@ import {
   extractCourseDurationDays,
 } from '../src/features/prescriptions/utils/buildImportedPrescriptionPayload.js';
 import { resolveSafeContextTitle } from '../src/constants/atlasAiContextChips.js';
+import {
+  CANONICAL_STORAGE,
+  getDefaultStorageForLabel,
+  normalizeStorageCondition,
+} from '../src/constants/labelStoragePresets.js';
+import {
+  addDaysToDate,
+  validateLabelDates,
+  enforceValidLabelDates,
+  getNextDayIso,
+} from '../src/constants/labelDateRules.js';
 import { prescriptionSchema } from '../src/schemas/prescriptionSchema.js';
 
 test('Nadeen multi-formula Rx (51524): builds payload cleanly without ReferenceError and merges patient + duration', () => {
@@ -205,8 +216,20 @@ test('Rx import & labels pipeline has zero no-undef or no-dupe-keys ESLint error
     'src/app/rx/[code]/labels/RxLabelsStandaloneClient.jsx',
     'src/hooks/usePrescriptionExtraction.js',
     'src/app/api/labels/import/route.js',
+    'src/app/api/labels/save/route.js',
     'src/app/labels/LabelsPageClient.jsx',
+    'src/app/labels/components/LabelsHomeView.jsx',
+    'src/app/labels/components/LabelsPreflightBar.jsx',
+    'src/app/labels/components/BatchLotBudPopover.jsx',
     'src/app/labels/hooks/useBatchExport.js',
+    'src/components/prescription/PharmacyLabelsModal.jsx',
+    'src/components/prescription/PharmapolisLabelSvg.jsx',
+    'src/constants/labelDateRules.js',
+    'src/constants/labelStoragePresets.js',
+    'src/data/genomics/dietReboundEngine24g.js',
+    'src/data/genomics/clinicalNutrigenomicEngine.js',
+    'src/components/patient/dna/DnaPrioritiesSection.jsx',
+    'src/lib/pdf/generators/generateMealplanPdf.js',
   ].map((rel) => path.resolve(process.cwd(), rel));
 
   const eslint = new ESLint({
@@ -274,4 +297,94 @@ test('PanelShell and AtlasAiFooterBar guard portalContextTitle with resolveSafeC
     footerBarSrc.includes('resolveSafeContextTitle(portalContextTitle)'),
     'AtlasAiFooterBar must sanitize portalContextTitle via resolveSafeContextTitle'
   );
+});
+
+test('normalizeStorageCondition canonicalizes legacy strings and preserves custom pen instructions', () => {
+  assert.equal(normalizeStorageCondition('Store at room temperature (15°C - 25°C)'), CANONICAL_STORAGE.AMBIENT);
+  assert.equal(normalizeStorageCondition('Store at room temperature'), CANONICAL_STORAGE.AMBIENT);
+  assert.equal(normalizeStorageCondition('Store at room temperature.'), CANONICAL_STORAGE.AMBIENT);
+  assert.equal(normalizeStorageCondition('Store at room temperature away from direct light'), CANONICAL_STORAGE.PROTECT_LIGHT);
+  assert.equal(
+    normalizeStorageCondition('Store refrigerated at 2°C – 8°C (36°F – 46°F). Protect from light. Do not freeze.'),
+    CANONICAL_STORAGE.REFRIGERATED
+  );
+  assert.equal(normalizeStorageCondition('Refrigerate at 2°C–8°C. Protect from light.'), CANONICAL_STORAGE.REFRIGERATED);
+
+  const customPenNote = 'Refrigerate at 2°C–8°C. Protect from light. Open one pen at a time.';
+  assert.equal(normalizeStorageCondition(customPenNote), customPenNote);
+});
+
+test('getDefaultStorageForLabel selects ambient for creams/capsules/solutions and cold-chain for pens/vials', () => {
+  assert.equal(
+    getDefaultStorageForLabel({ productTitle: 'Transdermal Cream', vehicle: 'Pentravan Transdermal Base' }),
+    CANONICAL_STORAGE.AMBIENT
+  );
+  assert.equal(
+    getDefaultStorageForLabel({ productTitle: 'Oral Capsules', dosageForm: 'Oral Route' }),
+    CANONICAL_STORAGE.AMBIENT
+  );
+  assert.equal(
+    getDefaultStorageForLabel({ productTitle: 'Topical Scalp Solution', vehicle: 'TrichoSol' }),
+    CANONICAL_STORAGE.AMBIENT
+  );
+  assert.equal(
+    getDefaultStorageForLabel({ productTitle: 'Retatrutide (GLP-3) 30 mg Pre-filled Pen' }),
+    CANONICAL_STORAGE.REFRIGERATED
+  );
+});
+
+test('PharmacyLabelsModal uses normalizeStorageCondition and never echoes curStorage in custom dropdown option', () => {
+  const modalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/prescription/PharmacyLabelsModal.jsx'),
+    'utf8'
+  );
+  assert.ok(modalSrc.includes('normalizeStorageCondition('), 'PharmacyLabelsModal must normalize storage conditions');
+  assert.equal(
+    modalSrc.includes("`${curStorage || (isEs ? 'Personalizado' : 'Custom')}`"),
+    false,
+    'PharmacyLabelsModal must not echo curStorage in <option value="__custom__"> when text input is shown below'
+  );
+});
+
+test('GMP Label Date Rules: rejects BUD <= Date of preparation across ISO, DMY, and month-year formats', () => {
+  // Exact Aisha TrichoWash bottle incident bug: 07 July 2026 vs January 2026
+  const bottleCheck = validateLabelDates({ prodDate: '07 July 2026', expDate: 'January 2026' });
+  assert.equal(bottleCheck.valid, false);
+  assert.equal(bottleCheck.code, 'BUD_BEFORE_OR_EQUAL_MFG');
+
+  // Exact Firestore bug on RX-BOX02576AATRI: 19-11-2026 vs 30-07-2026
+  const rxCheck = validateLabelDates({ prodDate: '19-11-2026', expDate: '30-07-2026' });
+  assert.equal(rxCheck.valid, false);
+  assert.equal(rxCheck.code, 'BUD_BEFORE_OR_EQUAL_MFG');
+
+  // Equal dates also invalid
+  const equalCheck = validateLabelDates({ prodDate: '2026-07-07', expDate: '2026-07-07' });
+  assert.equal(equalCheck.valid, false);
+
+  // Valid future BUD passes
+  const validCheck = validateLabelDates({ prodDate: '07 July 2026', expDate: 'January 2027' });
+  assert.equal(validCheck.valid, true);
+  assert.equal(validCheck.code, 'OK');
+});
+
+test('GMP Label Date Rules: offsets compute from Mfg Date and repair stale historical BUDs', () => {
+  assert.equal(addDaysToDate('2026-07-07', 180), '2027-01-03');
+  assert.equal(getNextDayIso('2026-11-30'), '2026-12-01');
+
+  const repaired = enforceValidLabelDates({
+    prodDate: '19-11-2026',
+    expDate: '28-05-2025',
+    defaultDays: 365,
+  });
+  assert.equal(repaired.autoCorrected, true);
+  assert.equal(repaired.prodDate, '19-11-2026');
+  assert.equal(repaired.expDate, '19-11-2027');
+
+  const untouched = enforceValidLabelDates({
+    prodDate: '19-11-2026',
+    expDate: '19-11-2027',
+    defaultDays: 365,
+  });
+  assert.equal(untouched.autoCorrected, false);
+  assert.equal(untouched.expDate, '19-11-2027');
 });

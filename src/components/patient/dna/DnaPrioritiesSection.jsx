@@ -1,10 +1,60 @@
 'use client';
 
 import React from 'react';
-import { Target, Zap, ShieldCheck } from 'lucide-react';
+import { Target, Zap, ShieldCheck, TrendingDown } from 'lucide-react';
+
+function DonutGauge({ percent = 0, color = '#16a34a', size = 76 }) {
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+  const strokeWidth = 7;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - clamped / 100);
+  const center = size / 2;
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="none"
+          stroke="#e2e8f0"
+          strokeWidth={strokeWidth}
+        />
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform={`rotate(-90 ${center} ${center})`}
+        />
+      </svg>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: size >= 80 ? '1.1rem' : '0.96rem',
+          fontWeight: 800,
+          color: '#0f172a',
+        }}
+      >
+        {clamped}%
+      </div>
+    </div>
+  );
+}
 
 /**
- * Chapter 1: Your DNA in Plain Language (5 Key Body Priorities)
+ * Chapter 1: Your DNA in Plain Language (5 Key Body Priorities + 24Genomics Diet & Rebound Matrix)
  * Luxury MedTech UI with calm clinical cards, distinct priority badges, and the 3-step biochemical eating order.
  */
 export default function DnaPrioritiesSection({ clinicalProfile, patientName, sampleCode, audienceMode = 'patient' }) {
@@ -12,6 +62,8 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
   const isNutritionist = audienceMode === 'nutritionist';
   const ancestry = clinicalProfile.ancestralMetabolicProfile || {};
   const topAxes = (clinicalProfile.fiveClinicalAxes || []).slice(0, 3);
+  const dietProfile = clinicalProfile.dietEffectivenessProfile || null;
+  const reboundProfile = clinicalProfile.weightReboundProfile || null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -84,6 +136,261 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
           ))}
         </div>
       </div>
+
+      {/* Recommended Diet Effectiveness & Weight Rebound Profile (100% 24Genomics Genotypes) */}
+      {(dietProfile || reboundProfile) && (
+        <div
+          id="dna-diet-rebound-section"
+          style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '8px',
+            border: '1px solid #dadce0',
+            padding: '20px',
+            boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <div>
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0d9488', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {isNutritionist ? '24GENOMICS NUTRITIONAL EFFICACY & REBOUND MODEL' : 'YOUR BEST DIET STRATEGY & WEIGHT MAINTENANCE'}
+              </span>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
+                Genetic Diet Effectiveness (%) & Weight Rebound Risk
+              </h3>
+            </div>
+            <span style={{ fontSize: '0.70rem', fontWeight: 650, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', padding: '4px 10px', borderRadius: '999px' }}>
+              24Genomics Nutrition 2.0 Genotypes
+            </span>
+          </div>
+
+          {dietProfile?.recommendedDiet && (
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #f0fdf4 0%, #f0fdfa 100%)',
+                border: '1px solid #86efac',
+                borderLeft: '4px solid #16a34a',
+                borderRadius: '8px',
+                padding: '14px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ flex: '1 1 280px' }}>
+                <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#15803d', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '3px' }}>
+                  Recommended Nutritional Plan
+                </div>
+                <div style={{ fontSize: '1.0rem', fontWeight: 700, color: '#14532d', marginBottom: '4px' }}>
+                  {dietProfile.recommendedDiet.headline}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#166534', lineHeight: 1.45 }}>
+                  {isNutritionist
+                    ? dietProfile.recommendedDiet.rationaleClinical
+                    : dietProfile.recommendedDiet.rationalePatient}
+                </div>
+              </div>
+              {dietProfile.recommendedDiet.avoidedDiet && (
+                <div
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: `1px solid ${dietProfile.recommendedDiet.avoidedDiet.border}`,
+                    borderRadius: '8px',
+                    padding: '8px 12px',
+                    minWidth: '175px',
+                  }}
+                >
+                  <div style={{ fontSize: '0.65rem', fontWeight: 750, color: dietProfile.recommendedDiet.avoidedDiet.color, textTransform: 'uppercase' }}>
+                    Lowest Genetic Match
+                  </div>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 750, color: '#0f172a', marginTop: '2px' }}>
+                    {dietProfile.recommendedDiet.avoidedDiet.shortTitle} ({dietProfile.recommendedDiet.avoidedDiet.scorePercent}%)
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {dietProfile?.diets && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))', gap: '12px' }}>
+              {dietProfile.diets.map((diet) => (
+                <div
+                  key={diet.id}
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderTop: `3px solid ${diet.color}`,
+                    borderRadius: '8px',
+                    padding: '14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <DonutGauge percent={diet.scorePercent} color={diet.color} size={72} />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
+                        {diet.title}
+                      </div>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          marginTop: '5px',
+                          fontSize: '0.66rem',
+                          fontWeight: 750,
+                          color: diet.color,
+                          backgroundColor: diet.bg,
+                          border: `1px solid ${diet.border}`,
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                        }}
+                      >
+                        {diet.tierLabel}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p style={{ margin: 0, fontSize: '0.76rem', color: '#3c4043', lineHeight: 1.45 }}>
+                    {isNutritionist ? diet.clinicalRationale : diet.patientSummary}
+                  </p>
+
+                  {isNutritionist && Array.isArray(diet.markers) && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', paddingTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                      {diet.markers.map((mk) => (
+                        <span
+                          key={mk.gene}
+                          style={{
+                            fontSize: '0.64rem',
+                            fontFamily: 'monospace',
+                            fontWeight: 600,
+                            padding: '1px 5px',
+                            borderRadius: '4px',
+                            backgroundColor: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            color: '#475569',
+                          }}
+                        >
+                          {mk.gene} {mk.genotype}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {reboundProfile && (
+            <div
+              style={{
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderLeft: `4px solid ${reboundProfile.color}`,
+                borderRadius: '8px',
+                padding: '16px',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '16px',
+                alignItems: 'center',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                  <DonutGauge percent={reboundProfile.riskPercent} color={reboundProfile.color} size={82} />
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <TrendingDown size={14} color={reboundProfile.color} />
+                      <span style={{ fontSize: '0.68rem', fontWeight: 750, color: '#64748b', textTransform: 'uppercase' }}>
+                        Weight Rebound Predisposition
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '1.02rem', fontWeight: 750, color: '#0f172a', marginTop: '2px' }}>
+                      {reboundProfile.tierLabel} ({reboundProfile.riskPercent}%)
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '4px', lineHeight: 1.45 }}>
+                      {isNutritionist ? reboundProfile.summaryClinical : reboundProfile.summaryPatient}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4-Tier Scale Meter */}
+                <div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px', marginBottom: '4px' }}>
+                    {[
+                      { key: 'low', label: 'Low', color: '#16a34a' },
+                      { key: 'medium_low', label: 'Moderate', color: '#0d9488' },
+                      { key: 'medium_high', label: 'Elevated', color: '#d97706' },
+                      { key: 'high', label: 'High', color: '#dc2626' },
+                    ].map((seg) => {
+                      const active = reboundProfile.tier === seg.key;
+                      return (
+                        <div key={seg.key} style={{ textAlign: 'center' }}>
+                          <div
+                            style={{
+                              height: active ? '8px' : '5px',
+                              borderRadius: '4px',
+                              backgroundColor: active ? seg.color : '#e2e8f0',
+                              transition: 'all 0.2s ease',
+                            }}
+                          />
+                          <div style={{ fontSize: '0.62rem', fontWeight: active ? 800 : 500, color: active ? seg.color : '#94a3b8', marginTop: '3px' }}>
+                            {seg.label}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {isNutritionist && Array.isArray(reboundProfile.drivers) && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    {reboundProfile.drivers.slice(0, 4).map((drv) => (
+                      <span
+                        key={drv.gene}
+                        style={{
+                          fontSize: '0.65rem',
+                          fontFamily: 'monospace',
+                          fontWeight: 650,
+                          padding: '2px 6px',
+                          borderRadius: '4px',
+                          backgroundColor: '#ffffff',
+                          border: `1px solid ${drv.impactLevel === 'elevated' ? reboundProfile.border : '#e2e8f0'}`,
+                          color: drv.impactLevel === 'elevated' ? reboundProfile.color : '#475569',
+                        }}
+                      >
+                        {drv.gene} ({drv.genotype})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px 14px' }}>
+                <div style={{ fontSize: '0.70rem', fontWeight: 750, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '8px' }}>
+                  4-Step Anti-Rebound Maintenance Protocol
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                  {reboundProfile.antiReboundProtocol?.map((step, idx) => (
+                    <div key={step.title} style={{ fontSize: '0.74rem', lineHeight: 1.4, color: '#334155' }}>
+                      <strong style={{ color: '#0f172a' }}>{idx + 1}. {step.title}:</strong> {step.detail}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div style={{ fontSize: '0.68rem', color: '#64748b', lineHeight: 1.4 }}>
+            {dietProfile?.methodologyNote || 'Derived exclusively from 24Genomics Nutrition 2.0 genotypes.'}
+          </div>
+        </div>
+      )}
 
       {/* 5 Genomic Axes Cards */}
       <div

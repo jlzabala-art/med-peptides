@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { addDaysToDate } from '../../../constants/labelDateRules.js';
 
 /**
  * Unified YYYY-MM-DD date formatter for native <input type="date"> pickers.
@@ -21,7 +22,10 @@ export function toIsoDateInput(raw) {
   return '';
 }
 
-export function getOffsetDate(days) {
+export function getOffsetDate(days, baseDateStr = null) {
+  if (baseDateStr) {
+    return addDaysToDate(baseDateStr, days);
+  }
   const d = new Date();
   d.setDate(d.getDate() + days);
   return getFormattedDate(d);

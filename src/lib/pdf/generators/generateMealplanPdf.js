@@ -6,6 +6,10 @@ import {
   evaluateNutrigenomicProfile,
   DEFAULT_HOSSAM_GENOTYPES
 } from '@/data/genomics/clinicalNutrigenomicEngine';
+import {
+  evaluate24gDietEffectiveness,
+  evaluate24gWeightReboundRisk,
+} from '@/data/genomics/dietReboundEngine24g';
 import { getGenomicReport } from '@/services/genomicsRepository';
 import {
   patchPdfDoc,
@@ -309,15 +313,15 @@ export async function generateMealplanPdf({
         desc: 'Explains why we map your Ancestral Origins first and Nutrition DNA second, with your heritage breakdown and combined decision matrix.'
       },
       {
-        badge: 'STEP 2 · PAGE 3',
-        audience: 'FOR YOU (DAILY HABITS)',
+        badge: 'STEP 2 · PAGES 3-4',
+        audience: 'FOR YOU (DNA & DIET FIT)',
         badgeColor: tealAccent,
         badgeBg: rgb(240 / 255, 253 / 255, 250 / 255),
-        title: 'Your DNA in Plain English, 1-2-3 Plate & 24h Rhythm',
-        desc: 'Your 4 key DNA traits without jargon, the 1-2-3 Plate Order infographic (Veggies -> Protein -> Carbs last), and 24-hour rhythm.'
+        title: 'DNA in Plain English, Diet Effectiveness (%) & Weight Rebound Risk',
+        desc: 'Key DNA traits, Low-Carb vs Low-Fat vs Low-Calorie vs Mediterranean % efficacy, and 4-step anti-rebound strategy.'
       },
       {
-        badge: 'STEP 3 · PAGE 4',
+        badge: 'STEP 3 · PAGE 5',
         audience: 'FOR DAILY MEALS',
         badgeColor: gcpGreen,
         badgeBg: gcpGreenBg,
@@ -325,7 +329,7 @@ export async function generateMealplanPdf({
         desc: 'Quick Green / Amber / Red food summary paired with your 4 simple morning-to-bedtime nutrition and supplement moments.'
       },
       {
-        badge: 'STEP 4 · PAGES 5-6',
+        badge: 'STEP 4 · PAGES 6-7',
         audience: 'FOR YOUR KITCHEN / CHEF',
         badgeColor: tealAccent,
         badgeBg: rgb(240 / 255, 253 / 255, 250 / 255),
@@ -333,7 +337,7 @@ export async function generateMealplanPdf({
         desc: 'Spacious 2-page breakfast, lunch, and dinner menu with heritage tags. Share directly with your home kitchen or catering service.'
       },
       {
-        badge: 'STEP 5 · PAGES 7-8',
+        badge: 'STEP 5 · PAGES 8-9',
         audience: 'FOR SUPERMARKET SHOPPING',
         badgeColor: gcpGreen,
         badgeBg: gcpGreenBg,
@@ -341,7 +345,7 @@ export async function generateMealplanPdf({
         desc: '115+ foods across all 17 food families classified as GREEN (Eat Freely), AMBER (Moderate), or RED (Avoid), plus 4 easy kitchen swaps.'
       },
       {
-        badge: 'STEP 6 · PAGES 9-10',
+        badge: 'STEP 6 · PAGES 10-11',
         audience: 'FOR PHARMACY / SPECIALIST',
         badgeColor: gcpAmber,
         badgeBg: gcpAmberBg,
@@ -349,7 +353,7 @@ export async function generateMealplanPdf({
         desc: 'Plain-language guide to your 5 nutrients, 3 pack levels, and Option A (Local Pharmacy) vs. Option B (3-Capsule Compounding).'
       },
       {
-        badge: 'BONUS · PAGE 11',
+        badge: 'BONUS · PAGE 12',
         audience: 'FOR YOUR FRIDGE / KITCHEN',
         badgeColor: googleBlue,
         badgeBg: rgb(232 / 255, 240 / 255, 254 / 255),
@@ -523,7 +527,7 @@ export async function generateMealplanPdf({
       ancPage.drawRectangle({ x: 0, y: aH - 8, width: aW, height: 8, color: navyPrimary });
       ancPage.drawRectangle({ x: 0, y: aH - 12, width: aW, height: 4, color: tealAccent });
 
-      const ancBadge = 'PAGE 2 OF 11 · METHODOLOGY & HERITAGE';
+      const ancBadge = 'PAGE 2 OF 12 · METHODOLOGY & HERITAGE';
       const ancBadgeW = helveticaBold.widthOfTextAtSize(ancBadge, 7.2) + 16;
       ancPage.drawRectangle({
         x: aW - 36 - ancBadgeW,
@@ -762,8 +766,8 @@ export async function generateMealplanPdf({
 
       ancPage.drawText(
         isNutritionist
-          ? 'Page 2 of 11 · 2-Step Methodology & Ancestry × Nutrition Matrix · Atlas Health Services'
-          : 'Page 2 of 11 · Your Heritage & Nutrition Blueprint · Atlas Health Services',
+          ? 'Page 2 of 12 · 2-Step Methodology & Ancestry × Nutrition Matrix · Atlas Health Services'
+          : 'Page 2 of 12 · Your Heritage & Nutrition Blueprint · Atlas Health Services',
         { x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate }
       );
     }
@@ -780,7 +784,7 @@ export async function generateMealplanPdf({
     dnaPage.drawText('ATLAS HEALTH SERVICES · PRECISION NUTRITION PLATFORM', {
       x: 36, y: yd, size: 9.0, font: helveticaBold, color: navyPrimary
     });
-    const badgeDna = 'PAGE 3 OF 11 · DNA INSIGHTS & VISUAL BLUEPRINT';
+    const badgeDna = 'PAGE 3 OF 12 · DNA INSIGHTS & VISUAL BLUEPRINT';
     const badgeDnaW = helveticaBold.widthOfTextAtSize(badgeDna, 7.2) + 16;
     dnaPage.drawRectangle({
       x: dW - 36 - badgeDnaW, y: yd - 4, width: badgeDnaW, height: 18,
@@ -942,12 +946,261 @@ export async function generateMealplanPdf({
       x: 48, y: yd - 33, size: 8.2, font: helvetica, color: darkSlate, maxWidth: dW - 96, lineHeight: 12.0, maxLines: 2
     });
 
-    dnaPage.drawText('Page 3 of 11 · Your DNA in Plain English & Daily Blueprint · Atlas Health Services', {
+    dnaPage.drawText('Page 3 of 12 · Your DNA in Plain English & Daily Blueprint · Atlas Health Services', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 
     // =========================================================================
-    // PAGE 4: DAILY FOOD TRAFFIC LIGHT & 24-HOUR SUPPLEMENT ROUTINE
+    // PAGE 4: 24GENOMICS DIET EFFECTIVENESS (%) & WEIGHT REBOUND RISK (%)
+    // =========================================================================
+    const dietPage = pdfDoc.addPage([595.28, 841.89]); // A4 Standard
+    const { width: drW, height: drH } = dietPage.getSize();
+    const dietProfile = plan.dietEffectivenessProfile || evaluate24gDietEffectiveness(plan.genotypesEvaluated || DEFAULT_HOSSAM_GENOTYPES);
+    const reboundProfile = plan.weightReboundProfile || evaluate24gWeightReboundRisk(plan.genotypesEvaluated || DEFAULT_HOSSAM_GENOTYPES);
+
+    const resolvePdfTierColors = (tier) => {
+      if (tier === 'positive' || tier === 'low') {
+        return { fg: gcpGreen, bg: gcpGreenBg, border: gcpGreenBorder };
+      }
+      if (tier === 'medium_positive' || tier === 'medium_low') {
+        return { fg: tealAccent, bg: rgb(240 / 255, 253 / 255, 250 / 255), border: rgb(153 / 255, 246 / 255, 228 / 255) };
+      }
+      if (tier === 'medium_negative' || tier === 'medium_high') {
+        return { fg: gcpAmber, bg: gcpAmberBg, border: gcpAmberBorder };
+      }
+      return { fg: gcpRed, bg: gcpRedBg, border: gcpRedBorder };
+    };
+
+    dietPage.drawRectangle({ x: 0, y: drH - 8, width: drW, height: 8, color: tealAccent });
+    let ydr = drH - 28;
+
+    dietPage.drawText('ATLAS HEALTH SERVICES · PRECISION NUTRITION PLATFORM', {
+      x: 36, y: ydr, size: 9.0, font: helveticaBold, color: navyPrimary
+    });
+    const badgeDiet = 'PAGE 4 OF 12 · DIET EFFICACY & WEIGHT REBOUND';
+    const badgeDietW = helveticaBold.widthOfTextAtSize(badgeDiet, 7.2) + 16;
+    dietPage.drawRectangle({
+      x: drW - 36 - badgeDietW, y: ydr - 4, width: badgeDietW, height: 18,
+      color: rgb(240 / 255, 253 / 255, 250 / 255), borderColor: tealAccent, borderWidth: 1.0
+    });
+    dietPage.drawText(badgeDiet, {
+      x: drW - 36 - badgeDietW + 8, y: ydr + 1, size: 7.2, font: helveticaBold, color: tealAccent
+    });
+
+    ydr -= 20;
+    dietPage.drawText('DIET EFFECTIVENESS (%) & WEIGHT REBOUND PROFILE', {
+      x: 36, y: ydr, size: 14.5, font: helveticaBold, color: darkSlate
+    });
+    ydr -= 14;
+    dietPage.drawText('Personalized macronutrient response scores and post-diet regain risk from your 24Genomics DNA panel', {
+      x: 36, y: ydr, size: 8.6, font: helvetica, color: mutedSlate
+    });
+    ydr -= 12;
+    dietPage.drawLine({ start: { x: 36, y: ydr }, end: { x: drW - 36, y: ydr }, thickness: 1.0, color: cardBorder });
+
+    ydr -= 15;
+    dietPage.drawText(`PATIENT: ${patientName}   |   SPECIMEN ID: ${sampleId}   |   PANEL: 24Genomics Nutrition 2.0`, {
+      x: 36, y: ydr, size: 8.0, font: helveticaBold, color: tealAccent
+    });
+    ydr -= 10;
+    dietPage.drawLine({ start: { x: 36, y: ydr }, end: { x: drW - 36, y: ydr }, thickness: 0.8, color: cardBorder });
+
+    // SECTION 1: RECOMMENDED NUTRITIONAL PLAN BANNER
+    ydr -= 18;
+    dietPage.drawText('1. RECOMMENDED NUTRITIONAL STRATEGY (DNA BEST FIT)', {
+      x: 36, y: ydr, size: 10.2, font: helveticaBold, color: navyPrimary
+    });
+    ydr -= 10;
+
+    const recPlan = dietProfile?.recommendedDiet;
+    const bannerH = 72;
+    dietPage.drawRectangle({
+      x: 36, y: ydr - bannerH, width: drW - 72, height: bannerH,
+      color: gcpGreenBg, borderColor: gcpGreenBorder, borderWidth: 1.0
+    });
+    dietPage.drawRectangle({ x: 36, y: ydr - bannerH, width: 4, height: bannerH, color: gcpGreen });
+    dietPage.drawText('MOST EFFECTIVE DIET PLAN FOR YOUR GENOTYPE:', {
+      x: 48, y: ydr - 15, size: 7.4, font: helveticaBold, color: gcpGreen
+    });
+    dietPage.drawText(String(recPlan?.headline || 'Mediterranean & Balanced Glycemic Control'), {
+      x: 48, y: ydr - 30, size: 11.0, font: helveticaBold, color: navyPrimary
+    });
+    drawWrappedBlock(
+      dietPage,
+      isNutritionist ? (recPlan?.rationaleClinical || '') : (recPlan?.rationalePatient || ''),
+      { x: 48, y: ydr - 45, size: 8.0, font: helvetica, color: darkSlate, maxWidth: drW - 96, lineHeight: 11.0, maxLines: 2 }
+    );
+    ydr -= (bannerH + 20);
+
+    // SECTION 2: 4-CARD DIET EFFECTIVENESS MATRIX
+    dietPage.drawText('2. DIET EFFECTIVENESS COMPARISON (% RESPONSE)', {
+      x: 36, y: ydr, size: 10.2, font: helveticaBold, color: navyPrimary
+    });
+    ydr -= 10;
+
+    const dietCards = dietProfile?.diets || [];
+    const dCardW = (drW - 72 - 14) / 2;
+    const dCardH = 112;
+    dietCards.forEach((diet, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const cX = 36 + col * (dCardW + 14);
+      const cY = ydr - (row * (dCardH + 10)) - dCardH;
+      const tCol = resolvePdfTierColors(diet.tier);
+
+      dietPage.drawRectangle({
+        x: cX, y: cY, width: dCardW, height: dCardH,
+        color: white, borderColor: cardBorder, borderWidth: 1.0
+      });
+      dietPage.drawRectangle({ x: cX, y: cY + dCardH - 4, width: dCardW, height: 4, color: tCol.fg });
+
+      // Title + Tier pill
+      dietPage.drawText(diet.title, {
+        x: cX + 12, y: cY + dCardH - 20, size: 9.2, font: helveticaBold, color: navyPrimary
+      });
+      const pillTxt = diet.tierLabel.toUpperCase();
+      const pillW = helveticaBold.widthOfTextAtSize(pillTxt, 6.2) + 10;
+      dietPage.drawRectangle({
+        x: cX + dCardW - 12 - pillW, y: cY + dCardH - 24, width: pillW, height: 13,
+        color: tCol.bg, borderColor: tCol.border, borderWidth: 0.7
+      });
+      dietPage.drawText(pillTxt, {
+        x: cX + dCardW - 12 - pillW + 5, y: cY + dCardH - 20, size: 6.2, font: helveticaBold, color: tCol.fg
+      });
+
+      // Big Percentage + Vector Progress Bar
+      dietPage.drawText(`${diet.scorePercent}%`, {
+        x: cX + 12, y: cY + dCardH - 44, size: 16.5, font: helveticaBold, color: tCol.fg
+      });
+      const barX = cX + 58;
+      const barW = dCardW - 70;
+      const barY = cY + dCardH - 40;
+      dietPage.drawRectangle({ x: barX, y: barY, width: barW, height: 8, color: lightBg, borderColor: cardBorder, borderWidth: 0.5 });
+      dietPage.drawRectangle({
+        x: barX, y: barY, width: Math.max(8, (barW * Math.min(100, diet.scorePercent)) / 100), height: 8,
+        color: tCol.fg
+      });
+
+      // Guidance + Genotypes (nutritionist mode)
+      drawWrappedBlock(
+        dietPage,
+        isNutritionist ? diet.clinicalRationale : diet.patientSummary,
+        { x: cX + 12, y: cY + dCardH - 58, size: 7.7, font: helvetica, color: darkSlate, maxWidth: dCardW - 24, lineHeight: 10.6, maxLines: isNutritionist ? 3 : 4 }
+      );
+      if (isNutritionist && Array.isArray(diet.markers)) {
+        const markersLine = '24Genomics SNPs: ' + diet.markers.map((m) => `${m.gene} (${m.genotype})`).join(' · ');
+        dietPage.drawText(markersLine, {
+          x: cX + 12, y: cY + 10, size: 6.6, font: helveticaBold, color: mutedSlate
+        });
+      }
+    });
+
+    ydr -= (2 * dCardH + 10 + 22);
+
+    // SECTION 3: WEIGHT REBOUND RISK & ANTI-REBOUND PROTOCOL
+    dietPage.drawText('3. WEIGHT REBOUND RISK & MAINTENANCE PROTOCOL', {
+      x: 36, y: ydr, size: 10.2, font: helveticaBold, color: navyPrimary
+    });
+    ydr -= 10;
+
+    const rCol = resolvePdfTierColors(reboundProfile?.tier || 'medium_high');
+    const rebBoxH = 228;
+    const rebLeftW = (drW - 72 - 14) * 0.46;
+    const rebRightW = (drW - 72 - 14) * 0.54;
+    const rebRightX = 36 + rebLeftW + 14;
+
+    // Left Card: Rebound % + 4-Tier Scale + Drivers
+    dietPage.drawRectangle({
+      x: 36, y: ydr - rebBoxH, width: rebLeftW, height: rebBoxH,
+      color: lightBg, borderColor: cardBorder, borderWidth: 1.0
+    });
+    dietPage.drawRectangle({ x: 36, y: ydr - rebBoxH, width: 4, height: rebBoxH, color: rCol.fg });
+
+    dietPage.drawText('POST-DIET WEIGHT REGAIN RISK', {
+      x: 48, y: ydr - 18, size: 7.6, font: helveticaBold, color: mutedSlate
+    });
+    dietPage.drawText(`${reboundProfile?.riskPercent ?? 70}%`, {
+      x: 48, y: ydr - 46, size: 22.0, font: helveticaBold, color: rCol.fg
+    });
+    const rTierTxt = String(reboundProfile?.tierLabel || 'Elevated').toUpperCase();
+    const rTierW = helveticaBold.widthOfTextAtSize(rTierTxt, 6.8) + 12;
+    dietPage.drawRectangle({
+      x: 112, y: ydr - 44, width: rTierW, height: 16,
+      color: rCol.bg, borderColor: rCol.border, borderWidth: 0.8
+    });
+    dietPage.drawText(rTierTxt, {
+      x: 118, y: ydr - 39, size: 6.8, font: helveticaBold, color: rCol.fg
+    });
+
+    // 4-Tier Vector Meter
+    const tiersPdf = [
+      { key: 'low', label: 'LOW', color: gcpGreen },
+      { key: 'medium_low', label: 'MOD', color: tealAccent },
+      { key: 'medium_high', label: 'ELEV', color: gcpAmber },
+      { key: 'high', label: 'HIGH', color: gcpRed },
+    ];
+    const segW = (rebLeftW - 24 - 12) / 4;
+    tiersPdf.forEach((sg, idx) => {
+      const sX = 48 + idx * (segW + 4);
+      const isAct = reboundProfile?.tier === sg.key;
+      dietPage.drawRectangle({
+        x: sX, y: ydr - 66, width: segW, height: isAct ? 8 : 5,
+        color: isAct ? sg.color : cardBorder
+      });
+      dietPage.drawText(sg.label, {
+        x: sX + segW / 2 - 8, y: ydr - 78, size: 6.2, font: isAct ? helveticaBold : helvetica, color: isAct ? sg.color : mutedSlate
+      });
+    });
+
+    drawWrappedBlock(
+      dietPage,
+      isNutritionist ? (reboundProfile?.summaryClinical || '') : (reboundProfile?.summaryPatient || ''),
+      { x: 48, y: ydr - 96, size: 7.7, font: helvetica, color: darkSlate, maxWidth: rebLeftW - 22, lineHeight: 10.6, maxLines: 4 }
+    );
+
+    dietPage.drawText(isNutritionist ? 'TOP 24GENOMICS DRIVERS:' : 'KEY GENETIC SIGNALS:', {
+      x: 48, y: ydr - 152, size: 7.0, font: helveticaBold, color: navyPrimary
+    });
+    (reboundProfile?.drivers || []).slice(0, 3).forEach((drv, dIdx) => {
+      const lineY = ydr - 166 - dIdx * 16;
+      const lineTxt = isNutritionist
+        ? `- ${drv.gene} (${drv.genotype}): ${drv.label}`
+        : `- ${drv.label}`;
+      dietPage.drawText(lineTxt.slice(0, 52), {
+        x: 48, y: lineY, size: 7.2, font: helvetica, color: darkSlate
+      });
+    });
+
+    // Right Card: 4-Step Anti-Rebound Maintenance Protocol
+    dietPage.drawRectangle({
+      x: rebRightX, y: ydr - rebBoxH, width: rebRightW, height: rebBoxH,
+      color: white, borderColor: cardBorder, borderWidth: 1.0
+    });
+    dietPage.drawText('4-STEP ANTI-REBOUND MAINTENANCE PROTOCOL', {
+      x: rebRightX + 12, y: ydr - 18, size: 8.0, font: helveticaBold, color: tealAccent
+    });
+    let protoY = ydr - 36;
+    (reboundProfile?.antiReboundProtocol || []).slice(0, 4).forEach((step, sIdx) => {
+      dietPage.drawText(`${sIdx + 1}. ${step.title}`, {
+        x: rebRightX + 12, y: protoY, size: 7.8, font: helveticaBold, color: navyPrimary
+      });
+      drawWrappedBlock(dietPage, step.detail, {
+        x: rebRightX + 20, y: protoY - 12, size: 7.3, font: helvetica, color: darkSlate, maxWidth: rebRightW - 32, lineHeight: 10.0, maxLines: 2
+      });
+      protoY -= 44;
+    });
+
+    ydr -= (rebBoxH + 14);
+    dietPage.drawText(
+      String(dietProfile?.methodologyNote || 'Derived exclusively from 24Genomics Nutrition 2.0 genotype markers.'),
+      { x: 36, y: Math.max(32, ydr), size: 7.0, font: helveticaOblique, color: mutedSlate }
+    );
+    dietPage.drawText('Page 4 of 12 · Diet Effectiveness & Weight Rebound Profile · Atlas Health Services', {
+      x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
+    });
+
+    // =========================================================================
+    // PAGE 5: DAILY FOOD TRAFFIC LIGHT & 24-HOUR SUPPLEMENT ROUTINE
     // =========================================================================
     const page1 = pdfDoc.addPage([595.28, 841.89]); // A4 Standard
     const { width: p1Width, height: p1Height } = page1.getSize();
@@ -959,7 +1212,7 @@ export async function generateMealplanPdf({
       x: 36, y: y1, size: 9.0, font: helveticaBold, color: navyPrimary
     });
 
-    const badge1 = 'PAGE 4 OF 11 · FOOD TRAFFIC LIGHT & 24H ROUTINE';
+    const badge1 = 'PAGE 5 OF 12 · FOOD TRAFFIC LIGHT & 24H ROUTINE';
     const badge1W = helveticaBold.widthOfTextAtSize(badge1, 7.2) + 16;
     page1.drawRectangle({
       x: p1Width - 36 - badge1W, y: y1 - 4, width: badge1W, height: 18,
@@ -982,7 +1235,7 @@ export async function generateMealplanPdf({
 
     // SECTION 1: DAILY FOOD TRAFFIC LIGHT (SPACIOUS 3 COLUMNS)
     y1 -= 20;
-    page1.drawText('1. DAILY FOOD TRAFFIC LIGHT (QUICK SUMMARY · ALL 17 FAMILIES ON PAGES 6-7)', {
+    page1.drawText('1. DAILY FOOD TRAFFIC LIGHT (QUICK SUMMARY · ALL 17 FAMILIES ON PAGES 8-9)', {
       x: 36, y: y1, size: 10.5, font: helveticaBold, color: navyPrimary
     });
 
@@ -1181,7 +1434,7 @@ export async function generateMealplanPdf({
       console.warn('QR Code generation skipped:', e.message);
     }
 
-    page1.drawText('Page 4 of 11 · Daily Food Traffic Light & 24-Hour Routine · Atlas Health Services · www.atlashealthservices.com', {
+    page1.drawText('Page 5 of 12 · Daily Food Traffic Light & 24-Hour Routine · Atlas Health Services · www.atlashealthservices.com', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 
@@ -1214,7 +1467,7 @@ export async function generateMealplanPdf({
     page2.drawText('ATLAS HEALTH SERVICES · PRECISION NUTRITION PLATFORM', {
       x: 36, y: y2, size: 9.0, font: helveticaBold, color: navyPrimary
     });
-    const badge2 = 'PAGE 5 OF 11 · 7-DAY MEAL PLAN (MON-THU)';
+    const badge2 = 'PAGE 6 OF 12 · 7-DAY MEAL PLAN (MON-THU)';
     const badge2W = helveticaBold.widthOfTextAtSize(badge2, 7.2) + 16;
     page2.drawRectangle({
       x: p2Width - 36 - badge2W, y: y2 - 4, width: badge2W, height: 18,
@@ -1294,7 +1547,7 @@ export async function generateMealplanPdf({
       renderDayCard(page2, d, dX, dY, planColW, dayBoxH, dayAncestryTags[idx] || 'DNA + Heritage');
     });
 
-    page2.drawText('Page 5 of 11 · Atlas Health Services · Precision 7-Day Meal Plan (Mon-Thu) · www.atlashealthservices.com', {
+    page2.drawText('Page 6 of 12 · Atlas Health Services · Precision 7-Day Meal Plan (Mon-Thu) · www.atlashealthservices.com', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 
@@ -1306,7 +1559,7 @@ export async function generateMealplanPdf({
     page2b.drawText('ATLAS HEALTH SERVICES · PRECISION NUTRITION PLATFORM', {
       x: 36, y: y2b, size: 9.0, font: helveticaBold, color: navyPrimary
     });
-    const badge2b = 'PAGE 6 OF 11 · 7-DAY MEAL PLAN (FRI-SUN)';
+    const badge2b = 'PAGE 7 OF 12 · 7-DAY MEAL PLAN (FRI-SUN)';
     const badge2bW = helveticaBold.widthOfTextAtSize(badge2b, 7.2) + 16;
     page2b.drawRectangle({
       x: p2Width - 36 - badge2bW, y: y2b - 4, width: badge2bW, height: 18,
@@ -1394,34 +1647,34 @@ export async function generateMealplanPdf({
       x: 48, y: y2b - 32, size: 7.8, font: helvetica, color: darkSlate, maxWidth: p2Width - 96, lineHeight: 10.6, maxLines: 2
     });
 
-    page2b.drawText('Page 6 of 11 · Atlas Health Services · Precision 7-Day Meal Plan (Fri-Sun) · www.atlashealthservices.com', {
+    page2b.drawText('Page 7 of 12 · Atlas Health Services · Precision 7-Day Meal Plan (Fri-Sun) · www.atlashealthservices.com', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 
     // =========================================================================
-    // PAGES 6 & 7: COMPLETE 17-FAMILY FOOD MATRIX (SPACIOUS 2-PAGE SPLIT)
+    // PAGES 8 & 9: COMPLETE 17-FAMILY FOOD MATRIX (SPACIOUS 2-PAGE SPLIT)
     // Covers 100% of the 4 Official Macro-Groups & 17 Sub-Families (116 Foods)
     // =========================================================================
     const allMatrixRows = plan.fagron17SubfamilyMatrix || [];
-    const splitIdx = Math.ceil(allMatrixRows.length / 2); // 9 on Page 6, 8 on Page 7
+    const splitIdx = Math.ceil(allMatrixRows.length / 2); // 9 on Page 8, 8 on Page 9
     const matrixChunks = [
       {
         rows: allMatrixRows.slice(0, splitIdx),
-        badge: 'PAGE 7 OF 11 · FOOD LIST (PART 1 OF 2)',
+        badge: 'PAGE 8 OF 12 · FOOD LIST (PART 1 OF 2)',
         title: 'COMPLETE PERSONALIZED FOOD LIST · CARBO+ & PROTEIN+',
         subtitle: `Families 1-${splitIdx} of ${allMatrixRows.length}: Whole grains, vegetables, fruits, fish, poultry & dairy tailored to your DNA`,
         rowH: 68,
         includeSwaps: false,
-        footer: 'Page 7 of 11 · Complete 17-Family Personalized Food Matrix (Part 1 of 2) · Atlas Health Services'
+        footer: 'Page 8 of 12 · Complete 17-Family Personalized Food Matrix (Part 1 of 2) · Atlas Health Services'
       },
       {
         rows: allMatrixRows.slice(splitIdx),
-        badge: 'PAGE 8 OF 11 · FOOD LIST (PART 2 OF 2)',
+        badge: 'PAGE 9 OF 12 · FOOD LIST (PART 2 OF 2)',
         title: 'COMPLETE PERSONALIZED FOOD LIST · LIPID+, EXTRAS & SWAPS',
         subtitle: `Families ${splitIdx + 1}-${allMatrixRows.length} of ${allMatrixRows.length}: Healthy fats, nuts, beverages, herbs & 4 essential kitchen swaps`,
         rowH: 60,
         includeSwaps: true,
-        footer: 'Page 8 of 11 · Complete 17-Family Personalized Food Matrix (Part 2 of 2) · Atlas Health Services'
+        footer: 'Page 9 of 12 · Complete 17-Family Personalized Food Matrix (Part 2 of 2) · Atlas Health Services'
       }
     ];
 
@@ -1579,7 +1832,7 @@ export async function generateMealplanPdf({
       x: 36, y: ys1, size: 8.8, font: helveticaBold, color: navyPrimary
     });
 
-    const badge8 = 'PAGE 9 OF 11 · YOUR 5 TARGETED NUTRIENTS';
+    const badge8 = 'PAGE 10 OF 12 · YOUR 5 TARGETED NUTRIENTS';
     const badge8W = helveticaBold.widthOfTextAtSize(badge8, 7.0) + 14;
     suppPage1.drawRectangle({
       x: sp1Width - 36 - badge8W, y: ys1 - 3, width: badge8W, height: 17,
@@ -1719,7 +1972,7 @@ export async function generateMealplanPdf({
       ys1 -= 12;
     });
 
-    suppPage1.drawText('Page 9 of 11 · Your 5 Targeted Nutrients Explained Simply · Atlas Health Services · www.atlashealthservices.com', {
+    suppPage1.drawText('Page 10 of 12 · Your 5 Targeted Nutrients Explained Simply · Atlas Health Services · www.atlashealthservices.com', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 
@@ -1736,7 +1989,7 @@ export async function generateMealplanPdf({
       x: 36, y: y3, size: 8.8, font: helveticaBold, color: navyPrimary
     });
 
-    const badge3 = 'PAGE 10 OF 11 · PACKS & DISPENSING OPTIONS';
+    const badge3 = 'PAGE 11 OF 12 · PACKS & DISPENSING OPTIONS';
     const badge3W = helveticaBold.widthOfTextAtSize(badge3, 7.0) + 14;
     page3.drawRectangle({
       x: p3Width - 36 - badge3W, y: y3 - 3, width: badge3W, height: 17,
@@ -1895,7 +2148,7 @@ export async function generateMealplanPdf({
         bullets: [
           'What it is: Buy 2 to 5 separate commercial bottles at any local pharmacy.',
           'Advantage: Immediate same-day purchase without waiting for lab preparation.',
-          'How to buy: Show the 5 active nutrients on Page 9 to your local pharmacist.'
+          'How to buy: Show the 5 active nutrients on Page 10 to your local pharmacist.'
         ]
       },
       {
@@ -1961,7 +2214,7 @@ export async function generateMealplanPdf({
     });
 
     // Page 10 Footer
-    page3.drawText('Page 10 of 11 · Atlas Health Services · Personalized Supplement Guide · Designed for clarity & adherence · www.atlashealthservices.com', {
+    page3.drawText('Page 11 of 12 · Atlas Health Services · Personalized Supplement Guide · Designed for clarity & adherence · www.atlashealthservices.com', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 
@@ -1976,7 +2229,7 @@ export async function generateMealplanPdf({
     fridgePage.drawText('ATLAS HEALTH SERVICES · KITCHEN CHEAT SHEET', {
       x: 36, y: yf, size: 9.0, font: helveticaBold, color: navyPrimary
     });
-    const badgeF = 'PAGE 11 OF 11 · PRINT FOR YOUR FRIDGE';
+    const badgeF = 'PAGE 12 OF 12 · PRINT FOR YOUR FRIDGE';
     const badgeFW = helveticaBold.widthOfTextAtSize(badgeF, 7.2) + 16;
     fridgePage.drawRectangle({
       x: fW - 36 - badgeFW, y: yf - 4, width: badgeFW, height: 18,
@@ -2087,7 +2340,7 @@ export async function generateMealplanPdf({
       x: 126, y: yf - 44, size: 8.2, font: helvetica, color: darkSlate, maxWidth: fW - 180, lineHeight: 11.4, maxLines: 2
     });
 
-    fridgePage.drawText('Page 11 of 11 · One-Page Fridge Cheat Sheet · Atlas Health Services · www.atlashealthservices.com', {
+    fridgePage.drawText('Page 12 of 12 · One-Page Fridge Cheat Sheet · Atlas Health Services · www.atlashealthservices.com', {
       x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate
     });
 

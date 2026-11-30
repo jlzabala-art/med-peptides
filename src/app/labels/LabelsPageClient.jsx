@@ -32,13 +32,13 @@ import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout
 import {
   CheckCircle2,
   Clock,
+  Globe,
   Layers,
   LayoutGrid,
-  Plus,
   Printer,
   Repeat,
+  RotateCcw,
   Tag,
-  Upload,
 } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { doc, updateDoc, increment } from 'firebase/firestore';
@@ -164,6 +164,7 @@ export default function PublicLabelsAppClient({
     updateWorklistItem
   } = useLabelsWorklist();
   const [worklistTestFilter, setWorklistTestFilter] = useState('all');
+  const [kpiScope, setKpiScope] = useState('filtered'); // 'filtered' | 'global' (Golden Rule #22)
   const [worklistCorridorFilter, setWorklistCorridorFilter] = useState(() => {
     if (typeof window === 'undefined') return 'all';
     try {
@@ -707,7 +708,7 @@ export default function PublicLabelsAppClient({
   }, [filteredWorklistItems, safeWorklistPage, worklistPageSize]);
 
   const unprintedCodes = useMemo(() => {
-    return worklistSource
+    return baseWorklistItems
       .filter((item) => {
         const pCode = sanitizeRecentCode(item.code).toUpperCase();
         const count = printCountsMap[pCode] ?? printCountsMap[String(item.code).toUpperCase()] ?? item.a4PrintCount ?? 0;
@@ -715,7 +716,63 @@ export default function PublicLabelsAppClient({
       })
       .map((item) => item.code)
       .slice(0, 12);
+  }, [baseWorklistItems, printCountsMap]);
+
+  const globalUnprintedCount = useMemo(() => {
+    let n = 0;
+    for (const item of worklistSource) {
+      const pCode = sanitizeRecentCode(item.code).toUpperCase();
+      const count = printCountsMap[pCode] ?? printCountsMap[String(item.code).toUpperCase()] ?? item.a4PrintCount ?? 0;
+      if (count === 0) n++;
+    }
+    return n;
   }, [worklistSource, printCountsMap]);
+
+  const worklistTestCounts = useMemo(() => {
+    const counts = { all: baseWorklistItems.length, trichotest: 0, telotest: 0, acnetest: 0, nutrigen: 0, compounding: 0 };
+    for (const item of baseWorklistItems) {
+      const k = getWorklistTestKind(item);
+      if (k && Object.prototype.hasOwnProperty.call(counts, k)) {
+        counts[k] += 1;
+      }
+    }
+    return counts;
+  }, [baseWorklistItems]);
+
+  const filteredWorklistKpis = useMemo(() => {
+    const scopeItems = baseWorklistItems
+      .filter((item) => worklistTestFilter === 'all' || getWorklistTestKind(item) === worklistTestFilter)
+      .filter((item) => worklistCorridorFilter === 'all' || classifyPrescriptionCorridor(item) === worklistCorridorFilter)
+      .filter((item) => worklistCountryFilter === 'all' || (item?.doctorCountry || item?.clinicCountry || item?.country || 'UAE') === worklistCountryFilter);
+    let pending = 0;
+    let printedA4 = 0;
+    let ingested7d = 0;
+    const sevenDaysMs = 7 * 86400000;
+    for (const item of scopeItems) {
+      const pCode = sanitizeRecentCode(item.code).toUpperCase();
+      const count = printCountsMap[pCode] ?? printCountsMap[String(item.code).toUpperCase()] ?? item.a4PrintCount ?? 0;
+      if (count === 0) pending += 1;
+      if (count >= 1) printedA4 += count;
+      const ts = getImportTimestampMs(item);
+      if (ts > 0 && (mountTimestamp - ts) <= sevenDaysMs) ingested7d += 1;
+    }
+    return {
+      totalDossiers: scopeItems.length,
+      pendingPrintCount: pending,
+      printedA4Count: printedA4,
+      uploadedThisWeek: ingested7d,
+    };
+  }, [baseWorklistItems, worklistTestFilter, worklistCorridorFilter, worklistCountryFilter, printCountsMap, getImportTimestampMs, mountTimestamp]);
+
+  const handleResetWorklistFilters = useCallback(() => {
+    setWorklistTab('all');
+    setWorklistDateRange('30d');
+    handleCorridorFilterChange('all');
+    setWorklistCountryFilter('all');
+    setWorklistTestFilter('all');
+    setSearchQuery('');
+    setWorklistPage(1);
+  }, [setWorklistTab, setWorklistDateRange, handleCorridorFilterChange, setWorklistCountryFilter, setSearchQuery, setWorklistPage]);
 
   const renderPrintStatusBadge = (code, fallbackCount = 0) => {
     const pCode = sanitizeRecentCode(code).toUpperCase();
@@ -803,19 +860,11 @@ export default function PublicLabelsAppClient({
                     label: isEs ? `Imprimir Lote A4 (${totalBatchLabelsCount})` : `Print Batch A4 (${totalBatchLabelsCount})`,
                     onClick: handleDownloadA4BatchPdf,
                   }
-                : unprintedCodes.length > 0
-                  ? {
-                      label: isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`,
-                      onClick: () => handleAddMultipleToQueue(unprintedCodes),
-                    }
-                  : {
-                      label: isEs ? 'Crear Receta' : 'Create Rx',
-                      onClick: () => setShowManualRxModal(true),
-                    },
+                : undefined,
           }
         : undefined,
     },
-    [activeCode, patientName, patientQueue.length, totalBatchLabelsCount, embedded, isEs, handleDownloadA4BatchPdf, unprintedCodes, handleAddMultipleToQueue]
+    [activeCode, patientName, patientQueue.length, totalBatchLabelsCount, embedded, isEs, handleDownloadA4BatchPdf]
   );
 
   const workspaceContextValue = {
@@ -1054,6 +1103,12 @@ export default function PublicLabelsAppClient({
             allWorklistItems={baseWorklistItems}
             onRefreshWorklist={refreshWorklist}
             hideDesktopTabs={isRailExpanded}
+            kpiScope={kpiScope}
+            setKpiScope={setKpiScope}
+            filteredWorklistKpis={filteredWorklistKpis}
+            globalUnprintedCount={globalUnprintedCount}
+            worklistSourceCount={worklistSource.length}
+            onResetFilters={handleResetWorklistFilters}
           />
         ) : isLoadingRx ? (
           <LabelsWorkspaceSkeleton isEs={isEs} />
@@ -1266,11 +1321,141 @@ export default function PublicLabelsAppClient({
 
           if (embedded || isStudioFocus) return studioBody;
 
+          const hasActiveFacets =
+            worklistCorridorFilter !== 'all' ||
+            worklistCountryFilter !== 'all' ||
+            worklistDateRange !== '30d' ||
+            worklistTestFilter !== 'all';
+
+          const railFacetContent = (
+            <div className="pls-rail-facets-wrap">
+              <details className="atlas-left-z3" open>
+                <summary className="atlas-left-z3-summary">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Globe size={12} style={{ color: '#5f6368' }} />
+                    <span>{isEs ? 'Geografía y Ventana' : 'Dispatch Geography'}</span>
+                  </span>
+                </summary>
+                <div className="pls-rail-facet-group">
+                  <div className="pls-rail-corridor-list" role="group" aria-label={isEs ? 'Corredor de despacho' : 'Dispatch corridor'}>
+                    {[
+                      { id: 'all', label: isEs ? 'Todos' : 'All Corridors', count: worklistCorridorCounts?.all ?? 0 },
+                      { id: 'uae_gcc', label: 'UAE / GCC', count: worklistCorridorCounts?.uae_gcc ?? 0 },
+                      { id: 'eu_intl', label: 'EU / Export', count: worklistCorridorCounts?.eu_intl ?? 0 },
+                    ].map((cor) => {
+                      const active = worklistCorridorFilter === cor.id;
+                      return (
+                        <button
+                          key={cor.id}
+                          type="button"
+                          onClick={() => handleCorridorFilterChange(cor.id)}
+                          className={`pls-rail-facet-btn${active ? ' is-active' : ''}`}
+                        >
+                          <span>{cor.label}</span>
+                          <span className="gcp-sb-count">{cor.count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <label className="pls-rail-select-label">
+                    <span>{isEs ? 'País del médico' : 'Physician country'}</span>
+                    <select
+                      aria-label={isEs ? 'País del médico' : 'Doctor country'}
+                      value={worklistCountryFilter}
+                      onChange={(e) => {
+                        setWorklistCountryFilter(e.target.value);
+                        setWorklistPage(1);
+                      }}
+                      className="pls-rail-select"
+                    >
+                      <option value="all">{isEs ? 'Todos los países' : 'All countries'}</option>
+                      {Object.entries(worklistCountryCounts)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([country, cnt]) => (
+                          <option key={country} value={country}>
+                            {country} ({cnt})
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+
+                  <label className="pls-rail-select-label">
+                    <span>{isEs ? 'Rango temporal' : 'Time window'}</span>
+                    <select
+                      aria-label={isEs ? 'Rango temporal' : 'Date range'}
+                      value={worklistDateRange}
+                      onChange={(e) => {
+                        setWorklistDateRange(e.target.value);
+                        setWorklistPage(1);
+                      }}
+                      className="pls-rail-select"
+                    >
+                      <option value="7d">{isEs ? 'Últimos 7 días' : 'Last 7 days'}</option>
+                      <option value="30d">{isEs ? 'Últimos 30 días' : 'Last 30 days'}</option>
+                      <option value="all">{isEs ? 'Todo el historial' : 'All time'}</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+
+              <details className="atlas-left-z3" open>
+                <summary className="atlas-left-z3-summary">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <Tag size={12} style={{ color: '#5f6368' }} />
+                    <span>{isEs ? 'Tipo de Test / Fórmula' : 'Test / Formula Type'}</span>
+                  </span>
+                </summary>
+                <div className="pls-rail-facet-group">
+                  {[
+                    { id: 'all', label: isEs ? 'Todos' : 'All Tests' },
+                    { id: 'trichotest', label: 'TrichoTest™' },
+                    { id: 'telotest', label: 'TeloTest™' },
+                    { id: 'acnetest', label: 'AcneTest™' },
+                    { id: 'nutrigen', label: 'NutriGen™' },
+                    { id: 'compounding', label: isEs ? 'Magistral' : 'Compounding' },
+                  ].map((kind) => {
+                    const active = (worklistTestFilter || 'all') === kind.id;
+                    const count = worklistTestCounts[kind.id] ?? 0;
+                    return (
+                      <button
+                        key={kind.id}
+                        type="button"
+                        onClick={() => {
+                          setWorklistTestFilter(kind.id);
+                          setWorklistPage(1);
+                        }}
+                        className={`pls-rail-facet-btn${active ? ' is-active' : ''}`}
+                      >
+                        <span>{kind.label}</span>
+                        <span className="gcp-sb-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+
+              {hasActiveFacets && (
+                <div style={{ padding: '4px 0.875rem 0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={handleResetWorklistFilters}
+                    className="pls-btn-mono-secondary"
+                    style={{ width: '100%', justifyContent: 'center', fontSize: '0.72rem', padding: '5px 8px' }}
+                  >
+                    <RotateCcw size={12} />
+                    <span>{isEs ? 'Restablecer filtros' : 'Reset filters'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+
           return (
             <AtlasLeftRailLayout
               title={isEs ? 'Estudio EU GMP' : 'EU GMP Studio'}
-              status={unprintedCodes.length > 0 ? 'pending' : 'active'}
-              statusLabel={isEs ? `${unprintedCodes.length} pendientes` : `${unprintedCodes.length} ready`}
+              status={worklistTabCounts.unprinted > 0 ? 'pending' : 'active'}
+              statusLabel={isEs ? `${worklistTabCounts.unprinted} pendientes` : `${worklistTabCounts.unprinted} ready`}
               entityId={isEs ? 'Colas de Dispensación' : 'Dispensing Queues'}
               storageKey="atlas_rail_labels"
               onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
@@ -1292,17 +1477,8 @@ export default function PublicLabelsAppClient({
                   workspaceContextValue.backToWorklist();
                 }
               }}
-              propertiesTitle={isEs ? 'Resumen de Cola' : 'Queue Telemetry'}
-              properties={[
-                {
-                  label: isEs ? 'En Cola' : 'In Queue',
-                  value: patientQueue.length > 0
-                    ? `${patientQueue.length} (${totalBatchLabelsCount})`
-                    : `0 (${unprintedCodes.length} ${isEs ? 'listas' : 'ready'})`,
-                },
-                { label: isEs ? 'Pendientes' : 'Unprinted Ready', value: String(unprintedCodes.length) },
-                { label: isEs ? 'Impresas A4' : 'A4 Printed', value: String(labelsKpis?.totalPrintedA4Count ?? 0) },
-              ]}
+              properties={[]}
+              extraRailContent={railFacetContent}
               primaryAction={
                 patientQueue.length > 0
                   ? {
@@ -1310,31 +1486,10 @@ export default function PublicLabelsAppClient({
                       icon: Printer,
                       onClick: handleDownloadA4BatchPdf,
                     }
-                  : unprintedCodes.length > 0
-                    ? {
-                        label: isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`,
-                        icon: Layers,
-                        onClick: () => handleAddMultipleToQueue(unprintedCodes),
-                      }
-                    : {
-                        label: isEs ? 'Importar Recetas' : 'Import Rx',
-                        icon: Upload,
-                        onClick: () => setShowImport(true),
-                      }
+                  : null
               }
-              secondaryActions={[
-                {
-                  label: isEs ? 'Importar Recetas' : 'Import Rx',
-                  icon: Upload,
-                  onClick: () => setShowImport(true),
-                },
-                {
-                  label: isEs ? 'Nueva Receta' : 'New Manual Rx',
-                  icon: Plus,
-                  onClick: () => setShowManualRxModal(true),
-                },
-              ]}
-              mobileTriggerLabel={isEs ? 'Colas y Acciones' : 'Queues & Actions'}
+              secondaryActions={[]}
+              mobileTriggerLabel={isEs ? 'Colas y Filtros' : 'Queues & Filters'}
             >
               {studioBody}
             </AtlasLeftRailLayout>

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import CopyableId from '@/components/ui/CopyableId';
 import { getPharmapolisLabelsForPrescription } from '@/data/pharmapolisLabelsMap';
+import { normalizeStorageCondition, getDefaultStorageForLabel } from '@/constants/labelStoragePresets';
 import { normalizeRxRefillItems, computeRxRefillIntelligence } from '@/stores/orderBuilderSlices/createOrderPrefetchSlice';
 import BuilderCatalogSearch from './BuilderCatalogSearch';
 import toast from 'react-hot-toast';
@@ -137,7 +138,7 @@ export default function RefillPrescriptionWorkbench({
         dosageForm: dosageFormText,
         directions: directionsText,
         warnings: lbl.warnings || '',
-        storage: lbl.storage || 'Store at room temperature (15°C - 25°C)',
+        storage: normalizeStorageCondition(lbl.storage, getDefaultStorageForLabel(lbl)),
         price: unitPrice,
         defaultQuantity: Number(raw.quantity) || 1,
         rawLabel: lbl,

@@ -1,3 +1,5 @@
+import { normalizeStorageCondition, getDefaultStorageForLabel } from '../../constants/labelStoragePresets.js';
+
 /**
  * Markdown <-> label object conversion (single source of truth for the label editor).
  */
@@ -42,7 +44,7 @@ export function labelToMarkdown(item) {
   const doctor = item.doctorName !== undefined ? item.doctorName : (item.physician || '');
   const clinic = item.clinicName !== undefined ? item.clinicName : (item.clinic || '');
   const license = item.doctorLicense !== undefined ? item.doctorLicense : (item.license || '');
-  const storage = item.storage || 'Store at room temperature';
+  const storage = normalizeStorageCondition(item.storage, getDefaultStorageForLabel(item));
   const title = item.productTitle || item.productName || 'Compounded Pharmaceutical Protocol';
 
   let apisText = '';

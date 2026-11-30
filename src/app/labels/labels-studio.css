@@ -1311,10 +1311,42 @@
   padding: 16px 20px;
   border-bottom: 1px solid #dadce0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   background: #ffffff;
+}
+
+.pls-gcp-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.pls-btn-mono-secondary {
+  padding: 6px 11px;
+  border-radius: 6px;
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #5f6368;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.pls-btn-mono-secondary:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #1a73e8;
 }
 
 .pls-gcp-card-title {
@@ -1899,5 +1931,196 @@
 .pls-home-shell {
   flex: 1;
 }
+
+/* ── Rule #22 KPI Scope Bar & Scope Switcher ────────────────────────────── */
+.pls-kpi-scope-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: -10px;
+}
+
+.pls-kpi-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.71rem;
+  font-weight: 650;
+  color: #334155;
+}
+
+.pls-kpi-scope-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pls-kpi-scope-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.pls-scope-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.70rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pls-scope-btn.is-active {
+  background: #ffffff;
+  color: #1a73e8;
+  font-weight: 750;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* ── Removable Active Filter Chips Bar ──────────────────────────────────── */
+.pls-active-filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.pls-active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 0.70rem;
+  font-weight: 600;
+}
+
+.pls-active-filter-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 0;
+  cursor: pointer;
+}
+
+.pls-active-filter-chip-x:hover {
+  color: #dc2626;
+}
+
+.pls-reset-filters-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: #1a73e8;
+  font-size: 0.71rem;
+  font-weight: 650;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.pls-reset-filters-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Left Rail Geography / Test Type Facets ─────────────────────────────── */
+.pls-rail-facets-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pls-rail-facet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0.75rem 0.6rem;
+}
+
+.pls-rail-corridor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pls-rail-facet-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #3c4043;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+}
+
+.pls-rail-facet-btn:hover {
+  background: #f1f5f9;
+}
+
+.pls-rail-facet-btn.is-active {
+  background: #e8f0fe;
+  border-color: #d2e3fc;
+  color: #174ea6;
+  font-weight: 700;
+}
+
+.pls-rail-select-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: #5f6368;
+  margin-top: 2px;
+}
+
+.pls-rail-select {
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .pls-desktop-hide-when-rail {
+    display: none !important;
+  }
+}
+
 
 

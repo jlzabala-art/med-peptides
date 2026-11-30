@@ -26,6 +26,10 @@ import {
   getPersonalizedGroceryAisles
 } from './masterFoodCatalog.js';
 import { evaluateAncestralMetabolicCompatibility } from './ancestralMetabolicEngine.js';
+import {
+  evaluate24gDietEffectiveness,
+  evaluate24gWeightReboundRisk,
+} from './dietReboundEngine24g.js';
 
 export const GALENIC_COMPATIBILITY_ANALYSIS = {
   rationale: 'Galenic and pharmacokinetic analysis strictly contraindicates combining all 9 active ingredients into a single monolithic capsule due to physical volume overload, botanical antimicrobial antagonism against live probiotics, and conflicting absorption kinetics.',
@@ -638,7 +642,11 @@ export const DEFAULT_HOSSAM_GENOTYPES = {
   MCM6: { gene: 'MCM6', rsId: 'rs4988235', genotype: 'AG', effect: 'moderate_hypolactasia', risk: 'moderate', label: 'Adult Hypolactasia (Lactose Malabsorption)' },
   ADORA2A: { gene: 'ADORA2A', rsId: 'rs5751876', genotype: 'TC', effect: 'caffeine_induced_anxiety', risk: 'high', label: 'Adenosine Receptor Caffeine Anxiety' },
   CYP1A2: { gene: 'CYP1A2', rsId: 'rs762551', genotype: 'AC', effect: 'slow_caffeine_clearance', risk: 'moderate', label: 'Slow Hepatic Caffeine Clearance' },
-  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CT', effect: 'reduced_vitamin_d_nuclear_affinity', risk: 'moderate', label: 'FokI Nuclear Vitamin D Receptor Resistance' }
+  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CT', effect: 'reduced_vitamin_d_nuclear_affinity', risk: 'moderate', label: 'FokI Nuclear Vitamin D Receptor Resistance' },
+  PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with MUFA & Mediterranean Pattern' },
+  TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
+  GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'TT', effect: 'triglyceride_carb_sensitivity', risk: 'high', label: 'Hepatic Glucokinase Carb Sensitivity' },
+  LPL: { gene: 'LPL', rsId: 'rs328', genotype: 'TC', effect: 'enhanced_hdl_lipolysis', risk: 'low', label: 'Favorable Lipoprotein Lipase Clearance' }
 };
 
 /**
@@ -671,7 +679,11 @@ export const WAFA_BURUD_GENOTYPES = {
   MCM6: { gene: 'MCM6', rsId: 'rs4988235', genotype: 'GG', effect: 'severe_hypolactasia', risk: 'high', label: 'Severe Adult Hypolactasia (Complete Lactose Malabsorption)' },
   ADORA2A: { gene: 'ADORA2A', rsId: 'rs5751876', genotype: 'TT', effect: 'caffeine_induced_anxiety', risk: 'high', label: 'Adenosine Receptor Caffeine Anxiety (Homozygous Risk)' },
   CYP1A2: { gene: 'CYP1A2', rsId: 'rs762551', genotype: 'AA', effect: 'normal_caffeine_clearance', risk: 'low', label: 'Normal Hepatic Caffeine Clearance' },
-  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CC', effect: 'normal_vitamin_d_receptor', risk: 'low', label: 'Normal Vitamin D Receptor Function' }
+  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CC', effect: 'normal_vitamin_d_receptor', risk: 'low', label: 'Normal Vitamin D Receptor Function' },
+  PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with MUFA' },
+  TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
+  GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'CT', effect: 'moderate_carb_sensitivity', risk: 'moderate', label: 'Moderate Hepatic Glucokinase Activity' },
+  LPL: { gene: 'LPL', rsId: 'rs328', genotype: 'CC', effect: 'standard_lipolysis', risk: 'low', label: 'Standard Lipoprotein Lipase Clearance' }
 };
 
 /**
@@ -705,6 +717,9 @@ export const ARSHIYA_GENOTYPES = {
   CYP1A2: { gene: 'CYP1A2', rsId: 'rs762551', genotype: 'AA', effect: 'normal_caffeine_clearance', risk: 'low', label: 'Normal Hepatic Caffeine Clearance' },
   VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CC', effect: 'normal_vitamin_d_receptor', risk: 'low', label: 'Normal Vitamin D Utilization (GC TT)' },
   PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with Monounsaturated Fats (MUFA)' },
+  TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
+  GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'CC', effect: 'standard_triglyceride_response', risk: 'low', label: 'Standard Glucokinase Carbohydrate Metabolism' },
+  LPL: { gene: 'LPL', rsId: 'rs328', genotype: 'CC', effect: 'standard_lipolysis', risk: 'low', label: 'Standard Lipoprotein Lipase Clearance' },
   AGT: { gene: 'AGT', rsId: 'rs699', genotype: 'GG', effect: 'salt_sensitive_hypertension', risk: 'high', label: 'Hypertension Risk from Dietary Sodium / Salt' }
 };
 
@@ -805,29 +820,41 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
   // Auto-select genotype profile by sample code, or fall back to Hossam defaults
   const profileGenotypes = PATIENT_GENOTYPE_PROFILES[sampleCode] || DEFAULT_HOSSAM_GENOTYPES;
 
-  // Normalize genotypes map — explicit input overrides auto-selected profile
+  // Normalize genotypes map — explicit input overrides auto-selected profile (supports bare gene & GENE_rsID keys)
   const rawG = inputData.genotypes || {};
+  const pickG = (gene, rsId) => {
+    const val = rawG[gene] ?? (rsId ? rawG[`${gene}_${rsId}`] : undefined);
+    if (typeof val === 'string' && val.trim()) return val.trim().toUpperCase();
+    if (val && typeof val === 'object' && typeof val.genotype === 'string' && val.genotype.trim()) {
+      return val.genotype.trim().toUpperCase();
+    }
+    return profileGenotypes[gene]?.genotype || DEFAULT_HOSSAM_GENOTYPES[gene]?.genotype || '';
+  };
   const g = {
-    MC4R: typeof rawG.MC4R === 'string' ? rawG.MC4R : (rawG.MC4R?.genotype || profileGenotypes.MC4R.genotype),
-    TAS2R38: typeof rawG.TAS2R38 === 'string' ? rawG.TAS2R38 : (rawG.TAS2R38?.genotype || profileGenotypes.TAS2R38.genotype),
-    FUT1: typeof rawG.FUT1 === 'string' ? rawG.FUT1 : (rawG.FUT1?.genotype || profileGenotypes.FUT1.genotype),
-    FTO: typeof rawG.FTO === 'string' ? rawG.FTO : (rawG.FTO?.genotype || profileGenotypes.FTO.genotype),
-    IRS1: typeof rawG.IRS1 === 'string' ? rawG.IRS1 : (rawG.IRS1?.genotype || profileGenotypes.IRS1.genotype),
-    CLOCK: typeof rawG.CLOCK === 'string' ? rawG.CLOCK : (rawG.CLOCK?.genotype || profileGenotypes.CLOCK.genotype),
-    MTHFR: typeof rawG.MTHFR === 'string' ? rawG.MTHFR : (rawG.MTHFR?.genotype || profileGenotypes.MTHFR.genotype),
-    ZPR1: typeof rawG.ZPR1 === 'string' ? rawG.ZPR1 : (rawG.ZPR1?.genotype || profileGenotypes.ZPR1.genotype),
-    CYP4F2: typeof rawG.CYP4F2 === 'string' ? rawG.CYP4F2 : (rawG.CYP4F2?.genotype || profileGenotypes.CYP4F2.genotype),
-    MCM6: typeof rawG.MCM6 === 'string' ? rawG.MCM6 : (rawG.MCM6?.genotype || profileGenotypes.MCM6.genotype),
-    ADORA2A: typeof rawG.ADORA2A === 'string' ? rawG.ADORA2A : (rawG.ADORA2A?.genotype || profileGenotypes.ADORA2A.genotype),
-    CYP1A2: typeof rawG.CYP1A2 === 'string' ? rawG.CYP1A2 : (rawG.CYP1A2?.genotype || profileGenotypes.CYP1A2.genotype),
-    VDR: typeof rawG.VDR === 'string' ? rawG.VDR : (rawG.VDR?.genotype || profileGenotypes.VDR.genotype)
+    MC4R: pickG('MC4R', 'rs17782313'),
+    TAS2R38: pickG('TAS2R38', 'rs713598'),
+    FUT1: pickG('FUT1', 'rs601338'),
+    FTO: pickG('FTO', 'rs9939609'),
+    IRS1: pickG('IRS1', 'rs1801278'),
+    CLOCK: pickG('CLOCK', 'rs1801260'),
+    MTHFR: pickG('MTHFR', 'rs1801133'),
+    ZPR1: pickG('ZPR1', 'rs964184'),
+    CYP4F2: pickG('CYP4F2', 'rs2108622'),
+    MCM6: pickG('MCM6', 'rs4988235'),
+    ADORA2A: pickG('ADORA2A', 'rs5751876'),
+    CYP1A2: pickG('CYP1A2', 'rs762551'),
+    VDR: pickG('VDR', 'rs2228570'),
+    PPARG: pickG('PPARG', 'rs1801282'),
+    TCF7L2: pickG('TCF7L2', 'rs7903146'),
+    GCKR: pickG('GCKR', 'rs780094'),
+    LPL: pickG('LPL', 'rs328'),
   };
 
   // 1. Calculate Axis 1: Satiety & Appetite Regulation
   const hasMc4rVariant = g.MC4R === 'TC' || g.MC4R === 'CC';
   const hasTas2r38Variant = g.TAS2R38 === 'AG' || g.TAS2R38 === 'GG';
   const hasFut1Variant = g.FUT1 === 'AA' || g.FUT1 === 'AG';
-  const hasFtoVariant = g.FTO === 'AC' || g.FTO === 'AA';
+  const hasFtoVariant = g.FTO === 'AC' || g.FTO === 'AT' || g.FTO === 'AA';
 
   let satietyScore = 20;
   if (hasMc4rVariant) satietyScore += 30;
@@ -1433,6 +1460,10 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     snps: g
   });
 
+  // Compute 24Genomics-only Diet Effectiveness (%) & Weight Rebound Risk (%)
+  const dietEffectivenessProfile = evaluate24gDietEffectiveness(g);
+  const weightReboundProfile = evaluate24gWeightReboundRisk(g);
+
   return {
     patient: {
       name: patientName,
@@ -1444,6 +1475,8 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     },
     genotypesEvaluated: g,
     ancestralMetabolicProfile,
+    dietEffectivenessProfile,
+    weightReboundProfile,
     fiveClinicalAxes,
     plateSequencing,
     foodTrafficLight,

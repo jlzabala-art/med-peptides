@@ -5,6 +5,8 @@
  */
 
 import { normalizeLabelsArray } from '@/utils/labels/labelContract';
+import { normalizeStorageCondition, getDefaultStorageForLabel } from '../constants/labelStoragePresets.js';
+import { enforceValidLabelDates } from '../constants/labelDateRules.js';
 
 export const PHARMAPOLIS_LABELS_REGISTRY = [
   // ── 51857: Amna Sultan Mohamed Ahmed Alotaiba ──
@@ -1791,7 +1793,14 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
     return '04-10-2027';
   };
 
-  const rxExpDate = formatIsoDate(rx.expDate || rx.expiryDate, computeDefaultExpiry(rxProdDate));
+  // Enforce chronological integrity on rxExpDate vs rxProdDate (and repair stale 2025/pre-Mfg dates)
+  const rawRxExp = rx.expDate || rx.expiryDate;
+  const rxDateNormalized = enforceValidLabelDates({
+    prodDate: rxProdDate,
+    expDate: formatIsoDate(rawRxExp, computeDefaultExpiry(rxProdDate)),
+    defaultDays: 365,
+  });
+  const rxExpDate = rxDateNormalized.expDate;
 
   // Build authoritative derived labels first (used directly or to self-heal incomplete saved pharmacyLabels)
   let derivedLabels = [];
@@ -1878,7 +1887,10 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
         warnings: warningsText,
         prodDate: rxProdDate,
         expDate: rxExpDate,
-        storage: form.storage || rx.storage || 'Store at room temperature',
+        storage: normalizeStorageCondition(
+          form.storage || rx.storage,
+          getDefaultStorageForLabel({ productTitle: pName, dosageForm: pForm, vehicle: resolvedVehicle })
+        ),
         doctorName: auth.doctorName || 'Dr. Marina Cordeiro Fernandes',
         doctorLicense: auth.doctorLicense || 'Licensed Physician',
         clinicName: '',
@@ -1919,6 +1931,7 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
         pharmacyAddress: rx.pharmacyAddress || rx.dispensingPharmacyAddress || m.pharmacyAddress || '1A Arhimandrit Evlogi Street, 4013 Plovdiv, Bulgaria',
         expDate: rx.expDate || rx.expiryDate || m.expDate || rxExpDate,
         labelMarkdown: rx.labelMarkdown || m.labelMarkdown || null,
+        storage: normalizeStorageCondition(m.storage || rx.storage, getDefaultStorageForLabel(m)),
         apis: resolvedApis || [],
         formula: m.formula || ''
       };
@@ -2082,7 +2095,10 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
         prodDate: rxProdDate,
         expDate: rx.expDate || rx.expiryDate || rxExpDate,
         labelMarkdown: rx.labelMarkdown || p.labelMarkdown || null,
-        storage: p.storage || rx.storage || 'Store at room temperature (15°C - 25°C)',
+        storage: normalizeStorageCondition(
+          p.storage || rx.storage,
+          getDefaultStorageForLabel({ productTitle: pName, dosageForm: pForm, vehicle: resolvedVehicle })
+        ),
         doctorName: auth.doctorName || 'Dr. Marina Cordeiro Fernandes',
         doctorLicense: auth.doctorLicense || 'Licensed Physician',
         clinicName: '',
@@ -2194,13 +2210,41 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
           '05-10-2026'
         ),
         expDate: formatIsoDate(lbl.expDate || rx.expDate || rx.expiryDate || derived.expDate, '04-10-2027'),
-        storage: lbl.storage || rx.storage || derived.storage || 'Store at room temperature (15°C - 25°C)',
+        storage: normalizeStorageCondition(
+          lbl.storage || rx.storage || derived.storage,
+          getDefaultStorageForLabel({ productTitle: effectiveTitle, dosageForm: effectiveDosageForm, vehicle: effectiveVehicle })
+        ),
         warnings: lbl.warnings || rx.warnings || derived.warnings || 'For external / patient use only. Keep out of reach of children.',
         labelMarkdown: effectiveMarkdown,
         targetRxUrl: lbl.targetRxUrl || derived.targetRxUrl || fallbackUrl
       };
+    }).map((lbl) => {
+      const enforced = enforceValidLabelDates({
+        prodDate: lbl.prodDate,
+        mfgDate: lbl.mfgDate,
+        expDate: lbl.expDate,
+        defaultDays: 365,
+      });
+      return {
+        ...lbl,
+        prodDate: enforced.prodDate || lbl.prodDate,
+        expDate: enforced.expDate || lbl.expDate,
+      };
     });
   }
 
-  return derivedLabels;
+  return derivedLabels.map((d) => {
+    const enforced = enforceValidLabelDates({
+      prodDate: d.prodDate,
+      mfgDate: d.mfgDate,
+      expDate: d.expDate,
+      defaultDays: 365,
+    });
+    return {
+      ...d,
+      prodDate: enforced.prodDate || d.prodDate,
+      expDate: enforced.expDate || d.expDate,
+      storage: normalizeStorageCondition(d.storage, getDefaultStorageForLabel(d)),
+    };
+  });
 }

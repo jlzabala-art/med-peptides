@@ -10,6 +10,13 @@ import PharmapolisLabelSvg, { computeDefaultHeaderBadge } from './PharmapolisLab
 import { getCustomsFriendlySuggestions, findCustomsRisks } from '@/utils/labels/customsNaming';
 import { getLegacyLabelSuggestions } from '@/utils/legacyLabels';
 import { formatApisForEditor, labelToMarkdown, parseMarkdownToLabel } from '@/utils/labels/labelMarkdown';
+import {
+  CANONICAL_STORAGE,
+  getStoragePresets,
+  getDefaultStorageForLabel,
+  normalizeStorageCondition,
+  isCanonicalStoragePreset,
+} from '@/constants/labelStoragePresets';
 import ClinicPicker from '@/components/admin/patients/ClinicPicker';
 import PhysicianPicker from '@/components/admin/patients/PhysicianPicker';
 import { searchDoctorsAction } from '@/actions/patientsActions';
@@ -26,6 +33,11 @@ import {
   generateAutoLot,
   FontLegibilityPill,
 } from './labels/labelModalHelpers';
+import {
+  validateLabelDates,
+  getNextDayIso,
+  addDaysToDate,
+} from '@/constants/labelDateRules';
 
 export default function PharmacyLabelsModal({
   isOpen,
@@ -393,8 +405,35 @@ export default function PharmacyLabelsModal({
   const isRealVerifiedBatch = Boolean(realDbBatch && currentBatch && (currentBatch === baseItem.batchCode || currentBatch === baseItem.lote));
   const isBatchFormatValid = Boolean(currentBatch && currentBatch.length >= 6 && /^[a-zA-Z0-9_-]+$/.test(currentBatch));
 
+  const mfgIsoValue = toIsoDateInput(currentItem.prodDate || currentItem.mfgDate) || getFormattedDate();
+  const dateValidation = validateLabelDates({
+    prodDate: mfgIsoValue,
+    expDate: currentItem.expDate || currentItem.expiryDate || currentItem.bud,
+  });
+
   const handleFieldChange = (key, val) => {
     const updated = { ...currentItem, [key]: val };
+    const newMd = labelToMarkdown(updated);
+    updated.labelMarkdown = newMd;
+    setEditedOverrides(prev => ({
+      ...prev,
+      [selectedProductIdx]: updated
+    }));
+    setMarkdownText(newMd);
+    onLabelDataChange?.(selectedProductIdx, updated);
+  };
+
+  const handleMfgDateChange = (newMfgVal) => {
+    const updated = { ...currentItem, prodDate: newMfgVal, mfgDate: newMfgVal };
+    const check = validateLabelDates({
+      prodDate: newMfgVal,
+      expDate: currentItem.expDate || currentItem.expiryDate || currentItem.bud,
+    });
+    if (!check.valid && newMfgVal) {
+      const nextBud = addDaysToDate(newMfgVal, 180);
+      updated.expDate = nextBud;
+      updated.expiryDate = nextBud;
+    }
     const newMd = labelToMarkdown(updated);
     updated.labelMarkdown = newMd;
     setEditedOverrides(prev => ({
@@ -554,6 +593,10 @@ export default function PharmacyLabelsModal({
   };
 
   const handleDownloadZpl = () => {
+    if (!dateValidation.valid) {
+      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      return;
+    }
     const zplString = generateLabelZpl(currentItem, dpi);
     const blob = new Blob([zplString], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -579,6 +622,11 @@ export default function PharmacyLabelsModal({
   };
 
   const handleSaveToFirebase = async (explicitStatus = null) => {
+    if (!dateValidation.valid) {
+      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      setFirebaseSaveSuccess(false);
+      return;
+    }
     // 🛡️ Security Check: Never proceed if saving is not permitted or document cannot be saved
     if (!saveSecurity.canSave) {
       console.warn('[PharmacyLabelsModal] Save blocked by security policy:', saveSecurity.reason);
@@ -761,6 +809,10 @@ export default function PharmacyLabelsModal({
 
   // Dynamic High-Resolution PNG Generator from SVG with user-selected DPI (300 / 600 / 1200)
   const handleDownloadPng = async () => {
+    if (!dateValidation.valid) {
+      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      return;
+    }
     try {
       setIsGeneratingPng(true);
       const svgElement = svgContainerRef.current?.querySelector('svg');
@@ -884,6 +936,10 @@ export default function PharmacyLabelsModal({
 
   // High-Resolution 1:1 Physical Scaled PDF Generator (Editable & Vector Compatible)
   const handleDownloadPdf = async () => {
+    if (!dateValidation.valid) {
+      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      return;
+    }
     try {
       setIsGeneratingPdf(true);
       const svgElement = svgContainerRef.current?.querySelector('svg');
@@ -959,6 +1015,10 @@ export default function PharmacyLabelsModal({
 
   // Full package: every part × (Delivery + Shipping) as PNGs + manifest, bundled in one ZIP
   const handleDownloadZipPackage = async () => {
+    if (!dateValidation.valid) {
+      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      return;
+    }
     setIsGeneratingZip(true);
     let root = null;
     let host = null;
@@ -1038,6 +1098,10 @@ export default function PharmacyLabelsModal({
 
   // Bulk High-Precision PDF Generator (Supports 1:1 Multi-Page Roll & A4 10-Sticker Sheets)
   const handleDownloadAllPdf = async (mode = 'individual') => {
+    if (!dateValidation.valid) {
+      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      return;
+    }
     try {
       setIsGeneratingPdf(true);
       const { jsPDF } = await import('jspdf');
@@ -3550,7 +3614,7 @@ export default function PharmacyLabelsModal({
                           <option value="__custom__">
                             {isPresetShippingTitle && shippingDraft === null
                               ? (isEs ? 'Personalizado…' : 'Custom…')
-                              : `${(shippingDraft ?? activeShippingTitle) || (isEs ? 'Personalizado' : 'Custom')}`}
+                              : (isEs ? 'Personalizado (editar abajo)…' : 'Custom (edit below)…')}
                           </option>
                         </select>
                         {(shippingDraft !== null || !isPresetShippingTitle) && (
@@ -3866,7 +3930,7 @@ export default function PharmacyLabelsModal({
                         </div>
                         <button
                           type="button"
-                          onClick={() => handleFieldChange('prodDate', getFormattedDate())}
+                          onClick={() => handleMfgDateChange(getFormattedDate())}
                           style={{
                             border: '1px solid #bfdbfe',
                             background: '#eff6ff',
@@ -3884,8 +3948,8 @@ export default function PharmacyLabelsModal({
                       </label>
                       <input
                         type="date"
-                        value={toIsoDateInput(currentItem.prodDate || currentItem.mfgDate) || getFormattedDate()}
-                        onChange={(e) => handleFieldChange('prodDate', e.target.value)}
+                        value={mfgIsoValue}
+                        onChange={(e) => handleMfgDateChange(e.target.value)}
                         className="gcp-form-input"
                       />
                     </div>
@@ -3897,21 +3961,24 @@ export default function PharmacyLabelsModal({
                       </label>
                       <input
                         type="date"
-                        value={toIsoDateInput(currentItem.expDate) || getOffsetDate(90)}
+                        min={getNextDayIso(mfgIsoValue)}
+                        value={toIsoDateInput(currentItem.expDate) || getOffsetDate(180, mfgIsoValue)}
                         onChange={(e) => handleFieldChange('expDate', e.target.value)}
                         className="gcp-form-input"
+                        style={!dateValidation.valid ? { borderColor: '#dc2626', background: '#fef2f2' } : undefined}
                       />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', marginTop: '5px' }}>
                         {[
-                          { label: '+30d', days: 30, title: '+30 días' },
-                          { label: '+60d', days: 60, title: '+60 días' },
-                          { label: '+90d', days: 90, title: '+90 días' },
-                          { label: '+180d', days: 180, title: '+180 días' },
+                          { label: '+30d', days: 30, title: '+30 días desde Mfg' },
+                          { label: '+60d', days: 60, title: '+60 días desde Mfg' },
+                          { label: '+90d', days: 90, title: '+90 días desde Mfg' },
+                          { label: '+180d', days: 180, title: '+180 días desde Mfg' },
+                          { label: '+1y', days: 365, title: '+1 año desde Mfg' },
                         ].map((preset) => (
                           <button
                             key={preset.days}
                             type="button"
-                            onClick={() => handleFieldChange('expDate', getOffsetDate(preset.days))}
+                            onClick={() => handleFieldChange('expDate', getOffsetDate(preset.days, mfgIsoValue))}
                             style={{
                               border: '1px solid #cbd5e1',
                               background: '#f8fafc',
@@ -3930,21 +3997,55 @@ export default function PharmacyLabelsModal({
                       </div>
                     </div>
 
+                    {!dateValidation.valid && (
+                      <div
+                        className="gcp-col-12"
+                        style={{
+                          padding: '9px 12px',
+                          borderRadius: '6px',
+                          background: '#fef2f2',
+                          border: '1px solid #fecaca',
+                          color: '#b91c1c',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <AlertTriangle size={14} color="#dc2626" style={{ flexShrink: 0 }} />
+                          <span>{isEs ? dateValidation.messageEs : dateValidation.messageEn}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleFieldChange('expDate', dateValidation.suggestedExpIso)}
+                          style={{
+                            border: '1px solid #dc2626',
+                            background: '#ffffff',
+                            color: '#dc2626',
+                            borderRadius: '5px',
+                            padding: '3px 9px',
+                            fontSize: '0.70rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {isEs ? `Corregir (+180d → ${dateValidation.suggestedExpIso})` : `Fix BUD (+180d → ${dateValidation.suggestedExpIso})`}
+                        </button>
+                      </div>
+                    )}
+
                     {(() => {
-                      const productTitleHint = `${currentItem.productTitle || ''} ${currentItem.productName || ''} ${currentItem.dosageForm || ''} ${currentItem.dose || ''}`.toLowerCase();
-                      const isAmbientProduct = /\b(pellet|pellets|capsule|capsules|caps|tablet|tablets|tabs|cream|gel|topical|serum)\b/.test(productTitleHint);
-                      const defaultStorage = isAmbientProduct
-                        ? 'Store in a cool, dry place (15°C-25°C).'
-                        : 'Keep refrigerated (2°C-8°C). Do not freeze.';
-                      const curStorage = currentItem.storage || defaultStorage;
-                      const isCustomStorage = Boolean(currentItem.storage && currentItem.storage !== defaultStorage);
-                      const storagePresets = [
-                        { icon: '❄️', label: isEs ? '2–8°C Refrigerado' : '2–8°C Refrigerated', val: 'Keep refrigerated (2°C-8°C). Do not freeze.', isDefault: !isAmbientProduct },
-                        { icon: '🌡️', label: isEs ? '15–25°C Ambiente' : '15–25°C Ambient', val: 'Store in a cool, dry place (15°C-25°C).', isDefault: isAmbientProduct },
-                        { icon: '☀️', label: isEs ? 'Proteger de Luz' : 'Protect from Light', val: 'Protect from direct light and moisture (below 25°C).' },
-                        { icon: '🧊', label: isEs ? '-20°C Congelado' : '-20°C Frozen', val: 'Store frozen (-20°C). Protect from light.' },
-                      ];
-                      const isPresetStorage = storagePresets.some((st) => st.val === curStorage);
+                      const defaultStorage = getDefaultStorageForLabel(currentItem);
+                      const isAmbientProduct = defaultStorage === CANONICAL_STORAGE.AMBIENT;
+                      const curStorage = normalizeStorageCondition(currentItem.storage, defaultStorage);
+                      const isCustomStorage = Boolean(currentItem.storage && curStorage !== defaultStorage);
+                      const storagePresets = getStoragePresets({ isEs, isAmbient: isAmbientProduct });
+                      const isPresetStorage = isCanonicalStoragePreset(curStorage);
                       return (
                         <div className="gcp-col-12 gcp-field-wrap">
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
@@ -4007,7 +4108,7 @@ export default function PharmacyLabelsModal({
                             <option value="__custom__">
                               {isPresetStorage
                                 ? (isEs ? 'Personalizado…' : 'Custom…')
-                                : `${curStorage || (isEs ? 'Personalizado' : 'Custom')}`}
+                                : (isEs ? 'Personalizado (editar abajo)…' : 'Custom (edit below)…')}
                             </option>
                           </select>
                           {!isPresetStorage && (
@@ -4399,10 +4500,11 @@ export default function PharmacyLabelsModal({
                 type="button"
                 className="gcp-btn-primary"
                 onClick={handleDownloadPdf}
-                disabled={isGeneratingPdf}
+                disabled={isGeneratingPdf || !dateValidation.valid}
+                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
                 style={{
-                  cursor: isGeneratingPdf ? 'wait' : 'pointer',
-                  opacity: isGeneratingPdf ? 0.75 : 1
+                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPdf ? 'wait' : 'pointer'),
+                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPdf ? 0.75 : 1)
                 }}
               >
                 <Download size={15} />
@@ -4417,10 +4519,11 @@ export default function PharmacyLabelsModal({
                 type="button"
                 className="gcp-btn-primary"
                 onClick={() => handleDownloadAllPdf('individual')}
-                disabled={isGeneratingPdf}
+                disabled={isGeneratingPdf || !dateValidation.valid}
+                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
                 style={{
-                  cursor: isGeneratingPdf ? 'wait' : 'pointer',
-                  opacity: isGeneratingPdf ? 0.75 : 1
+                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPdf ? 'wait' : 'pointer'),
+                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPdf ? 0.75 : 1)
                 }}
               >
                 <Download size={15} />
@@ -4435,10 +4538,11 @@ export default function PharmacyLabelsModal({
                 type="button"
                 className="gcp-btn-primary"
                 onClick={handleDownloadZipPackage}
-                disabled={isGeneratingZip}
+                disabled={isGeneratingZip || !dateValidation.valid}
+                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
                 style={{
-                  cursor: isGeneratingZip ? 'wait' : 'pointer',
-                  opacity: isGeneratingZip ? 0.75 : 1
+                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingZip ? 'wait' : 'pointer'),
+                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingZip ? 0.75 : 1)
                 }}
               >
                 <Download size={15} />
@@ -4453,10 +4557,11 @@ export default function PharmacyLabelsModal({
                 type="button"
                 className="gcp-btn-primary"
                 onClick={() => handleDownloadAllPdf('a4_sheet')}
-                disabled={isGeneratingPdf}
+                disabled={isGeneratingPdf || !dateValidation.valid}
+                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
                 style={{
-                  cursor: isGeneratingPdf ? 'wait' : 'pointer',
-                  opacity: isGeneratingPdf ? 0.75 : 1
+                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPdf ? 'wait' : 'pointer'),
+                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPdf ? 0.75 : 1)
                 }}
               >
                 <Download size={15} />
@@ -4473,10 +4578,11 @@ export default function PharmacyLabelsModal({
                 type="button"
                 className="gcp-btn-primary"
                 onClick={handleDownloadPng}
-                disabled={isGeneratingPng}
+                disabled={isGeneratingPng || !dateValidation.valid}
+                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
                 style={{
-                  cursor: isGeneratingPng ? 'wait' : 'pointer',
-                  opacity: isGeneratingPng ? 0.75 : 1
+                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPng ? 'wait' : 'pointer'),
+                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPng ? 0.75 : 1)
                 }}
               >
                 <Download size={15} />
@@ -4496,19 +4602,19 @@ export default function PharmacyLabelsModal({
                 type="button"
                 className="gcp-btn-secondary"
                 onClick={() => {
-                  if (!saveSecurity.canSave) return;
+                  if (!saveSecurity.canSave || !dateValidation.valid) return;
                   handleSaveToFirebase();
                 }}
-                disabled={!saveSecurity.canSave}
-                aria-disabled={!saveSecurity.canSave}
-                title={saveSecurity.reason}
+                disabled={!saveSecurity.canSave || !dateValidation.valid}
+                aria-disabled={!saveSecurity.canSave || !dateValidation.valid}
+                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : saveSecurity.reason}
                 style={{
                   background: firebaseSaveSuccess ? '#e6f4ea' : '#ffffff',
-                  color: firebaseSaveSuccess ? '#137333' : (!saveSecurity.canSave ? '#94a3b8' : '#1a73e8'),
-                  border: firebaseSaveSuccess ? '1px solid #137333' : (!saveSecurity.canSave ? '1px solid #cbd5e1' : '1px solid #1a73e8'),
+                  color: firebaseSaveSuccess ? '#137333' : ((!saveSecurity.canSave || !dateValidation.valid) ? '#94a3b8' : '#1a73e8'),
+                  border: firebaseSaveSuccess ? '1px solid #137333' : ((!saveSecurity.canSave || !dateValidation.valid) ? '1px solid #cbd5e1' : '1px solid #1a73e8'),
                   fontWeight: 600,
-                  opacity: !saveSecurity.canSave && !isSavingToFirebase && !firebaseSaveSuccess ? 0.45 : 1,
-                  cursor: !saveSecurity.canSave ? 'not-allowed' : 'pointer'
+                  opacity: (!saveSecurity.canSave || !dateValidation.valid) && !isSavingToFirebase && !firebaseSaveSuccess ? 0.45 : 1,
+                  cursor: (!saveSecurity.canSave || !dateValidation.valid) ? 'not-allowed' : 'pointer'
                 }}
               >
                 {firebaseSaveSuccess ? <Check size={14} color="#137333" /> : <Database size={14} />}
@@ -4521,12 +4627,15 @@ export default function PharmacyLabelsModal({
               type="button"
               className="gcp-btn-secondary"
               onClick={handleDownloadZpl}
-              title={isEs ? 'Descargar código nativo Zebra ZPL II para impresoras térmicas' : 'Download native Zebra ZPL II code for thermal printers'}
+              disabled={!dateValidation.valid}
+              title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : (isEs ? 'Descargar código nativo Zebra ZPL II para impresoras térmicas' : 'Download native Zebra ZPL II code for thermal printers')}
               style={{
-                color: '#1e293b',
+                color: !dateValidation.valid ? '#94a3b8' : '#1e293b',
                 background: '#ffffff',
                 borderColor: '#cbd5e1',
-                fontWeight: 600
+                fontWeight: 600,
+                opacity: !dateValidation.valid ? 0.45 : 1,
+                cursor: !dateValidation.valid ? 'not-allowed' : 'pointer'
               }}
             >
               <Printer size={14} />
