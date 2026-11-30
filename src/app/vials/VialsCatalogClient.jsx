@@ -522,7 +522,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
           }
         }
       `}</style>
-      <main className="atlas-page-shell" style={{ overflowX: 'hidden', paddingBottom: totalUnits > 0 ? '150px' : '84px' }}>
+      <main className="atlas-page-shell" style={{ overflowX: 'clip', paddingBottom: totalUnits > 0 ? '150px' : '84px' }}>
         <AtlasLeftRailLayout
           title={isPatientView ? 'Patient Guides' : 'Clinical Directory'}
           status="published"

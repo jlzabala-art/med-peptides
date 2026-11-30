@@ -4,13 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Building2,
   FlaskConical,
   Globe,
-  Layers,
-  ShieldCheck,
   Sparkles,
-  Stethoscope,
 } from '@/lib/icons';
 
 const FLAGSHIP_PRODUCTS = [
@@ -128,15 +124,16 @@ export function MediluxeEcosystemDiagram() {
 
         {/* Column 2: Dual Digital Platforms (Atlas + Eterna) */}
         <div className="ml-eco-center">
+          <div className="ml-eco-node-head" style={{ padding: '0 0.15rem' }}>
+            <Sparkles size={15} style={{ color: '#1a73e8' }} />
+            <span>02 · DIGITAL PLATFORMS</span>
+          </div>
           <Link href="/partners/suppliers?from=mediluxe" className="ml-eco-platform ml-eco-platform--atlas">
             <div className="ml-eco-platform-top">
               <span className="ml-eco-platform-tag">ATLAS B2B PLATFORM</span>
               <ArrowRight size={14} />
             </div>
             <div className="ml-eco-platform-title">Suppliers ↔ Clinics &amp; Physicians</div>
-            <div className="ml-eco-platform-sub">
-              Multi-currency tariffs, consolidated POs, dosing calculators, protocols &amp; Atlas AI.
-            </div>
           </Link>
 
           <Link href="/eterna" className="ml-eco-platform ml-eco-platform--eterna">
@@ -145,9 +142,6 @@ export function MediluxeEcosystemDiagram() {
               <ArrowRight size={14} />
             </div>
             <div className="ml-eco-platform-title">Patients ↔ Physicians (Wellness)</div>
-            <div className="ml-eco-platform-sub">
-              Non-diagnostic DNA insights, biological age tracking &amp; guided longevity care journeys.
-            </div>
           </Link>
         </div>
 
@@ -206,38 +200,40 @@ export function MediluxeEcosystemDiagram() {
 
 export function MediluxeVisualGallery() {
   return (
-    <div className="ml-visual-gallery">
-      {FLAGSHIP_PRODUCTS.map((item) => (
-        <article key={item.id} className="ml-visual-card">
-          <div className="ml-visual-media">
-            <img
-              src={item.image}
-              alt={item.title}
-              loading="lazy"
-              className="ml-visual-img"
-            />
-            <span
-              className="ml-visual-metric-pill"
-              style={{ color: item.badgeColor, backgroundColor: item.badgeBg, borderColor: item.badgeBorder }}
-            >
-              {item.metric}
-            </span>
-          </div>
-          <div className="ml-visual-body">
-            <div className="ml-visual-kicker" style={{ color: item.badgeColor }}>
-              {item.badge}
+    <div className="gcp-odd-grid-scope">
+      <div className="ml-visual-gallery gcp-odd-grid--5">
+        {FLAGSHIP_PRODUCTS.map((item) => (
+          <article key={item.id} className="ml-visual-card">
+            <div className="ml-visual-media">
+              <img
+                src={item.image}
+                alt={item.title}
+                loading="lazy"
+                className="ml-visual-img"
+              />
+              <span
+                className="ml-visual-metric-pill"
+                style={{ color: item.badgeColor, backgroundColor: item.badgeBg, borderColor: item.badgeBorder }}
+              >
+                {item.metric}
+              </span>
             </div>
-            <h3 className="ml-visual-title">{item.title}</h3>
-            <p className="ml-visual-desc">{item.subtitle}</p>
-            <div className="ml-visual-footer">
-              <Link href={item.href} className="gcp-btn-secondary ml-gcp-btn-neutral ml-visual-cta">
-                <span>{item.cta}</span>
-                <ArrowRight size={13} />
-              </Link>
+            <div className="ml-visual-body">
+              <div className="ml-visual-kicker" style={{ color: item.badgeColor }}>
+                {item.badge}
+              </div>
+              <h3 className="ml-visual-title">{item.title}</h3>
+              <p className="ml-visual-desc">{item.subtitle}</p>
+              <div className="ml-visual-footer">
+                <Link href={item.href} className="gcp-btn-secondary ml-gcp-btn-neutral ml-visual-cta">
+                  <span>{item.cta}</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
             </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        ))}
+      </div>
     </div>
   );
 }

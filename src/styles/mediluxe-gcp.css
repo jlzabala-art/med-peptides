@@ -10,7 +10,7 @@
   color: var(--gcp-text-main, #202124);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   padding-bottom: 4.5rem;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .ml-gcp-container {
@@ -420,9 +420,35 @@
 }
 
 .ml-visual-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.9rem;
+}
+
+@container gcp-odd-grid (min-width: 840px) {
+  .ml-visual-gallery.gcp-odd-grid--5 > .ml-visual-card:nth-child(n + 4) {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .ml-visual-gallery.gcp-odd-grid--5 > .ml-visual-card:nth-child(n + 4) .ml-visual-media {
+    width: 40%;
+    flex-shrink: 0;
+    aspect-ratio: auto;
+    min-height: 190px;
+  }
+}
+
+@container gcp-odd-grid (min-width: 560px) and (max-width: 839px) {
+  .ml-visual-gallery.gcp-odd-grid--5 > .ml-visual-card:nth-child(5) {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .ml-visual-gallery.gcp-odd-grid--5 > .ml-visual-card:nth-child(5) .ml-visual-media {
+    width: 38%;
+    flex-shrink: 0;
+    aspect-ratio: auto;
+    min-height: 175px;
+  }
 }
 
 .ml-visual-card {
@@ -753,10 +779,6 @@
   border-radius: 999px;
 }
 
-.ml-atlas-pathway-grid--three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .ml-atlas-pathway-card--eterna {
   border-top-color: #7c3aed;
 }
@@ -774,19 +796,26 @@
 }
 
 @media (max-width: 1100px) {
-  .ml-atlas-pathway-grid--three {
-    grid-template-columns: 1fr;
-  }
   .ml-eco-grid {
     grid-template-columns: 1fr;
   }
 }
 
-/* ── Dual Atlas Pathway Cards (Doctors & Suppliers) ────────────────────────── */
+/* ── Dual Atlas & Eterna Pathway Cards ────────────────────────────────────── */
 .ml-atlas-pathway-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.ml-atlas-pathway-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .ml-atlas-pathway-grid--three {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ml-atlas-pathway-card {
@@ -872,6 +901,16 @@
   border-top: 1px solid #f1f3f4;
   display: flex;
   align-items: center;
+}
+
+.ml-atlas-pathway-footer--dual {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ml-atlas-pathway-footer--dual > * {
+  flex: 1 1 140px;
+  width: auto !important;
 }
 
 .ml-atlas-pathway-cta {

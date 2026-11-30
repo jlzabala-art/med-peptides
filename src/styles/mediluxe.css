@@ -37,7 +37,7 @@
   color: var(--ml-slate-900);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   padding-bottom: 5rem;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ── Container ────────────────────────────────────────────────────────────── */

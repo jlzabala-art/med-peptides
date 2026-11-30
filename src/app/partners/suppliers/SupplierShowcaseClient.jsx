@@ -286,7 +286,7 @@ export default function SupplierShowcaseClient({
         @media (max-width: 768px) {
           .sup-shell {
             padding: 0.9rem 0.85rem 5.5rem;
-            overflow-x: hidden;
+            overflow-x: clip;
           }
           .sup-hero {
             padding: 1.35rem 1.15rem;

@@ -165,7 +165,7 @@ export function formatResultDate(raw) {
 export function getWorklistTestKind(item = {}) {
   const corpus = `${item.code || ''} ${item.title || ''} ${item.treatmentTitle || ''} ${item.testType || ''}`.toUpperCase();
   if (/AATRI|TRICHO/.test(corpus)) return 'trichotest';
-  if (/AATEL|TELO/.test(corpus)) return 'telotest';
+  if (/AATEL|TELO|TELETEST/.test(corpus)) return 'telotest';
   if (/AAACN|ACNE/.test(corpus)) return 'acnetest';
   if (/AANUT|NUTRIGEN/.test(corpus)) return 'nutrigen';
   return 'compounding';

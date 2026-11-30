@@ -47,7 +47,7 @@
   color: var(--gcp-text-primary);
   font-family: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   padding-bottom: 0;
 }
 

@@ -257,7 +257,7 @@ export default function DoctorShowcaseClient({
         @media (max-width: 768px) {
           .doc-shell {
             padding: 0.9rem 0.85rem 5.5rem;
-            overflow-x: hidden;
+            overflow-x: clip;
           }
           .doc-hero {
             padding: 1.35rem 1.15rem;

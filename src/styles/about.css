@@ -33,7 +33,7 @@
   background: var(--about-bg);
   color: var(--about-text);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .about-section--accent-border {

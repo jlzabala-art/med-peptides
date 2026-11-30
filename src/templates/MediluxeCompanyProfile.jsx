@@ -51,87 +51,6 @@ const PHONE_UAE = '+971 56 417 9256';
 const PHONE_ES = '+34 654 314 490';
 const WEB_URL = 'https://www.mediluxegulf.com';
 
-const BUSINESS_LINES = [
-  {
-    code: '01 · INNOVATIVE PORTFOLIO',
-    title: 'Peptides, Hormone Pellets & Longevity',
-    summary:
-      'Flagship regenerative & longevity portfolio led by clinical peptides (vials & pre-filled pens), EU GMP subcutaneous hormone pellets (BHRT), cellular cosmeceuticals, and preventative genomic profiling.',
-    points: [
-      'Clinical peptides (RP-HPLC ≥99% vials & 3 mL pens)',
-      'EU GMP subcutaneous hormone pellets & trocar kits',
-      'Preventative DNA & longevity profiling (non-diagnostic)',
-    ],
-  },
-  {
-    code: '02 · EU GMP COMPOUNDING',
-    title: 'Sterile & Personalized Compounding',
-    summary:
-      'Individualized sterile and non-sterile compounding in accredited European GMP / USP <797> cleanrooms with full batch CoA traceability.',
-    points: [
-      'Custom sterile injectables & subcutaneous BHRT pellets',
-      'Liposomal transdermal & precision dermatology formulas',
-      'Batch-level Certificate of Analysis (CoA) governance',
-    ],
-  },
-  {
-    code: '03 · DIGITAL PLATFORMS',
-    title: 'Atlas (B2B) & Eterna (Wellness)',
-    summary:
-      'Two complementary digital platforms uniting the entire value chain: Atlas connects Suppliers ↔ Clinics/Physicians, while Eterna connects Patients ↔ Physicians for preventative wellness.',
-    points: [
-      'Atlas B2B: suppliers ↔ clinics, tariffs, POs & Atlas AI',
-      'Eterna Wellness: patients ↔ doctors, habits & longevity care',
-      'Unified protocol library, dosing calculators & QR adherence',
-    ],
-  },
-  {
-    code: '04 · IMPORT / EXPORT',
-    title: 'Cross-Border Trade & Market Access',
-    summary:
-      'End-to-end EU ↔ UAE & GCC import/export execution, Importer of Record services, and regional regulatory dossier structuring for European biotech brands.',
-    points: [
-      'Direct UAE (Abu Dhabi & Dubai) Importer of Record',
-      'Customs clearance & MOHAP / DHA / MOPH / SFDA alignment',
-      'Turnkey GCC market entry without local entity setup',
-    ],
-  },
-  {
-    code: '05 · COLD-CHAIN LOGISTICS',
-    title: 'Healthcare Logistics & Fulfillment',
-    summary:
-      'Specialized pharmaceutical air freight with validated 2–8 °C cold-chain monitoring, multi-supplier consolidation, and door-to-clinic express delivery.',
-    points: [
-      'Validated 2–8 °C & controlled-ambient express corridors',
-      'Multi-supplier European consolidation into single B2B POs',
-      '2–5 business day fulfillment with lot & BUD traceability',
-    ],
-  },
-];
-
-const PIPELINE_STEPS = [
-  {
-    code: '01 · PROFILING & WELLNESS',
-    title: 'Preventative DNA & Eterna Intake',
-    detail: 'Non-invasive DNA & lifestyle profiling (non-diagnostic) processed by certified European labs and connected to Eterna wellness journeys.',
-  },
-  {
-    code: '02 · COMPOUNDING & PORTFOLIO',
-    title: 'EU GMP Peptides, Pellets & Formulations',
-    detail: 'Sterile EU GMP compounding, lyophilized peptides, pre-filled pens, and subcutaneous hormone pellets with full batch CoA.',
-  },
-  {
-    code: '03 · ATLAS B2B PLATFORM',
-    title: 'Suppliers ↔ Clinics & Physicians',
-    detail: 'Atlas B2B matches verified European manufacturers with clinics, unifying multi-currency tariffs, protocols, and Atlas AI.',
-  },
-  {
-    code: '04 · IMPORT/EXPORT & LOGISTICS',
-    title: 'EU ↔ GCC Cold-Chain Fulfillment',
-    detail: 'Cross-border customs clearance, regulatory alignment, consolidated B2B orders, and validated 2–8 °C express delivery.',
-  },
-];
-
 const HEALTH_PILLARS = [
   {
     step: '1. Biological Data Ingestion',
@@ -317,7 +236,7 @@ const PORTFOLIO_RECORDS = [
     highlights: [
       'Certified European Genomics Partner Laboratories',
       'Home & clinic wellness kit fulfillment across EU & GCC',
-      'Integrated with Eterna patient ↔ physician wellness journeys',
+      'Actionable longevity, nutrition & lifestyle biomarker summaries',
     ],
     sampleType: 'Wellness DNA Kits',
     status: 'active',
@@ -449,11 +368,10 @@ const COMPLIANCE_RECORDS = [
 ];
 
 const TABS = [
-  { id: 'overview', label: 'Service Pillars', icon: Layers, badge: BUSINESS_LINES.length },
-  { id: 'showcase', label: 'Flagship Solutions', icon: FlaskConical },
+  { id: 'overview', label: 'Flagship Solutions', icon: FlaskConical, badge: 5 },
   { id: 'platforms', label: 'Atlas & Eterna', icon: Sparkles, badge: 2 },
-  { id: 'ecosystem', label: 'Workflow & Mix', icon: Cpu },
-  { id: 'portfolio', label: 'Biotech & Longevity', icon: Dna, badge: PORTFOLIO_RECORDS.length },
+  { id: 'ecosystem', label: 'Architecture & Mix', icon: Cpu },
+  { id: 'portfolio', label: 'Clinical Catalog', icon: Dna, badge: PORTFOLIO_RECORDS.length },
   { id: 'network', label: 'EU & GCC Network', icon: Globe, badge: GCC_HUBS.length },
   { id: 'compliance', label: 'Compliance & GMP', icon: ShieldCheck, badge: COMPLIANCE_RECORDS.length },
   { id: 'leadership', label: 'Mission & Heritage', icon: Award },
@@ -469,7 +387,8 @@ export default function MediluxeCompanyProfile() {
     if (typeof window === 'undefined') return;
     let active = true;
     const rawTab = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
-    const validTab = TABS.find((t) => t.id === rawTab)?.id;
+    const mappedTab = rawTab === 'showcase' ? 'overview' : rawTab;
+    const validTab = TABS.find((t) => t.id === mappedTab)?.id;
     if (validTab) {
       Promise.resolve().then(() => {
         if (active) setActiveTab(validTab);
@@ -785,9 +704,9 @@ export default function MediluxeCompanyProfile() {
             <PageHeroCard
               brandLeft="MEDILUXE"
               brandRight="MEDILUXE MEDICAL SUPPLIES L.L.C."
-              badges={['EST. 2011', 'BIOTECH · COMPOUNDING', 'ATLAS & ETERNA']}
+              badges={['EST. 2011', 'BIOTECH · EU GMP', 'EU ↔ GCC']}
               title="Mediluxe Health Solutions"
-              subtitle="Connecting European biotechnology, EU GMP compounding, flagship peptides & hormone pellets, preventative genomic profiling, and validated EU ↔ GCC cold-chain logistics through two dedicated platforms: Atlas (Suppliers ↔ Clinics) and Eterna (Patients ↔ Physicians)."
+              subtitle="European biotechnology, EU GMP sterile compounding, and validated EU ↔ GCC healthcare logistics (Est. 2011 · Abu Dhabi & Dubai)."
               actions={
                 <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <button
@@ -848,9 +767,9 @@ export default function MediluxeCompanyProfile() {
             <div className="atlas-micro-kpi-grid" style={{ marginBottom: 0 }}>
               <MetricCard
                 compact
-                title="Integrated Services"
+                title="Flagship Solutions"
                 value="5"
-                subtitle="Portfolio · Compounding · Platforms · Trade · Logistics"
+                subtitle="Peptides · Pellets · GMP · DNA · Logistics"
                 icon={Layers}
                 color="#003666"
                 onClick={() => handleTabChange('overview')}
@@ -885,72 +804,8 @@ export default function MediluxeCompanyProfile() {
             </div>
 
           <main className="ml-gcp-main">
-            {/* ═══ TAB 1: OVERVIEW ═══ */}
+            {/* ═══ TAB 1: FLAGSHIP SOLUTIONS (5 VISUAL CARDS · ODD GRID 3+2) ═══ */}
             {activeTab === 'overview' && (
-              <>
-                <section className="ml-gcp-section">
-                  <div className="ml-gcp-section-header">
-                    <div>
-                      <h2 className="ml-gcp-section-title">
-                        <Layers size={17} />
-                        <span>5 Integrated Service Pillars — Portfolio, Compounding, Platforms, Trade &amp; Logistics</span>
-                      </h2>
-                      <p className="ml-gcp-section-desc">
-                        An end-to-end institutional ecosystem combining innovative longevity therapeutics (peptides &amp; hormone pellets),
-                        EU GMP sterile compounding, two digital platforms (Atlas &amp; Eterna), cross-border import/export, and cold-chain logistics.
-                      </p>
-                    </div>
-                    <StatusBadge status="active" customLabel="5 Service Pillars" />
-                  </div>
-
-                  <div className="ml-services-grid">
-                    {BUSINESS_LINES.map((line) => (
-                      <div key={line.code} className="ml-gcp-subpanel" style={{ background: '#ffffff' }}>
-                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#1a73e8', letterSpacing: '0.07em', marginBottom: '0.3rem' }}>
-                          {line.code}
-                        </div>
-                        <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#202124', marginBottom: '0.4rem' }}>
-                          {line.title}
-                        </div>
-                        <p style={{ margin: '0 0 0.65rem', fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.48 }}>
-                          {line.summary}
-                        </p>
-                        <ul className="ml-gcp-bullet-list">
-                          {line.points.map((pt) => (
-                            <li key={pt} className="ml-gcp-bullet-item">
-                              <CheckCircle2 size={13} style={{ color: '#1e8e3e', flexShrink: 0, marginTop: '2px' }} />
-                              <span>{pt}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f3f4' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange('showcase')}
-                      className="gcp-btn-secondary ml-gcp-btn-neutral"
-                    >
-                      <span>Explore Flagship Solutions</span>
-                      <ArrowRight size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleTabChange('platforms')}
-                      className="gcp-btn-secondary ml-gcp-btn-neutral"
-                    >
-                      <span>Atlas &amp; Eterna Platforms</span>
-                      <ArrowRight size={14} />
-                    </button>
-                  </div>
-                </section>
-              </>
-            )}
-
-            {/* ═══ TAB 2: FLAGSHIP SOLUTIONS SHOWCASE ═══ */}
-            {activeTab === 'showcase' && (
               <section className="ml-gcp-section" aria-label="Flagship Products and Logistics Showcase">
                 <div className="ml-gcp-section-header">
                   <div>
@@ -959,11 +814,11 @@ export default function MediluxeCompanyProfile() {
                       <span>Flagship Innovations &amp; Operational Capabilities</span>
                     </h2>
                     <p className="ml-gcp-section-desc">
-                      Visual overview of our leading clinical categories — highlighting clinical peptides, subcutaneous hormone
-                      pellets (BHRT), EU GMP compounding, preventative genomic profiling, and validated 2–8 °C logistics.
+                      Five core institutional pillars — clinical peptides, subcutaneous hormone pellets (BHRT),
+                      EU GMP compounding, preventative genomic profiling, and validated 2–8 °C logistics.
                     </p>
                   </div>
-                  <StatusBadge status="active" customLabel="Peptides · Pellets · GMP" />
+                  <StatusBadge status="active" customLabel="5 Flagship Solutions" />
                 </div>
 
                 <MediluxeVisualGallery />
@@ -972,13 +827,31 @@ export default function MediluxeCompanyProfile() {
                   <strong>Regulatory Note:</strong> Preventative genomic and epigenetic profiling panels are designed for wellness,
                   longevity planning, and lifestyle personalization; they are non-diagnostic and are not intended to diagnose, treat, or cure disease.
                 </p>
+
+                <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid #f1f3f4' }}>
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange('platforms')}
+                    className="gcp-btn-secondary ml-gcp-btn-neutral"
+                  >
+                    <span>Atlas &amp; Eterna Platforms</span>
+                    <ArrowRight size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange('ecosystem')}
+                    className="gcp-btn-secondary ml-gcp-btn-neutral"
+                  >
+                    <span>Architecture &amp; Portfolio Mix</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
               </section>
             )}
 
-            {/* ═══ TAB 3: ATLAS & ETERNA PLATFORMS ═══ */}
+            {/* ═══ TAB 2: ATLAS & ETERNA PLATFORMS (2 SYMMETRIC CARDS) ═══ */}
             {activeTab === 'platforms' && (
               <>
-                {/* ── Two Connected Digital Platforms: Atlas B2B & Eterna Wellness ── */}
                 <section className="ml-gcp-section" aria-label="Explore Atlas and Eterna Platforms by Role">
                   <div className="ml-gcp-section-header">
                     <div>
@@ -987,98 +860,68 @@ export default function MediluxeCompanyProfile() {
                         <span>Two Connected Platforms — Atlas (B2B) &amp; Eterna (Wellness)</span>
                       </h2>
                       <p className="ml-gcp-section-desc">
-                        Mediluxe powers two specialized digital platforms: <strong>Atlas</strong> connects verified suppliers with clinics &amp; physicians,
-                        while <strong>Eterna</strong> connects patients with physicians for preventative longevity &amp; wellness care.
+                        Single source of truth for Mediluxe&apos;s digital ecosystem: commercial B2B operations run on <strong>Atlas</strong>,
+                        while continuous patient ↔ physician preventative longevity care runs on <strong>Eterna</strong>.
                       </p>
                     </div>
                     <StatusBadge status="info" customLabel="Atlas B2B + Eterna" />
                   </div>
 
-                  <div className="ml-atlas-pathway-grid ml-atlas-pathway-grid--three">
-                    {/* Card 1: Atlas for Physicians & Longevity Clinics */}
-                    <article className="ml-atlas-pathway-card ml-atlas-pathway-card--doctors">
-                      <div className="ml-atlas-pathway-top">
-                        <span className="ml-atlas-pathway-badge ml-atlas-pathway-badge--doctors">
-                          <Stethoscope size={13} />
-                          <span>ATLAS · CLINICAL OS</span>
-                        </span>
-                        <span className="ml-atlas-pathway-meta">580+ SKUs · 100+ Protocols</span>
-                      </div>
-                      <h3 className="ml-atlas-pathway-title">Atlas for Physicians &amp; Clinics</h3>
-                      <p className="ml-atlas-pathway-desc">
-                        Deploy clinical peptides, subcutaneous hormone pellets, and EU GMP compounding with interactive
-                        dosing calculators, private patient QR refills, and PubMed-cited Atlas AI.
-                      </p>
-                      <ul className="ml-gcp-bullet-list" style={{ marginBottom: '1rem' }}>
-                        <li className="ml-gcp-bullet-item">
-                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
-                          <span>Clinical peptides (vials &amp; pens), EU GMP hormone pellets &amp; sterile compounding</span>
-                        </li>
-                        <li className="ml-gcp-bullet-item">
-                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
-                          <span>Interactive trocar &amp; U-100 dosing guides + private patient QR refill reminders</span>
-                        </li>
-                        <li className="ml-gcp-bullet-item">
-                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
-                          <span>Atlas AI clinical copilot backed by peer-reviewed PubMed citations</span>
-                        </li>
-                      </ul>
-                      <div className="ml-atlas-pathway-footer">
-                        <Link
-                          href="/partners/doctors?from=mediluxe"
-                          className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta ml-atlas-pathway-cta--doctors"
-                        >
-                          <span>Explore Atlas for Doctors</span>
-                          <ArrowRight size={15} />
-                        </Link>
-                      </div>
-                    </article>
-
-                    {/* Card 2: Atlas for Manufacturers & Biotech Suppliers */}
+                  <div className="ml-atlas-pathway-grid">
+                    {/* Card 1: Atlas B2B Platform (Doctors + Suppliers dual CTA) */}
                     <article className="ml-atlas-pathway-card ml-atlas-pathway-card--suppliers">
                       <div className="ml-atlas-pathway-top">
                         <span className="ml-atlas-pathway-badge ml-atlas-pathway-badge--suppliers">
                           <Building2 size={13} />
-                          <span>ATLAS · EU ↔ GCC HUB</span>
+                          <span>ATLAS · B2B CLINICAL &amp; SUPPLY OS</span>
                         </span>
-                        <span className="ml-atlas-pathway-meta">EU + UAE · QAT · KWT · KSA</span>
+                        <span className="ml-atlas-pathway-meta">580+ SKUs · EU ↔ GCC</span>
                       </div>
-                      <h3 className="ml-atlas-pathway-title">Atlas for Suppliers &amp; Labs</h3>
+                      <h3 className="ml-atlas-pathway-title">Atlas B2B Platform (Clinics &amp; Suppliers)</h3>
                       <p className="ml-atlas-pathway-desc">
-                        Scale your pharmaceutical, peptide, BHRT, aesthetic, or preventative genomics portfolio across Europe
-                        and the GCC with import/export support and 72-hour digital onboarding.
+                        Unifies verified European biotech labs and compounding pharmacies with physicians and clinics across the EU and GCC —
+                        combining procurement, regulatory compliance, and clinical dosing tools in one portal.
                       </p>
                       <ul className="ml-gcp-bullet-list" style={{ marginBottom: '1rem' }}>
                         <li className="ml-gcp-bullet-item">
-                          <CheckCircle2 size={14} style={{ color: '#1a73e8', flexShrink: 0, marginTop: '2px' }} />
-                          <span>Consolidated B2B POs, Importer of Record &amp; validated 2–8 °C cold-chain logistics</span>
+                          <CheckCircle2 size={14} style={{ color: '#0d9488', flexShrink: 0, marginTop: '2px' }} />
+                          <span>For Clinics &amp; Doctors: interactive trocar &amp; U-100 calculators, private QR refills &amp; PubMed-cited Atlas AI</span>
                         </li>
                         <li className="ml-gcp-bullet-item">
                           <CheckCircle2 size={14} style={{ color: '#1a73e8', flexShrink: 0, marginTop: '2px' }} />
-                          <span>EU GMP / MOH traceability, batch CoA governance &amp; role-gated price protection</span>
+                          <span>For Suppliers &amp; Labs: 72-hour digital catalog onboarding, consolidated B2B POs &amp; role-gated tariffs</span>
                         </li>
                         <li className="ml-gcp-bullet-item">
                           <CheckCircle2 size={14} style={{ color: '#1a73e8', flexShrink: 0, marginTop: '2px' }} />
-                          <span>72-hour catalog ingestion directly into verified specialty clinic networks</span>
+                          <span>End-to-end Importer of Record, batch CoA traceability &amp; validated 2–8 °C air freight</span>
                         </li>
                       </ul>
-                      <div className="ml-atlas-pathway-footer">
+                      <div className="ml-atlas-pathway-footer ml-atlas-pathway-footer--dual">
+                        <Link
+                          href="/partners/doctors?from=mediluxe"
+                          className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta ml-atlas-pathway-cta--doctors"
+                        >
+                          <Stethoscope size={15} />
+                          <span>For Doctors</span>
+                          <ArrowRight size={14} />
+                        </Link>
                         <Link
                           href="/partners/suppliers?from=mediluxe"
                           className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta ml-atlas-pathway-cta--suppliers"
                         >
-                          <span>Explore Atlas for Suppliers</span>
-                          <ArrowRight size={15} />
+                          <Building2 size={15} />
+                          <span>For Suppliers</span>
+                          <ArrowRight size={14} />
                         </Link>
                       </div>
                     </article>
 
-                    {/* Card 3: Eterna Patient ↔ Physician Wellness Platform */}
+                    {/* Card 2: Eterna Patient ↔ Physician Wellness Platform */}
                     <article className="ml-atlas-pathway-card ml-atlas-pathway-card--eterna">
                       <div className="ml-atlas-pathway-top">
                         <span className="ml-atlas-pathway-badge ml-atlas-pathway-badge--eterna">
                           <Dna size={13} />
-                          <span>ETERNA · WELLNESS</span>
+                          <span>ETERNA · PREVENTATIVE WELLNESS</span>
                         </span>
                         <span className="ml-atlas-pathway-meta">Patients ↔ Physicians</span>
                       </div>
@@ -1119,7 +962,7 @@ export default function MediluxeCompanyProfile() {
                     <div>
                       <h2 className="ml-gcp-section-title">
                         <Cpu size={17} />
-                        <span>Integrated Health Platforms</span>
+                        <span>Integrated Health Platforms — Data Architecture</span>
                       </h2>
                       <p className="ml-gcp-section-desc">
                         Unifying genomic markers, blood panels, and wearable telemetry into
@@ -1127,56 +970,29 @@ export default function MediluxeCompanyProfile() {
                       </p>
                     </div>
                   </div>
-                  <div className="ml-gcp-three-col">
-                    {HEALTH_PILLARS.map((pillar) => (
-                      <div key={pillar.step} className="ml-gcp-subpanel">
-                        <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#202124', marginBottom: '0.35rem' }}>
-                          {pillar.step}
+                  <div className="gcp-odd-grid-scope">
+                    <div className="gcp-odd-grid--3">
+                      {HEALTH_PILLARS.map((pillar) => (
+                        <div key={pillar.step} className="ml-gcp-subpanel">
+                          <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#202124', marginBottom: '0.35rem' }}>
+                            {pillar.step}
+                          </div>
+                          <p style={{ margin: 0, fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.5 }}>
+                            {pillar.detail}
+                          </p>
                         </div>
-                        <p style={{ margin: 0, fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.5 }}>
-                          {pillar.detail}
-                        </p>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </section>
               </>
             )}
 
-            {/* ═══ TAB 4: WORKFLOW & ECOSYSTEM MIX ═══ */}
+            {/* ═══ TAB 3: ARCHITECTURE & PORTFOLIO MIX ═══ */}
             {activeTab === 'ecosystem' && (
-              <>
-                <section className="ml-gcp-section" aria-label="Mediluxe Ecosystem Architecture and Mix">
-                  <MediluxeEcosystemDiagram />
-                </section>
-
-                <section className="ml-gcp-section">
-                  <div className="ml-gcp-section-header">
-                    <div>
-                      <h2 className="ml-gcp-section-title">
-                        <Building2 size={17} />
-                        <span>Institutional Overview &amp; Precision Workflow</span>
-                      </h2>
-                      <p className="ml-gcp-section-desc">
-                        Founded in 2011 in Abu Dhabi (Mediluxe Medical Supplies L.L.C.), Mediluxe Health
-                        Solutions partners with hospitals, private clinics, and biotech manufacturers
-                        across Europe and the Middle East.
-                      </p>
-                    </div>
-                    <StatusBadge status="info" customLabel="End-to-End Methodology" />
-                  </div>
-
-                  <div className="ml-gcp-flow-grid">
-                    {PIPELINE_STEPS.map((step) => (
-                      <div key={step.code} className="ml-gcp-flow-step">
-                        <div className="ml-gcp-flow-code">{step.code}</div>
-                        <div className="ml-gcp-flow-title">{step.title}</div>
-                        <div className="ml-gcp-flow-sub">{step.detail}</div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </>
+              <section className="ml-gcp-section" aria-label="Mediluxe Ecosystem Architecture and Mix">
+                <MediluxeEcosystemDiagram />
+              </section>
             )}
 
             {/* ═══ TAB 8: MISSION & HERITAGE ═══ */}
@@ -1342,20 +1158,6 @@ export default function MediluxeCompanyProfile() {
                     </div>
                   )}
                 />
-
-                <div className="ml-atlas-bridge-strip ml-atlas-bridge-strip--doctors no-print">
-                  <div className="ml-atlas-bridge-copy">
-                    <Stethoscope size={16} style={{ color: '#0d9488', flexShrink: 0 }} />
-                    <span>
-                      <strong>Are you a physician or longevity clinic?</strong> See how Atlas powers clinical protocols,
-                      interactive dosing guides, and private patient QR refills.
-                    </span>
-                  </div>
-                  <Link href="/partners/doctors?from=mediluxe" className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta--doctors">
-                    <span>Atlas for Doctors</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
               </section>
             )}
 
@@ -1393,20 +1195,6 @@ export default function MediluxeCompanyProfile() {
                       </div>
                     )}
                   />
-
-                  <div className="ml-atlas-bridge-strip ml-atlas-bridge-strip--suppliers no-print">
-                    <div className="ml-atlas-bridge-copy">
-                      <Building2 size={16} style={{ color: '#1a73e8', flexShrink: 0 }} />
-                      <span>
-                        <strong>Representing a European lab or biotech manufacturer?</strong> Explore our 72-hour
-                        EU ↔ GCC distribution onboarding and consolidated PO model.
-                      </span>
-                    </div>
-                    <Link href="/partners/suppliers?from=mediluxe" className="gcp-btn-secondary ml-gcp-btn-neutral ml-atlas-pathway-cta--suppliers">
-                      <span>Atlas for Suppliers</span>
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
                 </section>
               </>
             )}

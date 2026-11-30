@@ -241,7 +241,7 @@ export default function SupplierOrderPortalClient({
         @media (max-width: 768px) {
           .sp-shell {
             padding: 0.9rem 0.85rem 5.5rem;
-            overflow-x: hidden;
+            overflow-x: clip;
           }
           .sp-hero {
             padding: 1.25rem 1.1rem;

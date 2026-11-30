@@ -561,7 +561,7 @@ export default function PelletImplantationGuideClient({ initialLang = 'en' }) {
             padding: 0.9rem 0.85rem 6.5rem;
             width: 100%;
             max-width: 100%;
-            overflow-x: hidden;
+            overflow-x: clip;
           }
           .pellet-responsive-grid,
           .pellet-pubmed-grid {
