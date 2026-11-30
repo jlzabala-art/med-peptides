@@ -34,11 +34,9 @@ import CopilotWorkspacePanel from '../ai-copilot/CopilotWorkspacePanel';
 import ContextualFAB from '../common/ContextualFAB';
 import HelpDrawer from './HelpDrawer';
 import PullToRefreshContainer from '../mobile/PullToRefreshContainer';
-import { Menu, Search, Bell, HelpCircle, User, Bot, X, Sparkles, Maximize2, List, Briefcase } from '@/lib/icons';
+import { Menu, Search, Bell, HelpCircle, User, Bot, X, Maximize2, List, Briefcase } from '@/lib/icons';
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import WorkspaceTopBarControl from '../shared/workspaces/WorkspaceTopBarControl';
-import PublicPortalsTopBarMenu from '../shared/PublicPortalsTopBarMenu';
-import PortalContextSwitcher from '../shared/PortalContextSwitcher';
 import CustomerPreviewDrawer from '../shared/CustomerPreviewDrawer';
 import { useCart } from '../../context/CartProvider';
 import { useSimulationStore } from '../../stores/useSimulationStore';
@@ -479,14 +477,6 @@ export default function PortalLayout({
     }
     @media (max-width: 768px) {
       .portal-header-impersonator-wrap { display: none !important; }
-      .portal-header-sparkles-btn {
-        width: 44px;
-        height: 44px;
-        min-width: 44px;
-        min-height: 44px;
-        padding: 0 !important;
-        justify-content: center !important;
-      }
       .portal-header-bell-btn {
         width: 44px;
         height: 44px;
@@ -558,7 +548,6 @@ export default function PortalLayout({
           <span className="portal-header-switcher">
             <AdminPortalSwitcher />
           </span>
-          <PortalContextSwitcher />
         </div>
 
         {/* CENTER: search bar — hidden on mobile via CSS, collapses to nothing */}
@@ -931,90 +920,11 @@ export default function PortalLayout({
           </div>
 
           <div className="hide-on-mobile" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-            <PublicPortalsTopBarMenu iconBtnStyle={iconBtnStyle} />
             <WorkspaceTopBarControl iconBtnStyle={iconBtnStyle} />
           </div>
 
-          <style>{`
-            @keyframes gcpGeminiGlow {
-              0% { box-shadow: 0 0 0 0 ${screenAI.accentColor || '#0d9488'}66, 0 2px 10px ${screenAI.accentColor || '#0d9488'}20; }
-              50% { box-shadow: 0 0 0 7px rgba(0,0,0,0), 0 4px 16px ${screenAI.accentColor || '#0d9488'}35; }
-              100% { box-shadow: 0 0 0 0 ${screenAI.accentColor || '#0d9488'}66, 0 2px 10px ${screenAI.accentColor || '#0d9488'}20; }
-            }
-            @keyframes geminiPulseRing {
-              0% { transform: scale(0.95); opacity: 0.9; }
-              50% { transform: scale(1.15); opacity: 0.4; }
-              100% { transform: scale(0.95); opacity: 0.9; }
-            }
-            .portal-header-sparkles-btn:hover {
-              transform: translateY(-1.5px) scale(1.02);
-              border-color: ${screenAI.accentColor || '#0d9488'}99 !important;
-              box-shadow: 0 6px 20px ${screenAI.accentColor || '#0d9488'}40 !important;
-            }
-            .portal-header-sparkles-btn:active {
-              transform: translateY(0) scale(0.98);
-            }
-          `}</style>
-          <button
-            className="portal-header-sparkles-btn"
-            onClick={() => {
-              window.dispatchEvent(new CustomEvent('open-atlas-ai'));
-            }}
-            style={{
-              ...iconBtnStyle,
-              height: '28px',
-              padding: '0.2rem 0.6rem',
-              borderRadius: '14px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-            title="Open Atlas AI - Press ⌘J"
-            aria-label="Open Atlas AI"
-          >
-            <Sparkles
-              size={13}
-              color="#0284c7"
-              style={{ flexShrink: 0 }}
-            />
-
-            <span
-              style={{
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                color: '#0f172a',
-                letterSpacing: '-0.01em',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              Atlas AI
-            </span>
-
-            {!isMobile && (
-              <kbd
-                style={{
-                  fontSize: '0.62rem',
-                  fontFamily: 'inherit',
-                  fontWeight: 700,
-                  color: '#64748b',
-                  backgroundColor: '#f1f5f9',
-                  padding: '1px 4px',
-                  borderRadius: '4px',
-                  border: '1px solid #e2e8f0',
-                }}
-              >
-                ⌘J
-              </kbd>
-            )}
-          </button>
-
           <div
-            style={{ marginLeft: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+            style={{ marginLeft: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}
           >
             <UserProfileMenu roleContext={roleContext} isMobile={isMobile} portalTitle={portalTitle} />
             {/* Role Impersonator Tool (Rule #14) — hidden on mobile topbar */}

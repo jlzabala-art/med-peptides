@@ -121,11 +121,11 @@ export default function UserProfileMenu({ roleContext = 'patient', isMobile = fa
           size={32}
         />
         {!isMobile && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
-            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', flexShrink: 0, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
               {displayName}
             </span>
-            <span style={{ fontSize: '0.66rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: '0.66rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
               {portalTitle || currentRole}
             </span>
           </div>

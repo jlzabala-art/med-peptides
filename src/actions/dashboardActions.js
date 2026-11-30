@@ -1,13 +1,17 @@
 "use server";
 
 import { adminDb } from '../lib/firebaseAdmin';
-import { AggregateField } from 'firebase-admin/firestore';
 import { unstable_cache, revalidateTag } from 'next/cache';
+import {
+  aggregateOrdersMetrics,
+  aggregateQuotationsMetrics,
+  resolveUserDisplayName,
+} from '../utils/dashboardMetricsHelpers.js';
 
-function getCutoffDate(dateRange) {
+function getCutoffMs(dateRange) {
   if (!dateRange || dateRange === 'all') return null;
   const days = dateRange === '7d' ? 7 : dateRange === '90d' ? 90 : 30;
-  return new Date(Date.now() - days * 86400000);
+  return Date.now() - days * 86400000;
 }
 
 async function safeCount(queryRef, fallback = 0) {
@@ -20,38 +24,19 @@ async function safeCount(queryRef, fallback = 0) {
   }
 }
 
-async function safeSum(queryRef, field, fallback = 0) {
-  try {
-    const snap = await queryRef.aggregate({ total: AggregateField.sum(field) }).get();
-    return Number(snap.data().total || 0);
-  } catch (err) {
-    console.warn(`[dashboardActions] safeSum(${field}) fallback:`, err.message);
-    return fallback;
-  }
-}
-
 async function fetchMetricsFromFirebase(dateRange = '30d') {
   const startedAt = Date.now();
   if (!adminDb) {
     return {
       metrics: null,
+      globalMetrics: null,
       priorities: [],
       recentRegistrations: [],
       meta: { dateRange, syncedAt: new Date().toISOString(), serverLatencyMs: 0 },
     };
   }
 
-  const cutoffDate = getCutoffDate(dateRange);
-  const cutoffIso = cutoffDate ? cutoffDate.toISOString() : null;
-
-  // Time-bounded queries when dateRange !== 'all'
-  const ordersBase = cutoffIso
-    ? adminDb.collection('orders').where('createdAt', '>=', cutoffIso)
-    : adminDb.collection('orders');
-
-  const quotationsBase = cutoffIso
-    ? adminDb.collection('quotations').where('createdAt', '>=', cutoffIso)
-    : adminDb.collection('quotations');
+  const cutoffMs = getCutoffMs(dateRange);
 
   const [
     usersCount,
@@ -61,12 +46,10 @@ async function fetchMetricsFromFirebase(dateRange = '30d') {
     protocolsCount,
     pendingPrescriptionsCount,
     refillsDueCount,
-    totalRevenue,
-    openOrdersCount,
-    pipelineValue,
-    openQuotationsCount,
     publishedProductsCount,
     activeSuppliersCount,
+    ordersSnap,
+    quotationsSnap,
     recentUsersSnap,
   ] = await Promise.all([
     safeCount(adminDb.collection('users')),
@@ -76,69 +59,21 @@ async function fetchMetricsFromFirebase(dateRange = '30d') {
     safeCount(adminDb.collection('protocols')),
     safeCount(adminDb.collection('prescriptions').where('status', 'in', ['draft', 'pending', 'review_required'])),
     safeCount(adminDb.collection('prescriptions').where('refillRequested', '==', true)),
-    safeSum(ordersBase.where('status', '!=', 'cancelled'), 'total'),
-    safeCount(adminDb.collection('orders').where('status', 'in', ['pending', 'processing', 'shipped'])),
-    safeSum(quotationsBase.where('status', 'in', ['draft', 'sent', 'pending', 'open']), 'grandTotal'),
-    safeCount(adminDb.collection('quotations').where('status', 'in', ['draft', 'sent', 'pending', 'open'])),
     safeCount(adminDb.collection('products').where('status', '==', 'published')),
     safeCount(adminDb.collection('suppliers')),
+    adminDb.collection('orders').limit(500).get().catch(() => ({ docs: [] })),
+    adminDb.collection('quotations').limit(300).get().catch(() => ({ docs: [] })),
     adminDb.collection('users').orderBy('createdAt', 'desc').limit(6).get().catch(() => ({ docs: [] })),
   ]);
 
-  // Fallback for orders revenue if createdAt is a Timestamp or missing on some docs
-  let resolvedRevenue = totalRevenue;
-  if (resolvedRevenue === 0 && cutoffIso) {
-    resolvedRevenue = await safeSum(
-      adminDb.collection('orders').where('status', '!=', 'cancelled'),
-      'total'
-    );
-  }
+  const orderDocs = (ordersSnap.docs || []).map((d) => d.data());
+  const quotationDocs = (quotationsSnap.docs || []).map((d) => d.data());
 
-  let resolvedPipeline = pipelineValue;
-  if (resolvedPipeline === 0 && cutoffIso) {
-    resolvedPipeline = await safeSum(
-      adminDb.collection('quotations').where('status', 'in', ['draft', 'sent', 'pending', 'open']),
-      'grandTotal'
-    );
-  }
+  const ordersAgg = aggregateOrdersMetrics(orderDocs, cutoffMs);
+  const quotationsAgg = aggregateQuotationsMetrics(quotationDocs, cutoffMs);
 
-  // Real gross margin estimate from recent non-cancelled orders (only using real stored cost/subtotal fields)
-  let grossProfit = 0;
-  try {
-    const recentOrdersSnap = await adminDb
-      .collection('orders')
-      .where('status', '!=', 'cancelled')
-      .limit(100)
-      .get();
-    let sampleRevenue = 0;
-    let sampleCost = 0;
-    let hasCostData = false;
-    recentOrdersSnap.forEach((docSnap) => {
-      const d = docSnap.data();
-      const rev = Number(d.total || d.subtotal || 0);
-      sampleRevenue += rev;
-      if (d.costTotal != null || d.totalCost != null) {
-        hasCostData = true;
-        sampleCost += Number(d.costTotal ?? d.totalCost ?? 0);
-      }
-    });
-    if (hasCostData && sampleRevenue > 0) {
-      const marginRatio = Math.max(0, (sampleRevenue - sampleCost) / sampleRevenue);
-      grossProfit = Math.round(resolvedRevenue * marginRatio);
-    } else {
-      // If costTotal isn't stored on order docs yet, report net subtotal (pre-shipping/tax) or 0 explicitly
-      grossProfit = await safeSum(adminDb.collection('orders').where('status', '!=', 'cancelled'), 'subtotal');
-    }
-  } catch (err) {
-    console.warn('[dashboardActions] grossProfit fallback:', err.message);
-  }
-
-  const metrics = {
-    revenue: Math.round(resolvedRevenue),
-    grossProfit: Math.round(grossProfit),
-    pipelineValue: Math.round(resolvedPipeline),
-    openQuotations: openQuotationsCount,
-    openOrders: openOrdersCount,
+  const sharedCounts = {
+    openOrders: ordersAgg.openOrdersCount,
     pendingApprovals: pendingApprovalsCount,
     openRFQs: rfqsCount,
     activeUsersCount: usersCount,
@@ -148,6 +83,30 @@ async function fetchMetricsFromFirebase(dateRange = '30d') {
     dueFollowUps: refillsDueCount,
     publishedProducts: publishedProductsCount,
     activeSuppliers: activeSuppliersCount,
+  };
+
+  // Period-accurate metrics (no silent All-Time fallback when period volume is small!)
+  const metrics = {
+    ...sharedCounts,
+    revenue: ordersAgg.period.revenueAed,
+    ordersInPeriod: ordersAgg.period.ordersCount,
+    pricedOrdersInPeriod: ordersAgg.period.pricedOrdersCount,
+    hasCostData: ordersAgg.period.hasCostData,
+    grossProfit: ordersAgg.period.grossProfitAed,
+    pipelineValue: quotationsAgg.period.pipelineValueAed,
+    openQuotations: quotationsAgg.period.openQuotationsCount,
+  };
+
+  // Explicit Global DB / All-Time metrics for Rule #22 Scope Switcher
+  const globalMetrics = {
+    ...sharedCounts,
+    revenue: ordersAgg.allTime.revenueAed,
+    ordersInPeriod: ordersAgg.allTime.ordersCount,
+    pricedOrdersInPeriod: ordersAgg.allTime.pricedOrdersCount,
+    hasCostData: ordersAgg.allTime.hasCostData,
+    grossProfit: ordersAgg.allTime.grossProfitAed,
+    pipelineValue: quotationsAgg.allTime.pipelineValueAed,
+    openQuotations: quotationsAgg.allTime.openQuotationsCount,
   };
 
   const priorities = [];
@@ -182,14 +141,14 @@ async function fetchMetricsFromFirebase(dateRange = '30d') {
       detail: `${pendingApprovalsCount} registered accounts are awaiting verification.`,
     });
   }
-  if (openOrdersCount > 0) {
+  if (ordersAgg.openOrdersCount > 0) {
     priorities.push({
       id: pId++,
-      text: `${openOrdersCount} open orders require processing`,
+      text: `${ordersAgg.openOrdersCount} open orders require processing`,
       type: 'order',
       priority: 'high',
       link: '/admin/orders',
-      detail: `${openOrdersCount} orders are currently pending, processing, or in transit.`,
+      detail: `${ordersAgg.openOrdersCount} orders are currently pending, processing, or in transit.`,
     });
   }
   if (refillsDueCount > 0) {
@@ -205,7 +164,10 @@ async function fetchMetricsFromFirebase(dateRange = '30d') {
 
   const recentRegistrations = (recentUsersSnap.docs || []).map((d) => {
     const data = d.data();
-    const cleaned = { id: d.id };
+    const cleaned = {
+      id: d.id,
+      resolvedDisplayName: resolveUserDisplayName(data),
+    };
     for (const [key, val] of Object.entries(data)) {
       if (val && typeof val.toDate === 'function') {
         cleaned[key] = val.toDate().toISOString();
@@ -220,6 +182,7 @@ async function fetchMetricsFromFirebase(dateRange = '30d') {
 
   return {
     metrics,
+    globalMetrics,
     priorities,
     recentRegistrations,
     meta: {
@@ -234,7 +197,7 @@ const getCachedDashboardMetrics = unstable_cache(
   async (dateRange = '30d') => {
     return await fetchMetricsFromFirebase(dateRange);
   },
-  ['admin-dashboard-metrics-v2'],
+  ['admin-dashboard-metrics-v3'],
   { revalidate: 60, tags: ['admin-dashboard'] }
 );
 
@@ -245,6 +208,7 @@ export async function fetchDashboardMetricsAction(dateRange = '30d') {
     console.error('Error fetching dashboard metrics securely:', error);
     return {
       metrics: null,
+      globalMetrics: null,
       priorities: [],
       recentRegistrations: [],
       meta: { dateRange, syncedAt: new Date().toISOString(), serverLatencyMs: 0 },
@@ -258,6 +222,12 @@ export async function refreshDashboardMetricsAction(dateRange = '30d') {
     return await fetchMetricsFromFirebase(dateRange);
   } catch (error) {
     console.error('Error refreshing dashboard metrics:', error);
-    return await fetchDashboardMetricsAction(dateRange);
+    return {
+      metrics: null,
+      globalMetrics: null,
+      priorities: [],
+      recentRegistrations: [],
+      meta: { dateRange, syncedAt: new Date().toISOString(), serverLatencyMs: 0 },
+    };
   }
 }

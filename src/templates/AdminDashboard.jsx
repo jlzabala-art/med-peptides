@@ -32,10 +32,31 @@ function MailPlus2(props) {
 import { NAVIGATION_REGISTRY, getNavigationForRole, ROUTE_ALIASES } from '../config/navigationRegistry';
 import { ShieldCheck, ArrowLeft, Settings, Users, Database, Layers, PackageSearch, LayoutDashboard, Bot, Link2, BarChart3, ChevronRight, ChevronDown, ClipboardList, Zap, Globe, Wrench, ShoppingCart, Receipt, FlaskConical, Box, Tag, DollarSign, FileText, Eye, EyeOff, Mail, Activity, BookOpen, Cpu, LogOut, Menu, X, Building2, TrendingUp, Truck, Search, Building, Stethoscope, HeartPulse, UserPlus, Lock, Briefcase, LayoutTemplate, Network, ScrollText, MessageSquare, Calendar, UploadCloud, Settings2, CheckCircle, PieChart, CreditCard, ShieldAlert, Pill, FilePlus, ArrowLeftRight, UserCog, BarChart4, Workflow, GraduationCap, PackageOpen, Package, Inbox } from '../lib/icons';
 
-// ── Always-visible pinned items (not inside accordion groups) ─────────────────
+// ── Always-visible pinned items (Command Center views now sit in top group for Admin) ──
 const PINNED_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
 ];
+
+const COMMAND_CENTER_VIEW_MAP = {
+  'dashboard-ceo': 'CEO',
+  'dashboard-finance': 'Finance',
+  'dashboard-clinical': 'Clinical',
+  'dashboard-supply': 'Operations',
+};
+
+const VIEW_TO_NAV_ID = {
+  CEO: 'dashboard-ceo',
+  Finance: 'dashboard-finance',
+  Clinical: 'dashboard-clinical',
+  Operations: 'dashboard-supply',
+};
+
+const EXTERNAL_PORTAL_ROUTES = {
+  'portal-doctors': '/doctor',
+  'portal-patients': '/patient',
+  'portal-dna-patient': '/patient/dna-report',
+  'portal-dna-nutritionist': '/patient/dna-report?audience=nutritionist',
+};
 
 // ── Hooks ──────────────────────────────────────────────────────────────────────
 function useUnreadMessagesCount() {
@@ -177,9 +198,29 @@ export default function AdminDashboard({ children }) {
   const upcomingCalendarCount = useUpcomingCalendarCount();
   const pendingApiCount = usePendingApiCount();
   const isAccountManager = is('account_manager') || userProfile?.role === 'account_manager';
+  const [activeDashboardView, setActiveDashboardView] = useState('CEO');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncFromUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const v = sp.get('view');
+      if (v && VIEW_TO_NAV_ID[v]) {
+        setActiveDashboardView(v);
+      }
+    };
+    syncFromUrl();
+    const onViewEvent = (e) => {
+      const v = e?.detail;
+      if (v && VIEW_TO_NAV_ID[v]) setActiveDashboardView(v);
+    };
+    window.addEventListener('atlas-dashboard-view', onViewEvent);
+    return () => window.removeEventListener('atlas-dashboard-view', onViewEvent);
+  }, [pathname]);
 
   const dynamicPinnedItems = React.useMemo(() => {
-    if (isAccountManager) {
+    // Admin uses the dedicated Command Center sidebar group instead of a standalone pinned item
+    if (isAccountManager || isAdmin) {
       return [];
     }
     return PINNED_ITEMS.map((item) => {
@@ -213,7 +254,7 @@ export default function AdminDashboard({ children }) {
       }
       return item;
     });
-  }, [unreadMessages, pendingInboxItems, upcomingCalendarCount, pendingApiCount, isAccountManager]);
+  }, [unreadMessages, pendingInboxItems, upcomingCalendarCount, pendingApiCount, isAccountManager, isAdmin]);
 
   const filteredNavGroups = React.useMemo(() => {
     // 1. Determine which role to use for navigation (simulated or real)
@@ -228,9 +269,37 @@ export default function AdminDashboard({ children }) {
       }))
     }));
 
+    const commandCenterGroup = {
+      id: 'command-center',
+      label: 'Command Center',
+      icon: LayoutDashboard,
+      items: [
+        { id: 'dashboard-ceo', label: 'Executive Overview', icon: LayoutDashboard },
+        { id: 'dashboard-finance', label: 'Finance & Margin', icon: TrendingUp },
+        { id: 'dashboard-clinical', label: 'Clinical Ops', icon: Activity },
+        { id: 'dashboard-supply', label: 'Supply & Catalog', icon: Package },
+      ],
+    };
+
+    const externalPortalsGroup = {
+      id: 'external-portals',
+      label: 'External Portals',
+      icon: Globe,
+      items: [
+        { id: 'portal-doctors', label: 'Doctors Portal', icon: Stethoscope },
+        { id: 'portal-patients', label: 'Patients Portal', icon: Users },
+        { id: 'portal-dna-patient', label: 'DNA Portal · Patient', icon: HeartPulse },
+        { id: 'portal-dna-nutritionist', label: 'DNA Portal · Nutritionist', icon: FlaskConical },
+      ],
+    };
+
     // 3. Admin overrides filtering
     if (isAdmin) {
-      return baseNavGroups.filter(group => group.items.length > 0);
+      return [
+        commandCenterGroup,
+        ...baseNavGroups.filter(group => group.items.length > 0),
+        externalPortalsGroup,
+      ];
     }
 
     // 4. Normal Auth logic for non-admin users with specific allowed tabs
@@ -288,6 +357,28 @@ export default function AdminDashboard({ children }) {
 
   const { navigateTo: navToTab, isPending } = usePortalNavigation();
 
+  const handleSidebarNavigate = useCallback((tabId) => {
+    if (COMMAND_CENTER_VIEW_MAP[tabId]) {
+      const nextView = COMMAND_CENTER_VIEW_MAP[tabId];
+      setActiveDashboardView(nextView);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('atlas-dashboard-view', { detail: nextView }));
+      }
+      router.push(`/admin/dashboard?view=${encodeURIComponent(nextView)}`);
+      return;
+    }
+    if (EXTERNAL_PORTAL_ROUTES[tabId]) {
+      router.push(EXTERNAL_PORTAL_ROUTES[tabId]);
+      return;
+    }
+    navToTab(tabId);
+  }, [router, navToTab]);
+
+  const effectiveActiveNavId =
+    isAdmin && activeTab === 'dashboard'
+      ? (VIEW_TO_NAV_ID[activeDashboardView] || 'dashboard-ceo')
+      : activeTab;
+
   const handleLogout = () => {
     if (logout) logout();
     window.location.href = '/';
@@ -302,8 +393,8 @@ export default function AdminDashboard({ children }) {
     <PanelShell
       sidebarNavGroups={filteredNavGroups}
       sidebarPinnedItems={dynamicPinnedItems}
-      activeNavId={activeTab}
-      onNavigate={navToTab}
+      activeNavId={effectiveActiveNavId}
+      onNavigate={handleSidebarNavigate}
       portalTitle={isAccountManager ? "Clinical Portal" : "Admin Portal"}
       roleContext={isAccountManager ? "account_manager" : "admin"}
       pageContext={{

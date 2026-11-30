@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Activity from 'lucide-react/dist/esm/icons/activity';
 import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle';
@@ -8,12 +8,12 @@ import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import Building2 from 'lucide-react/dist/esm/icons/building-2';
 import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2';
+import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Clock from 'lucide-react/dist/esm/icons/clock';
 import DollarSign from 'lucide-react/dist/esm/icons/dollar-sign';
 import FileText from 'lucide-react/dist/esm/icons/file-text';
 import Package from 'lucide-react/dist/esm/icons/package';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
-import Server from 'lucide-react/dist/esm/icons/server';
 import ShoppingCart from 'lucide-react/dist/esm/icons/shopping-cart';
 import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
 import UserCheck from 'lucide-react/dist/esm/icons/user-check';
@@ -24,6 +24,7 @@ import {
   refreshDashboardMetricsAction,
 } from '../../actions/dashboardActions';
 import { formatAEDtoDual } from '../../utils/currencies';
+import { resolveUserDisplayName } from '../../utils/dashboardMetricsHelpers';
 import notifier from '../../services/NotificationService';
 import PageHeader from '../ui/PageHeader';
 import StatusBadge from '../ui/StatusBadge';
@@ -32,41 +33,45 @@ import EmptyState from '../ui/EmptyState';
 import styles from './AdminMetricsDashboard.module.css';
 
 const DATE_RANGES = [
-  { id: '7d', label: 'Last 7 days' },
-  { id: '30d', label: 'Last 30 days' },
-  { id: '90d', label: 'Last 90 days' },
-  { id: 'all', label: 'All time' },
+  { id: '7d', short: '7d', label: 'Last 7 days' },
+  { id: '30d', short: '30d', label: 'Last 30 days' },
+  { id: '90d', short: '90d', label: 'Last 90 days' },
+  { id: 'all', short: 'All', label: 'All time' },
 ];
 
 const ROLE_PRESETS = {
   CEO: {
-    label: 'CEO Overview',
-    kpis: ['revenue', 'grossProfit', 'openOrders', 'pendingApprovals'],
+    label: 'Executive Overview',
+    subtitle: 'Order volume, clinical review queue, fulfillment & pending accounts',
+    kpis: ['revenue', 'pendingPrescriptions', 'openOrders', 'pendingApprovals'],
   },
   Finance: {
     label: 'Finance & Margin',
+    subtitle: 'Currency-normalized order volume, quotation pipeline & margin readiness',
     kpis: ['revenue', 'grossProfit', 'pipelineValue', 'openQuotations'],
   },
   Clinical: {
     label: 'Clinical Ops',
+    subtitle: 'Active patients, clinical protocols, Rx reviews & refill requests',
     kpis: ['activePatients', 'activeProtocols', 'pendingPrescriptions', 'dueFollowUps'],
   },
   Operations: {
     label: 'Supply & Catalog',
+    subtitle: 'Order fulfillment queue, supplier RFQs, published SKUs & sourcing partners',
     kpis: ['openOrders', 'openRFQs', 'publishedProducts', 'activeSuppliers'],
   },
 };
 
 const KPI_DEFINITIONS = {
   revenue: {
-    label: 'Recognized Revenue',
+    label: 'Order Volume (AED)',
     icon: DollarSign,
     bg: '#eff6ff',
     color: '#1d4ed8',
     href: '/admin/orders',
     timeScoped: true,
     format: (m) => formatAEDtoDual(m.revenue || 0),
-    subtitle: (m) => `${m.openOrders || 0} open orders in queue`,
+    subtitle: (m) => `${m.ordersInPeriod || 0} orders in scope (${m.openOrders || 0} open)`,
   },
   grossProfit: {
     label: 'Gross Profit',
@@ -75,10 +80,13 @@ const KPI_DEFINITIONS = {
     color: '#15803d',
     href: '/admin/orders',
     timeScoped: true,
-    format: (m) => formatAEDtoDual(m.grossProfit || 0),
+    format: (m) => (m.hasCostData && m.grossProfit != null ? formatAEDtoDual(m.grossProfit) : 'Pending cost'),
     subtitle: (m) => {
+      if (!m.hasCostData || m.grossProfit == null) {
+        return 'Add costTotal on orders to track margin';
+      }
       const rev = Number(m.revenue || 0);
-      const margin = rev > 0 ? Math.round((Number(m.grossProfit || 0) / rev) * 100) : 0;
+      const margin = rev > 0 ? Math.round((Number(m.grossProfit) / rev) * 100) : 0;
       return `${margin}% blended margin`;
     },
   },
@@ -90,7 +98,7 @@ const KPI_DEFINITIONS = {
     href: '/admin/quotations',
     timeScoped: true,
     format: (m) => formatAEDtoDual(m.pipelineValue || 0),
-    subtitle: (m) => `${m.openQuotations || 0} active quotations`,
+    subtitle: (m) => `${m.openQuotations || 0} open quotations`,
   },
   openQuotations: {
     label: 'Open Quotations',
@@ -103,12 +111,13 @@ const KPI_DEFINITIONS = {
     subtitle: () => 'Awaiting client acceptance',
   },
   openOrders: {
-    label: 'Open Orders',
+    label: 'Open Orders Queue',
     icon: ShoppingCart,
     bg: '#eff6ff',
     color: '#0369a1',
     href: '/admin/orders',
-    timeScoped: true,
+    timeScoped: false,
+    scopeTag: 'Live Queue',
     format: (m) => Number(m.openOrders || 0).toLocaleString(),
     subtitle: () => 'Pending fulfillment or transit',
   },
@@ -119,6 +128,7 @@ const KPI_DEFINITIONS = {
     color: '#b91c1c',
     href: '/admin/users',
     timeScoped: false,
+    scopeTag: 'Live Total',
     format: (m) => Number(m.pendingApprovals || 0).toLocaleString(),
     subtitle: (m) => `${m.activeUsersCount || 0} active accounts total`,
   },
@@ -128,7 +138,8 @@ const KPI_DEFINITIONS = {
     bg: '#fff7ed',
     color: '#c2410c',
     href: '/admin/rfq',
-    timeScoped: true,
+    timeScoped: false,
+    scopeTag: 'Live Queue',
     format: (m) => Number(m.openRFQs || 0).toLocaleString(),
     subtitle: () => 'Sourcing requests in progress',
   },
@@ -139,6 +150,7 @@ const KPI_DEFINITIONS = {
     color: '#0f766e',
     href: '/admin/patients',
     timeScoped: false,
+    scopeTag: 'Live Total',
     format: (m) => Number(m.activePatients || 0).toLocaleString(),
     subtitle: () => 'Approved patient accounts',
   },
@@ -149,18 +161,20 @@ const KPI_DEFINITIONS = {
     color: '#15803d',
     href: '/admin/protocols',
     timeScoped: false,
+    scopeTag: 'Live Total',
     format: (m) => Number(m.activeProtocols || 0).toLocaleString(),
     subtitle: () => 'Published clinical regimens',
   },
   pendingPrescriptions: {
-    label: 'Pending Prescriptions',
+    label: 'Prescriptions Pending Review',
     icon: FileText,
     bg: '#fffbeb',
     color: '#b45309',
     href: '/admin/prescriptions',
-    timeScoped: true,
+    timeScoped: false,
+    scopeTag: 'Live Queue',
     format: (m) => Number(m.pendingPrescriptions || 0).toLocaleString(),
-    subtitle: () => 'Awaiting clinical review',
+    subtitle: () => 'Awaiting clinical sign-off',
   },
   dueFollowUps: {
     label: 'Follow-Ups Due',
@@ -169,8 +183,9 @@ const KPI_DEFINITIONS = {
     color: '#b91c1c',
     href: '/admin/prescriptions',
     timeScoped: false,
+    scopeTag: 'Live Queue',
     format: (m) => Number(m.dueFollowUps || 0).toLocaleString(),
-    subtitle: () => 'Scheduled next 7 days',
+    subtitle: () => 'Refill requests queued',
   },
   publishedProducts: {
     label: 'Published Products',
@@ -179,6 +194,7 @@ const KPI_DEFINITIONS = {
     color: '#15803d',
     href: '/admin/catalog',
     timeScoped: false,
+    scopeTag: 'Live Total',
     format: (m) => Number(m.publishedProducts || 0).toLocaleString(),
     subtitle: () => 'Active catalog SKUs',
   },
@@ -189,6 +205,7 @@ const KPI_DEFINITIONS = {
     color: '#1d4ed8',
     href: '/admin/suppliers',
     timeScoped: false,
+    scopeTag: 'Live Total',
     format: (m) => Number(m.activeSuppliers || 0).toLocaleString(),
     subtitle: () => 'Verified sourcing partners',
   },
@@ -225,12 +242,14 @@ export default function AdminMetricsDashboardClient({
 }) {
   const router = useRouter();
   const [activePreset, setActivePreset] = useState('CEO');
+  const [kpiScope, setKpiScope] = useState('period'); // 'period' | 'global' (Golden Rule #22)
   const [dateRange, setDateRange] = useState(
     initialMetricsData?.meta?.dateRange || '30d'
   );
   const [dashboardData, setDashboardData] = useState(
     initialMetricsData || {
       metrics: {},
+      globalMetrics: {},
       priorities: [],
       recentRegistrations: [],
       meta: { dateRange: '30d', syncedAt: null, serverLatencyMs: null },
@@ -239,7 +258,27 @@ export default function AdminMetricsDashboardClient({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isChangingScope, setIsChangingScope] = useState(false);
 
-  const metrics = dashboardData?.metrics || {};
+  // Synchronize view preset with Left Sidebar selection & URL ?view=
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const v = sp.get('view');
+      if (v && ROLE_PRESETS[v]) setActivePreset(v);
+    };
+    syncUrl();
+    const onViewEvent = (e) => {
+      const v = e?.detail;
+      if (v && ROLE_PRESETS[v]) setActivePreset(v);
+    };
+    window.addEventListener('atlas-dashboard-view', onViewEvent);
+    return () => window.removeEventListener('atlas-dashboard-view', onViewEvent);
+  }, []);
+
+  const isGlobalScope = kpiScope === 'global' || dateRange === 'all';
+  const metrics = (isGlobalScope && dashboardData?.globalMetrics)
+    ? dashboardData.globalMetrics
+    : (dashboardData?.metrics || {});
   const priorities = useMemo(
     () => dashboardData?.priorities || [],
     [dashboardData]
@@ -250,17 +289,33 @@ export default function AdminMetricsDashboardClient({
   );
   const meta = dashboardData?.meta || {};
 
-  const activeScopeLabel =
-    DATE_RANGES.find((r) => r.id === dateRange)?.label || 'Last 30 days';
+  const activeScopeLabel = isGlobalScope
+    ? 'All Time'
+    : (DATE_RANGES.find((r) => r.id === dateRange)?.label || 'Last 30 days');
+
+  const presetMeta = ROLE_PRESETS[activePreset] || ROLE_PRESETS.CEO;
 
   const visibleKpis = useMemo(() => {
-    const presetKeys = ROLE_PRESETS[activePreset]?.kpis || ROLE_PRESETS.CEO.kpis;
+    const presetKeys = presetMeta.kpis;
     return presetKeys
       .map((key) => ({ id: key, ...KPI_DEFINITIONS[key] }))
       .filter((item) => Boolean(item.label));
-  }, [activePreset]);
+  }, [presetMeta]);
+
+  const handlePresetSwitch = (nextPreset) => {
+    if (!ROLE_PRESETS[nextPreset]) return;
+    setActivePreset(nextPreset);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('atlas-dashboard-view', { detail: nextPreset }));
+    }
+  };
 
   const handleDateRangeChange = async (nextRange) => {
+    if (nextRange === 'all') {
+      setKpiScope('global');
+    } else {
+      setKpiScope('period');
+    }
     if (nextRange === dateRange || isChangingScope) return;
     setDateRange(nextRange);
     setIsChangingScope(true);
@@ -299,97 +354,106 @@ export default function AdminMetricsDashboardClient({
     }
   };
 
+  const telemetryTooltip = `Firestore: ${
+    meta.serverLatencyMs != null ? `${meta.serverLatencyMs} ms` : 'SSR'
+  } · Synced: ${formatSyncedTime(meta.syncedAt)}`;
+
   return (
     <div className={styles.dashboardRoot}>
       <PageHeader
         panel="admin"
-        title={wholesalerId ? 'Wholesaler Command Center' : 'Executive Command Center'}
-        subtitle="Real-time Firestore aggregations across revenue, clinical operations & supply chain"
+        title={wholesalerId ? 'Wholesaler Command Center' : `Command Center · ${presetMeta.label}`}
+        subtitle={presetMeta.subtitle}
         actions={
-          <button
-            type="button"
-            className={styles.primaryHeaderBtn}
-            onClick={handleRefresh}
-            disabled={isRefreshing || isChangingScope}
-          >
-            <RefreshCw
-              size={15}
-              className={isRefreshing ? styles.spinIcon : undefined}
-            />
-            <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
+          <div className={styles.headerControls}>
+            <div
+              className={styles.compactRangeGroup}
+              role="group"
+              aria-label="KPI time window"
+            >
+              {DATE_RANGES.map((range) => {
+                const isSelected = isGlobalScope ? range.id === 'all' : dateRange === range.id;
+                return (
+                  <button
+                    key={range.id}
+                    type="button"
+                    disabled={isChangingScope}
+                    className={`${styles.compactRangeBtn} ${
+                      isSelected ? styles.compactRangeBtnActive : ''
+                    }`}
+                    onClick={() => handleDateRangeChange(range.id)}
+                    title={range.label}
+                  >
+                    {range.short}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              className={styles.primaryHeaderBtn}
+              onClick={handleRefresh}
+              disabled={isRefreshing || isChangingScope}
+              title={telemetryTooltip}
+            >
+              <RefreshCw
+                size={14}
+                className={isRefreshing ? styles.spinIcon : undefined}
+              />
+              <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
+            </button>
+          </div>
         }
       />
 
       <div className={styles.contentWrap}>
-        {/* Preset & Date-Range Scope Control Bar */}
-        <div className={styles.controlBar}>
-          <div
-            className={styles.segmentedGroup}
-            role="tablist"
-            aria-label="Dashboard role presets"
+        {/* Mobile/Tablet View Selector (Desktop uses Command Center links in Left Sidebar) */}
+        <div className={styles.mobileViewWrap}>
+          <select
+            aria-label="Command Center View"
+            value={activePreset}
+            onChange={(e) => handlePresetSwitch(e.target.value)}
+            className={styles.mobileViewSelect}
           >
             {Object.entries(ROLE_PRESETS).map(([presetKey, preset]) => (
-              <button
-                key={presetKey}
-                type="button"
-                role="tab"
-                aria-selected={activePreset === presetKey}
-                className={`${styles.segmentBtn} ${
-                  activePreset === presetKey ? styles.segmentBtnActive : ''
-                }`}
-                onClick={() => setActivePreset(presetKey)}
-              >
-                {preset.label}
-              </button>
+              <option key={presetKey} value={presetKey}>
+                View: {preset.label}
+              </option>
             ))}
-          </div>
-
-          <div
-            className={styles.segmentedGroup}
-            role="group"
-            aria-label="KPI time scope"
-          >
-            {DATE_RANGES.map((range) => (
-              <button
-                key={range.id}
-                type="button"
-                disabled={isChangingScope}
-                className={`${styles.segmentBtn} ${
-                  dateRange === range.id ? styles.segmentBtnActive : ''
-                }`}
-                onClick={() => handleDateRangeChange(range.id)}
-              >
-                {range.label}
-              </button>
-            ))}
-          </div>
+          </select>
         </div>
 
-        {/* Scope Transparency & Real Telemetry Indicator */}
+        {/* Golden Rule #22: Explicit Scope Indicator + Scope Switcher */}
         <div className={styles.scopeRow}>
           <span className={styles.scopeBadge}>
             <Calendar size={13} />
             <span>
-              Scope: {activeScopeLabel}
-              {isChangingScope ? ' (Updating...)' : ''}
+              {isGlobalScope
+                ? 'Entire Database (All Time)'
+                : `Matching Period (${activeScopeLabel})`}
+              {isChangingScope ? ' · Updating...' : ''}
             </span>
           </span>
 
-          <div className={styles.telemetryGroup}>
-            <span className={styles.telemetryItem}>
-              <Server size={13} />
-              <span>
-                Firestore:{' '}
-                {meta.serverLatencyMs != null
-                  ? `${meta.serverLatencyMs} ms`
-                  : 'SSR'}
-              </span>
-            </span>
-            <span className={styles.telemetryItem}>
-              <Clock size={13} />
-              <span>Synced: {formatSyncedTime(meta.syncedAt)}</span>
-            </span>
+          <div className={styles.scopeSwitcher} role="group" aria-label="KPI metrics scope">
+            <button
+              type="button"
+              className={`${styles.scopeBtn} ${!isGlobalScope ? styles.scopeBtnActive : ''}`}
+              onClick={() => {
+                setKpiScope('period');
+                if (dateRange === 'all') handleDateRangeChange('30d');
+              }}
+            >
+              Period View ({DATE_RANGES.find((r) => r.id === (dateRange === 'all' ? '30d' : dateRange))?.short || '30d'})
+            </button>
+            <button
+              type="button"
+              className={`${styles.scopeBtn} ${isGlobalScope ? styles.scopeBtnActive : ''}`}
+              onClick={() => setKpiScope('global')}
+            >
+              Global DB (All Time)
+            </button>
           </div>
         </div>
 
@@ -397,6 +461,7 @@ export default function AdminMetricsDashboardClient({
         <section className={styles.kpiGrid} aria-label="Key Performance Indicators">
           {visibleKpis.map((kpi) => {
             const Icon = kpi.icon;
+            const pillText = kpi.timeScoped ? activeScopeLabel : (kpi.scopeTag || 'Live Total');
             return (
               <div
                 key={kpi.id}
@@ -414,9 +479,7 @@ export default function AdminMetricsDashboardClient({
                     >
                       <Icon size={19} />
                     </div>
-                    <span className={styles.kpiScopePill}>
-                      {kpi.timeScoped ? activeScopeLabel : 'Live Total'}
-                    </span>
+                    <span className={styles.kpiScopePill}>{pillText}</span>
                   </div>
                   <p className={styles.kpiLabel} style={{ marginTop: '0.75rem' }}>
                     {kpi.label}
@@ -426,10 +489,7 @@ export default function AdminMetricsDashboardClient({
 
                 <div className={styles.kpiFooter}>
                   <span>{kpi.subtitle(metrics)}</span>
-                  <span className={styles.kpiLinkHint}>
-                    <span>Open</span>
-                    <ArrowRight size={13} />
-                  </span>
+                  <ChevronRight size={14} className={styles.kpiChevron} />
                 </div>
               </div>
             );
@@ -515,12 +575,9 @@ export default function AdminMetricsDashboardClient({
             ) : (
               <div className={styles.listBody}>
                 {recentRegistrations.map((u) => {
-                  const fullName =
-                    [u.firstName, u.lastName].filter(Boolean).join(' ') ||
-                    u.email ||
-                    'Unnamed Account';
+                  const fullName = u.resolvedDisplayName || resolveUserDisplayName(u);
                   const statusValue =
-                    u.status || (u.approved ? 'active' : 'pending');
+                    u.status || (u.approved === false ? 'pending' : 'active');
 
                   return (
                     <div key={u.id} className={styles.listRow}>
@@ -533,14 +590,14 @@ export default function AdminMetricsDashboardClient({
                           <span>{u.email || 'No email'}</span>
                           <span>•</span>
                           <span style={{ textTransform: 'capitalize' }}>
-                            {u.role || 'user'}
+                            {String(u.role || 'user').replace(/_/g, ' ')}
                           </span>
                           <span>•</span>
                           <span>{formatRegistrationDate(u.createdAt)}</span>
                         </div>
                       </div>
 
-                      <CopyableId value={u.id} maxLength={10} truncate />
+                      <CopyableId value={u.id} displayValue="ID" />
                     </div>
                   );
                 })}
