@@ -156,28 +156,28 @@ function LabelsWorklistMobileCard({
         )}
       </div>
 
-      {/* Row 2: Code + Rx Count + Print State + Date */}
+      {/* Row 2: Code + Multi-Rx Pill (if >1) + Print State + Date */}
       <div
         onClick={(e) => e.stopPropagation()}
         style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: '6px', fontSize: '0.7rem' }}
       >
-        <CopyableId value={cleanCode} displayValue={`#${p.code}`} />
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '3px',
-            padding: '1px 7px',
-            borderRadius: '999px',
-            fontSize: '0.67rem',
-            fontWeight: 700,
-            background: isMultiRx ? '#f3e8fd' : '#f1f5f9',
-            color: isMultiRx ? '#7c3aed' : '#475569',
-            border: isMultiRx ? '1px solid #e9d5ff' : '1px solid #e2e8f0',
-          }}
-        >
-          {rxCount} Rx
-        </span>
+        <div className="pls-rx-id-row">
+          <button
+            type="button"
+            className="pls-rx-code-link"
+            onClick={() => handleSelectOrAddPatient(p.code, true)}
+            title={isEs ? `Abrir #${p.code}` : `Open #${p.code}`}
+          >
+            #{p.code}
+          </button>
+          <CopyableId value={cleanCode} iconOnly={true} />
+        </div>
+        {isMultiRx && (
+          <span className="pls-rx-count-pill">
+            <Layers size={10} />
+            <span>{rxCount} Rx</span>
+          </span>
+        )}
         {isMultiRx && (
           <button
             type="button"
@@ -192,18 +192,9 @@ function LabelsWorklistMobileCard({
                 );
               }
             }}
-            style={{
-              padding: '1px 7px',
-              borderRadius: '6px',
-              fontSize: '0.66rem',
-              fontWeight: 700,
-              background: '#eff6ff',
-              color: '#1d4ed8',
-              border: '1px solid #bfdbfe',
-              cursor: 'pointer',
-            }}
+            className="pls-rx-queue-btn"
           >
-            {isEs ? 'Queue all' : 'Queue all'}
+            Queue all
           </button>
         )}
         {renderPrintStatusBadge(p.code, p.a4PrintCount)}
@@ -1595,19 +1586,12 @@ export default function LabelsHomeView({
                 columns={[
                   {
                     key: 'patient',
-                    label: isEs ? 'Paciente / Código / Fórmula' : 'Patient / Code / Formula',
+                    label: isEs ? 'Paciente y Fórmula' : 'Patient & Formula',
                     align: 'left',
-                    width: '34%',
+                    width: '29%',
                     render: (_val, p) => {
                       const cleanCode = sanitizeRecentCode(p.code);
                       const isChecked = selectedCodes.includes(cleanCode);
-                      const pName = (p.name || p.patientName || '').trim().toLowerCase();
-                      const samePatientItems = pName && Array.isArray(allWorklistItems)
-                        ? allWorklistItems.filter((item) => (item.name || item.patientName || '').trim().toLowerCase() === pName)
-                        : [];
-                      const extraCodes = samePatientItems
-                        .map((item) => sanitizeRecentCode(item.code))
-                        .filter((c) => c && c !== cleanCode);
 
                       return (
                         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
@@ -1625,16 +1609,10 @@ export default function LabelsHomeView({
                             style={{ width: '16px', height: '16px', marginTop: '3px', flexShrink: 0, cursor: 'pointer', accentColor: '#1a73e8' }}
                           />
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
-                            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#202124', lineHeight: 1.25 }}>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#202124', lineHeight: 1.25 }}>
                               {p.name || p.patientName || 'Patient'}
                             </span>
-                            <span onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-                              <CopyableId value={cleanCode} displayValue={`#${p.code}`} />
-                              {extraCodes.map((ec) => (
-                                <CopyableId key={ec} value={ec} displayValue={`#${ec}`} />
-                              ))}
-                            </span>
-                            <span style={{ fontSize: '0.74rem', color: '#64748b', lineHeight: 1.35 }}>
+                            <span style={{ fontSize: '0.74rem', color: '#5f6368', lineHeight: 1.35 }}>
                               {p.title || p.treatmentTitle || 'Prescription protocol'}
                             </span>
                           </div>
@@ -1644,71 +1622,77 @@ export default function LabelsHomeView({
                   },
                   {
                     key: 'prescriptions',
-                    label: isEs ? 'Prescripciones' : 'Prescriptions',
-                    width: '10%',
+                    label: isEs ? 'Nº Rx' : 'Rx #',
+                    width: '15%',
                     align: 'left',
                     render: (_val, p) => {
+                      const cleanCode = sanitizeRecentCode(p.code);
                       const pName = (p.name || p.patientName || '').trim().toLowerCase();
                       const samePatientItems = pName && Array.isArray(allWorklistItems)
                         ? allWorklistItems.filter((item) => (item.name || item.patientName || '').trim().toLowerCase() === pName)
                         : [];
+                      const extraCodes = Array.from(
+                        new Set(
+                          samePatientItems
+                            .map((item) => sanitizeRecentCode(item.code))
+                            .filter((c) => c && c !== cleanCode)
+                        )
+                      );
                       const rxCount = Math.max(1, samePatientItems.length);
                       const isMultiRx = rxCount > 1;
+                      const allCodesTooltip = [cleanCode, ...extraCodes].map((c) => `#${c}`).join(', ');
+
                       return (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '3px 9px',
-                              borderRadius: '999px',
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                              background: isMultiRx ? '#f3e8fd' : '#f1f5f9',
-                              color: isMultiRx ? '#7c3aed' : '#475569',
-                              border: isMultiRx ? '1px solid #e9d5ff' : '1px solid #cbd5e1',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            <Layers size={11} />
-                            <span>
-                              {rxCount} {rxCount === 1 ? (isEs ? 'Prescripción' : 'Rx') : (isEs ? 'Prescripciones' : 'Rx')}
-                            </span>
-                          </span>
-                          {isMultiRx && (
+                        <div className="pls-rx-id-cell" onClick={(e) => e.stopPropagation()}>
+                          <div className="pls-rx-id-row">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const codes = samePatientItems.map((item) => item.code).filter(Boolean);
-                                if (handleAddMultipleToQueue && codes.length > 0) {
-                                  handleAddMultipleToQueue(codes);
-                                  toast.success(
-                                    isEs
-                                      ? `${codes.length} recetas de ${p.name || p.patientName} añadidas a la cola`
-                                      : `Added ${codes.length} prescriptions for ${p.name || p.patientName} to queue`
-                                  );
-                                }
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px',
-                                padding: '3px 7px',
-                                borderRadius: '6px',
-                                fontSize: '0.68rem',
-                                fontWeight: 700,
-                                background: '#eff6ff',
-                                color: '#1d4ed8',
-                                border: '1px solid #bfdbfe',
-                                cursor: 'pointer',
-                                whiteSpace: 'nowrap',
-                              }}
-                              title={isEs ? 'Cargar todas las prescripciones del paciente en la cola' : 'Queue all prescriptions for this patient'}
+                              className="pls-rx-code-link"
+                              onClick={() => handleSelectOrAddPatient(p.code, true)}
+                              title={isEs ? `Abrir #${p.code}` : `Open #${p.code}`}
                             >
-                              <span>{isEs ? 'Queue all' : 'Queue all'}</span>
+                              #{p.code}
                             </button>
+                            <CopyableId value={cleanCode} iconOnly={true} />
+                          </div>
+
+                          {isMultiRx && (
+                            <div className="pls-rx-multi-row">
+                              {extraCodes.length === 1 ? (
+                                <button
+                                  type="button"
+                                  className="pls-rx-code-link pls-rx-code-link--secondary"
+                                  onClick={() => handleSelectOrAddPatient(extraCodes[0], true)}
+                                  title={isEs ? `Abrir #${extraCodes[0]}` : `Open #${extraCodes[0]}`}
+                                >
+                                  #{extraCodes[0]}
+                                </button>
+                              ) : (
+                                <span className="pls-rx-count-pill" title={allCodesTooltip}>
+                                  <Layers size={10} />
+                                  <span>{rxCount} Rx</span>
+                                </span>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const codes = samePatientItems.map((item) => item.code).filter(Boolean);
+                                  if (handleAddMultipleToQueue && codes.length > 0) {
+                                    handleAddMultipleToQueue(codes);
+                                    toast.success(
+                                      isEs
+                                        ? `${codes.length} recetas de ${p.name || p.patientName} añadidas a la cola`
+                                        : `Added ${codes.length} prescriptions for ${p.name || p.patientName} to queue`
+                                    );
+                                  }
+                                }}
+                                className="pls-rx-queue-btn"
+                                title={isEs ? 'Cargar todas las prescripciones del paciente en la cola' : 'Queue all prescriptions for this patient'}
+                              >
+                                Queue all
+                              </button>
+                            </div>
                           )}
                         </div>
                       );
@@ -1810,7 +1794,7 @@ export default function LabelsHomeView({
                     key: 'actions',
                     label: isEs ? 'Acciones' : 'Actions',
                     align: 'right',
-                    width: '26%',
+                    width: '25%',
                     render: (_val, p) => {
                       const cleanCode = sanitizeRecentCode(p.code);
                       const isMenuOpen = openRowMenuCode === p.code;
