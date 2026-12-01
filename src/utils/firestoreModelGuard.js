@@ -5,6 +5,14 @@
  * Shared by API write endpoints (/api/labels/import, /api/labels/save) and
  * database maintenance scripts (scripts/homogenizeFirestoreModel.mjs).
  */
+import {
+  normalizeClinicName,
+  normalizeClinicTuple,
+  sanitizeNovaClinicText,
+  isNovaClinicVariant,
+  CANONICAL_NOVA_CLINIC_ID,
+  CANONICAL_NOVA_CLINIC_NAME,
+} from './clinicNormalizer.js';
 
 export const RX_VALID_STATUSES = new Set([
   'draft',
@@ -223,6 +231,69 @@ export function normalizePrescriptionWritePayload(payload = {}, existingData = {
 
   // Always guarantee normalized doctorCountry on every Rx write/import
   next.doctorCountry = resolveCanonicalDoctorCountry(payload, existingData);
+
+  // Enforce canonical clinic naming (e.g. collapse all Nova variants to "The Nova Clinic")
+  const rawClinicSource =
+    payload.clinicName ??
+    payload.clinic ??
+    payload.doctor?.clinicName ??
+    payload.doctor?.clinic ??
+    existingData.clinicName ??
+    existingData.clinic ??
+    existingData.doctor?.clinicName ??
+    existingData.doctor?.clinic ??
+    '';
+  const rawClinicIdSource = payload.clinicId ?? existingData.clinicId ?? '';
+  if (rawClinicSource || rawClinicIdSource) {
+    const normClinic = normalizeClinicTuple({
+      clinicId: rawClinicIdSource,
+      clinicName: rawClinicSource,
+    });
+    if (normClinic.isNova || 'clinicName' in payload || 'clinic' in payload) {
+      if (normClinic.clinicName) {
+        next.clinicName = normClinic.clinicName;
+        next.clinic = normClinic.clinicName;
+      }
+      if (normClinic.clinicId) {
+        next.clinicId = normClinic.clinicId;
+      }
+    }
+  }
+  if (next.doctor && typeof next.doctor === 'object') {
+    const docClinic = next.doctor.clinicName || next.doctor.clinic || '';
+    if (docClinic && isNovaClinicVariant(docClinic)) {
+      next.doctor = {
+        ...next.doctor,
+        clinicName: CANONICAL_NOVA_CLINIC_NAME,
+        clinic: CANONICAL_NOVA_CLINIC_NAME,
+        clinicId: CANONICAL_NOVA_CLINIC_ID,
+      };
+    }
+  }
+  if (Array.isArray(next.pharmacyLabels)) {
+    next.pharmacyLabels = next.pharmacyLabels.map((lbl) => {
+      if (!lbl || typeof lbl !== 'object') return lbl;
+      const updatedLbl = { ...lbl };
+      if (updatedLbl.clinicName) {
+        const n = normalizeClinicName(updatedLbl.clinicName);
+        updatedLbl.clinicName = n;
+        if (updatedLbl.clinic) updatedLbl.clinic = n;
+        if (isNovaClinicVariant(updatedLbl.clinicName)) {
+          updatedLbl.clinicId = CANONICAL_NOVA_CLINIC_ID;
+        }
+      } else if (updatedLbl.clinic && isNovaClinicVariant(updatedLbl.clinic)) {
+        updatedLbl.clinic = CANONICAL_NOVA_CLINIC_NAME;
+        updatedLbl.clinicId = CANONICAL_NOVA_CLINIC_ID;
+      }
+      if (typeof updatedLbl.labelMarkdown === 'string') {
+        updatedLbl.labelMarkdown = sanitizeNovaClinicText(updatedLbl.labelMarkdown);
+      }
+      return updatedLbl;
+    });
+  }
+  if (typeof next.labelMarkdown === 'string') {
+    next.labelMarkdown = sanitizeNovaClinicText(next.labelMarkdown);
+  }
 
   // Ensure code is never missing when id/rxCode/fileNumber is available
   if (!merged.code && (merged.rxCode || merged.fileNumber || merged.id)) {

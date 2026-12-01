@@ -247,10 +247,10 @@ export const labelsRepository = {
     const phaseIdx = Math.max(0, (currentItem.phaseNumber || selectedProductIdx + 1) - 1);
     const partKey = `part_${phaseIdx + 1}`;
 
-    // Resolve Customs and Delivery Titles
+    // Resolve Customs and Delivery Titles (Hair-only standard)
     const shippingTitleResolved = currentItem.shippingTitle
-      || getCustomsFriendlySuggestions(currentItem)[0]
-      || '';
+      || getCustomsFriendlySuggestions(currentItem, labels)[0]
+      || 'Hair Vitamins 60 caps';
     const deliveryTitleResolved = currentItem.deliveryTitle
       || currentItem.productTitle
       || currentItem.productName

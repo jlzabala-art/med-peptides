@@ -4,6 +4,7 @@ import { invalidateRxCache } from '@/lib/rxCache';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { getCustomsFriendlySuggestions } from '@/utils/labels/customsNaming';
+import { normalizeClinicTuple, sanitizeNovaClinicText } from '@/utils/clinicNormalizer';
 import { deepSanitize, resolvePrescriptionDocAdmin } from '@/lib/labels/resolvePrescriptionAdmin';
 import { normalizePrescriptionWritePayload } from '@/utils/firestoreModelGuard';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
@@ -95,17 +96,17 @@ export async function POST(request) {
       }, { status: 400 });
     }
 
-    // Resolve Customs & Delivery Titles
+    // Resolve Customs & Delivery Titles (100% Hair-family standard)
     const shippingTitleResolved = currentItem.shippingTitle
-      || getCustomsFriendlySuggestions(currentItem)[0]
-      || '';
+      || getCustomsFriendlySuggestions(currentItem, labels)[0]
+      || 'Hair Vitamins 60 caps';
     const deliveryTitleResolved = currentItem.deliveryTitle
       || currentItem.productTitle
       || currentItem.productName
       || '';
 
     // Dual Delivery Label Options: 1) Clinical 100% Prescription vs 2) Customs GCC Discreet
-    const customsDefaultTitle = getCustomsFriendlySuggestions(currentItem)[0] || 'Botanical Nutrient Complex';
+    const customsDefaultTitle = getCustomsFriendlySuggestions(currentItem, labels)[0] || 'Hair Vitamins 60 caps';
     const normalizedStorage = normalizeStorageCondition(currentItem.storage, getDefaultStorageForLabel(currentItem));
     const deliveryLabelsDual = {
       clinical: {
@@ -171,7 +172,7 @@ export async function POST(request) {
       deliveryLabels: deliveryLabelsDual,
       boldPosology: body.boldPosology !== undefined ? body.boldPosology : (currentItem.boldPosology !== undefined ? currentItem.boldPosology : true),
       lastVariant: activeVariant,
-      labelMarkdown: markdownText,
+      labelMarkdown: sanitizeNovaClinicText(markdownText),
       labelSavedAt: nowIso,
       history: updatedHistory
     };
@@ -209,6 +210,23 @@ export async function POST(request) {
 
     if (currentItem.doctorName) {
       updatePayload.doctorName = currentItem.doctorName;
+    }
+
+    if (currentItem.clinicName && !currentItem._clinicOmittedByUser) {
+      const normClinic = normalizeClinicTuple({
+        clinicId: currentItem.clinicId,
+        clinicName: currentItem.clinicName,
+      });
+      if (normClinic.clinicName) {
+        updatePayload.clinicName = normClinic.clinicName;
+        updatePayload.clinic = normClinic.clinicName;
+        if (existingData?.doctor && typeof existingData.doctor === 'object') {
+          updatePayload['doctor.clinicName'] = normClinic.clinicName;
+        }
+      }
+      if (normClinic.clinicId) {
+        updatePayload.clinicId = normClinic.clinicId;
+      }
     }
 
     if (currentItem.productTitle || currentItem.productName || currentItem.title) {

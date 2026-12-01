@@ -4,6 +4,7 @@ import { classifyPrescriptionRegimen } from '@/utils/prescriptionRegimenTaxonomy
 import { resolveDoctorSpecialtyIntelligence } from '@/services/specialtyBlueprintsEngine';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
 import { listGenomicReportsByDoctor } from '@/services/genomicsRepository';
+import { normalizeClinicName } from '@/utils/clinicNormalizer';
 
 // ── In-Memory RAM Cache (Golden Rule #2) ─────────────────────────────────────
 // Layer 1: 0ms RAM cache with 10-minute TTL, shared via globalThis across Server Components & API routes
@@ -1123,10 +1124,11 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
     }
   }
   if (!resolvedClinic || resolvedClinic === 'Atlas Clinical Partner') {
-    resolvedClinic = cleanDoctorName.toLowerCase().includes('marina') ? 'NOVA Clinic' : 'Independent Medical Practice';
+    resolvedClinic = cleanDoctorName.toLowerCase().includes('marina') ? 'The Nova Clinic' : 'Independent Medical Practice';
   }
+  resolvedClinic = normalizeClinicName(resolvedClinic);
 
-  const resolvedClinicName = doctorDoc.clinicName || resolvedClinic;
+  const resolvedClinicName = normalizeClinicName(doctorDoc.clinicName || resolvedClinic);
   const resolvedEmail = doctorDoc.email || (cleanDoctorName.toLowerCase().includes('marina') ? 'dr.marina@novaclinic.ae' : '');
 
   const docLocStr = `${doctorDoc.country || ''} ${doctorDoc.location || ''} ${doctorDoc.city || ''} ${resolvedClinicName || ''}`.toLowerCase();

@@ -145,7 +145,7 @@ export function usePrescriptionData(rx = {}, { lang = 'en', isEs = false, isPati
     : (isSezgin
         ? ''
         : (isMarina 
-            ? (authClinical.clinicName || treatingDoc.clinicName || treatingDoc.clinic || 'NOVA Clinic · Dubai Healthcare City, Dubai, UAE')
+            ? (authClinical.clinicName || treatingDoc.clinicName || treatingDoc.clinic || 'The Nova Clinic')
             : (authClinical.clinicName !== undefined && authClinical.clinicName !== null
                 ? authClinical.clinicName
                 : (treatingDoc.clinic || rx.clinicName || (rx.clinic && !rx.clinic.includes('Mediluxe') ? rx.clinic : '')))));

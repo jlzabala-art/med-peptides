@@ -155,6 +155,10 @@ test('Nadeen multi-formula Rx (51524): builds payload cleanly without ReferenceE
 
   assert.equal(newRx.code, '51524');
   assert.equal(newRx.patientName, 'Nadeen A A M Albahar');
+  assert.equal(newRx.clinicName, 'The Nova Clinic');
+  assert.equal(newRx.clinic, 'The Nova Clinic');
+  assert.equal(newRx.clinicId, 'the-nova-clinic');
+  assert.equal(newRx.doctor.clinicName, 'The Nova Clinic');
   assert.deepEqual(newRx.patient, {
     name: 'Nadeen A A M Albahar',
     code: '51524',

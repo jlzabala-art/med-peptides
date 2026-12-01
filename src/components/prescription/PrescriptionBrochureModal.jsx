@@ -471,7 +471,7 @@ export default function PrescriptionBrochureModal({
   const fileNumber = rx.fileNumber || rx.fileNo || '51857';
   const patientName = (rx.patientName || rx.patient?.name || 'Patient Record').toUpperCase();
   const doctorName = formatDoctorName(rx.doctorName || rx.treatingDoctor || rx.physician || 'Dr. Marina Cordeiro Fernandes');
-  const clinicName = rx.clinicName || 'NOVA Clinic Day Surgery Center, Dubai';
+  const clinicName = rx.clinicName || 'The Nova Clinic';
   const doctorLicense = rx.doctorLicense || 'DHA-91105367';
   const batchCode = rx.batchCode || 'PHARM-2026-B948';
   const issueDate = formatLabelDateDmy(rx.date || rx.createdAt, '15-09-2026');

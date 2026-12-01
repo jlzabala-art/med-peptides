@@ -9,6 +9,7 @@ import { labelsRepository } from '@/repositories/labelsRepository';
 import PharmapolisLabelSvg, { computeDefaultHeaderBadge } from './PharmapolisLabelSvg';
 import { getCustomsFriendlySuggestions, findCustomsRisks } from '@/utils/labels/customsNaming';
 import { getLegacyLabelSuggestions } from '@/utils/legacyLabels';
+import { normalizeClinicTuple } from '@/utils/clinicNormalizer';
 import { formatApisForEditor, labelToMarkdown, parseMarkdownToLabel } from '@/utils/labels/labelMarkdown';
 import {
   CANONICAL_STORAGE,
@@ -251,7 +252,6 @@ export default function PharmacyLabelsModal({
   const [isSavingToFirebase, setIsSavingToFirebase] = useState(false);
   const [firebaseSaveSuccess, setFirebaseSaveSuccess] = useState(false);
   const [firebaseSaveError, setFirebaseSaveError] = useState(null);
-  const [showCustomsTitleSuggestions, setShowCustomsTitleSuggestions] = useState(false);
 
   React.useEffect(() => {
     setIsEditing(Boolean(initialEditMode));
@@ -346,12 +346,13 @@ export default function PharmacyLabelsModal({
     autoResolvedClinicKeysRef.current.add(lookupKey);
 
     const applyResolvedClinic = (cName, cId = '') => {
-      const cleanCName = (cName || '').trim();
+      const normalized = normalizeClinicTuple({ clinicId: cId, clinicName: cName });
+      const cleanCName = normalized.clinicName;
       if (!cleanCName || /^licensed\s+clinical\s+practice$/i.test(cleanCName) || /^centro\s+m[eé]dico\s+prescriptor$/i.test(cleanCName)) return;
       const updated = {
         ...currentItem,
         clinicName: cleanCName,
-        clinicId: cId || currentItem.clinicId || '',
+        clinicId: normalized.clinicId || currentItem.clinicId || '',
         showClinicOnLabel: true
       };
       const newMd = labelToMarkdown(updated);
@@ -2512,7 +2513,7 @@ export default function PharmacyLabelsModal({
                   setFulfillmentMode('internal');
                   setActiveVariant('shipping');
                   if (!currentItem.shippingTitle) {
-                    const defTitle = getCustomsFriendlySuggestions(currentItem)[0];
+                    const defTitle = getLegacyLabelSuggestions(currentItem, labels)[0] || getCustomsFriendlySuggestions(currentItem, labels)[0];
                     if (defTitle) handleFieldChange('shippingTitle', defTitle);
                   }
                 }}
@@ -3423,57 +3424,11 @@ export default function PharmacyLabelsModal({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <span>{isEs ? 'Título Producto / Fórmula' : 'Product Title / Formula'}</span>
                           <span style={{ color: '#dc2626', marginLeft: '3px', fontWeight: 700 }} title={isEs ? 'Campo obligatorio' : 'Required field'}>*</span>
-                          <button
-                            type="button"
-                            onClick={() => setShowCustomsTitleSuggestions(!showCustomsTitleSuggestions)}
-                            style={{
-                              border: '1px solid #d2e3fc',
-                              background: '#e8f0fe',
-                              color: '#1a73e8',
-                              borderRadius: '4px',
-                              fontSize: '0.64rem',
-                              fontWeight: 700,
-                              padding: '1px 6px',
-                              cursor: 'pointer'
-                            }}
-                            title={isEs ? 'Ver sugerencias seguras para aduanas' : 'View customs-safe name suggestions'}
-                          >
-                            🛡️ {isEs ? 'Sugerencias Aduanas' : 'Customs Names'}
-                          </button>
                         </div>
                         {titlePt < legalThreshold && (
                           <FontLegibilityPill pt={titlePt} isEs={isEs} compact={true} threshold={legalThreshold} />
                         )}
                       </label>
-                      {showCustomsTitleSuggestions && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px', padding: '8px', background: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#475569', width: '100%' }}>
-                            {isEs ? 'Nombres recomendados no medicinales (para evitar retención en aduanas):' : 'Recommended non-medicinal names (to prevent customs hold):'}
-                          </span>
-                          {getCustomsFriendlySuggestions(currentItem).map((s) => (
-                            <button
-                              key={`title-sug-${s}`}
-                              type="button"
-                              onClick={() => {
-                                handleFieldChange('productTitle', s);
-                                setShowCustomsTitleSuggestions(false);
-                              }}
-                              style={{
-                                padding: '4px 8px',
-                                borderRadius: '4px',
-                                border: '1px solid #cbd5e1',
-                                background: '#ffffff',
-                                color: '#1e293b',
-                                fontSize: '0.72rem',
-                                fontWeight: 600,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              + {s}
-                            </button>
-                          ))}
-                        </div>
-                      )}
                       <input
                         type="text"
                         value={currentItem.productTitle || currentItem.productName || ''}
@@ -3530,15 +3485,13 @@ export default function PharmacyLabelsModal({
                       </div>
                     )}
 
-                    {/* Customs-friendly quick suggestions (Shipping variant only, when not mirroring Delivery) */}
+                    {/* Hair-family customs-safe quick suggestions (Shipping variant only, when not mirroring Delivery) */}
                     {activeVariant === 'shipping' && !shippingSameAsDelivery && (() => {
-                      const customsSuggestions = getCustomsFriendlySuggestions(currentItem);
-                      const legacySuggestions = getLegacyLabelSuggestions(currentItem, labels);
-                      const defaultShippingTitle = legacySuggestions[0] || customsSuggestions[0] || '';
+                      const hairSuggestions = getLegacyLabelSuggestions(currentItem, labels);
+                      const defaultShippingTitle = hairSuggestions[0] || '';
                       const activeShippingTitle = currentItem.shippingTitle || defaultShippingTitle;
                       const isCustomShippingTitle = Boolean(currentItem.shippingTitle && currentItem.shippingTitle !== defaultShippingTitle);
-                      const allShippingPresets = [...legacySuggestions, ...customsSuggestions.filter((c) => !legacySuggestions.includes(c))];
-                      const isPresetShippingTitle = allShippingPresets.includes(activeShippingTitle);
+                      const isPresetShippingTitle = hairSuggestions.includes(activeShippingTitle);
                       return (
                       <div className="gcp-col-12 gcp-field-wrap">
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
@@ -3557,7 +3510,7 @@ export default function PharmacyLabelsModal({
                                 color: isCustomShippingTitle ? '#174ea6' : '#5f6368'
                               }}
                             >
-                              {isCustomShippingTitle ? (isEs ? 'Personalizado' : 'Custom') : (isEs ? 'Legacy · Defecto' : 'Legacy · Default')}
+                              {isCustomShippingTitle ? (isEs ? 'Personalizado' : 'Custom') : (isEs ? 'Hair Care · Defecto' : 'Hair Care · Default')}
                             </span>
                           </label>
                           {isCustomShippingTitle && defaultShippingTitle && (
@@ -3594,24 +3547,13 @@ export default function PharmacyLabelsModal({
                           className="gcp-form-input"
                           style={{ cursor: 'pointer' }}
                         >
-                          <optgroup label={isEs ? 'Legacy / Coherente Escáner (Por defecto)' : 'Legacy / Scanner-Coherent (Default)'}>
-                            {legacySuggestions.map((s, idx) => (
+                          <optgroup label={isEs ? 'Hair Care / Vitaminas de Pelo (Estándar Shipping)' : 'Hair Care / Hair Vitamins (Shipping Standard)'}>
+                            {hairSuggestions.map((s, idx) => (
                               <option key={`leg-opt-${s}`} value={s}>
                                 {idx === 0 ? `${s} (${isEs ? 'Defecto' : 'Default'})` : s}
                               </option>
                             ))}
                           </optgroup>
-                          {customsSuggestions.some((c) => !legacySuggestions.includes(c)) && (
-                            <optgroup label={isEs ? 'Alternativas Botánicas' : 'Botanical Alternatives'}>
-                              {customsSuggestions
-                                .filter((c) => !legacySuggestions.includes(c))
-                                .map((cs) => (
-                                  <option key={`bot-opt-${cs}`} value={cs}>
-                                    {cs}
-                                  </option>
-                                ))}
-                            </optgroup>
-                          )}
                           <option value="__custom__">
                             {isPresetShippingTitle && shippingDraft === null
                               ? (isEs ? 'Personalizado…' : 'Custom…')
@@ -3710,14 +3652,15 @@ export default function PharmacyLabelsModal({
                         allowCustom={true}
                         placeholder={isEs ? "Seleccionar o escribir doctor..." : "Select or type doctor..."}
                         onChange={({ doctorId, doctorName, license, clinicId, clinicName }) => {
-                          const resolvedClinic = (clinicName || '').trim();
+                          const normalized = normalizeClinicTuple({ clinicId, clinicName });
+                          const resolvedClinic = normalized.clinicName;
                           const updated = {
                             ...currentItem,
                             doctorName: doctorName || '',
                             doctorId: doctorId || '',
                             doctorLicense: license || currentItem.doctorLicense || '',
                             clinicName: resolvedClinic,
-                            clinicId: clinicId || '',
+                            clinicId: normalized.clinicId || '',
                             showClinicOnLabel: Boolean(resolvedClinic),
                             _clinicOmittedByUser: false
                           };
@@ -3778,11 +3721,12 @@ export default function PharmacyLabelsModal({
                         clinicName={currentItem.clinicName || ''}
                         allowCustom={true}
                         onChange={({ clinicId, clinicName }) => {
+                          const normalized = normalizeClinicTuple({ clinicId, clinicName });
                           const updated = {
                             ...currentItem,
-                            clinicName: clinicName || '',
-                            clinicId: clinicId || '',
-                            showClinicOnLabel: Boolean(clinicName)
+                            clinicName: normalized.clinicName || '',
+                            clinicId: normalized.clinicId || '',
+                            showClinicOnLabel: Boolean(normalized.clinicName)
                           };
                           const newMd = labelToMarkdown(updated);
                           updated.labelMarkdown = newMd;

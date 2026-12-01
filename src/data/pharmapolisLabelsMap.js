@@ -7,6 +7,7 @@
 import { normalizeLabelsArray } from '@/utils/labels/labelContract';
 import { normalizeStorageCondition, getDefaultStorageForLabel } from '../constants/labelStoragePresets.js';
 import { enforceValidLabelDates } from '../constants/labelDateRules.js';
+import { normalizeClinicName } from '../utils/clinicNormalizer.js';
 
 export const PHARMAPOLIS_LABELS_REGISTRY = [
   // ── 51857: Amna Sultan Mohamed Ahmed Alotaiba ──
@@ -37,7 +38,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Plastic Surgery Clinic, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-UBISWP',
     lote: '2609-AMN1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51857_morning_90caps_FRONT.png',
@@ -74,7 +75,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Plastic Surgery Clinic, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-RYR',
     lote: '2609-AMN2',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51857_metabolic_90caps_FRONT.png',
@@ -111,7 +112,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic · Dubai Healthcare City, Dubai, UAE',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-NATSER',
     lote: '2609-NAT',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_50957_proteolytic_270caps_FRONT.png',
@@ -147,7 +148,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic · Dubai Healthcare City, Dubai, UAE',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-ALAUPI',
     lote: '2609-MITO',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_50957_mitochondrial_90caps_FRONT.png',
@@ -189,7 +190,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic Day Surgery Center, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-METH90',
     lote: '2609-ABD1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51812_morning_90caps_FRONT.png',
@@ -225,7 +226,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic Day Surgery Center, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-REST90',
     lote: '2609-ABD2',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51812_night_90caps_FRONT.png',
@@ -261,7 +262,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store at room temperature',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Plastic Surgery Clinic, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-TEST90',
     lote: '2609-BAS1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51861_testosterone_90ml_FRONT.png',
@@ -295,7 +296,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store at room temperature',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Plastic Surgery Clinic, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-ESTR90',
     lote: '2609-BAS2',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51861_estradiol_90ml_FRONT.png',
@@ -332,7 +333,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store at room temperature (15°C - 25°C)',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic Day Surgery Center, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-DL30G',
     lote: '2609-HAB1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_51245_diltiazem_30g_FRONT.png',
@@ -773,7 +774,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-NMMA-EVE',
     lote: '2609-NOU1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_NOURA_MAJED_MOHAMED_ALFUTTAIM_nmma_evening_formula_90caps_FRONT.png',
@@ -957,7 +958,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store at room temperature',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic · Dubai Healthcare City',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-GHA-EST',
     lote: '2609-GHA1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_GHADA_ABDULAZIZ_ISHAQ_51253_estradiol_60ml_FRONT.png',
@@ -991,7 +992,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store in a cool dry place',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic · Dubai Healthcare City',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-GHA-DHEA',
     lote: '2609-GHA2',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_GHADA_ABDULAZIZ_ISHAQ_51253_dhea_60caps_FRONT.png',
@@ -1028,7 +1029,7 @@ export const PHARMAPOLIS_LABELS_REGISTRY = [
     storage: 'Store at room temperature',
     doctorName: 'Dr. Marina Cordeiro Fernandes',
     doctorLicense: 'DHA-91105367',
-    clinicName: 'NOVA Clinic, Dubai',
+    clinicName: 'The Nova Clinic',
     batchCode: 'PHARM-2026-RFMA-CRM',
     lote: '2609-RFM1',
     frontUrl: '/labels/pharmapolis/PHARMAPOLIS_REEM_F_M_ALGHANIM_rfma_hormone_cream_60ml_FRONT.png',
@@ -1434,7 +1435,10 @@ export function getAuthoritativeClinicalData(rx) {
   if (isMarina) {
     doctorName = (doctorName && doctorName !== 'Licensed Clinical Practice') ? doctorName : 'Dr. Marina Cordeiro Fernandes';
     doctorLicense = 'Certified Doctor';
-    clinicName = (clinicName && clinicName !== 'Licensed Clinical Practice') ? clinicName : 'NOVA Clinic · Dubai Healthcare City, Dubai, UAE';
+    clinicName = (clinicName && clinicName !== 'Licensed Clinical Practice') ? normalizeClinicName(clinicName) : 'The Nova Clinic';
+  }
+  if (clinicName) {
+    clinicName = normalizeClinicName(clinicName);
   }
 
   if (!clinicName && !isSezgin) {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { GoogleGenAI, Type } from '@google/genai';
 import { checkRateLimit, rateLimitExceededResponse, applyRateLimitHeaders } from '@/utils/rateLimiter';
 import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
+import { normalizeClinicName } from '@/utils/clinicNormalizer';
 
 function getGeminiApiKey() {
   return (
@@ -111,7 +112,7 @@ export async function POST(request) {
           properties: {
             name: { type: Type.STRING, description: 'Full name of the prescribing physician' },
             licenseNumber: { type: Type.STRING, description: 'Medical license / DHA / DEA / Colegiado registration number (e.g. DHA-P-03...)' },
-            clinicName: { type: Type.STRING, description: 'Clinic, practice, or hospital name (e.g. Nova Plastic Surgery Clinic)' },
+            clinicName: { type: Type.STRING, description: 'Clinic, practice, or hospital name (e.g. The Nova Clinic)' },
             clinicAddress: { type: Type.STRING, description: 'Clinic address or city (e.g. Dubai, UAE)' },
             specialty: { type: Type.STRING, description: 'Medical specialty (e.g. Dermatology, Endocrinology, Regenerative Medicine)' },
             phone: { type: Type.STRING, description: 'Doctor/clinic phone number' },
@@ -324,7 +325,8 @@ CRITICAL CLINICAL EXTRACTION RULES LEARNED FROM REAL-WORLD CLINICAL AUDITS:
      'Healthcare Professional:', 'Professional:', 'Prescriber:', 'Solicitado por:', 'Doctor:', 'Dr.', 'Physician:', 'Customer:', 'Client:', 'Center:', 'Centro:', 'Clinic:', 'Practice:'.
    - On laboratory reports (Bloodo, LifeLab1, etc.), look for 'Requesting Doctor', 'Ordering Physician', 'Referring Clinic', 'Center', 'Healthcare Professional'.
    - NEVER leave 'doctor.name' or 'doctor.clinicName' empty if a doctor or clinic is mentioned anywhere in the document.
-   - Extract the full name (e.g. "Dr. Marina Cordeiro Fernandes", "Dr. Çağatay Sezgin, MD, FISHRS") into 'doctor.name' and clinic (e.g. "Nova Plastic Surgery Clinic", "Shamma Clinic by Novomed LLC") into 'doctor.clinicName'.
+   - Extract the full name (e.g. "Dr. Marina Cordeiro Fernandes", "Dr. Çağatay Sezgin, MD, FISHRS") into 'doctor.name' and clinic (e.g. "The Nova Clinic", "Shamma Clinic by Novomed LLC") into 'doctor.clinicName'.
+   - IMPORTANT FOR NOVA CLINIC: If the prescription letterhead shows "NOVA CLINIC", "NOVA CLINIC BY AESTHETICS", or any Nova Clinic Dubai branding, ALWAYS output "The Nova Clinic" as 'doctor.clinicName' (NEVER "Nova Plastic Surgery Clinic" or "NOVA Clinic · Dubai Healthcare City").
 
 6. FAGRON TRICHOTEST™ & TELOTEST™ MULTI-PAGE FORMULAS & POSOLOGY (CRITICAL):
    - On Fagron TrichoTest™ reports (BOX...AATRI), Section "3. Formulas for personalized treatments" spans multiple sequential pages (Topical treatment, Oral treatment, Scalp care and hygiene).
@@ -337,7 +339,7 @@ CRITICAL CLINICAL EXTRACTION RULES LEARNED FROM REAL-WORLD CLINICAL AUDITS:
 
 7. FAGRON GENOMICS VS GENERAL CLINICAL COMPOUNDING (CRITICAL RULE):
    - ONLY classify as 'documentType': "FagronGenomics" or 'clinicalCategory': "nutrigen" / "trichotest" if the uploaded document is an official Fagron Genomics report/test containing explicit titles ("NutriGen", "TrichoTest", "TeloTest") or an official Fagron Box ID / Barcode (...AANUT..., ...AATRI..., ...AATEL...).
-   - Standard medical clinic prescriptions, doctor Rx pads, and compounded oral capsules (e.g. Ubiquinol, Saw Palmetto, Berberine, Red Yeast Rice from Nova Plastic Surgery Clinic, Dr. Marina Cordeiro Fernandes, Dra. Haydee Camacho, etc.) MUST be classified as 'documentType': "CompoundingFormula" (or "StandardPrescription") and 'clinicalCategory': "compounding" (or "standard"). NEVER associate standard clinical compounding prescriptions with NutriGen!
+   - Standard medical clinic prescriptions, doctor Rx pads, and compounded oral capsules (e.g. Ubiquinol, Saw Palmetto, Berberine, Red Yeast Rice from The Nova Clinic, Dr. Marina Cordeiro Fernandes, Dra. Haydee Camacho, etc.) MUST be classified as 'documentType': "CompoundingFormula" (or "StandardPrescription") and 'clinicalCategory': "compounding" (or "standard"). NEVER associate standard clinical compounding prescriptions with NutriGen!
 
 8. ZERO CROSS-CONTAMINATION IN MULTI-PHASE PRESCRIPTIONS (GOLDEN RULE):
    - In multi-part or multi-phase prescriptions (e.g. "1. Morning Formula | With Breakfast" and "2. Metabolic & Lipid Formula | With Lunch and Dinner"):
@@ -409,6 +411,17 @@ CRITICAL CLINICAL EXTRACTION RULES LEARNED FROM REAL-WORLD CLINICAL AUDITS:
     } catch (parseErr) {
       const cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
       parsedData = JSON.parse(cleaned);
+    }
+
+    // Normalize canonical clinic names (prevents legacy aliases such as "Nova Plastic Surgery Clinic")
+    if (parsedData?.doctor && typeof parsedData.doctor === 'object' && parsedData.doctor.clinicName) {
+      parsedData.doctor.clinicName = normalizeClinicName(parsedData.doctor.clinicName);
+    }
+    if (parsedData?.clinicName) {
+      parsedData.clinicName = normalizeClinicName(parsedData.clinicName);
+    }
+    if (parsedData?.clinic) {
+      parsedData.clinic = normalizeClinicName(parsedData.clinic);
     }
 
     // Attach raw file metadata

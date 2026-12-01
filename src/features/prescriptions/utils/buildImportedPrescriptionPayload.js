@@ -2,6 +2,7 @@
  * Pure helper functions for constructing imported prescription payloads.
  * Kept Firebase-free so they can be unit-tested directly in Node.
  */
+import { normalizeClinicTuple } from '../../../utils/clinicNormalizer.js';
 
 /**
  * Extract numeric course duration in days from formulation blocks, extracted metadata, or posology text.
@@ -153,6 +154,12 @@ export function buildImportedPrescriptionPayload({
   });
 
   const applicationInstructions = resolveApplicationInstructions(extractedData, safeParts);
+  const normClinic = normalizeClinicTuple({
+    clinicId: finalClinicId,
+    clinicName: finalClinicName,
+  });
+  const canonicalClinicName = normClinic.clinicName || finalClinicName;
+  const canonicalClinicId = normClinic.clinicId || finalClinicId;
 
   return {
     ...prescriptionSchema,
@@ -172,12 +179,12 @@ export function buildImportedPrescriptionPayload({
       name: finalDoctorName,
       displayName: finalDoctorName,
       license: finalDoctorLicense,
-      clinic: finalClinicName,
-      clinicName: finalClinicName,
+      clinic: canonicalClinicName,
+      clinicName: canonicalClinicName,
     },
-    clinicName: finalClinicName,
-    clinic: finalClinicName,
-    clinicId: finalClinicId,
+    clinicName: canonicalClinicName,
+    clinic: canonicalClinicName,
+    clinicId: canonicalClinicId,
     sourceType: 'fagron_genomics',
     source: 'fagron',
     testType: String(resolvedKind || 'Compounded Rx').toLowerCase().replace(/\s+/g, '_'),

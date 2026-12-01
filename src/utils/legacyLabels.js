@@ -130,90 +130,151 @@ export function findHistoricalLegacyLabel(patientName = '', prescriptionTitle = 
 }
 
 /**
- * Rule-based Legacy Labels generator for any clinical prescription item.
- * Preserves volume (ml) or capsule/tablet count, strips all hormonal/anatomical terms,
- * and maps into consistent Tricho / Hair-Care declarations.
+ * Rule-based Hair-Only Shipping Labels generator for any clinical prescription item.
+ * Preserves exact volume (ml/g) or capsule/tablet count, strips all hormonal/anatomical/medical terms,
+ * and maps strictly into consistent Hair Care / Hair Vitamins declarations (e.g. "Hair Vitamins 60 caps", "Hair Mask 60ml").
+ * NEVER alters clinical Delivery Label fields (`productTitle`, `productName`, `dose`).
  */
 export function getLegacyLabelSuggestions(item = {}, siblingItems = []) {
-  const title = `${item.productTitle || ''} ${item.productName || ''}`.trim();
-  const netQty = `${item.netQuantity || item.quantity || ''}`.trim();
-  const combined = `${title} ${netQty}`.trim();
-  const low = normalizeText(combined);
+  const title = [
+    item.productTitle,
+    item.productName,
+    item.title,
+    item.name,
+  ].filter(Boolean).join(' ').trim();
 
-  const volMatch = combined.match(/(\d+(?:\.\d+)?)\s*(ml|mL)\b/i);
-  const volLabel = volMatch ? `${volMatch[1]}ml` : '';
-  const capsMatch = combined.match(/(\d+)\s*(caps|capsules|tabs|tablets)\b/i);
-  const countNum = capsMatch ? capsMatch[1] : '90';
-  const unitWord = /tab/i.test(combined) ? 'tabs' : 'caps';
+  const vehicleStr = typeof item.vehicle === 'string'
+    ? item.vehicle
+    : (item.vehicle?.name || item.compoundingVehicle || '');
 
-  const isMorning = /\b(morning|am|day)\b/i.test(low);
-  const isEvening = /\b(evening|night|pm|before bed|bedtime|sleep)\b/i.test(low);
+  const qtyCorpus = [
+    item.volume,
+    item.netContent,
+    item.netVolume,
+    item.netQuantity,
+    item.quantity,
+    item.size,
+    title,
+    item.dosageForm,
+    item.dispensingForm,
+    item.formula,
+    vehicleStr,
+  ].filter(Boolean).join(' ').trim();
+
+  const low = normalizeText(`${title} ${qtyCorpus} ${item.directions || ''} ${item.instructions || ''}`);
+  const titleAndFormLow = normalizeText(`${title} ${item.volume || ''} ${item.netContent || ''} ${item.netQuantity || ''} ${item.quantity || ''} ${item.dosageForm || ''} ${item.dispensingForm || ''} ${vehicleStr}`);
+
+  // Extract volume in mL (or g if topical without mL)
+  const volMatch = qtyCorpus.match(/(\d+(?:\.\d+)?)\s*(ml|mL)\b/i);
+  const gMatch = !volMatch ? qtyCorpus.match(/(\d+(?:\.\d+)?)\s*g\b(?!\s*\/)/i) : null;
+  const volLabel = volMatch ? `${volMatch[1]}ml` : (gMatch ? `${gMatch[1]}g` : '');
+
+  // Extract capsule / tablet count (falls back to explicit duration days if oral, else 60)
+  const capsMatch = qtyCorpus.match(/(\d+)\s*(caps|capsules|c[aá]psulas|tabs|tablets|hygrocaps|softgels?)\b/i);
+  const daysMatch = `${item.courseDurationDays || item.durationDays || ''} ${item.duration || ''} ${item.directions || ''}`.match(/\b(\d{2,3})\s*(?:days?|d[ií]as?)\b/i);
+  const countNum = capsMatch
+    ? capsMatch[1]
+    : (daysMatch && Number(daysMatch[1]) >= 10 && Number(daysMatch[1]) <= 365
+      ? daysMatch[1]
+      : (item.courseDurationDays && Number(item.courseDurationDays) >= 10 && Number(item.courseDurationDays) <= 365
+        ? String(item.courseDurationDays)
+        : '60'));
+  const unitWord = /\b(tabs?|tablets?)\b/i.test(qtyCorpus) ? 'tabs' : 'caps';
+
+  const isMorning = /\b(morning|am|breakfast)\b/i.test(titleAndFormLow);
+  const isEvening = /\b(evening|night|pm|before bed|bedtime|sleep)\b/i.test(titleAndFormLow);
   const timePrefix = isMorning ? 'Morning ' : isEvening ? 'Evening ' : '';
 
   const candidates = [];
   const historical = findHistoricalLegacyLabel(item.patientName, title);
-  if (historical) candidates.push(historical);
+  if (historical && !/botanical|nutricosmetic|daily wellness|lipid balancing|phytosterol|dermal|elixir/i.test(historical)) {
+    // Only reuse historical label if its unit/count agrees with explicit current volume/count
+    const histCaps = historical.match(/(\d+)\s*(caps|tabs)\b/i);
+    const histVol = historical.match(/(\d+(?:\.\d+)?)\s*ml\b/i);
+    const capsMismatch = capsMatch && histCaps && histCaps[1] !== capsMatch[1];
+    const volMismatch = volMatch && histVol && histVol[1] !== volMatch[1];
+    const formMismatch = (capsMatch && !histCaps) || (volMatch && !capsMatch && !histVol);
+    if (!capsMismatch && !volMismatch && !formMismatch) {
+      candidates.push(historical);
+    }
+  }
 
-  if (/\b(nasal|intranasal|nostril|spray|mist)\b/i.test(low) && !/\btrichosol\b/i.test(low)) {
-    const v = volLabel || '10 mL';
+  const formHintText = `${item.volume || ''} ${item.netContent || ''} ${item.netQuantity || ''} ${item.dosageForm || ''} ${item.dispensingForm || ''} ${title}`;
+  const isExplicitOralForm =
+    Boolean(capsMatch) ||
+    (/\b(caps?|capsules?|c[aá]psulas?|tabs?|tablets?|hygrocaps|softgels?|oral)\b/i.test(formHintText) &&
+      !/\b(cream|transdermal|topical|pentravan|gel|lotion|serum|shampoo|foam|wash|ointment|spray|mist|trichosol|trichowash|trichooil|trichofoam)\b/i.test(formHintText));
+
+  const isTopicalWash = !isExplicitOralForm && /\b(trichowash|shampoo|topical\s*wash|scalp\s*wash|cleanser)\b/i.test(titleAndFormLow);
+  const isTrichoOil = !isExplicitOralForm && /\b(trichooil|scalp\s*oil|hair\s*oil|\boil\b)\b/i.test(titleAndFormLow) && !/\bessential\s*oils?\b/i.test(titleAndFormLow);
+  const isTrichoFoam = !isExplicitOralForm && /\b(trichofoam|\bfoam\b|mousse)\b/i.test(titleAndFormLow);
+  const isTrichoSol = !isExplicitOralForm && /\b(trichosol|topical\s*solution|topical\s*treatment|scalp\s*lotion|\blotion\b|dropper|drops|tonic)\b/i.test(titleAndFormLow);
+  const isNasal = !isExplicitOralForm && /\b(nasal|intranasal|nostril|spray|mist)\b/i.test(titleAndFormLow) && !/\btrichosol\b/i.test(titleAndFormLow);
+  const isPen = !isExplicitOralForm && /\b(pen|cartridge|pluma|semaglutide|tirzepatide|retatrutide|cagrilintide|liraglutide)\b/i.test(titleAndFormLow);
+  const isVial = !isExplicitOralForm && /\b(vial|lyophilized|liofilizado|ampoule|bpc|tb-?500|cjc|ipamorelin|ghk-?cu|epithalon|nad\+|glutathione|peptid)\b/i.test(titleAndFormLow);
+  const isCreamOrTopical = !isExplicitOralForm && /\b(pentravan|cream|transdermal|topical|vaginal|ointment|pomade|gel|emulsion|serum|mask|estradiol|estriol|testosterone|bioidentical)\b/i.test(titleAndFormLow);
+  const isOral = isExplicitOralForm
+    || /\b(progesterone|dhea|supplement|formula|sleep|stress|metabolic|lipid|liver|mitochondrial|anti-hair|acid-resistant)\b/i.test(titleAndFormLow);
+
+  if (isNasal) {
+    const v = volLabel || '10ml';
     candidates.push(
-      `Botanical Nasal Mist ${v}`,
-      `Isotonic Saline Nasal Spray ${v}`,
-      `Scalp Mist Spray ${v}`
+      `Hair Mist ${v}`,
+      `Hair Scalp Spray ${v}`,
+      `Hair Tonic ${v}`
     );
-  } else if (/\b(pen|cartridge|pluma|semaglutide|tirzepatide|retatrutide|cagrilintide|liraglutide)\b/i.test(low)) {
-    const v = volLabel || '3 mL';
+  } else if (isPen) {
+    const v = volLabel || '3ml';
     candidates.push(
-      `Precision Dermal Serum Pen ${v}`,
-      `Botanical Applicator Pen ${v}`,
-      `Cosmetic Serum Cartridge ${v}`
+      `Hair Serum Applicator ${v}`,
+      `Hair Growth Serum ${v}`,
+      `Hair Concentrate ${v}`
     );
-  } else if (/\b(vial|lyophilized|liofilizado|ampoule|bpc|tb-?500|cjc|ipamorelin|ghk-?cu|epithalon|nad\+|glutathione|peptid)\b/i.test(low)) {
-    const v = volLabel || '10 mL';
+  } else if (isVial) {
+    const v = volLabel || '10ml';
     candidates.push(
-      `Botanical Scalp Ampoule ${v}`,
-      `Cosmetic Ampoule Serum ${v}`,
-      `Concentrate Serum Vial ${v}`
+      `Hair Ampoule ${v}`,
+      `Hair Growth Ampoule ${v}`,
+      `Hair Serum ${v}`
     );
-  } else if (/\btrichosol\b/i.test(low)) {
-    const v = volLabel || '100ml';
-    candidates.push(`Hair Lotion ${v}`, `TrichoSol ${v}`, `TrichoShampoo ${v}`);
-  } else if (/\btrichooil\b/i.test(low)) {
-    const v = volLabel || '30ml';
-    candidates.push(`Hair Oil ${v}`, `TrichoOil ${v}`);
-  } else if (/\btrichowash\b/i.test(low)) {
+  } else if (isTopicalWash) {
     const v = volLabel || '250ml';
-    candidates.push(`Hair Shampoo ${v}`);
-  } else if (/\btrichofoam\b/i.test(low)) {
+    candidates.push(`Hair Shampoo ${v}`, `Hair Wash ${v}`, `Hair Mask ${v}`);
+  } else if (isTrichoOil) {
+    const v = volLabel || '30ml';
+    candidates.push(`Hair Oil ${v}`, `Hair Serum ${v}`, `Hair Mask ${v}`);
+  } else if (isTrichoFoam) {
     const v = volLabel || '100ml';
-    candidates.push(`TrichoFoam ${v}`, `Hair Foam ${v}`);
-  } else if (/\b(pentravan|ointment|diltiazem|lidocaine)\b/i.test(low)) {
-    const v = volLabel || (/\bointment\b/i.test(low) ? '30ml' : '90ml');
-    candidates.push(`Hair Serum ${v}`, `Hair Mask ${v}`);
-  } else if (
-    /\b(cream|transdermal|vaginal|estradiol|estriol|testosterone|bioidentical|topical|gel|lotion|serum|mask)\b/i.test(low)
-  ) {
-    const v = volLabel || (/\b(serum)\b/i.test(low) ? '60ml' : '90ml');
+    candidates.push(`Hair Foam ${v}`, `Hair Mousse ${v}`, `Hair Lotion ${v}`);
+  } else if (isTrichoSol) {
+    const v = volLabel || '100ml';
+    candidates.push(`Hair Lotion ${v}`, `Hair Serum ${v}`, `Hair Tonic ${v}`);
+  } else if (isCreamOrTopical) {
+    const v = volLabel || (/\bointment\b/i.test(titleAndFormLow) ? '30ml' : '60ml');
     candidates.push(
-      `${timePrefix}Hair Mask ${v}`.trim(),
-      `${timePrefix}Hair Serum ${v}`.trim(),
-      `TrichoSerum ${timePrefix || ''}${volLabel || '60ml'}`.replace(/\s+/g, ' ').trim(),
-      `TrichoMask ${volLabel || '30ml'}`
+      `Hair Mask ${v}`,
+      `Hair Serum ${v}`,
+      ...(timePrefix ? [`${timePrefix}Hair Mask ${v}`, `${timePrefix}Hair Serum ${v}`] : []),
+      `Hair Balm ${v}`
     );
-  } else if (
-    /\b(caps|capsule|capsules|tablet|tablets|vagifem|progesterone|dhea|oral|formula|sleep|stress|metabolic|lipid|liver|mitochondrial|anti-hair|acid-resistant)\b/i.test(low)
-  ) {
+  } else if (isOral) {
     candidates.push(
-      `${timePrefix}Hair Multi-Complex ${countNum} ${unitWord}`.trim(),
-      `${timePrefix}Hair Growth Vitamins ${countNum} ${unitWord}`.trim(),
-      `${timePrefix}Hair Vitamins ${countNum} ${unitWord}`.trim(),
-      `Rejuval Vitamins ${countNum} ${unitWord}`
+      `Hair Vitamins ${countNum} ${unitWord}`,
+      `Hair Growth Vitamins ${countNum} ${unitWord}`,
+      `Hair Multi-Complex ${countNum} ${unitWord}`,
+      ...(timePrefix ? [`${timePrefix}Hair Vitamins ${countNum} ${unitWord}`] : [])
+    );
+  } else if (volLabel) {
+    candidates.push(
+      `Hair Mask ${volLabel}`,
+      `Hair Serum ${volLabel}`,
+      `Hair Lotion ${volLabel}`
     );
   } else {
     candidates.push(
-      `Hair Serum ${volLabel || '60ml'}`,
-      `Hair Multi-Complex ${countNum} ${unitWord}`,
-      `Hair Lotion ${volLabel || '100ml'}`
+      `Hair Vitamins ${countNum} ${unitWord}`,
+      `Hair Mask 60ml`,
+      `Hair Serum 60ml`
     );
   }
 

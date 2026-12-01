@@ -171,16 +171,16 @@ export const CURATED_DOCTOR_WEB_PROFILES = {
   marina: {
     specialtyCategory: 'plastic_surgery',
     lastResearchedAt: '2026-10-17',
-    verifiedSources: ['NOVA Clinic Dubai Healthcare City', 'Aesthetic & Longevity Medicine Directory'],
+    verifiedSources: ['The Nova Clinic (Dubai)', 'Aesthetic & Longevity Medicine Directory'],
     clinicalFocusSummary:
-      'Aesthetic & Longevity Physician at NOVA Clinic (Dubai Healthcare City) practicing non-surgical facial harmonization, regenerative aesthetics, and peri-surgical skin recovery.',
+      'Aesthetic & Longevity Physician at The Nova Clinic (Dubai) practicing non-surgical facial harmonization, regenerative aesthetics, and peri-surgical skin recovery.',
     detectedProcedures: [
       'Regenerative Facial Aesthetics & Collagen Biostimulation',
       'Peri-Surgical Aesthetic Recovery & Scar Minimization',
       'Cellular Longevity & Metabolic Vitality Protocols',
       'Transdermal Dermo-Aesthetic Compounding'
     ],
-    signatureApproach: 'Enhances aesthetic procedures and surgical recovery at NOVA Clinic with extracellular matrix peptides and clinical dermocosmetics.'
+    signatureApproach: 'Enhances aesthetic procedures and surgical recovery at The Nova Clinic with extracellular matrix peptides and clinical dermocosmetics.'
   },
   soudah: {
     specialtyCategory: 'longevity_bhrt',

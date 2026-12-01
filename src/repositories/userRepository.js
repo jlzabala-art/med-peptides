@@ -32,6 +32,7 @@ import {
 import { db } from '../firebase';
 import { normalizeUser } from './mappers';
 import { validatePatientWrite } from './patientWriteGuard';
+import { normalizeClinicTuple, CANONICAL_NOVA_CITY } from '../utils/clinicNormalizer';
 
 const COLLECTION = 'users';
 const REL_COLLECTION = 'doctor_patient_relationships';
@@ -474,7 +475,21 @@ export async function searchClinics(queryText = '', maxLimit = 20) {
       limit(maxLimit)
     );
     const snap = await getDocs(q);
-    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const seen = new Set();
+    const docs = [];
+    snap.docs.forEach(d => {
+      const data = d.data();
+      const norm = normalizeClinicTuple({ clinicId: d.id, clinicName: data.name || data.clinicName || d.id });
+      const key = (norm.clinicName || d.id).toLowerCase().trim();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      docs.push({
+        id: norm.clinicId || d.id,
+        ...data,
+        name: norm.clinicName || data.name || data.clinicName || d.id,
+        city: norm.isNova ? CANONICAL_NOVA_CITY : (data.city || data.location || ''),
+      });
+    });
     if (!queryText) return docs;
     const lower = queryText.toLowerCase();
     return docs.filter(d => 

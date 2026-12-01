@@ -6,6 +6,7 @@ import { withRetry } from '../repositories/_resilience';
 import { PatientSchema } from '../schemas/patientSchema.zod';
 import logger from '../utils/logger';
 import { KNOWN_DOCTORS_DIRECTORY } from '../services/doctorDirectoryService';
+import { normalizeClinicTuple, CANONICAL_NOVA_CITY } from '../utils/clinicNormalizer';
 
 export async function fetchPatientsAction({ limitCount = 50 } = {}) {
   try {
@@ -227,26 +228,48 @@ export async function searchClinicsAction(searchQuery = '', limitCount = 50) {
     const snap = await adminDb.collection('clinics').limit(fetchLimit).get();
     const q = (searchQuery || '').toLowerCase().trim();
     
-    const list = snap.docs.map(d => {
+    const list = [];
+    const seenIds = new Set();
+    const seenNames = new Set();
+
+    const pushUniqueClinic = (rawClinic) => {
+      const norm = normalizeClinicTuple({
+        clinicId: rawClinic.id,
+        clinicName: rawClinic.name,
+      });
+      const canonicalName = norm.clinicName || rawClinic.name || rawClinic.id;
+      const canonicalId = norm.clinicId || rawClinic.id;
+      const nameKey = canonicalName.toLowerCase().trim();
+      if (!nameKey || seenNames.has(nameKey) || (canonicalId && seenIds.has(canonicalId))) return;
+      seenNames.add(nameKey);
+      if (canonicalId) seenIds.add(canonicalId);
+      list.push({
+        id: canonicalId,
+        name: canonicalName,
+        city: norm.isNova ? CANONICAL_NOVA_CITY : (rawClinic.city || ''),
+        phone: rawClinic.phone || '',
+        status: rawClinic.status || 'active',
+      });
+    };
+
+    snap.docs.forEach(d => {
       const data = d.data();
-      return {
+      pushUniqueClinic({
         id: d.id,
         name: data.name || data.clinicName || d.id,
         city: data.city || data.location || data.country || '',
         phone: data.phone || '',
         status: data.status || 'active',
-      };
+      });
     });
 
-    // Merge known verified clinics from directory if not present
+    // Merge known verified clinics from directory if not present (deduplicated via canonical name)
     if (Array.isArray(KNOWN_DOCTORS_DIRECTORY)) {
       KNOWN_DOCTORS_DIRECTORY.forEach(kDoc => {
-        const cId = kDoc.clinicId;
         const cName = kDoc.clinicName || kDoc.clinic;
         if (!cName) return;
-        if (list.some(c => (cId && c.id === cId) || c.name.toLowerCase() === cName.toLowerCase())) return;
-        list.push({
-          id: cId || cName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        pushUniqueClinic({
+          id: kDoc.clinicId || cName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           name: cName,
           city: kDoc.city || 'Dubai',
           phone: kDoc.clinicPhone || kDoc.phone || '',
@@ -340,14 +363,18 @@ export async function searchDoctorsAction(searchQuery = '', clinicId = null, lim
       }
 
       const fullName = data.displayName || data.name || `${data.firstName || ''} ${data.lastName || ''}`.trim() || data.email;
+      const normDocClinic = normalizeClinicTuple({
+        clinicId: docClinicId,
+        clinicName: data.clinicName || data.clinic || '',
+      });
       doctors.push({
         id: d.id,
         name: fullName,
         email: data.email || '',
         specialty: data.specialty || 'General Practitioner',
         license: data.license || data.medicalLicense || data.doctorLicense || null,
-        clinicId: docClinicId,
-        clinicName: data.clinicName || null,
+        clinicId: normDocClinic.clinicId || docClinicId,
+        clinicName: normDocClinic.clinicName || null,
         isAffiliated: isAffiliatedWithClinic,
       });
     });
@@ -372,14 +399,18 @@ export async function searchDoctorsAction(searchQuery = '', clinicId = null, lim
           return;
         }
 
+        const normKDocClinic = normalizeClinicTuple({
+          clinicId: docClinicId,
+          clinicName: kDoc.clinicName || kDoc.clinic || '',
+        });
         doctors.push({
           id: kDoc.id,
           name: kDoc.name,
           email: kDoc.email || '',
           specialty: kDoc.specialty || 'General Practitioner',
           license: kDoc.license || kDoc.licenseNumber || null,
-          clinicId: docClinicId,
-          clinicName: kDoc.clinicName || kDoc.clinic || null,
+          clinicId: normKDocClinic.clinicId || docClinicId,
+          clinicName: normKDocClinic.clinicName || null,
           isAffiliated: isAffiliatedWithClinic,
         });
       });

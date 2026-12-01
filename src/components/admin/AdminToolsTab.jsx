@@ -704,7 +704,7 @@ export default function AdminToolsTab() {
         name: 'Dr. Marina Cordeiro Fernandes',
         slug: 'dr-marina-cordeiro',
         specialty: 'Aesthetic & Anti-Aging Medicine',
-        clinicName: 'The Nova Clinic (Dubai)',
+        clinicName: 'The Nova Clinic',
         city: 'Dubai',
         country: 'United Arab Emirates',
         countryCode: 'AE',

@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { sanitizeDoctorLicense } from '@/utils/doctorLicenseSanitizer';
 import { formatCustomsDate, getCustomsFriendlyDefault } from '@/utils/labels/customsNaming';
 import { formatLabelDateDmy, validateLabelDates } from '@/constants/labelDateRules';
+import { normalizeClinicName } from '@/utils/clinicNormalizer';
 
 /**
  * Wraps text into lines with a maximum character limit.
@@ -545,7 +546,9 @@ export default function PharmapolisLabelSvg({
   const storage = labelData.storage || 'Store at room temperature';
   const rawDoctorName = labelData.doctorName !== undefined && labelData.doctorName !== null ? String(labelData.doctorName).trim() : (labelData.physician || '');
   const doctorName = rawDoctorName && !/^(dr\.?|dra\.?)\s+/i.test(rawDoctorName) ? `Dr. ${rawDoctorName}` : rawDoctorName;
-  const rawClinicName = labelData.clinicName !== undefined && labelData.clinicName !== null ? String(labelData.clinicName).trim() : (labelData.clinic || '');
+  const rawClinicName = normalizeClinicName(
+    labelData.clinicName !== undefined && labelData.clinicName !== null ? String(labelData.clinicName).trim() : (labelData.clinic || '')
+  );
   // By default, do NOT show clinic name on the printed label (only doctorName + license).
   // It is only rendered if explicitly enabled via showClinicOnLabel === true.
   const clinicName = (labelData.showClinicOnLabel === true && rawClinicName && !/^licensed\s+clinical\s+practice$/i.test(rawClinicName) && !/^centro\s+m[eé]dico\s+prescriptor$/i.test(rawClinicName))
