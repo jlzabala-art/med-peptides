@@ -32,6 +32,12 @@ import {
   resolvePatientMarketContext,
   tDna,
 } from '../src/utils/genomics/dnaPortalI18n.js';
+import {
+  ALLOWED_SCAN_MODES,
+  matchTextAgainstMasterCatalog,
+  reconcileReplyWithCatalog,
+  resolveCatalogTrafficLight,
+} from '../src/lib/genomics/nutritionMatcher.js';
 
 const FAGRON_EXCLUSIVE_GENES = [
   'ADIPOQ',
@@ -282,4 +288,104 @@ test('DNA Patient Portal Zero-Hardcode, Arabic RTL & Atlas AI Pro guards', async
   const pdfBytes = await pdfDoc.save();
   assert.ok(pdfBytes instanceof Uint8Array && pdfBytes.length > 15000);
   assert.equal(String.fromCharCode(...pdfBytes.slice(0, 5)), '%PDF-');
+});
+
+test('DNA Nutrition Scanner matcher, verdict reconciliation & discoverability guards', () => {
+  assert.deepEqual(ALLOWED_SCAN_MODES, [
+    'auto',
+    'product_label',
+    'restaurant_menu',
+    'dish_photo',
+    'text_ingredients',
+  ]);
+
+  const profile = evaluateNutrigenomicProfile({
+    sampleCode: 'G000943554',
+    genotypes: DEFAULT_HOSSAM_GENOTYPES,
+  });
+  const catalog = profile.masterFoodCatalog || [];
+  assert.ok(catalog.length >= 100);
+
+  // English, Spanish, and Arabic deterministic catalog matching
+  const enHits = matchTextAgainstMasterCatalog('grilled wild salmon with extra virgin olive oil', catalog);
+  assert.ok(enHits.some((h) => h.nameEn.includes('Salmon') && h.trafficLight === 'GREEN'));
+  assert.ok(enHits.some((h) => h.nameEn.includes('Olive Oil') && h.trafficLight === 'GREEN'));
+
+  const esHits = matchTextAgainstMasterCatalog('salmón a la plancha con aguacate y aceite de oliva', catalog);
+  assert.ok(esHits.some((h) => h.nameEn.includes('Salmon')));
+  assert.ok(esHits.some((h) => h.nameEn.includes('Olive Oil') || h.nameEn.includes('Avocado')));
+
+  const arHits = matchTextAgainstMasterCatalog('السلمون المشوي مع زيت الزيتون', catalog);
+  assert.ok(arHits.some((h) => h.nameEn.includes('Salmon')));
+  assert.ok(arHits.some((h) => h.nameEn.includes('Olive Oil')));
+
+  // Contradiction check: if AI mistakenly labels a RED catalog item as GREEN, reconciliation restores RED
+  const redItem =
+    catalog.find((f) => resolveCatalogTrafficLight(f) === 'RED' && /Sunflower/i.test(f.nameEn)) ||
+    catalog.find((f) => resolveCatalogTrafficLight(f) === 'RED');
+  assert.ok(redItem);
+
+  const reconciled = reconcileReplyWithCatalog(
+    {
+      answer: 'Test verdict',
+      foodBadges: [{ name: redItem.nameEn, status: 'GREEN', note: 'wrong status from model' }],
+      nutritionVerdict: {
+        mode: 'product_label',
+        itemTitle: 'Test Packaged Snack',
+        verdict: 'GREEN',
+        suitabilityScore: 145,
+        headline: 'Check triggers',
+        flaggedTriggers: ['Refined seed oil'],
+        detectedItems: [{ name: redItem.nameEn, status: 'GREEN', reason: 'Model mistake' }],
+        betterSwaps: ['Cold-Pressed Extra Virgin Olive Oil (EVOO)'],
+      },
+    },
+    catalog
+  );
+
+  assert.equal(reconciled.foodBadges[0].status, 'RED');
+  assert.equal(reconciled.foodBadges[0].verifiedFromCatalog, true);
+  assert.equal(reconciled.nutritionVerdict.suitabilityScore, 100);
+  assert.equal(reconciled.nutritionVerdict.detectedItems[0].status, 'RED');
+  assert.equal(reconciled.nutritionVerdict.detectedItems[0].verifiedFromCatalog, true);
+  // Single verified RED item forces top-level verdict RED
+  assert.equal(reconciled.nutritionVerdict.verdict, 'RED');
+
+  // Static guards across backend, drawer, verdict card, strip, food matrix & client
+  const routeSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/api/genomics/dna-ai/route.js'),
+    'utf8'
+  );
+  const drawerSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaAtlasAiDrawer.jsx'),
+    'utf8'
+  );
+  const verdictCardSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaNutritionVerdictCard.jsx'),
+    'utf8'
+  );
+  const stripSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaNutritionScannerStrip.jsx'),
+    'utf8'
+  );
+  const clientSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/PatientDnaPortalClient.jsx'),
+    'utf8'
+  );
+  const foodMatrixSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaFoodMatrixSection.jsx'),
+    'utf8'
+  );
+
+  assert.equal(routeSrc.includes('reconcileReplyWithCatalog'), true);
+  assert.equal(routeSrc.includes('nutritionVerdict'), true);
+  assert.equal(drawerSrc.includes('DnaNutritionVerdictCard'), true);
+  assert.equal(drawerSrc.includes('capture="environment"'), true);
+  assert.equal(drawerSrc.includes('galleryInputRef'), true);
+  assert.equal(verdictCardSrc.includes('onAddGroceryItem'), true);
+  assert.equal(stripSrc.includes('product_label'), true);
+  assert.equal(stripSrc.includes('restaurant_menu'), true);
+  assert.equal(clientSrc.includes('DnaNutritionScannerStrip'), true);
+  assert.equal(clientSrc.includes('analyzeWithAiCta'), true);
+  assert.equal(foodMatrixSrc.includes('onAnalyzeWithAi'), true);
 });

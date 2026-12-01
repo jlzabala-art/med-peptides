@@ -40,9 +40,10 @@ import {
 } from '@/utils/genomics/dnaPortalI18n';
 import { AR_DAY_NAME_MAP, translateFoodNameAr } from '@/data/genomics/i18n/arClinicalCatalog';
 
-// Chapter 1 kept statically bundled for instant First Contentful Paint
+// Chapter 1 & compact discoverability strip kept statically bundled for instant First Contentful Paint
 import DnaReportRoadmap from '@/components/patient/dna/DnaReportRoadmap';
 import DnaPrioritiesSection from '@/components/patient/dna/DnaPrioritiesSection';
+import DnaNutritionScannerStrip from '@/components/patient/dna/DnaNutritionScannerStrip';
 
 function DnaChapterSkeleton() {
   return (
@@ -168,7 +169,16 @@ export default function PatientDnaPortalClient({
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
   const [aiInitialPrompt, setAiInitialPrompt] = useState('');
+  const [aiScanMode, setAiScanMode] = useState('auto');
+  const [aiLaunchSeq, setAiLaunchSeq] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const openAtlasScanner = ({ mode = 'auto', prompt = '' } = {}) => {
+    setAiScanMode(mode);
+    setAiInitialPrompt(prompt);
+    setAiLaunchSeq((n) => n + 1);
+    setIsAiDrawerOpen(true);
+  };
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
@@ -482,10 +492,39 @@ export default function PatientDnaPortalClient({
       setSearchQuery('');
     };
 
+    const buildSearchAiPrompt = (q) => {
+      const trimmed = q.trim();
+      if (selectedLanguage === 'ar') return `هل هذا الطعام أو المنتج مناسب لتقريري الجيني: ${trimmed}`;
+      if (selectedLanguage === 'es') return `Analiza si puedo comer o tomar esto según mi ADN: ${trimmed}`;
+      return `Analyze whether "${trimmed}" fits my DNA report and explain any triggers or swaps.`;
+    };
+
     if (!hasSearchResults) {
+      const cleanQ = searchQuery.trim();
       return (
-        <div style={{ padding: '12px 16px', fontSize: '0.76rem', color: '#5f6368', textAlign: 'center' }}>
-          {tDna(selectedLanguage, 'noMatches', 'No matches found for')} &quot;<strong>{searchQuery}</strong>&quot;
+        <div style={{ padding: '14px 16px', fontSize: '0.76rem', color: '#5f6368', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+          <div>
+            {tDna(selectedLanguage, 'noMatches', 'No matches found for')} &quot;<strong>{searchQuery}</strong>&quot;
+          </div>
+          {cleanQ && (
+            <button
+              type="button"
+              onClick={() => {
+                openAtlasScanner({
+                  mode: 'text_ingredients',
+                  prompt: buildSearchAiPrompt(cleanQ),
+                });
+                closeAllSearch();
+              }}
+              className="gcp-btn-primary"
+              style={{ minHeight: '40px', padding: '6px 14px', fontSize: '0.75rem', fontWeight: 600 }}
+            >
+              <Sparkles size={14} />
+              <span>
+                {tDna(selectedLanguage, 'analyzeWithAiCta', 'Not in base table? Check with Atlas AI')}
+              </span>
+            </button>
+          )}
         </div>
       );
     }
@@ -680,6 +719,29 @@ export default function PatientDnaPortalClient({
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {searchQuery.trim().length >= 3 && searchResults.foods.length === 0 && (
+          <div style={{ borderTop: '1px solid #e8eaed', padding: '8px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.72rem', color: '#5f6368' }}>
+              {tDna(selectedLanguage, 'analyzeWithAiCta', 'Not in base table? Check with Atlas AI')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                openAtlasScanner({
+                  mode: 'text_ingredients',
+                  prompt: buildSearchAiPrompt(searchQuery),
+                });
+                closeAllSearch();
+              }}
+              className="gcp-btn-secondary"
+              style={{ minHeight: '34px', padding: '4px 10px', fontSize: '0.72rem', fontWeight: 600 }}
+            >
+              <Sparkles size={13} />
+              <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
+            </button>
           </div>
         )}
       </>
@@ -1019,10 +1081,7 @@ export default function PatientDnaPortalClient({
             <button
               type="button"
               className="dna-hide-mobile gcp-btn-secondary"
-              onClick={() => {
-                setAiInitialPrompt('');
-                setIsAiDrawerOpen(true);
-              }}
+              onClick={() => openAtlasScanner({ mode: 'auto' })}
               style={{
                 fontSize: '0.74rem',
                 padding: '5px 10px',
@@ -1030,7 +1089,7 @@ export default function PatientDnaPortalClient({
               }}
             >
               <Sparkles size={14} />
-              <span>Atlas AI</span>
+              <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
             </button>
 
             {/* Desktop QR Button */}
@@ -1600,18 +1659,23 @@ export default function PatientDnaPortalClient({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setAiInitialPrompt('');
-                      setIsAiDrawerOpen(true);
-                    }}
+                    onClick={() => openAtlasScanner({ mode: 'auto' })}
                     className="gcp-btn-secondary"
                     style={{ fontSize: '0.76rem', minHeight: '40px', padding: '6px 12px' }}
                   >
                     <Sparkles size={14} />
-                    <span>Atlas AI</span>
+                    <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
                   </button>
                 </div>
               </div>
+            )}
+
+            {/* High-Discoverability Multimodal Nutrition Scanner Strip (Chapter 1) */}
+            {activeChapter === 'priorities' && (
+              <DnaNutritionScannerStrip
+                language={selectedLanguage}
+                onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+              />
             )}
 
             {/* Executive Roadmap (Chapter 1 only) */}
@@ -1650,42 +1714,74 @@ export default function PatientDnaPortalClient({
 
             {/* Chapter 3: Complete Food List & 17-Family Matrix */}
             {activeChapter === 'foods' && (
-              <DnaFoodMatrixSection
-                key={`foods-${externalFoodQuery || 'default'}`}
-                clinicalProfile={clinicalProfile}
-                initialViewMode="fagron_matrix"
-                externalSearchQuery={externalFoodQuery}
-                language={selectedLanguage}
-                isGroceryItemChecked={isGroceryItemChecked}
-                onToggleGroceryItem={toggleGroceryItem}
-                onResetGroceryList={resetGroceryChecklist}
-                groceryCheckedCount={groceryCheckedCount}
-              />
+              <>
+                <DnaNutritionScannerStrip
+                  language={selectedLanguage}
+                  compact
+                  onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                />
+                <DnaFoodMatrixSection
+                  key={`foods-${externalFoodQuery || 'default'}`}
+                  clinicalProfile={clinicalProfile}
+                  initialViewMode="fagron_matrix"
+                  externalSearchQuery={externalFoodQuery}
+                  language={selectedLanguage}
+                  isGroceryItemChecked={isGroceryItemChecked}
+                  onToggleGroceryItem={toggleGroceryItem}
+                  onResetGroceryList={resetGroceryChecklist}
+                  groceryCheckedCount={groceryCheckedCount}
+                  onAnalyzeWithAi={(q) =>
+                    openAtlasScanner({
+                      mode: 'text_ingredients',
+                      prompt:
+                        selectedLanguage === 'ar'
+                          ? `هل هذا الطعام أو المنتج مناسب لتقريري الجيني: ${q}`
+                          : selectedLanguage === 'es'
+                            ? `Analiza si puedo comer o tomar esto según mi ADN: ${q}`
+                            : `Analyze whether "${q}" fits my DNA report and explain any triggers or swaps.`,
+                    })
+                  }
+                />
+              </>
             )}
 
             {/* Chapter 4: 7-Day Precision Meal Plan & 24h Routine */}
             {activeChapter === 'mealplan' && (
-              <DnaWeeklyMealPlan
-                clinicalProfile={clinicalProfile}
-                onShareChefWhatsApp={handleChefWhatsAppShare}
-                language={selectedLanguage}
-                arData={arData}
-                clinic={clinic}
-              />
+              <>
+                <DnaNutritionScannerStrip
+                  language={selectedLanguage}
+                  compact
+                  onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                />
+                <DnaWeeklyMealPlan
+                  clinicalProfile={clinicalProfile}
+                  onShareChefWhatsApp={handleChefWhatsAppShare}
+                  language={selectedLanguage}
+                  arData={arData}
+                  clinic={clinic}
+                />
+              </>
             )}
 
             {/* Chapter 5: Supermarket Grocery Checklist */}
             {activeChapter === 'grocery' && (
-              <DnaGroceryChecklist
-                supermarketGroceryList={clinicalProfile?.supermarketGroceryList || []}
-                isItemChecked={isGroceryItemChecked}
-                onToggleItem={toggleGroceryItem}
-                onResetList={resetGroceryChecklist}
-                checkedCount={groceryCheckedCount}
-                clinic={clinic}
-                primaryRegion={clinicalProfile?.ancestralMetabolicProfile?.primaryRegion}
-                language={selectedLanguage}
-              />
+              <>
+                <DnaNutritionScannerStrip
+                  language={selectedLanguage}
+                  compact
+                  onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                />
+                <DnaGroceryChecklist
+                  supermarketGroceryList={clinicalProfile?.supermarketGroceryList || []}
+                  isItemChecked={isGroceryItemChecked}
+                  onToggleItem={toggleGroceryItem}
+                  onResetList={resetGroceryChecklist}
+                  checkedCount={groceryCheckedCount}
+                  clinic={clinic}
+                  primaryRegion={clinicalProfile?.ancestralMetabolicProfile?.primaryRegion}
+                  language={selectedLanguage}
+                />
+              </>
             )}
 
             {/* Chapter 6: Pharmacy Prescription (Compounded vs Local OTC) */}
@@ -1830,6 +1926,7 @@ export default function PatientDnaPortalClient({
 
       {isAiDrawerOpen && (
         <DnaAtlasAiDrawer
+          key={`dna-ai-${aiLaunchSeq}`}
           isOpen={isAiDrawerOpen}
           onClose={() => setIsAiDrawerOpen(false)}
           sampleCode={sampleCode}
@@ -1842,17 +1939,15 @@ export default function PatientDnaPortalClient({
           onAddGroceryItem={toggleGroceryItem}
           isGroceryItemChecked={isGroceryItemChecked}
           initialPrompt={aiInitialPrompt}
+          initialScanMode={aiScanMode}
         />
       )}
 
-      {/* ── Mobile Sticky Bottom Action Bar (Atlas AI · Chef · PDF with iOS Safe Area) ── */}
+      {/* ── Mobile Sticky Bottom Action Bar (Scan AI · Chef · PDF with iOS Safe Area) ── */}
       <div className="dna-mobile-bottom-bar">
         <button
           type="button"
-          onClick={() => {
-            setAiInitialPrompt('');
-            setIsAiDrawerOpen(true);
-          }}
+          onClick={() => openAtlasScanner({ mode: 'auto' })}
           style={{
             flex: 1,
             display: 'flex',
@@ -1870,7 +1965,7 @@ export default function PatientDnaPortalClient({
           }}
         >
           <Sparkles size={14} />
-          <span>Atlas AI</span>
+          <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
         </button>
 
         <button

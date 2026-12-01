@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Search, Check, ChevronDown } from 'lucide-react';
+import { ShoppingBag, Search, Check, ChevronDown, Sparkles } from 'lucide-react';
 import { tDna } from '@/utils/genomics/dnaPortalI18n';
 import {
   AR_17_FAMILIES,
@@ -24,6 +24,7 @@ export default function DnaFoodMatrixSection({
   onToggleGroceryItem,
   onResetGroceryList,
   groceryCheckedCount = 0,
+  onAnalyzeWithAi,
 }) {
   const [foodViewMode, setFoodViewMode] = useState(
     externalSearchQuery && externalSearchQuery.trim() ? 'master_catalog' : initialViewMode
@@ -991,9 +992,9 @@ export default function DnaFoodMatrixSection({
               })}
           </div>
 
-          {/* Food Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '12px' }}>
-            {(clinicalProfile.masterFoodCatalog || [])
+          {/* Food Cards Grid or Zero-Dead-End AI Scanner Rescue */}
+          {(() => {
+            const filteredMasterFoods = (clinicalProfile.masterFoodCatalog || [])
               .filter(f => fagronMacroGroup === 'ALL' || f.categoryGroup === fagronMacroGroup)
               .filter(f => fagronSubfamilyFilter === 'ALL' || f.fagronCode === fagronSubfamilyFilter)
               .filter(f => {
@@ -1022,56 +1023,95 @@ export default function DnaFoodMatrixSection({
                   f.fagronSubfamily.toLowerCase().includes(q) ||
                   f.fagronCode.toLowerCase().includes(q)
                 );
-              })
-              .map(f => {
-                const accent = f.trafficLight === 'GREEN' ? '#1e8e3e' : f.trafficLight === 'AMBER' ? '#f29900' : '#ea4335';
-                const badgeBg = f.trafficLight === 'GREEN' ? '#e6f4ea' : f.trafficLight === 'AMBER' ? '#fef7e0' : '#fce8e6';
-                const badgeBorder = f.trafficLight === 'GREEN' ? '#ceead6' : f.trafficLight === 'AMBER' ? '#fde293' : '#fad2cf';
-                const badgeColor = f.trafficLight === 'GREEN' ? '#137333' : f.trafficLight === 'AMBER' ? '#b06000' : '#c5221f';
-                const label = f.trafficLight === 'GREEN' ? 'EAT FREELY' : f.trafficLight === 'AMBER' ? 'MODERATE (1-2x/WK)' : 'AVOID';
+              });
 
-                return (
-                  <div
-                    key={f.id}
-                    style={{
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #dadce0',
-                      borderInlineStart: `3px solid ${accent}`,
-                      borderRadius: '6px',
-                      padding: '12px 14px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      boxShadow: '0 1px 2px rgba(60, 64, 67, 0.04)'
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                        <span style={{ fontSize: '0.67rem', fontWeight: 600, color: '#5f6368' }}>
-                          {f.fagronCode} · {isAr ? (AR_17_FAMILIES[f.fagronCode] || f.fagronSubfamily) : f.fagronSubfamily}
-                        </span>
-                        <span style={{ fontSize: '0.65rem', fontWeight: 700, backgroundColor: badgeBg, color: badgeColor, border: `1px solid ${badgeBorder}`, padding: '1px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
-                          {isAr
-                            ? (f.trafficLight === 'GREEN' ? tDna('ar', 'eatFreely') : f.trafficLight === 'AMBER' ? tDna('ar', 'normalPortion') : tDna('ar', 'avoid'))
-                            : label}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.90rem', fontWeight: 600, color: '#202124', marginBottom: '2px' }}>
-                        {getFoodDisplayName(f)}
-                      </div>
-                      <div style={{ fontSize: '0.73rem', color: '#5f6368', fontStyle: isAr ? 'normal' : 'italic', marginBottom: '8px' }}>
-                        {isAr ? f.nameEn : f.nameEs}
-                      </div>
-                    </div>
-
-                    <div style={{ borderTop: '1px solid #e8eaed', paddingTop: '8px', fontSize: '0.74rem', color: '#3c4043', lineHeight: 1.45 }}>
-                      <div><strong>Portion / Rule:</strong> {f.portionRuleEn}</div>
-                      {f.activeNutrientEn && <div style={{ color: '#1a73e8', marginTop: '2px' }}><strong>Nutrient:</strong> {f.activeNutrientEn}</div>}
-                    </div>
+            if (filteredMasterFoods.length === 0 && foodSearchQuery.trim()) {
+              return (
+                <div
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #dadce0',
+                    borderInlineStart: '4px solid #1a73e8',
+                    borderRadius: '8px',
+                    padding: '20px 16px',
+                    textAlign: 'center',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#202124' }}>
+                    {tDna(language, 'noMatches', 'No matches found for')} &quot;{foodSearchQuery.trim()}&quot;
                   </div>
-                );
-              })}
-          </div>
+                  {typeof onAnalyzeWithAi === 'function' && (
+                    <button
+                      type="button"
+                      onClick={() => onAnalyzeWithAi(foodSearchQuery.trim())}
+                      className="gcp-btn-primary"
+                      style={{ minHeight: '44px', padding: '8px 16px', fontSize: '0.80rem', fontWeight: 600 }}
+                    >
+                      <Sparkles size={15} />
+                      <span>{tDna(language, 'analyzeWithAiCta', 'Not in base table? Check with Atlas AI')}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '12px' }}>
+                {filteredMasterFoods.map(f => {
+                  const accent = f.trafficLight === 'GREEN' ? '#1e8e3e' : f.trafficLight === 'AMBER' ? '#f29900' : '#ea4335';
+                  const badgeBg = f.trafficLight === 'GREEN' ? '#e6f4ea' : f.trafficLight === 'AMBER' ? '#fef7e0' : '#fce8e6';
+                  const badgeBorder = f.trafficLight === 'GREEN' ? '#ceead6' : f.trafficLight === 'AMBER' ? '#fde293' : '#fad2cf';
+                  const badgeColor = f.trafficLight === 'GREEN' ? '#137333' : f.trafficLight === 'AMBER' ? '#b06000' : '#c5221f';
+                  const label = f.trafficLight === 'GREEN' ? 'EAT FREELY' : f.trafficLight === 'AMBER' ? 'MODERATE (1-2x/WK)' : 'AVOID';
+
+                  return (
+                    <div
+                      key={f.id}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #dadce0',
+                        borderInlineStart: `3px solid ${accent}`,
+                        borderRadius: '6px',
+                        padding: '12px 14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        boxShadow: '0 1px 2px rgba(60, 64, 67, 0.04)'
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                          <span style={{ fontSize: '0.67rem', fontWeight: 600, color: '#5f6368' }}>
+                            {f.fagronCode} · {isAr ? (AR_17_FAMILIES[f.fagronCode] || f.fagronSubfamily) : f.fagronSubfamily}
+                          </span>
+                          <span style={{ fontSize: '0.65rem', fontWeight: 700, backgroundColor: badgeBg, color: badgeColor, border: `1px solid ${badgeBorder}`, padding: '1px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
+                            {isAr
+                              ? (f.trafficLight === 'GREEN' ? tDna('ar', 'eatFreely') : f.trafficLight === 'AMBER' ? tDna('ar', 'normalPortion') : tDna('ar', 'avoid'))
+                              : label}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.90rem', fontWeight: 600, color: '#202124', marginBottom: '2px' }}>
+                          {getFoodDisplayName(f)}
+                        </div>
+                        <div style={{ fontSize: '0.73rem', color: '#5f6368', fontStyle: isAr ? 'normal' : 'italic', marginBottom: '8px' }}>
+                          {isAr ? f.nameEn : f.nameEs}
+                        </div>
+                      </div>
+
+                      <div style={{ borderTop: '1px solid #e8eaed', paddingTop: '8px', fontSize: '0.74rem', color: '#3c4043', lineHeight: 1.45 }}>
+                        <div><strong>Portion / Rule:</strong> {f.portionRuleEn}</div>
+                        {f.activeNutrientEn && <div style={{ color: '#1a73e8', marginTop: '2px' }}><strong>Nutrient:</strong> {f.activeNutrientEn}</div>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 

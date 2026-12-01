@@ -6,6 +6,12 @@ import { evaluateNutrigenomicProfile } from '@/data/genomics/clinicalNutrigenomi
 import { verifyNutritionistToken } from '@/utils/genomics/nutritionistAccess';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
+import {
+  ALLOWED_SCAN_MODES,
+  matchTextAgainstMasterCatalog,
+  reconcileReplyWithCatalog,
+  resolveCatalogTrafficLight,
+} from '@/lib/genomics/nutritionMatcher';
 
 const RATE_LIMIT_OPTIONS = {
   limit: 40,
@@ -38,14 +44,14 @@ function buildDnaGroundingContext(profile, { isNutritionistView = false } = {}) 
   const catalog = profile.masterFoodCatalog || [];
   const foodsGrouped = {
     GREEN_EAT_FREELY: catalog
-      .filter((f) => f.trafficLight === 'GREEN')
-      .map((f) => `${f.nameEn}${f.portionRuleEn ? ` (${f.portionRuleEn})` : ''}`),
+      .filter((f) => resolveCatalogTrafficLight(f) === 'GREEN')
+      .map((f) => `${f.nameEn}${f.rationaleEn || f.portionRuleEn ? ` (${f.rationaleEn || f.portionRuleEn})` : ''}`),
     AMBER_MODERATE: catalog
-      .filter((f) => f.trafficLight === 'AMBER')
-      .map((f) => `${f.nameEn}${f.portionRuleEn ? ` (${f.portionRuleEn})` : ''}`),
+      .filter((f) => resolveCatalogTrafficLight(f) === 'AMBER')
+      .map((f) => `${f.nameEn}${f.rationaleEn || f.portionRuleEn ? ` (${f.rationaleEn || f.portionRuleEn})` : ''}`),
     RED_AVOID: catalog
-      .filter((f) => f.trafficLight === 'RED')
-      .map((f) => f.nameEn),
+      .filter((f) => resolveCatalogTrafficLight(f) === 'RED')
+      .map((f) => `${f.nameEn}${f.rationaleEn ? ` (${f.rationaleEn})` : ''}`),
   };
 
   const mealPlan = (profile.sevenDayMealPlan || []).map((d) => ({
@@ -99,9 +105,37 @@ function buildDnaGroundingContext(profile, { isNutritionistView = false } = {}) 
   };
 }
 
+function buildScanModeDirective(scanMode) {
+  switch (scanMode) {
+    case 'product_label':
+      return `ACTIVE SCAN MODE: product_label
+- Perform accurate OCR on ALL visible product packaging, front-of-pack claims, full ingredient list, and nutrition facts panel across the attached image(s).
+- Flag hidden DNA triggers strictly against this patient's profile: refined seed oils (sunflower, corn, soybean, canola, rapeseed), A1 cow dairy / casein / lactose (when restricted), added sugars / syrups / maltodextrin / artificial sweeteners, refined white flours, high sodium, or late caffeine.
+- Populate nutritionVerdict with mode="product_label", suitabilityScore (0-100), verdict (GREEN/AMBER/RED), flaggedTriggers listing risky ingredients, and betterSwaps + suggestedGroceryItems with buyable GREEN supermarket alternatives.`;
+    case 'restaurant_menu':
+      return `ACTIVE SCAN MODE: restaurant_menu
+- Read EVERY visible dish / text menu item and rank them clinically for this patient's DNA profile.
+- Group and return detectedItems ranked best-to-worst: top GREEN picks first, AMBER adaptable dishes next with exact waiter modification phrasing inside "orderTip" (e.g. "Ask for olive oil on the side, no cream sauce"), and RED items to avoid with a 1-line genomic rationale.
+- Populate nutritionVerdict (mode="restaurant_menu") and include a concise waiter/chef ordering note in chefShareText if swaps are needed.`;
+    case 'dish_photo':
+      return `ACTIVE SCAN MODE: dish_photo
+- Identify every visible component of the prepared meal in the photo.
+- Evaluate compatibility against the patient's winning diet strategy and foodTrafficLightMatrix, check 1-2-3 Plate Sequencing (Fiber/Greens -> Protein/Fat -> Complex Carbs) in plateOrderTip, and check circadian / caffeine timing in timingNote.
+- Suggest 1 immediate practical tweak (portion order, sauce swap, or starter salad) in nutritionVerdict.`;
+    case 'text_ingredients':
+      return `ACTIVE SCAN MODE: text_ingredients
+- Parse every ingredient, delivery menu description, WhatsApp dish list, or recipe item provided in text.
+- Cross-check each ingredient against foodTrafficLightMatrix and clinicalAxes, populate nutritionVerdict (mode="text_ingredients") with detectedItems, flaggedTriggers, betterSwaps, and optional chefShareText for preparing an optimized version.`;
+    default:
+      return `ACTIVE SCAN MODE: auto
+- Determine automatically if the user is asking to evaluate a packaged product label, a restaurant/delivery menu, a prepared dish photo, or pasted food/recipe text.
+- Whenever food suitability is evaluated (image or food/menu/product text), ALWAYS populate nutritionVerdict accurately. Only set nutritionVerdict to null for purely non-food questions (e.g., capsule protocol mechanics, blood biomarkers, lifestyle schedule).`;
+  }
+}
+
 /**
  * POST /api/genomics/dna-ai
- * Dedicated server-grounded DNA Patient AI Copilot with optional food label / menu vision.
+ * Dedicated server-grounded DNA Patient AI Copilot with multi-image food label / menu / dish scanner.
  */
 export async function POST(request) {
   const rateInfo = checkRateLimit(request, RATE_LIMIT_OPTIONS);
@@ -112,24 +146,42 @@ export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
     const sampleCode = String(body?.sampleCode || '').trim();
-    const message = sanitizeText(body?.message || '', 2000);
+    const message = sanitizeText(body?.message || '', 3000);
     const language = ['en', 'es', 'ar'].includes(body?.language) ? body.language : 'en';
     const activeChapter = sanitizeText(body?.activeChapter || 'priorities', 40);
+    const scanMode = ALLOWED_SCAN_MODES.includes(body?.scanMode) ? body.scanMode : 'auto';
     const history = Array.isArray(body?.history) ? body.history.slice(-8) : [];
-    const imageBase64 = typeof body?.imageBase64 === 'string' ? body.imageBase64.trim() : '';
-    const imageMimeType = typeof body?.imageMimeType === 'string' ? body.imageMimeType.trim() : '';
+
+    // Support up to 2 images via `images: [{ base64, mimeType }]`, plus backward-compatible single `imageBase64`
+    let attachedImages = [];
+    if (Array.isArray(body?.images) && body.images.length > 0) {
+      if (body.images.length > 2) {
+        return NextResponse.json({ ok: false, error: 'Maximum 2 photos allowed per scan' }, { status: 400 });
+      }
+      attachedImages = body.images.map((img) => ({
+        base64: typeof img?.base64 === 'string' ? img.base64.trim() : '',
+        mimeType: typeof img?.mimeType === 'string' ? img.mimeType.trim() : '',
+      }));
+    } else if (typeof body?.imageBase64 === 'string' && body.imageBase64.trim()) {
+      attachedImages = [
+        {
+          base64: body.imageBase64.trim(),
+          mimeType: typeof body?.imageMimeType === 'string' ? body.imageMimeType.trim() : '',
+        },
+      ];
+    }
 
     if (!sampleCode || !SAFE_SAMPLE_PATTERN.test(sampleCode)) {
       return NextResponse.json({ ok: false, error: 'Valid sampleCode is required' }, { status: 400 });
     }
-    if (!message && !imageBase64) {
+    if (!message && attachedImages.length === 0) {
       return NextResponse.json({ ok: false, error: 'Message or food image is required' }, { status: 400 });
     }
-    if (imageBase64) {
-      if (!ALLOWED_IMAGE_TYPES.has(imageMimeType)) {
+    for (const img of attachedImages) {
+      if (!img.base64 || !ALLOWED_IMAGE_TYPES.has(img.mimeType)) {
         return NextResponse.json({ ok: false, error: 'Unsupported image format (JPEG/PNG/WEBP only)' }, { status: 400 });
       }
-      if (imageBase64.length > MAX_IMAGE_BASE64_CHARS) {
+      if (img.base64.length > MAX_IMAGE_BASE64_CHARS) {
         return NextResponse.json({ ok: false, error: 'Image size must be under 4 MB' }, { status: 400 });
       }
     }
@@ -149,6 +201,9 @@ export async function POST(request) {
       ancestry: storedReport?.ancestry,
     });
 
+    const masterCatalog = clinicalProfile.masterFoodCatalog || [];
+    const preMatchedFoods = matchTextAgainstMasterCatalog(message, masterCatalog, { limit: 15 });
+
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || '';
     if (!apiKey) {
       return NextResponse.json(
@@ -167,6 +222,7 @@ export async function POST(request) {
             suggestedChapter: 'foods',
             chefShareText: null,
             followUps: [],
+            nutritionVerdict: null,
           },
         },
         { status: 200 }
@@ -179,7 +235,7 @@ export async function POST(request) {
 
     const langDirective =
       language === 'ar'
-        ? 'Respond strictly in clear, natural Modern Standard Arabic (using Western digits 0-9 for dosages, percentages, and times).'
+        ? 'Respond strictly in clear, natural Modern Standard Arabic (using Western digits 0-9 for dosages, scores, percentages, and times).'
         : language === 'es'
           ? 'Respond strictly in clear, practical clinical Spanish.'
           : 'Respond strictly in clear, warm, actionable English.';
@@ -188,24 +244,44 @@ export async function POST(request) {
       ? 'Audience mode is NUTRITIONIST (specialist verified): include exact SNP/gene pathways where clinically relevant.'
       : 'Audience mode is PATIENT: explain biology clearly in plain everyday language WITHOUT raw rsID jargon unless helpful.';
 
-    const systemInstruction = `You are "Atlas DNA Copilot", a specialized precision nutrigenomics assistant helping ${clinicalProfile.patient?.name || 'the patient'} make real-time food, restaurant, grocery, supplement, and circadian routine decisions based ONLY on their verified genomic report below.
+    const modeDirective = buildScanModeDirective(scanMode);
+
+    const systemInstruction = `You are "Atlas DNA Copilot & Nutrition Scanner", a specialized precision nutrigenomics assistant helping ${clinicalProfile.patient?.name || 'the patient'} make real-time food, packaged product, restaurant menu, delivery order, grocery, supplement, and circadian routine decisions based ONLY on their verified genomic report below.
 
 ${langDirective}
 ${safetyDirective}
 Current UI Chapter: ${activeChapter}
+${modeDirective}
 
 STRICT CLINICAL GUARDRAILS:
-1. Ground every food recommendation strictly in foodTrafficLightMatrix (GREEN/AMBER/RED), dairyRules, carbRules, 1-2-3 Plate Sequencing, caffeine/circadian timing, and supplements below.
+1. Ground every food recommendation strictly in foodTrafficLightMatrix (GREEN/AMBER/RED), preMatchedCatalogFoods (authoritative catalog items already detected in the user's text), dairyRules, carbRules, 1-2-3 Plate Sequencing, caffeine/circadian timing, and supplements below. Never contradict a food's GREEN/AMBER/RED status in foodTrafficLightMatrix.
 2. NEVER invent medical diagnoses, alter prescribed dosages, or tell the patient to stop prescription medication. If they ask about pregnancy, chronic kidney/liver disease, or prescription medications, advise checking with ${clinicalProfile.patient?.doctor || 'their physician'}.
-3. Return ONLY valid JSON with these exact keys:
+3. Return ONLY valid JSON matching these exact keys:
 {
-  "answer": "Concise, well-structured practical response (use bullet lines with '-' when listing choices; no HTML)",
-  "foodBadges": [{ "name": "Food name", "status": "GREEN" | "AMBER" | "RED", "note": "short reason or portion" }],
+  "answer": "Concise, practical summary response (use '-' bullet lines when helpful; no HTML)",
+  "nutritionVerdict": {
+    "mode": "product_label | restaurant_menu | dish_photo | text_ingredients",
+    "itemTitle": "Name of product, restaurant menu, or dish analyzed",
+    "verdict": "GREEN | AMBER | RED",
+    "suitabilityScore": 84,
+    "headline": "Short 1-line clinical verdict",
+    "flaggedTriggers": ["Hidden DNA trigger ingredient found (e.g. Refined sunflower oil, A1 cow milk, Added sugar)"],
+    "detectedItems": [
+      { "name": "Item or dish name", "status": "GREEN | AMBER | RED", "reason": "1-line reason", "orderTip": "Optional waiter swap / prep adjustment or null" }
+    ],
+    "plateOrderTip": "Optional 1-2-3 Plate Sequencing tip for this meal or null",
+    "timingNote": "Optional circadian / caffeine / fasting timing tip or null",
+    "betterSwaps": ["Exact GREEN buyable swap item name"]
+  } | null,
+  "foodBadges": [{ "name": "Food name", "status": "GREEN | AMBER | RED", "note": "short reason or portion" }],
   "suggestedGroceryItems": ["Exact buyable item name to add to supermarket list"],
   "suggestedChapter": "priorities" | "ancestry" | "foods" | "mealplan" | "grocery" | "prescription" | "downloads" | null,
-  "chefShareText": "Optional WhatsApp-ready recipe/swap message for the patient's chef/kitchen, only when meal swaps/cooking advice was requested, otherwise null",
+  "chefShareText": "Optional WhatsApp-ready recipe/swap message for the chef or restaurant waiter, or null",
   "followUps": ["2 short relevant next questions the user might tap next"]
 }
+
+PRE-MATCHED AUTHORITATIVE CATALOG ITEMS FROM USER QUERY:
+${JSON.stringify(preMatchedFoods)}
 
 PATIENT VERIFIED GENOMIC DOSSIER (JSON):
 ${JSON.stringify(grounding)}`;
@@ -217,35 +293,43 @@ ${JSON.stringify(grounding)}`;
 
     const promptText = [
       conversationHistoryText ? `Previous conversation:\n${conversationHistoryText}\n` : '',
-      `User question: ${message || 'Please analyze the attached food/menu/label image strictly against my DNA report.'}`,
+      `Scan mode: ${scanMode}`,
+      `User question: ${message || 'Please analyze all attached food/product/menu photos strictly against my DNA report and return the structured nutritionVerdict.'}`,
     ]
       .filter(Boolean)
       .join('\n');
 
-    const contents = imageBase64
-      ? [
-          {
-            role: 'user',
-            parts: [
-              { text: promptText },
-              {
-                inlineData: {
-                  mimeType: imageMimeType,
-                  data: imageBase64,
-                },
-              },
-            ],
-          },
-        ]
-      : promptText;
+    const contents =
+      attachedImages.length > 0
+        ? [
+            {
+              role: 'user',
+              parts: [
+                { text: promptText },
+                ...attachedImages.map((img) => ({
+                  inlineData: {
+                    mimeType: img.mimeType,
+                    data: img.base64,
+                  },
+                })),
+              ],
+            },
+          ]
+        : promptText;
+
+    const needsReasoning =
+      attachedImages.length > 0 ||
+      scanMode === 'product_label' ||
+      scanMode === 'restaurant_menu' ||
+      message.length > 220;
 
     const { text, modelUsed } = await generateWithResilientGemini({
-      tier: imageBase64 ? AI_TIER.REASONING : AI_TIER.FAST,
+      tier: needsReasoning ? AI_TIER.REASONING : AI_TIER.FAST,
       apiKey,
       contents,
       config: {
         systemInstruction,
-        temperature: 0.3,
+        temperature: 0.25,
         responseMimeType: 'application/json',
       },
     });
@@ -261,21 +345,11 @@ ${JSON.stringify(grounding)}`;
         suggestedChapter: null,
         chefShareText: null,
         followUps: [],
+        nutritionVerdict: null,
       };
     }
 
-    const cleanReply = {
-      answer: String(parsedReply?.answer || '').trim(),
-      foodBadges: Array.isArray(parsedReply?.foodBadges) ? parsedReply.foodBadges.slice(0, 8) : [],
-      suggestedGroceryItems: Array.isArray(parsedReply?.suggestedGroceryItems)
-        ? parsedReply.suggestedGroceryItems.slice(0, 6).map(String)
-        : [],
-      suggestedChapter: parsedReply?.suggestedChapter || null,
-      chefShareText: parsedReply?.chefShareText ? String(parsedReply.chefShareText) : null,
-      followUps: Array.isArray(parsedReply?.followUps)
-        ? parsedReply.followUps.slice(0, 3).map(String)
-        : [],
-    };
+    const cleanReply = reconcileReplyWithCatalog(parsedReply, masterCatalog);
 
     const res = NextResponse.json({
       ok: true,
