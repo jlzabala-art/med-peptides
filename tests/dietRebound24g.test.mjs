@@ -141,3 +141,34 @@ test('DNA Patient Portal & Labels Rail GCP UX guards: zero colliding TopBar swit
   assert.equal(labelsClientSrc.includes('pls-rail-facet-btn'), false);
   assert.equal(labelsClientSrc.includes('returnToWorklistIfOpen'), true);
 });
+
+test('DNA Patient Portal Mobile-First UX guards: 56px non-wrapping TopBar, iOS safe-area dock, cards mobileView, 16px mobile inputs', () => {
+  const dnaPortalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/PatientDnaPortalClient.jsx'),
+    'utf8'
+  );
+  assert.equal(dnaPortalSrc.includes('env(safe-area-inset-bottom'), true);
+  assert.equal(dnaPortalSrc.includes('Patient PDF (11p)'), true);
+  assert.equal(/\.dna-topbar-inner\s*\{[^}]*flex-wrap:\s*wrap/.test(dnaPortalSrc), false);
+  assert.equal(dnaPortalSrc.includes('font-size: 16px !important'), true);
+
+  const rxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaCompoundingPrescription.jsx'),
+    'utf8'
+  );
+  assert.equal(rxSrc.includes('mobileView="cards"'), true);
+  assert.equal(rxSrc.includes('mobileView="scroll"'), false);
+  assert.equal(rxSrc.includes("gridTemplateColumns: '1.2fr 1fr'"), false);
+
+  const grocerySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaGroceryChecklist.jsx'),
+    'utf8'
+  );
+  assert.equal(grocerySrc.includes("minHeight: '44px'"), true);
+
+  const foodMatrixSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaFoodMatrixSection.jsx'),
+    'utf8'
+  );
+  assert.equal(foodMatrixSrc.includes('Boolean(checkedGroceryItems[food.nameEn])'), true);
+});

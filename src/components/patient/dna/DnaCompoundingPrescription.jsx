@@ -2,111 +2,93 @@
 
 import React from 'react';
 import DataTable from '@/components/ui/DataTable';
-import { Pill, Sun, Moon, Clock, Lock, Sparkles, AlertCircle } from 'lucide-react';
+import { Sun, Moon, Clock } from 'lucide-react';
 
 const compoundingColumns = [
   {
     key: 'apiEn',
     label: 'Active Ingredient (Generic API)',
     width: '28%',
-    render: (val) => <span style={{ fontWeight: 750, color: '#0f172a' }}>{val}</span>
+    render: (val) => <span style={{ fontWeight: 600, color: '#202124' }}>{val}</span>
   },
   {
     key: 'chemicalSpec',
     label: 'Chemical Specification / Grade',
     width: '24%',
-    render: (val) => <span style={{ color: '#475569' }}>{val}</span>
+    render: (val) => <span style={{ color: '#5f6368' }}>{val}</span>
   },
   {
     key: 'dose',
     label: 'Dose / Cap',
     width: '14%',
-    render: (val) => <span style={{ fontWeight: 800, color: '#0d9488' }}>{val}</span>
+    render: (val) => <span style={{ fontWeight: 600, color: '#1a73e8', fontVariantNumeric: 'tabular-nums' }}>{val}</span>
   },
   {
     key: 'batchQty',
     label: 'Batch Qty (60 Caps)',
     width: '16%',
-    render: (val) => <span style={{ fontWeight: 800, color: '#003666' }}>{val}</span>
+    render: (val) => <span style={{ fontWeight: 600, color: '#202124', fontVariantNumeric: 'tabular-nums' }}>{val}</span>
   },
   {
     key: 'purposeEn',
     label: 'Pharmaceutical Role',
     width: '18%',
-    render: (val) => <span style={{ color: '#334155' }}>{val}</span>
+    render: (val) => <span style={{ color: '#3c4043' }}>{val}</span>
   }
 ];
 
 export default function DnaCompoundingPrescription({
   threeCapsuleProtocol,
   treatmentCycle,
-  onSwitchToOptionA
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* ── Prescription Header Card (Option B Compounding) ── */}
-      <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1.5px solid #003666', padding: '1.75rem', boxShadow: '0 4px 14px rgba(0, 54, 102, 0.08)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+      <div className="dna-section-card" style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', padding: '20px', boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, backgroundColor: '#003666', color: '#ffffff', padding: '3px 8px', borderRadius: '4px', textTransform: 'uppercase' }}>
-                PART 4 · OPTION B · 3-CAPSULE CUSTOM PHARMACY ORDER
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                CHAPTER 6 · OPTION B · 3-CAPSULE CUSTOM PHARMACY ORDER
               </span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '0.68rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '2px 8px', borderRadius: '4px' }}>
                 Single Daily Delivery · Non-Commercial Galenic Formula
               </span>
             </div>
-            <h3 style={{ fontSize: '1.35rem', fontWeight: 850, color: '#003666', margin: '2px 0 4px 0' }}>
+            <h3 style={{ fontSize: '1.20rem', fontWeight: 600, color: '#202124', margin: '2px 0 4px 0' }}>
               Magistral Compounded Formulation Order (Fórmula Magistral)
             </h3>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
-              Consolidates all 14 targeted active ingredients into exactly 3 color-coded daily capsules formulated with compatible vehicles.
+            <p style={{ margin: 0, fontSize: '0.84rem', color: '#5f6368' }}>
+              Consolidates all 14 targeted active ingredients into exactly 3 daily capsules formulated with compatible vehicles.
             </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={onSwitchToOptionA}
-              style={{
-                padding: '6px 12px',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                color: '#0d9488',
-                backgroundColor: '#f0fdfa',
-                border: '1px solid #99f6e4',
-                borderRadius: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              ← Switch to Option A (Local Pharmacy)
-            </button>
           </div>
         </div>
 
-        {/* Prescription Metadata Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.78rem' }}>
-          <div>
-            <span style={{ color: '#64748b', fontWeight: 650 }}>Protocol Type:</span>
-            <div style={{ fontWeight: 800, color: '#0f172a' }}>{threeCapsuleProtocol?.protocolTitle || 'Precision Nutrigenomic Triad'}</div>
-          </div>
-          <div>
-            <span style={{ color: '#64748b', fontWeight: 650 }}>Duration &amp; Batch:</span>
-            <div style={{ fontWeight: 800, color: '#0f172a' }}>{treatmentCycle?.durationDays || 60} Days · 60 Capsules per formula</div>
-          </div>
-          <div>
-            <span style={{ color: '#64748b', fontWeight: 650 }}>Galenic Vehicle:</span>
-            <div style={{ fontWeight: 800, color: '#0f172a' }}>Hypromellose (HPMC) Acid-Resistant DRcaps</div>
-          </div>
-          <div>
-            <span style={{ color: '#64748b', fontWeight: 650 }}>Dispensing Rule:</span>
-            <div style={{ fontWeight: 800, color: '#003666' }}>Official Medical Prescription Required</div>
+        {/* Prescription Metadata Grid (4 fields -> 4x1 / 2x2 / 1x4) */}
+        <div className="gcp-odd-grid-scope">
+          <div className="gcp-even-grid--4" style={{ padding: '12px 14px', backgroundColor: '#f8f9fa', borderRadius: '6px', border: '1px solid #dadce0', fontSize: '0.78rem' }}>
+            <div>
+              <span style={{ color: '#5f6368', fontWeight: 500, fontSize: '0.72rem' }}>Protocol Type</span>
+              <div style={{ fontWeight: 600, color: '#202124', marginTop: '2px' }}>{threeCapsuleProtocol?.protocolTitle || 'Precision Nutrigenomic Triad'}</div>
+            </div>
+            <div>
+              <span style={{ color: '#5f6368', fontWeight: 500, fontSize: '0.72rem' }}>Duration &amp; Batch</span>
+              <div style={{ fontWeight: 600, color: '#202124', marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>{treatmentCycle?.durationDays || 60} Days · 60 Capsules per formula</div>
+            </div>
+            <div>
+              <span style={{ color: '#5f6368', fontWeight: 500, fontSize: '0.72rem' }}>Galenic Vehicle</span>
+              <div style={{ fontWeight: 600, color: '#202124', marginTop: '2px' }}>Hypromellose (HPMC) Acid-Resistant DRcaps</div>
+            </div>
+            <div>
+              <span style={{ color: '#5f6368', fontWeight: 500, fontSize: '0.72rem' }}>Dispensing Rule</span>
+              <div style={{ fontWeight: 600, color: '#1a73e8', marginTop: '2px' }}>Official Medical Prescription Required</div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* ── 3 Color-Coded Formulation Blocks ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {/* ── 3 Formulation Blocks ── */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {threeCapsuleProtocol?.capsules?.map((capsule, cIdx) => {
           const tableRows = capsule.ingredients.map((ing, idx) => {
             const batchQty =
@@ -138,54 +120,56 @@ export default function DnaCompoundingPrescription({
           return (
             <div
               key={cIdx}
+              className="dna-section-card"
               style={{
                 backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                border: `1.5px solid ${capsule.color}`,
-                padding: '1.5rem',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
+                borderRadius: '8px',
+                border: '1px solid #dadce0',
+                borderLeft: '4px solid #1a73e8',
+                padding: '20px',
+                boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)'
               }}
             >
               {/* Capsule Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e8eaed', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div style={{ backgroundColor: `${capsule.color}15`, color: capsule.color, padding: '8px', borderRadius: '8px' }}>
-                    {cIdx === 0 ? <Sun size={20} /> : cIdx === 1 ? <Clock size={20} /> : <Moon size={20} />}
+                  <div style={{ backgroundColor: '#e8f0fe', color: '#1a73e8', padding: '8px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {cIdx === 0 ? <Sun size={18} /> : cIdx === 1 ? <Clock size={18} /> : <Moon size={18} />}
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.70rem', fontWeight: 800, color: capsule.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                       Capsule {capsule.capsuleNumber} · {capsule.timingEn}
                     </span>
-                    <h4 style={{ fontSize: '1.15rem', fontWeight: 850, color: '#0f172a', margin: '1px 0 0 0' }}>
+                    <h4 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#202124', margin: '1px 0 0 0' }}>
                       {capsule.nameEn}
                     </h4>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#475569', padding: '3px 8px', borderRadius: '4px' }}>
+                  <span style={{ fontSize: '0.70rem', fontWeight: 600, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '3px 8px', borderRadius: '4px', fontVariantNumeric: 'tabular-nums' }}>
                     {capsule.ingredients.length} Active APIs
                   </span>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, backgroundColor: `${capsule.color}15`, color: capsule.color, padding: '3px 8px', borderRadius: '4px' }}>
+                  <span style={{ fontSize: '0.70rem', fontWeight: 600, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '3px 8px', borderRadius: '4px' }}>
                     1 Cap Daily
                   </span>
                 </div>
               </div>
 
               {/* Galenic Vehicle & Rationale */}
-              <div style={{ backgroundColor: '#f8fafc', padding: '10px 14px', borderRadius: '6px', fontSize: '0.78rem', color: '#334155', marginBottom: '1rem', border: '1px solid #e2e8f0', lineHeight: 1.5 }}>
+              <div style={{ backgroundColor: '#f8f9fa', padding: '10px 14px', borderRadius: '6px', fontSize: '0.78rem', color: '#3c4043', marginBottom: '1rem', border: '1px solid #dadce0', lineHeight: 1.5 }}>
                 <div><strong>Galenic Delivery Vehicle:</strong> {capsule.galenicVehicleEn}</div>
                 <div style={{ marginTop: '3px' }}><strong>Compounding Rationale:</strong> {capsule.rationaleEn}</div>
               </div>
 
-              {/* Formulation Table (Golden Rule #3: Unified DataTable Component) */}
+              {/* Formulation Table (Golden Rule #3 & #23: Unified DataTable with Mobile Cards) */}
               <DataTable
                 columns={compoundingColumns}
                 data={tableRows}
                 keyField="id"
                 pagination={false}
                 hidePagination={true}
-                mobileView="scroll"
+                mobileView="cards"
                 emptyTitle="No ingredients defined"
               />
             </div>
@@ -194,66 +178,68 @@ export default function DnaCompoundingPrescription({
       </div>
 
       {/* Prescribing Physician Authorization & Official Medical Signature */}
-      <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', border: '1.5px solid #cbd5e1', padding: '1.5rem', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+      <div className="dna-section-card" style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', padding: '20px', boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '1px solid #e8eaed', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div>
-            <span style={{ fontSize: '0.70rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               MEDICAL PRESCRIPTION AUTHORIZATION · EXCLUSIVE FOR PRESCRIBING PHYSICIAN
             </span>
-            <h4 style={{ fontSize: '1.05rem', fontWeight: 850, color: '#0f172a', margin: '2px 0 0 0' }}>
+            <h4 style={{ fontSize: '1.0rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
               Prescribing Physician Sign-Off &amp; Official Validation (Firma Médica)
             </h4>
           </div>
-          <span style={{ fontSize: '0.70rem', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#475569', padding: '3px 8px', borderRadius: '4px' }}>
+          <span style={{ fontSize: '0.70rem', fontWeight: 600, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '3px 8px', borderRadius: '4px' }}>
             Single-Patient Non-Transferable Rx · Valid for 60 Days
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.5rem', alignItems: 'flex-start' }}>
-          {/* Doctor's Identification Fields */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.80rem', color: '#334155' }}>
-            <div>
-              <span style={{ display: 'block', fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>
-                Prescribing Physician (Full Name / Nombre y Apellidos del Médico):
-              </span>
-              <div style={{ borderBottom: '1.5px solid #94a3b8', height: '22px', width: '100%' }}></div>
-            </div>
-
-            <div>
-              <span style={{ display: 'block', fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>
-                Medical License / Collegiate Reg. No. (Nº Colegiado / Licencia Médica):
-              </span>
-              <div style={{ borderBottom: '1.5px solid #94a3b8', height: '22px', width: '100%' }}></div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px' }}>
+        <div className="gcp-odd-grid-scope">
+          <div className="gcp-even-grid--2" style={{ gap: '1.5rem', alignItems: 'start' }}>
+            {/* Doctor's Identification Fields */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.78rem', color: '#3c4043' }}>
               <div>
-                <span style={{ display: 'block', fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>
-                  Clinic / Healthcare Institution:
+                <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', marginBottom: '4px' }}>
+                  Prescribing Physician (Full Name / Nombre y Apellidos del Médico):
                 </span>
-                <div style={{ borderBottom: '1.5px solid #94a3b8', height: '22px', width: '100%' }}></div>
+                <div style={{ borderBottom: '1px solid #80868b', height: '22px', width: '100%' }}></div>
               </div>
-              <div>
-                <span style={{ display: 'block', fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>
-                  Date (Fecha):
-                </span>
-                <div style={{ borderBottom: '1.5px solid #94a3b8', height: '22px', width: '100%' }}></div>
-              </div>
-            </div>
-          </div>
 
-          {/* Signature & Professional Stamp Box */}
-          <div style={{ backgroundColor: '#f8fafc', border: '1.5px dashed #94a3b8', borderRadius: '8px', padding: '1rem', minHeight: '120px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <span style={{ fontSize: '0.70rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase' }}>
-                Physician&apos;s Signature &amp; Professional Stamp (Firma y Sello Oficial):
-              </span>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.72rem', color: '#64748b' }}>
-                I hereby certify that the magistral compounded formula prescribed above is clinically necessary and tailored to the patient&apos;s genomic profile.
-              </p>
+              <div>
+                <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', marginBottom: '4px' }}>
+                  Medical License / Collegiate Reg. No. (Nº Colegiado / Licencia Médica):
+                </span>
+                <div style={{ borderBottom: '1px solid #80868b', height: '22px', width: '100%' }}></div>
+              </div>
+
+              <div className="gcp-even-grid--2" style={{ gap: '12px' }}>
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Clinic / Healthcare Institution:
+                  </span>
+                  <div style={{ borderBottom: '1px solid #80868b', height: '22px', width: '100%' }}></div>
+                </div>
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Date (Fecha):
+                  </span>
+                  <div style={{ borderBottom: '1px solid #80868b', height: '22px', width: '100%' }}></div>
+                </div>
+              </div>
             </div>
-            <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '0.75rem', fontStyle: 'italic', padding: '16px 0 4px 0' }}>
-              [ Affix Signature and Professional Stamp Here ]
+
+            {/* Signature & Professional Stamp Box */}
+            <div style={{ backgroundColor: '#f8f9fa', border: '1px dashed #80868b', borderRadius: '6px', padding: '1rem', minHeight: '120px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#202124', textTransform: 'uppercase' }}>
+                  Physician&apos;s Signature &amp; Professional Stamp (Firma y Sello Oficial):
+                </span>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.72rem', color: '#5f6368' }}>
+                  I hereby certify that the magistral compounded formula prescribed above is clinically necessary and tailored to the patient&apos;s genomic profile.
+                </p>
+              </div>
+              <div style={{ textAlign: 'center', color: '#80868b', fontSize: '0.74rem', fontStyle: 'italic', padding: '16px 0 4px 0' }}>
+                [ Affix Signature and Professional Stamp Here ]
+              </div>
             </div>
           </div>
         </div>

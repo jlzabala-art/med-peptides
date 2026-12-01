@@ -665,6 +665,33 @@
   grid-column: span 3;
 }
 
+.gcp-even-grid--2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+.gcp-even-grid--4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+.gcp-even-grid--6 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+@container gcp-odd-grid (max-width: 960px) {
+  .gcp-even-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @container gcp-odd-grid (max-width: 839px) {
   .gcp-odd-grid--3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -685,17 +712,56 @@
   .gcp-odd-grid--5 > :nth-child(5) {
     grid-column: 1 / -1;
   }
+
+  .gcp-even-grid--6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container gcp-odd-grid (max-width: 680px) {
+  .gcp-even-grid--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @container gcp-odd-grid (max-width: 559px) {
   .gcp-odd-grid--3,
-  .gcp-odd-grid--5 {
+  .gcp-odd-grid--5,
+  .gcp-even-grid--4,
+  .gcp-even-grid--6 {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .gcp-odd-grid--3 > *,
   .gcp-odd-grid--5 > * {
     grid-column: auto !important;
+  }
+}
+
+/* ── DNA Portal Mobile-First Utilities ── */
+@media (max-width: 767px) {
+  .dna-scroll-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+    max-width: 100%;
+  }
+  .dna-scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+  .dna-scroll-row > button {
+    min-height: 40px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .dna-section-card {
+    padding: 14px !important;
   }
 }
 

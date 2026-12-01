@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { ShoppingBag, Search, Check, ChevronDown } from 'lucide-react';
 
 /**
  * Chapter 2: Complete Food List & 17-Family Matrix
@@ -16,6 +17,24 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
   const [onlyDairyFreeSafe, setOnlyDairyFreeSafe] = useState(false);
   const [checkedGroceryItems, setCheckedGroceryItems] = useState({});
   const [copiedGroceryList, setCopiedGroceryList] = useState(false);
+  const [isCompactMobile, setIsCompactMobile] = useState(false);
+  const [expandedFamilies, setExpandedFamilies] = useState({});
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsCompactMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const toggleFamilyAccordion = (code, defaultOpen) => {
+    setExpandedFamilies(prev => ({
+      ...prev,
+      [code]: !(prev[code] ?? defaultOpen)
+    }));
+  };
 
   const toggleGroceryItem = (name) => {
     setCheckedGroceryItems(prev => ({
@@ -60,107 +79,83 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
   return (
     <div
       id="fagron-food-matrix-section"
+      className="dna-section-card"
       style={{
         backgroundColor: '#ffffff',
-        borderRadius: '14px',
-        border: '1px solid #e2e8f0',
-        padding: '1.75rem',
-        boxShadow: '0 4px 20px rgba(0, 54, 102, 0.04)'
+        borderRadius: '8px',
+        border: '1px solid #dadce0',
+        padding: '20px',
+        boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)'
       }}
     >
       {/* Header & Mode Switcher */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#0d9488', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              CHAPTER 2 · COMPLETE FOOD LIST (SUPERMARKET &amp; KITCHEN GUIDE)
+            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              CHAPTER 3 · COMPLETE FOOD LIST (SUPERMARKET &amp; KITCHEN GUIDE)
             </span>
-            <span style={{ fontSize: '0.70rem', fontWeight: 700, backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '0.68rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '2px 8px', borderRadius: '4px' }}>
               17 Families · 4 Groups · {clinicalProfile.masterFoodCatalog?.length || 116} Foods Classified
             </span>
           </div>
-          <h3 style={{ fontSize: '1.30rem', fontWeight: 850, color: '#003666', margin: '2px 0 4px 0' }}>
+          <h3 style={{ fontSize: '1.20rem', fontWeight: 600, color: '#202124', margin: '2px 0 4px 0' }}>
             Personalized Food List &amp; 17-Family Traffic Light
           </h3>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
-            Every food classified into 🟢 Eat Freely, 🟡 Normal Portion (1-2x/week or rule), and 🔴 Avoid for your DNA.
+          <p style={{ margin: 0, fontSize: '0.84rem', color: '#5f6368', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+            <span>Every food classified into:</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#137333', fontWeight: 600 }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e', display: 'inline-block' }} />
+              Eat Freely
+            </span>
+            <span>·</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#b06000', fontWeight: 600 }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#f29900', display: 'inline-block' }} />
+              Normal Portion (1-2x/wk)
+            </span>
+            <span>·</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#c5221f', fontWeight: 600 }}>
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ea4335', display: 'inline-block' }} />
+              Avoid for your DNA
+            </span>
           </p>
         </div>
 
-        {/* View Mode Toggle */}
-        <div style={{ display: 'flex', gap: '6px', backgroundColor: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => setFoodViewMode('fagron_matrix')}
-            style={{
-              padding: '6px 14px',
-              fontSize: '0.75rem',
-              fontWeight: 750,
-              borderRadius: '6px',
-              border: 'none',
-              backgroundColor: foodViewMode === 'fagron_matrix' ? '#ffffff' : 'transparent',
-              color: foodViewMode === 'fagron_matrix' ? '#003666' : '#64748b',
-              boxShadow: foodViewMode === 'fagron_matrix' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            17-Family Matrix (At a Glance)
-          </button>
-          <button
-            type="button"
-            onClick={() => setFoodViewMode('master_catalog')}
-            style={{
-              padding: '6px 14px',
-              fontSize: '0.75rem',
-              fontWeight: 750,
-              borderRadius: '6px',
-              border: 'none',
-              backgroundColor: foodViewMode === 'master_catalog' ? '#ffffff' : 'transparent',
-              color: foodViewMode === 'master_catalog' ? '#003666' : '#64748b',
-              boxShadow: foodViewMode === 'master_catalog' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            All {clinicalProfile.masterFoodCatalog?.length || 116} Foods Explorer
-          </button>
-          <button
-            type="button"
-            onClick={() => setFoodViewMode('summary')}
-            style={{
-              padding: '6px 14px',
-              fontSize: '0.75rem',
-              fontWeight: 750,
-              borderRadius: '6px',
-              border: 'none',
-              backgroundColor: foodViewMode === 'summary' ? '#ffffff' : 'transparent',
-              color: foodViewMode === 'summary' ? '#003666' : '#64748b',
-              boxShadow: foodViewMode === 'summary' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            Top Nutrition Highlights
-          </button>
-          <button
-            type="button"
-            onClick={() => setFoodViewMode('grocery_list')}
-            style={{
-              padding: '6px 14px',
-              fontSize: '0.75rem',
-              fontWeight: 750,
-              borderRadius: '6px',
-              border: 'none',
-              backgroundColor: foodViewMode === 'grocery_list' ? '#0d9488' : 'transparent',
-              color: foodViewMode === 'grocery_list' ? '#ffffff' : '#64748b',
-              boxShadow: foodViewMode === 'grocery_list' ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
-              cursor: 'pointer'
-            }}
-          >
-            🛒 Grocery Shopping List
-          </button>
+        {/* View Mode Segmented Control */}
+        <div className="dna-scroll-row" style={{ display: 'inline-flex', gap: '3px', backgroundColor: '#f1f3f4', padding: '3px', borderRadius: '6px', border: '1px solid #dadce0', flexWrap: 'wrap' }}>
+          {[
+            { id: 'fagron_matrix', label: '17-Family Matrix' },
+            { id: 'master_catalog', label: `All ${clinicalProfile.masterFoodCatalog?.length || 116} Foods` },
+            { id: 'summary', label: 'Top Highlights' },
+            { id: 'grocery_list', label: 'Grocery List' }
+          ].map((tab) => {
+            const active = foodViewMode === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFoodViewMode(tab.id)}
+                style={{
+                  padding: '5px 12px',
+                  fontSize: '0.75rem',
+                  fontWeight: active ? 600 : 500,
+                  borderRadius: '4px',
+                  border: 'none',
+                  backgroundColor: active ? '#ffffff' : 'transparent',
+                  color: active ? '#1a73e8' : '#5f6368',
+                  boxShadow: active ? '0 1px 2px rgba(60,64,67,0.14)' : 'none',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Universal Quick Action & Search Strip (Golden Rule #7 & #23) */}
+      {/* Universal Quick Action & Search Strip */}
       <div
         style={{
           display: 'flex',
@@ -169,14 +164,16 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
           flexWrap: 'wrap',
           marginBottom: '1.25rem',
           padding: '10px 14px',
-          backgroundColor: '#f8fafc',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0'
+          backgroundColor: '#f8f9fa',
+          borderRadius: '6px',
+          border: '1px solid #dadce0'
         }}
       >
-        <div style={{ flex: '1 1 240px', position: 'relative' }}>
+        <div style={{ flex: '1 1 240px', position: 'relative', display: 'flex', alignItems: 'center', minWidth: 0 }}>
+          <Search size={14} color="#5f6368" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
           <input
             type="text"
+            className="dna-food-search-input"
             value={foodSearchQuery}
             onChange={(e) => {
               setFoodSearchQuery(e.target.value);
@@ -187,28 +184,35 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
             placeholder="Quick search any ingredient (e.g. avocado, salmon, oats, feta, ghee)..."
             style={{
               width: '100%',
-              padding: '7px 28px 7px 10px',
+              padding: '8px 36px 8px 32px',
               fontSize: '0.80rem',
               borderRadius: '6px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #dadce0',
               backgroundColor: '#ffffff',
-              color: '#0f172a'
+              color: '#202124',
+              outline: 'none'
             }}
           />
           {foodSearchQuery && (
             <button
               type="button"
+              aria-label="Clear food search"
               onClick={() => setFoodSearchQuery('')}
               style={{
                 position: 'absolute',
-                right: '8px',
+                right: '2px',
                 top: '50%',
                 transform: 'translateY(-50%)',
                 border: 'none',
                 background: 'transparent',
-                color: '#64748b',
+                color: '#5f6368',
                 cursor: 'pointer',
-                fontWeight: 700
+                fontWeight: 700,
+                minWidth: '36px',
+                minHeight: '36px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center'
               }}
             >
               ×
@@ -225,19 +229,20 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
           style={{
             padding: '6px 12px',
             fontSize: '0.74rem',
-            fontWeight: 700,
+            fontWeight: 600,
             borderRadius: '6px',
             border: '1px solid',
-            borderColor: onlyDairyFreeSafe ? '#0d9488' : '#cbd5e1',
-            backgroundColor: onlyDairyFreeSafe ? '#f0fdfa' : '#ffffff',
-            color: onlyDairyFreeSafe ? '#0f766e' : '#475569',
+            borderColor: onlyDairyFreeSafe ? '#d2e3fc' : '#dadce0',
+            backgroundColor: onlyDairyFreeSafe ? '#e8f0fe' : '#ffffff',
+            color: onlyDairyFreeSafe ? '#1a73e8' : '#3c4043',
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '5px'
           }}
         >
-          <span>🥛 {onlyDairyFreeSafe ? '✓ Dairy-Free Safe Only' : 'Dairy-Free Safe Only'}</span>
+          {onlyDairyFreeSafe && <Check size={12} />}
+          <span>Dairy-Free Safe Only</span>
         </button>
 
         <button
@@ -249,70 +254,80 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
           style={{
             padding: '6px 12px',
             fontSize: '0.74rem',
-            fontWeight: 700,
+            fontWeight: 600,
             borderRadius: '6px',
             border: '1px solid',
-            borderColor: foodTrafficFilter === 'green' ? '#16a34a' : '#cbd5e1',
-            backgroundColor: foodTrafficFilter === 'green' ? '#f0fdf4' : '#ffffff',
-            color: foodTrafficFilter === 'green' ? '#15803d' : '#475569',
-            cursor: 'pointer'
+            borderColor: foodTrafficFilter === 'green' ? '#ceead6' : '#dadce0',
+            backgroundColor: foodTrafficFilter === 'green' ? '#e6f4ea' : '#ffffff',
+            color: foodTrafficFilter === 'green' ? '#137333' : '#3c4043',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px'
           }}
         >
-          🟢 Eat Freely Only
+          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e', display: 'inline-block' }} />
+          <span>Eat Freely Only</span>
         </button>
       </div>
 
       {foodViewMode === 'fagron_matrix' ? (
         <div>
           {/* Macro-Group Filter Bar */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '1rem', alignItems: 'center' }}>
+          <div className="dna-scroll-row" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '1rem', alignItems: 'center' }}>
             {[
               { id: 'ALL', label: 'All 17 Families (4 Groups)' },
-              { id: 'CARBO+', label: '🌾 Group 1: CARBO+ (5 Families)' },
-              { id: 'PROTEIN+', label: '🥩 Group 2: PROTEIN+ (5 Families)' },
-              { id: 'LIPID+', label: '🫒 Group 3: LIPID+ (2 Families)' },
-              { id: 'EXTRAS', label: '🍵 Group 4: EXTRAS (5 Families)' }
-            ].map(grp => (
-              <button
-                key={grp.id}
-                type="button"
-                onClick={() => setFagronMacroGroup(grp.id)}
-                style={{
-                  padding: '6px 12px',
-                  fontSize: '0.75rem',
-                  fontWeight: 750,
-                  borderRadius: '6px',
-                  border: '1px solid',
-                  borderColor: fagronMacroGroup === grp.id ? '#003666' : '#cbd5e1',
-                  backgroundColor: fagronMacroGroup === grp.id ? '#003666' : '#ffffff',
-                  color: fagronMacroGroup === grp.id ? '#ffffff' : '#475569',
-                  cursor: 'pointer'
-                }}
-              >
-                {grp.label}
-              </button>
-            ))}
+              { id: 'CARBO+', label: 'Group 1: CARBO+ (5 Families)' },
+              { id: 'PROTEIN+', label: 'Group 2: PROTEIN+ (5 Families)' },
+              { id: 'LIPID+', label: 'Group 3: LIPID+ (2 Families)' },
+              { id: 'EXTRAS', label: 'Group 4: EXTRAS (5 Families)' }
+            ].map(grp => {
+              const active = fagronMacroGroup === grp.id;
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => setFagronMacroGroup(grp.id)}
+                  style={{
+                    padding: '6px 12px',
+                    fontSize: '0.74rem',
+                    fontWeight: active ? 600 : 500,
+                    borderRadius: '6px',
+                    border: '1px solid',
+                    borderColor: active ? '#1a73e8' : '#dadce0',
+                    backgroundColor: active ? '#e8f0fe' : '#ffffff',
+                    color: active ? '#1a73e8' : '#3c4043',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {grp.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* 17-Family Matrix */}
+          {/* 17-Family Matrix (Accordion on mobile to avoid 12+ screens of scroll) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {(clinicalProfile.fagron17SubfamilyMatrix || [])
               .filter(fam => fagronMacroGroup === 'ALL' || fam.macroGroup === fagronMacroGroup)
-              .map((fam) => (
+              .map((fam, famIdx) => {
+                const defaultOpen = famIdx === 0;
+                const isFamilyOpen = !isCompactMobile || (expandedFamilies[fam.code] ?? defaultOpen);
+                return (
                 <div
                   key={fam.code}
                   style={{
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
+                    border: '1px solid #dadce0',
+                    borderRadius: '8px',
                     overflow: 'hidden',
                     backgroundColor: '#ffffff'
                   }}
                 >
                   <div
                     style={{
-                      backgroundColor: '#f8fafc',
-                      padding: '8px 14px',
-                      borderBottom: '1px solid #e2e8f0',
+                      backgroundColor: '#f8f9fa',
+                      padding: '8px 12px',
+                      borderBottom: isFamilyOpen ? '1px solid #dadce0' : 'none',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -320,13 +335,65 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                       gap: '8px'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '0.70rem', fontWeight: 800, backgroundColor: '#003666', color: '#ffffff', padding: '2px 7px', borderRadius: '4px' }}>
-                        {fam.code} · {fam.macroGroup}
-                      </span>
-                      <strong style={{ fontSize: '0.90rem', color: '#0f172a' }}>{fam.familyEn}</strong>
-                      <span style={{ fontSize: '0.76rem', color: '#64748b' }}>({fam.familyEs})</span>
-                    </div>
+                    {isCompactMobile ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleFamilyAccordion(fam.code, defaultOpen)}
+                        aria-expanded={isFamilyOpen}
+                        style={{
+                          flex: '1 1 200px',
+                          minHeight: '40px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 0,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          fontFamily: 'inherit'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap', minWidth: 0 }}>
+                          <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 7px', borderRadius: '4px', flexShrink: 0 }}>
+                            {fam.code}
+                          </span>
+                          <strong style={{ fontSize: '0.86rem', fontWeight: 600, color: '#202124' }}>{fam.familyEn}</strong>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: '#5f6368' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#137333' }}>
+                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#1e8e3e' }} />
+                              {fam.greenFoods.length}
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#b06000' }}>
+                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#f29900' }} />
+                              {fam.amberFoods.length}
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#c5221f' }}>
+                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#ea4335' }} />
+                              {fam.redFoods.length}
+                            </span>
+                          </span>
+                        </div>
+                        <ChevronDown
+                          size={16}
+                          color="#5f6368"
+                          style={{
+                            flexShrink: 0,
+                            transform: isFamilyOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.15s ease'
+                          }}
+                        />
+                      </button>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 7px', borderRadius: '4px' }}>
+                          {fam.code} · {fam.macroGroup}
+                        </span>
+                        <strong style={{ fontSize: '0.88rem', fontWeight: 600, color: '#202124' }}>{fam.familyEn}</strong>
+                        <span style={{ fontSize: '0.74rem', color: '#5f6368' }}>({fam.familyEs})</span>
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -334,199 +401,209 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                         setFagronSubfamilyFilter(fam.code);
                         setFoodViewMode('master_catalog');
                       }}
-                      style={{
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        color: '#0d9488',
-                        backgroundColor: '#f0fdfa',
-                        border: '1px solid #99f6e4',
-                        borderRadius: '5px',
-                        padding: '3px 9px',
-                        cursor: 'pointer'
-                      }}
+                      className="gcp-btn-secondary"
+                      style={{ fontSize: '0.72rem', padding: '5px 10px', minHeight: isCompactMobile ? '36px' : 'auto' }}
                     >
                       Inspect {fam.totalCount} items →
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0' }}>
-                    {/* Green Column */}
-                    <div style={{ padding: '10px 14px', backgroundColor: '#f0fdf4', borderRight: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#166534', marginBottom: '4px', textTransform: 'uppercase' }}>
-                        🟢 EAT FREELY ({fam.greenFoods.length})
+                  {isFamilyOpen && (
+                  <div className="gcp-odd-grid-scope">
+                    <div className="gcp-odd-grid--3" style={{ gap: 0 }}>
+                      {/* Green Column */}
+                      <div className="dna-matrix-col" style={{ padding: '10px 14px', backgroundColor: '#e6f4ea' }}>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#137333', marginBottom: '4px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e', display: 'inline-block' }} />
+                          <span>EAT FREELY ({fam.greenFoods.length})</span>
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: '#202124', lineHeight: 1.5 }}>
+                          {fam.greenFoods.length > 0
+                            ? fam.greenFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
+                            : 'None in this group (see Moderate or Avoid)'}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: '#14532d', lineHeight: 1.45 }}>
-                        {fam.greenFoods.length > 0
-                          ? fam.greenFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
-                          : 'None in this group (see Moderate or Avoid)'}
-                      </div>
-                    </div>
 
-                    {/* Amber Column */}
-                    <div style={{ padding: '10px 14px', backgroundColor: '#fffbeb', borderRight: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#92400e', marginBottom: '4px', textTransform: 'uppercase' }}>
-                        🟡 NORMAL PORTION / 1-2x WK ({fam.amberFoods.length})
+                      {/* Amber Column */}
+                      <div className="dna-matrix-col" style={{ padding: '10px 14px', backgroundColor: '#fef7e0' }}>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#b06000', marginBottom: '4px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#f29900', display: 'inline-block' }} />
+                          <span>NORMAL PORTION / 1-2x WK ({fam.amberFoods.length})</span>
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
+                          {fam.amberFoods.length > 0
+                            ? fam.amberFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
+                            : 'No special portion restrictions'}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: '#78350f', lineHeight: 1.45 }}>
-                        {fam.amberFoods.length > 0
-                          ? fam.amberFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
-                          : 'No special portion restrictions'}
-                      </div>
-                    </div>
 
-                    {/* Red Column */}
-                    <div style={{ padding: '10px 14px', backgroundColor: '#fef2f2' }}>
-                      <div style={{ fontSize: '0.70rem', fontWeight: 800, color: '#991b1b', marginBottom: '4px', textTransform: 'uppercase' }}>
-                        🔴 AVOID ({fam.redFoods.length})
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: '#7f1d1d', lineHeight: 1.45 }}>
-                        {fam.redFoods.length > 0
-                          ? fam.redFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
-                          : 'None excluded'}
+                      {/* Red Column */}
+                      <div className="dna-matrix-col" style={{ padding: '10px 14px', backgroundColor: '#fce8e6' }}>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#c5221f', marginBottom: '4px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ea4335', display: 'inline-block' }} />
+                          <span>AVOID ({fam.redFoods.length})</span>
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
+                          {fam.redFoods.length > 0
+                            ? fam.redFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
+                            : 'None excluded'}
+                        </div>
                       </div>
                     </div>
                   </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
           </div>
         </div>
       ) : foodViewMode === 'summary' ? (
         <>
           {/* Summary Filters */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+          <div className="dna-scroll-row" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
             {[
-              { id: 'all', label: 'All Items' },
-              { id: 'green', label: '🟢 Superfoods' },
-              { id: 'yellow', label: '🟡 Caution' },
-              { id: 'red', label: '🔴 Strict Exclusions' }
-            ].map((flt) => (
-              <button
-                key={flt.id}
-                type="button"
-                onClick={() => setFoodTrafficFilter(flt.id)}
-                style={{
-                  padding: '6px 12px',
-                  fontSize: '0.76rem',
-                  fontWeight: 750,
-                  borderRadius: '6px',
-                  border: '1px solid',
-                  borderColor: foodTrafficFilter === flt.id ? '#0d9488' : '#cbd5e1',
-                  backgroundColor: foodTrafficFilter === flt.id ? '#f0fdfa' : '#ffffff',
-                  color: foodTrafficFilter === flt.id ? '#0f766e' : '#475569',
-                  cursor: 'pointer'
-                }}
-              >
-                {flt.label}
-              </button>
-            ))}
+              { id: 'all', label: 'All Items', dot: null },
+              { id: 'green', label: 'Superfoods', dot: '#1e8e3e' },
+              { id: 'yellow', label: 'Caution', dot: '#f29900' },
+              { id: 'red', label: 'Strict Exclusions', dot: '#ea4335' }
+            ].map((flt) => {
+              const active = foodTrafficFilter === flt.id;
+              return (
+                <button
+                  key={flt.id}
+                  type="button"
+                  onClick={() => setFoodTrafficFilter(flt.id)}
+                  style={{
+                    padding: '6px 12px',
+                    fontSize: '0.74rem',
+                    fontWeight: active ? 600 : 500,
+                    borderRadius: '6px',
+                    border: '1px solid',
+                    borderColor: active ? '#1a73e8' : '#dadce0',
+                    backgroundColor: active ? '#e8f0fe' : '#ffffff',
+                    color: active ? '#1a73e8' : '#3c4043',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  {flt.dot && <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: flt.dot, display: 'inline-block' }} />}
+                  <span>{flt.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Summary Traffic Light Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
-            {/* Green Superfoods */}
-            {(foodTrafficFilter === 'all' || foodTrafficFilter === 'green') && (
-              <div style={{ backgroundColor: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '10px', padding: '1.25rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '1.2rem' }}>🟢</span>
-                  <div>
-                    <strong style={{ fontSize: '0.92rem', color: '#166534', fontWeight: 850, display: 'block' }}>
-                      MEDICINE SUPERFOODS (Always Include)
-                    </strong>
-                    <span style={{ fontSize: '0.70rem', color: '#15803d' }}>Genetically targeted therapeutic food allies</span>
+          <div className={foodTrafficFilter === 'all' ? 'gcp-odd-grid-scope' : undefined}>
+            <div className={foodTrafficFilter === 'all' ? 'gcp-odd-grid--3' : undefined} style={foodTrafficFilter !== 'all' ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '1rem' } : undefined}>
+              {/* Green Superfoods */}
+              {(foodTrafficFilter === 'all' || foodTrafficFilter === 'green') && (
+                <div style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderTop: '3px solid #1e8e3e', borderRadius: '8px', padding: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#1e8e3e', flexShrink: 0 }} />
+                    <div>
+                      <strong style={{ fontSize: '0.88rem', color: '#202124', fontWeight: 600, display: 'block' }}>
+                        MEDICINE SUPERFOODS (Always Include)
+                      </strong>
+                      <span style={{ fontSize: '0.70rem', color: '#5f6368' }}>Genetically targeted therapeutic food allies</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {clinicalProfile.foodTrafficLight?.greenSuperfoods?.map((food, idx) => (
+                      <div key={idx} style={{ backgroundColor: '#f8f9fa', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e8eaed' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                          <strong style={{ fontSize: '0.82rem', color: '#202124', fontWeight: 600 }}>{food.name}</strong>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '1px 6px', borderRadius: '4px', flexShrink: 0 }}>
+                            {food.geneTarget}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '2px' }}>
+                          <em>Active:</em> {food.activeCompound}
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: '#137333', marginTop: '4px', lineHeight: 1.4 }}>
+                          {food.benefitEn}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {clinicalProfile.foodTrafficLight?.greenSuperfoods?.map((food, idx) => (
-                    <div key={idx} style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
-                        <strong style={{ fontSize: '0.82rem', color: '#14532d' }}>{food.name}</strong>
-                        <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#dcfce7', color: '#166534', padding: '2px 6px', borderRadius: '3px' }}>
-                          {food.geneTarget}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '2px' }}>
-                        <em>Active:</em> {food.activeCompound}
-                      </div>
-                      <div style={{ fontSize: '0.74rem', color: '#166534', marginTop: '4px', lineHeight: 1.4 }}>
-                        {food.benefitEn}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+              )}
 
-            {/* Yellow Caution */}
-            {(foodTrafficFilter === 'all' || foodTrafficFilter === 'yellow') && (
-              <div style={{ backgroundColor: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '10px', padding: '1.25rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '1.2rem' }}>🟡</span>
-                  <div>
-                    <strong style={{ fontSize: '0.92rem', color: '#92400e', fontWeight: 850, display: 'block' }}>
-                      CONSUME WITH CAUTION (Portion &amp; Time Rules)
-                    </strong>
-                    <span style={{ fontSize: '0.70rem', color: '#b45309' }}>Requires specific timing or culinary preparation</span>
+              {/* Yellow Caution */}
+              {(foodTrafficFilter === 'all' || foodTrafficFilter === 'yellow') && (
+                <div style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderTop: '3px solid #f29900', borderRadius: '8px', padding: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#f29900', flexShrink: 0 }} />
+                    <div>
+                      <strong style={{ fontSize: '0.88rem', color: '#202124', fontWeight: 600, display: 'block' }}>
+                        CONSUME WITH CAUTION (Portion &amp; Time Rules)
+                      </strong>
+                      <span style={{ fontSize: '0.70rem', color: '#5f6368' }}>Requires specific timing or culinary preparation</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {clinicalProfile.foodTrafficLight?.yellowCaution?.map((item, idx) => (
+                      <div key={idx} style={{ backgroundColor: '#f8f9fa', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e8eaed' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                          <strong style={{ fontSize: '0.82rem', color: '#202124', fontWeight: 600 }}>{item.name}</strong>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 600, backgroundColor: '#fef7e0', color: '#b06000', border: '1px solid #fde293', padding: '1px 6px', borderRadius: '4px', flexShrink: 0 }}>
+                            {item.geneTarget}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: '#3c4043', marginTop: '4px', lineHeight: 1.4 }}>
+                          <strong>Rule:</strong> {item.conditionEn}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {clinicalProfile.foodTrafficLight?.yellowCaution?.map((item, idx) => (
-                    <div key={idx} style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '6px', border: '1px solid #fef08a' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
-                        <strong style={{ fontSize: '0.82rem', color: '#78350f' }}>{item.name}</strong>
-                        <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#fef3c7', color: '#92400e', padding: '2px 6px', borderRadius: '3px' }}>
-                          {item.geneTarget}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.74rem', color: '#92400e', marginTop: '4px', lineHeight: 1.4 }}>
-                        <strong>Rule:</strong> {item.conditionEn}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+              )}
 
-            {/* Red Strict Exclusions */}
-            {(foodTrafficFilter === 'all' || foodTrafficFilter === 'red') && (
-              <div style={{ backgroundColor: '#fef2f2', border: '1.5px solid #fca5a5', borderRadius: '10px', padding: '1.25rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '1.2rem' }}>🔴</span>
-                  <div>
-                    <strong style={{ fontSize: '0.92rem', color: '#991b1b', fontWeight: 850, display: 'block' }}>
-                      STRICT EXCLUSIONS (Genetically Harmful)
-                    </strong>
-                    <span style={{ fontSize: '0.70rem', color: '#dc2626' }}>Strictly contraindicate or eliminate from diet</span>
+              {/* Red Strict Exclusions */}
+              {(foodTrafficFilter === 'all' || foodTrafficFilter === 'red') && (
+                <div style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderTop: '3px solid #ea4335', borderRadius: '8px', padding: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#ea4335', flexShrink: 0 }} />
+                    <div>
+                      <strong style={{ fontSize: '0.88rem', color: '#202124', fontWeight: 600, display: 'block' }}>
+                        STRICT EXCLUSIONS (Genetically Harmful)
+                      </strong>
+                      <span style={{ fontSize: '0.70rem', color: '#5f6368' }}>Strictly contraindicate or eliminate from diet</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {clinicalProfile.foodTrafficLight?.redStrictExclusions?.map((item, idx) => (
+                      <div key={idx} style={{ backgroundColor: '#f8f9fa', padding: '10px 12px', borderRadius: '6px', border: '1px solid #e8eaed' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                          <strong style={{ fontSize: '0.82rem', color: '#202124', fontWeight: 600 }}>{item.name}</strong>
+                          <span style={{ fontSize: '0.66rem', fontWeight: 600, backgroundColor: '#fce8e6', color: '#c5221f', border: '1px solid #fad2cf', padding: '1px 6px', borderRadius: '4px', flexShrink: 0 }}>
+                            {item.geneTarget}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: '#c5221f', marginTop: '4px', lineHeight: 1.4 }}>
+                          <strong>Hazard:</strong> {item.hazardEn}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {clinicalProfile.foodTrafficLight?.redStrictExclusions?.map((item, idx) => (
-                    <div key={idx} style={{ backgroundColor: '#ffffff', padding: '10px 12px', borderRadius: '6px', border: '1px solid #fecaca' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
-                        <strong style={{ fontSize: '0.82rem', color: '#7f1d1d' }}>{item.name}</strong>
-                        <span style={{ fontSize: '0.66rem', fontWeight: 700, backgroundColor: '#fee2e2', color: '#991b1b', padding: '2px 6px', borderRadius: '3px' }}>
-                          {item.geneTarget}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.74rem', color: '#991b1b', marginTop: '4px', lineHeight: 1.4 }}>
-                        <strong>Hazard:</strong> {item.hazardEn}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </>
       ) : foodViewMode === 'grocery_list' ? (
-        /* 🛒 Supermarket Safe Shopping List Mode (Mobile-First Rule #23) */
+        /* Supermarket Safe Shopping List Mode */
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* Action & Info Banner */}
           <div
             style={{
               padding: '14px 18px',
-              backgroundColor: '#f0fdfa',
-              border: '1px solid #ccfbf1',
-              borderRadius: '10px',
+              backgroundColor: '#f8f9fa',
+              border: '1px solid #dadce0',
+              borderLeft: '4px solid #1a73e8',
+              borderRadius: '6px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -535,16 +612,16 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
             }}
           >
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1.1rem' }}>🛒</span>
-                <strong style={{ fontSize: '0.94rem', color: '#0f766e', fontWeight: 800 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <ShoppingBag size={16} color="#1a73e8" />
+                <strong style={{ fontSize: '0.92rem', color: '#202124', fontWeight: 600 }}>
                   Genomically Safe Supermarket Shopping Guide
                 </strong>
-                <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#ccfbf1', color: '#115e59', padding: '2px 8px', borderRadius: '12px' }}>
+                <span style={{ fontSize: '0.68rem', fontWeight: 600, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 8px', borderRadius: '999px' }}>
                   Mobile-Optimized Checklist
                 </span>
               </div>
-              <p style={{ margin: '3px 0 0 0', fontSize: '0.78rem', color: '#134e4a' }}>
+              <p style={{ margin: '3px 0 0 0', fontSize: '0.78rem', color: '#5f6368' }}>
                 Tap items to cross them off your basket while shopping. Zero commercial cow dairy, zero inflammatory seed oils.
               </p>
             </div>
@@ -553,38 +630,18 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
               <button
                 type="button"
                 onClick={handleCopyGroceryList}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 14px',
-                  backgroundColor: '#0d9488',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontSize: '0.76rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  boxShadow: '0 1px 3px rgba(13,148,136,0.25)'
-                }}
+                className="gcp-btn-primary"
+                style={{ fontSize: '0.76rem', padding: '6px 14px' }}
               >
-                <span>{copiedGroceryList ? 'Copied to Clipboard ✓' : '📲 Copy to WhatsApp'}</span>
+                <span>{copiedGroceryList ? 'Copied to Clipboard' : 'Copy List for WhatsApp'}</span>
               </button>
 
               {Object.values(checkedGroceryItems).some(Boolean) && (
                 <button
                   type="button"
                   onClick={() => setCheckedGroceryItems({})}
-                  style={{
-                    padding: '7px 12px',
-                    backgroundColor: '#ffffff',
-                    color: '#64748b',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '6px',
-                    fontSize: '0.74rem',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
+                  className="gcp-btn-secondary"
+                  style={{ fontSize: '0.74rem', padding: '6px 12px' }}
                 >
                   Clear Checks
                 </button>
@@ -592,253 +649,224 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
             </div>
           </div>
 
-          {/* Supermarket Aisles Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-            {[
-              {
-                id: 'produce',
-                icon: '🥦',
-                title: 'Aisle 1: Fresh Produce & Organic Greens',
-                subtitle: 'High natural folate & antioxidant density',
-                filter: (f) => f.trafficLight === 'GREEN' && (f.fagronSubfamily?.toLowerCase().includes('veg') || f.fagronSubfamily?.toLowerCase().includes('green') || f.fagronSubfamily?.toLowerCase().includes('cruc') || f.fagronSubfamily?.toLowerCase().includes('allium'))
-              },
-              {
-                id: 'protein',
-                icon: '🥩',
-                title: 'Aisle 2: Wild Fish & Pastured Proteins',
-                subtitle: 'High omega-3 & complete amino acid profile',
-                filter: (f) => f.trafficLight === 'GREEN' && (f.fagronSubfamily?.toLowerCase().includes('fish') || f.fagronSubfamily?.toLowerCase().includes('meat') || f.fagronSubfamily?.toLowerCase().includes('poultry') || f.fagronSubfamily?.toLowerCase().includes('egg'))
-              },
-              {
-                id: 'fats',
-                icon: '🧈',
-                title: 'Aisle 3: Clarified Fats & A2 Fermented Dairy',
-                subtitle: 'Zero A1 beta-casein · 100% lactose-free Ghee',
-                filter: (f) => (f.trafficLight === 'GREEN' || f.trafficLight === 'YELLOW') && (f.fagronSubfamily?.toLowerCase().includes('oil') || f.nameEn?.toLowerCase().includes('ghee') || f.nameEn?.toLowerCase().includes('parmigiano') || f.nameEn?.toLowerCase().includes('kefir') || f.nameEn?.toLowerCase().includes('avocado'))
-              },
-              {
-                id: 'pantry',
-                icon: '🌿',
-                title: 'Aisle 4: Spices, Teas & Gluten-Free Seeds',
-                subtitle: 'AMPK modulators & gut barrier support',
-                filter: (f) => f.trafficLight === 'GREEN' && (f.fagronSubfamily?.toLowerCase().includes('spice') || f.fagronSubfamily?.toLowerCase().includes('tea') || f.fagronSubfamily?.toLowerCase().includes('seed') || f.fagronSubfamily?.toLowerCase().includes('grain'))
-              }
-            ].map(aisle => {
-              const aisleItems = (clinicalProfile.masterFoodCatalog || []).filter(aisle.filter);
-              return (
-                <div
-                  key={aisle.id}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    padding: '14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid #f1f5f9', paddingBottom: '8px' }}>
-                    <span style={{ fontSize: '1.2rem' }}>{aisle.icon}</span>
-                    <div>
-                      <h4 style={{ margin: 0, fontSize: '0.84rem', fontWeight: 800, color: '#0f172a' }}>
-                        {aisle.title}
-                      </h4>
-                      <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
-                        {aisle.subtitle} ({aisleItems.length} items)
-                      </span>
+          {/* Supermarket Aisles Grid (4 Aisles -> 4x1 / 2x2 / 1x4, zero orphans) */}
+          <div className="gcp-odd-grid-scope">
+            <div className="gcp-even-grid--4">
+              {[
+                {
+                  id: 'produce',
+                  title: 'Aisle 1: Fresh Produce & Greens',
+                  subtitle: 'High natural folate & antioxidants',
+                  filter: (f) => f.trafficLight === 'GREEN' && (f.fagronSubfamily?.toLowerCase().includes('veg') || f.fagronSubfamily?.toLowerCase().includes('green') || f.fagronSubfamily?.toLowerCase().includes('cruc') || f.fagronSubfamily?.toLowerCase().includes('allium'))
+                },
+                {
+                  id: 'protein',
+                  title: 'Aisle 2: Wild Fish & Pastured Proteins',
+                  subtitle: 'High omega-3 & complete amino acids',
+                  filter: (f) => f.trafficLight === 'GREEN' && (f.fagronSubfamily?.toLowerCase().includes('fish') || f.fagronSubfamily?.toLowerCase().includes('meat') || f.fagronSubfamily?.toLowerCase().includes('poultry') || f.fagronSubfamily?.toLowerCase().includes('egg'))
+                },
+                {
+                  id: 'fats',
+                  title: 'Aisle 3: Clarified Fats & A2 Ferments',
+                  subtitle: 'Zero A1 beta-casein · Lactose-free Ghee',
+                  filter: (f) => (f.trafficLight === 'GREEN' || f.trafficLight === 'YELLOW') && (f.fagronSubfamily?.toLowerCase().includes('oil') || f.nameEn?.toLowerCase().includes('ghee') || f.nameEn?.toLowerCase().includes('parmigiano') || f.nameEn?.toLowerCase().includes('kefir') || f.nameEn?.toLowerCase().includes('avocado'))
+                },
+                {
+                  id: 'pantry',
+                  title: 'Aisle 4: Spices, Teas & GF Seeds',
+                  subtitle: 'AMPK modulators & gut barrier support',
+                  filter: (f) => f.trafficLight === 'GREEN' && (f.fagronSubfamily?.toLowerCase().includes('spice') || f.fagronSubfamily?.toLowerCase().includes('tea') || f.fagronSubfamily?.toLowerCase().includes('seed') || f.fagronSubfamily?.toLowerCase().includes('grain'))
+                }
+              ].map(aisle => {
+                const aisleItems = (clinicalProfile.masterFoodCatalog || []).filter(aisle.filter);
+                return (
+                  <div
+                    key={aisle.id}
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #dadce0',
+                      borderRadius: '8px',
+                      padding: '14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', borderBottom: '1px solid #e8eaed', paddingBottom: '8px' }}>
+                      <ShoppingBag size={15} color="#1a73e8" style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '0.82rem', fontWeight: 600, color: '#202124' }}>
+                          {aisle.title}
+                        </h4>
+                        <span style={{ fontSize: '0.68rem', color: '#5f6368' }}>
+                          {aisle.subtitle} ({aisleItems.length} items)
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {aisleItems.slice(0, 10).map((food, idx) => {
-                      const isChecked = !!checkedGroceryItems[food.nameEn];
-                      return (
-                        <label
-                          key={idx}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '8px 10px',
-                            borderRadius: '6px',
-                            backgroundColor: isChecked ? '#f1f5f9' : '#f8fafc',
-                            border: isChecked ? '1px solid #cbd5e1' : '1px solid #e2e8f0',
-                            cursor: 'pointer',
-                            minHeight: '44px',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleGroceryItem(food.nameEn)}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {aisleItems.slice(0, 10).map((food, idx) => {
+                        const isChecked = Boolean(checkedGroceryItems[food.nameEn]);
+                        return (
+                          <label
+                            key={idx}
                             style={{
-                              width: '18px',
-                              height: '18px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px',
+                              padding: '8px 10px',
+                              borderRadius: '6px',
+                              backgroundColor: isChecked ? '#f1f3f4' : '#f8f9fa',
+                              border: '1px solid #dadce0',
                               cursor: 'pointer',
-                              accentColor: '#0d9488'
+                              minHeight: '44px',
+                              transition: 'all 0.15s ease'
                             }}
-                          />
-                          <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div>
-                              <div
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleGroceryItem(food.nameEn)}
+                              style={{
+                                width: '16px',
+                                height: '16px',
+                                cursor: 'pointer',
+                                accentColor: '#1a73e8'
+                              }}
+                            />
+                            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                              <div>
+                                <div
+                                  style={{
+                                    fontSize: '0.80rem',
+                                    fontWeight: 600,
+                                    color: isChecked ? '#80868b' : '#202124',
+                                    textDecoration: isChecked ? 'line-through' : 'none'
+                                  }}
+                                >
+                                  {food.nameEn}
+                                </div>
+                                <div style={{ fontSize: '0.68rem', color: isChecked ? '#9aa0a6' : '#5f6368' }}>
+                                  {food.portionRuleEn || 'Eat freely in meals'}
+                                </div>
+                              </div>
+                              <span
                                 style={{
-                                  fontSize: '0.82rem',
-                                  fontWeight: 700,
-                                  color: isChecked ? '#94a3b8' : '#0f172a',
-                                  textDecoration: isChecked ? 'line-through' : 'none'
+                                  fontSize: '0.64rem',
+                                  fontWeight: 600,
+                                  backgroundColor: isChecked ? '#e8eaed' : '#e6f4ea',
+                                  color: isChecked ? '#80868b' : '#137333',
+                                  border: '1px solid',
+                                  borderColor: isChecked ? '#dadce0' : '#ceead6',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  flexShrink: 0
                                 }}
                               >
-                                {food.nameEn}
-                              </div>
-                              <div style={{ fontSize: '0.68rem', color: isChecked ? '#cbd5e1' : '#64748b' }}>
-                                {food.portionRuleEn || 'Eat freely in meals'}
-                              </div>
+                                Safe
+                              </span>
                             </div>
-                            <span
-                              style={{
-                                fontSize: '0.64rem',
-                                fontWeight: 700,
-                                backgroundColor: isChecked ? '#e2e8f0' : '#f0fdf4',
-                                color: isChecked ? '#94a3b8' : '#166534',
-                                border: '1px solid',
-                                borderColor: isChecked ? '#cbd5e1' : '#bbf7d0',
-                                padding: '1px 6px',
-                                borderRadius: '4px'
-                              }}
-                            >
-                              Safe
-                            </span>
-                          </div>
-                        </label>
-                      );
-                    })}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       ) : (
-        /* Master Food Catalog Explorer (All 116 Foods) */
+        /* Master Food Catalog Explorer (All 116 Foods — searches via universal strip above) */
         <div>
-          {/* Search + Traffic Light Filter */}
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center' }}>
-            <div style={{ flex: '1 1 280px', position: 'relative' }}>
-              <input
-                type="text"
-                value={foodSearchQuery}
-                onChange={(e) => setFoodSearchQuery(e.target.value)}
-                placeholder="Search any of the 116 foods in English or Spanish (e.g. salmon, oats, feta, honey, avocado)..."
-                style={{
-                  width: '100%',
-                  padding: '9px 32px 9px 12px',
-                  fontSize: '0.82rem',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#f8fafc',
-                  color: '#0f172a'
-                }}
-              />
-              {foodSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setFoodSearchQuery('')}
-                  style={{
-                    position: 'absolute',
-                    right: '8px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#64748b',
-                    cursor: 'pointer',
-                    fontWeight: 800
-                  }}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          {/* Traffic Light Filter */}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '10px', alignItems: 'center' }}>
+            <div className="dna-scroll-row" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {[
-                { id: 'all', label: 'All Colors' },
-                { id: 'green', label: '🟢 Eat Freely' },
-                { id: 'yellow', label: '🟡 Moderate / Rule' },
-                { id: 'red', label: '🔴 Avoid' }
-              ].map(tl => (
-                <button
-                  key={tl.id}
-                  type="button"
-                  onClick={() => setFoodTrafficFilter(tl.id)}
-                  style={{
-                    padding: '7px 11px',
-                    fontSize: '0.74rem',
-                    fontWeight: 750,
-                    borderRadius: '6px',
-                    border: '1px solid',
-                    borderColor: foodTrafficFilter === tl.id ? '#0d9488' : '#cbd5e1',
-                    backgroundColor: foodTrafficFilter === tl.id ? '#f0fdfa' : '#ffffff',
-                    color: foodTrafficFilter === tl.id ? '#0f766e' : '#475569',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {tl.label}
-                </button>
-              ))}
+                { id: 'all', label: 'All Colors', dot: null },
+                { id: 'green', label: 'Eat Freely', dot: '#1e8e3e' },
+                { id: 'yellow', label: 'Moderate / Rule', dot: '#f29900' },
+                { id: 'red', label: 'Avoid', dot: '#ea4335' }
+              ].map(tl => {
+                const active = foodTrafficFilter === tl.id;
+                return (
+                  <button
+                    key={tl.id}
+                    type="button"
+                    onClick={() => setFoodTrafficFilter(tl.id)}
+                    style={{
+                      padding: '6px 11px',
+                      fontSize: '0.74rem',
+                      fontWeight: active ? 600 : 500,
+                      borderRadius: '6px',
+                      border: '1px solid',
+                      borderColor: active ? '#1a73e8' : '#dadce0',
+                      backgroundColor: active ? '#e8f0fe' : '#ffffff',
+                      color: active ? '#1a73e8' : '#3c4043',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    {tl.dot && <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: tl.dot, display: 'inline-block' }} />}
+                    <span>{tl.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Macro-Group Filters */}
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          <div className="dna-scroll-row" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
             {[
               { id: 'ALL', label: 'All 4 Macro-Groups' },
-              { id: 'CARBO+', label: '🌾 3.1 CARBO+' },
-              { id: 'PROTEIN+', label: '🥩 3.2 PROTEIN+' },
-              { id: 'LIPID+', label: '🫒 3.3 LIPID+' },
-              { id: 'EXTRAS', label: '🍵 3.4 EXTRAS' }
-            ].map(grp => (
-              <button
-                key={grp.id}
-                type="button"
-                onClick={() => {
-                  setFagronMacroGroup(grp.id);
-                  setFagronSubfamilyFilter('ALL');
-                }}
-                style={{
-                  padding: '5px 11px',
-                  fontSize: '0.74rem',
-                  fontWeight: 700,
-                  borderRadius: '6px',
-                  border: '1px solid',
-                  borderColor: fagronMacroGroup === grp.id ? '#003666' : '#cbd5e1',
-                  backgroundColor: fagronMacroGroup === grp.id ? '#003666' : '#ffffff',
-                  color: fagronMacroGroup === grp.id ? '#ffffff' : '#475569',
-                  cursor: 'pointer'
-                }}
-              >
-                {grp.label}
-              </button>
-            ))}
+              { id: 'CARBO+', label: '3.1 CARBO+' },
+              { id: 'PROTEIN+', label: '3.2 PROTEIN+' },
+              { id: 'LIPID+', label: '3.3 LIPID+' },
+              { id: 'EXTRAS', label: '3.4 EXTRAS' }
+            ].map(grp => {
+              const active = fagronMacroGroup === grp.id;
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => {
+                    setFagronMacroGroup(grp.id);
+                    setFagronSubfamilyFilter('ALL');
+                  }}
+                  style={{
+                    padding: '5px 11px',
+                    fontSize: '0.74rem',
+                    fontWeight: active ? 600 : 500,
+                    borderRadius: '6px',
+                    border: '1px solid',
+                    borderColor: active ? '#1a73e8' : '#dadce0',
+                    backgroundColor: active ? '#e8f0fe' : '#ffffff',
+                    color: active ? '#1a73e8' : '#3c4043',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {grp.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* 17 Sub-Family Filter Pills */}
-          <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px' }}>
+          <div className="dna-scroll-row" style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '1rem', borderBottom: '1px solid #e8eaed', paddingBottom: '10px' }}>
             <button
               type="button"
               onClick={() => setFagronSubfamilyFilter('ALL')}
               style={{
                 padding: '4px 10px',
                 fontSize: '0.71rem',
-                fontWeight: 750,
+                fontWeight: fagronSubfamilyFilter === 'ALL' ? 600 : 500,
                 borderRadius: '999px',
                 border: '1px solid',
-                borderColor: fagronSubfamilyFilter === 'ALL' ? '#0d9488' : '#cbd5e1',
-                backgroundColor: fagronSubfamilyFilter === 'ALL' ? '#f0fdfa' : '#ffffff',
-                color: fagronSubfamilyFilter === 'ALL' ? '#0f766e' : '#64748b',
+                borderColor: fagronSubfamilyFilter === 'ALL' ? '#1a73e8' : '#dadce0',
+                backgroundColor: fagronSubfamilyFilter === 'ALL' ? '#e8f0fe' : '#ffffff',
+                color: fagronSubfamilyFilter === 'ALL' ? '#1a73e8' : '#5f6368',
                 cursor: 'pointer'
               }}
             >
@@ -846,30 +874,33 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
             </button>
             {(clinicalProfile.fagron17SubfamilyMatrix || [])
               .filter(sf => fagronMacroGroup === 'ALL' || sf.macroGroup === fagronMacroGroup)
-              .map(sf => (
-                <button
-                  key={sf.code}
-                  type="button"
-                  onClick={() => setFagronSubfamilyFilter(sf.code)}
-                  style={{
-                    padding: '4px 10px',
-                    fontSize: '0.71rem',
-                    fontWeight: 700,
-                    borderRadius: '999px',
-                    border: '1px solid',
-                    borderColor: fagronSubfamilyFilter === sf.code ? '#0d9488' : '#e2e8f0',
-                    backgroundColor: fagronSubfamilyFilter === sf.code ? '#f0fdfa' : '#f8fafc',
-                    color: fagronSubfamilyFilter === sf.code ? '#0f766e' : '#475569',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {sf.code} {sf.familyEn} ({sf.totalCount})
-                </button>
-              ))}
+              .map(sf => {
+                const active = fagronSubfamilyFilter === sf.code;
+                return (
+                  <button
+                    key={sf.code}
+                    type="button"
+                    onClick={() => setFagronSubfamilyFilter(sf.code)}
+                    style={{
+                      padding: '4px 10px',
+                      fontSize: '0.71rem',
+                      fontWeight: active ? 600 : 500,
+                      borderRadius: '999px',
+                      border: '1px solid',
+                      borderColor: active ? '#1a73e8' : '#dadce0',
+                      backgroundColor: active ? '#e8f0fe' : '#f8f9fa',
+                      color: active ? '#1a73e8' : '#3c4043',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {sf.code} {sf.familyEn} ({sf.totalCount})
+                  </button>
+                );
+              })}
           </div>
 
           {/* Food Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '12px' }}>
             {(clinicalProfile.masterFoodCatalog || [])
               .filter(f => fagronMacroGroup === 'ALL' || f.categoryGroup === fagronMacroGroup)
               .filter(f => fagronSubfamilyFilter === 'ALL' || f.fagronCode === fagronSubfamilyFilter)
@@ -900,45 +931,47 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                 );
               })
               .map(f => {
-                const borderC = f.trafficLight === 'GREEN' ? '#86efac' : f.trafficLight === 'AMBER' ? '#fde68a' : '#fca5a5';
-                const badgeBg = f.trafficLight === 'GREEN' ? '#dcfce7' : f.trafficLight === 'AMBER' ? '#fef3c7' : '#fee2e2';
-                const badgeColor = f.trafficLight === 'GREEN' ? '#166534' : f.trafficLight === 'AMBER' ? '#92400e' : '#991b1b';
-                const label = f.trafficLight === 'GREEN' ? '🟢 EAT FREELY' : f.trafficLight === 'AMBER' ? '🟡 MODERATE (1-2x/WK)' : '🔴 AVOID';
+                const accent = f.trafficLight === 'GREEN' ? '#1e8e3e' : f.trafficLight === 'AMBER' ? '#f29900' : '#ea4335';
+                const badgeBg = f.trafficLight === 'GREEN' ? '#e6f4ea' : f.trafficLight === 'AMBER' ? '#fef7e0' : '#fce8e6';
+                const badgeBorder = f.trafficLight === 'GREEN' ? '#ceead6' : f.trafficLight === 'AMBER' ? '#fde293' : '#fad2cf';
+                const badgeColor = f.trafficLight === 'GREEN' ? '#137333' : f.trafficLight === 'AMBER' ? '#b06000' : '#c5221f';
+                const label = f.trafficLight === 'GREEN' ? 'EAT FREELY' : f.trafficLight === 'AMBER' ? 'MODERATE (1-2x/WK)' : 'AVOID';
 
                 return (
                   <div
                     key={f.id}
                     style={{
                       backgroundColor: '#ffffff',
-                      border: `1.5px solid ${borderC}`,
-                      borderRadius: '10px',
+                      border: '1px solid #dadce0',
+                      borderLeft: `3px solid ${accent}`,
+                      borderRadius: '6px',
                       padding: '12px 14px',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                      boxShadow: '0 1px 2px rgba(60, 64, 67, 0.04)'
                     }}
                   >
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <span style={{ fontSize: '0.67rem', fontWeight: 800, color: '#64748b' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '0.67rem', fontWeight: 600, color: '#5f6368' }}>
                           {f.fagronCode} · {f.fagronSubfamily}
                         </span>
-                        <span style={{ fontSize: '0.66rem', fontWeight: 800, backgroundColor: badgeBg, color: badgeColor, padding: '2px 7px', borderRadius: '4px' }}>
+                        <span style={{ fontSize: '0.65rem', fontWeight: 700, backgroundColor: badgeBg, color: badgeColor, border: `1px solid ${badgeBorder}`, padding: '1px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
                           {label}
                         </span>
                       </div>
-                      <div style={{ fontSize: '0.90rem', fontWeight: 850, color: '#0f172a', marginBottom: '2px' }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#202124', marginBottom: '2px' }}>
                         {f.nameEn}
                       </div>
-                      <div style={{ fontSize: '0.74rem', color: '#64748b', fontStyle: 'italic', marginBottom: '8px' }}>
+                      <div style={{ fontSize: '0.74rem', color: '#5f6368', fontStyle: 'italic', marginBottom: '8px' }}>
                         {f.nameEs}
                       </div>
                     </div>
 
-                    <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '8px', fontSize: '0.74rem', color: '#334155', lineHeight: 1.45 }}>
+                    <div style={{ borderTop: '1px solid #e8eaed', paddingTop: '8px', fontSize: '0.74rem', color: '#3c4043', lineHeight: 1.45 }}>
                       <div><strong>Portion / Rule:</strong> {f.portionRuleEn}</div>
-                      {f.activeNutrientEn && <div style={{ color: '#0f766e', marginTop: '2px' }}><strong>Nutrient:</strong> {f.activeNutrientEn}</div>}
+                      {f.activeNutrientEn && <div style={{ color: '#1a73e8', marginTop: '2px' }}><strong>Nutrient:</strong> {f.activeNutrientEn}</div>}
                     </div>
                   </div>
                 );
@@ -946,6 +979,29 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
           </div>
         </div>
       )}
+
+      <style jsx>{`
+        .dna-matrix-col {
+          border-right: 1px solid #dadce0;
+        }
+        .dna-matrix-col:last-child {
+          border-right: none;
+        }
+        @container gcp-odd-grid (max-width: 559px) {
+          .dna-matrix-col {
+            border-right: none;
+            border-bottom: 1px solid #dadce0;
+          }
+          .dna-matrix-col:last-child {
+            border-bottom: none;
+          }
+        }
+        @media (max-width: 768px) {
+          .dna-food-search-input {
+            font-size: 16px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

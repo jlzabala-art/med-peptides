@@ -4,14 +4,9 @@ import React from 'react';
 import {
   Globe,
   Sparkles,
-  ShieldCheck,
-  Flame,
-  Utensils,
-  Sun,
   Clock,
   Compass,
   ArrowRight,
-  Leaf,
   Layers,
   HeartPulse,
   Dna
@@ -27,7 +22,6 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
   if (!clinicalProfile) return null;
 
   const ancestry = clinicalProfile.ancestralMetabolicProfile || {};
-  const patient = clinicalProfile.patient || {};
   const dairy = ancestry.dairyAdaptation || {};
   const carbs = ancestry.carbohydrateAdaptation || {};
   const spices = ancestry.spiceMatrix || {};
@@ -37,6 +31,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       {/* ── Top Executive Banner ── */}
       <div
+        className="dna-section-card"
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '8px',
@@ -47,7 +42,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 CHAPTER 2 · ANCESTRAL NUTRIGENOMICS & METABOLIC HERITAGE
               </span>
@@ -65,24 +60,6 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
               {ancestry.paternalHaplogroup ? <> · Y-DNA: <strong>{ancestry.paternalHaplogroup}</strong></> : null}
               {' '}· {ancestry.primaryRegion || 'Ancestral Region'}
             </span>
-            {ancestry.sampleCode === 'G000943554' && (
-              <a
-                href="/reports/24genetics/G000943554_Complete_Nutrition_Ancestry.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  color: '#ffffff',
-                  backgroundColor: '#003666',
-                  padding: '5px 10px',
-                  borderRadius: '4px',
-                  textDecoration: 'none',
-                }}
-              >
-                Download Merged Nutrition + Ancestry PDF
-              </a>
-            )}
           </div>
         </div>
 
@@ -92,99 +69,91 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
       </div>
 
       {/* ── 3 Key Ancestral Biomarkers Cards ── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '12px'
-        }}
-      >
-        {/* Card 1: Geographic Origins */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #dadce0',
-            borderLeft: '4px solid #1a73e8',
-            borderRadius: '6px',
-            padding: '14px',
-            boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-            <Globe size={15} style={{ color: '#1a73e8' }} />
-            <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase' }}>
-              Autosomal Origins (800 Years)
-            </span>
+      <div className="gcp-odd-grid-scope">
+        <div className="gcp-odd-grid--3">
+          {/* Card 1: Geographic Origins */}
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #dadce0',
+              borderLeft: '4px solid #1a73e8',
+              borderRadius: '6px',
+              padding: '14px',
+              boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+              <Globe size={15} style={{ color: '#1a73e8' }} />
+              <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase' }}>
+                Autosomal Origins (800 Years)
+              </span>
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124' }}>
+              80.61% Indian Subcontinent
+            </div>
+            <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
+              60.2% Andhra Pradesh (Telugu/Dravidian) · 9.7% Sri Lanka · 5.9% Indus Valley
+            </div>
           </div>
-          <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124' }}>
-            80.61% Indian Subcontinent
-          </div>
-          <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
-            60.2% Andhra Pradesh (Telugu/Dravidian) · 9.7% Sri Lanka · 5.9% Indus Valley
-          </div>
-        </div>
 
-        {/* Card 2: Maternal Mitochondrial Lineage */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #dadce0',
-            borderLeft: '4px solid #137333',
-            borderRadius: '6px',
-            padding: '14px',
-            boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-            <Compass size={15} style={{ color: '#137333' }} />
-            <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#137333', textTransform: 'uppercase' }}>
-              Maternal Lineage (mtDNA)
-            </span>
+          {/* Card 2: Maternal Mitochondrial Lineage */}
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #dadce0',
+              borderLeft: '4px solid #1e8e3e',
+              borderRadius: '6px',
+              padding: '14px',
+              boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+              <Compass size={15} style={{ color: '#137333' }} />
+              <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#137333', textTransform: 'uppercase' }}>
+                Maternal Lineage (mtDNA)
+              </span>
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124' }}>
+              Haplogroup M2a&apos;b
+            </div>
+            <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
+              Eurasian Out-of-Africa Coastal Migration (~49,590 BP) · High mitochondrial endurance
+            </div>
           </div>
-          <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124' }}>
-            Haplogroup M2a&apos;b
-          </div>
-          <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
-            Eurasian Out-of-Africa Coastal Migration (~49,590 BP) · High mitochondrial endurance
-          </div>
-        </div>
 
-        {/* Card 3: Deep Archaeological Heritage */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #dadce0',
-            borderLeft: '4px solid #f29900',
-            borderRadius: '6px',
-            padding: '14px',
-            boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-            <Layers size={15} style={{ color: '#b06000' }} />
-            <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#b06000', textTransform: 'uppercase' }}>
-              Archaeological Agrarian Roots
-            </span>
-          </div>
-          <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124' }}>
-            Harappan & Indus Valley (32.8%)
-          </div>
-          <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
-            Neolithic Iranian Agrarians (73%) · Bronze Age Metallurgists · 1.5% Neanderthal
+          {/* Card 3: Deep Archaeological Heritage */}
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #dadce0',
+              borderLeft: '4px solid #f29900',
+              borderRadius: '6px',
+              padding: '14px',
+              boxShadow: '0 1px 2px rgba(60,64,67,0.04)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
+              <Layers size={15} style={{ color: '#b06000' }} />
+              <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#b06000', textTransform: 'uppercase' }}>
+                Archaeological Agrarian Roots
+              </span>
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124' }}>
+              Harappan &amp; Indus Valley (32.8%)
+            </div>
+            <div style={{ fontSize: '0.74rem', color: '#5f6368', marginTop: '4px', lineHeight: 1.45 }}>
+              Neolithic Iranian Agrarians (73%) · Bronze Age Metallurgists · 1.5% Neanderthal
+            </div>
           </div>
         </div>
       </div>
 
       {/* ── 2 Main Pillars: Dairy Evolution & Ancestral Millets ── */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '14px'
-        }}
-      >
+      <div className="gcp-odd-grid-scope">
+        <div className="gcp-even-grid--2">
         {/* Dairy Evolution Pillar */}
         <div
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',
@@ -193,7 +162,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
             boxShadow: '0 1px 2px rgba(60,64,67,0.06)'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
             <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#c5221f', textTransform: 'uppercase' }}>
               PILLAR A · DAIRY EVOLUTION (MCM6 GG)
             </span>
@@ -221,6 +190,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
 
         {/* Grain Evolution & Satiety Pillar */}
         <div
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',
@@ -229,7 +199,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
             boxShadow: '0 1px 2px rgba(60,64,67,0.06)'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
             <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase' }}>
               PILLAR B · GRAIN EVOLUTION (IRS1 TC & FTO)
             </span>
@@ -254,10 +224,12 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
             </ul>
           </div>
         </div>
+        </div>
       </div>
 
       {/* ── Botanical Spice Matrix & Mitochondrial Health ── */}
       <div
+        className="dna-section-card"
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '8px',
@@ -269,47 +241,44 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
           <Sparkles size={16} style={{ color: '#1a73e8' }} />
           <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 600, color: '#202124' }}>
-            The Ancestral Pharmacological Spice Shield (Natural AMPK & SIRT1 Activators)
+            The Ancestral Pharmacological Spice Shield (Natural AMPK &amp; SIRT1 Activators)
           </h4>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-            gap: '10px'
-          }}
-        >
-          {spices.keyAllies?.map((ally, idx) => (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: '#f8f9fa',
-                border: '1px solid #dadce0',
-                borderRadius: '6px',
-                padding: '12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px'
-              }}
-            >
-              <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#1a73e8' }}>
-                {ally.spice}
+        <div className="gcp-odd-grid-scope">
+          <div className="gcp-odd-grid--5">
+            {spices.keyAllies?.map((ally, idx) => (
+              <div
+                key={idx}
+                style={{
+                  backgroundColor: '#f8f9fa',
+                  border: '1px solid #dadce0',
+                  borderRadius: '6px',
+                  padding: '12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px'
+                }}
+              >
+                <div style={{ fontSize: '0.80rem', fontWeight: 600, color: '#1a73e8' }}>
+                  {ally.spice}
+                </div>
+                <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase' }}>
+                  Target: {ally.target}
+                </div>
+                <p style={{ margin: '4px 0 0 0', fontSize: '0.74rem', color: '#3c4043', lineHeight: 1.45 }}>
+                  {ally.clinicalActionEn}
+                </p>
               </div>
-              <div style={{ fontSize: '0.68rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase' }}>
-                Target: {ally.target}
-              </div>
-              <p style={{ margin: '4px 0 0 0', fontSize: '0.74rem', color: '#3c4043', lineHeight: 1.45 }}>
-                {ally.clinicalActionEn}
-              </p>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 
       {/* ── Pillar 3: Maternal Haplogroup & Mitochondrial Longevity ── */}
       {mito.haplogroup && (
         <div
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',
@@ -322,7 +291,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Dna size={16} style={{ color: '#1a73e8' }} />
               <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 600, color: '#202124' }}>
-                Maternal Haplogroup & Mitochondrial Longevity ({mito.haplogroup})
+                Maternal Haplogroup &amp; Mitochondrial Longevity ({mito.haplogroup})
               </h4>
             </div>
             <span style={{ fontSize: '0.70rem', color: '#5f6368', fontWeight: 500 }}>
@@ -338,6 +307,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
       {/* ── Historical Archaeological Affinities Timeline ── */}
       {Array.isArray(ancestry.archaeologicalAffinities) && ancestry.archaeologicalAffinities.length > 0 && (
         <div
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',
@@ -357,10 +327,10 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
               <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', fontWeight: 600, color: '#202124' }}>
                   <span>{era.era} · <span style={{ color: '#1a73e8' }}>{era.culture}</span></span>
-                  <span>{Number(era.percent || 0).toFixed(1)}%</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(era.percent || 0).toFixed(1)}%</span>
                 </div>
-                <div style={{ height: '7px', borderRadius: '999px', background: '#f1f5f9', overflow: 'hidden' }}>
-                  <div style={{ width: `${Math.min(100, Number(era.percent || 0))}%`, height: '100%', background: 'linear-gradient(90deg, #1a73e8, #0d9488)' }} />
+                <div style={{ height: '7px', borderRadius: '999px', background: '#e8eaed', overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.min(100, Number(era.percent || 0))}%`, height: '100%', backgroundColor: '#1a73e8' }} />
                 </div>
               </div>
             ))}
@@ -371,6 +341,7 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
       {/* ── Genotype -> Peptide & Clinical Formulation Synergy Bridge ── */}
       {Array.isArray(ancestry.peptideSynergyMatches) && ancestry.peptideSynergyMatches.length > 0 && (
         <div
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',
@@ -380,35 +351,37 @@ export default function DnaAncestryHeritageSection({ clinicalProfile }) {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <HeartPulse size={16} style={{ color: '#0d9488' }} />
+            <HeartPulse size={16} style={{ color: '#1a73e8' }} />
             <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 600, color: '#202124' }}>
               Genotype → Personalized Nutrition &amp; Wellness Synergy
             </h4>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-            {ancestry.peptideSynergyMatches.map((m, idx) => (
-              <a
-                key={idx}
-                href={`/p/${encodeURIComponent(m.slug)}?view=patient`}
-                style={{
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  padding: '12px',
-                  textDecoration: 'none',
-                  color: '#0f172a',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '4px',
-                }}
-              >
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0d9488', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span>{m.name}</span>
-                  <ArrowRight size={13} />
-                </div>
-                <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.4 }}>{m.rationale}</div>
-              </a>
-            ))}
+          <div className="gcp-odd-grid-scope">
+            <div className="gcp-odd-grid--3">
+              {ancestry.peptideSynergyMatches.map((m, idx) => (
+                <a
+                  key={idx}
+                  href={`/p/${encodeURIComponent(m.slug)}?view=patient`}
+                  style={{
+                    backgroundColor: '#f8f9fa',
+                    border: '1px solid #dadce0',
+                    borderRadius: '6px',
+                    padding: '12px',
+                    textDecoration: 'none',
+                    color: '#202124',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px',
+                  }}
+                >
+                  <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1a73e8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>{m.name}</span>
+                    <ArrowRight size={13} />
+                  </div>
+                  <div style={{ fontSize: '0.73rem', color: '#3c4043', lineHeight: 1.4 }}>{m.rationale}</div>
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       )}

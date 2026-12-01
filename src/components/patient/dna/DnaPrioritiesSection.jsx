@@ -58,7 +58,7 @@ function DonutGauge({ percent = 0, color = '#16a34a', size = 76 }) {
  * Chapter 1: Your DNA in Plain Language (5 Key Body Priorities + 24Genomics Diet & Rebound Matrix)
  * Luxury MedTech UI with calm clinical cards, distinct priority badges, and the 3-step biochemical eating order.
  */
-export default function DnaPrioritiesSection({ clinicalProfile, patientName, sampleCode, audienceMode = 'patient' }) {
+export default function DnaPrioritiesSection({ clinicalProfile, patientName, audienceMode = 'patient' }) {
   if (!clinicalProfile) return null;
   const isNutritionist = audienceMode === 'nutritionist';
   const ancestry = clinicalProfile.ancestralMetabolicProfile || {};
@@ -70,6 +70,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Executive 60-Second Ancestry × Nutrition Bridge (Calm GCP Clinical White Surface) */}
       <div
+        className="dna-section-card"
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '8px',
@@ -156,6 +157,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
       {(dietProfile || reboundProfile) && (
         <div
           id="dna-diet-rebound-section"
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',
@@ -211,6 +213,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
               </div>
               {dietProfile.recommendedDiet.avoidedDiet && (
                 <div
+                  className="dna-avoided-diet-box"
                   style={{
                     backgroundColor: '#ffffff',
                     border: `1px solid ${dietProfile.recommendedDiet.avoidedDiet.border}`,
@@ -321,6 +324,12 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
                     grid-template-columns: minmax(0, 1fr);
                   }
                 }
+                @media (max-width: 640px) {
+                  .dna-avoided-diet-box {
+                    width: 100%;
+                    min-width: 0 !important;
+                  }
+                }
               `}</style>
             </div>
           )}
@@ -334,13 +343,13 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
                 borderRadius: '8px',
                 padding: '16px',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
                 gap: '16px',
                 alignItems: 'center',
               }}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
                   <DonutGauge percent={reboundProfile.riskPercent} color={reboundProfile.color} size={82} />
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -434,6 +443,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
       {/* 5 Genomic Axes Cards */}
       <div
         id="dna-axes-section"
+        className="dna-section-card"
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '8px',
@@ -483,7 +493,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
                   }}
                 >
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.76rem', fontWeight: 600, color: '#202124' }}>
                         Axis {axis.number} · {axis.titleEn}
                       </span>
@@ -566,6 +576,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, sam
       {/* The 3-Step Genetic Plate Sequencing Protocol (GCP Linear Stepper List - Rule #70) */}
       {clinicalProfile.plateSequencing && (
         <div
+          className="dna-section-card"
           style={{
             backgroundColor: '#ffffff',
             borderRadius: '8px',

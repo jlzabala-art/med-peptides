@@ -68,6 +68,7 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode, o
 
   return (
     <div
+      className="dna-section-card"
       style={{
         backgroundColor: '#ffffff',
         borderRadius: '8px',
@@ -88,7 +89,7 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode, o
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-          <span style={{ fontSize: '0.70rem', color: '#5f6368', backgroundColor: '#f8f9fa', border: '1px solid #e8eaed', padding: '3px 8px', borderRadius: '4px', fontWeight: 500 }}>
+          <span className="dna-roadmap-hint" style={{ fontSize: '0.70rem', color: '#5f6368', backgroundColor: '#f8f9fa', border: '1px solid #e8eaed', padding: '3px 8px', borderRadius: '4px', fontWeight: 500 }}>
             Click any card to jump to section
           </span>
           {onDismiss && (
@@ -100,9 +101,10 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode, o
                 border: '1px solid #dadce0',
                 backgroundColor: '#ffffff',
                 color: '#5f6368',
-                padding: '3px 8px',
+                padding: '6px 10px',
+                minHeight: '36px',
                 borderRadius: '4px',
-                fontSize: '0.70rem',
+                fontSize: '0.72rem',
                 fontWeight: 600,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -110,7 +112,7 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode, o
                 gap: '4px'
               }}
             >
-              <X size={12} />
+              <X size={13} />
               <span>Dismiss</span>
             </button>
           )}
@@ -200,9 +202,30 @@ export default function DnaReportRoadmap({ onSelectSection, onSetFoodViewMode, o
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
-        @media (max-width: 640px) {
+        @media (max-width: 767px) {
           .dna-roadmap-grid {
-            grid-template-columns: minmax(0, 1fr);
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 4px;
+          }
+          .dna-roadmap-grid::-webkit-scrollbar {
+            display: none;
+          }
+          .dna-roadmap-card {
+            flex: 0 0 78%;
+            min-width: 235px;
+            max-width: 280px;
+            scroll-snap-align: start;
+            min-height: 44px;
+          }
+        }
+        @media (max-width: 640px) {
+          .dna-roadmap-hint {
+            display: none;
           }
         }
       `}</style>
