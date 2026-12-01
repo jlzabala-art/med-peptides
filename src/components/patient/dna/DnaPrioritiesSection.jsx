@@ -2,6 +2,12 @@
 
 import React from 'react';
 import { TrendingDown, AlertTriangle, Ban, Coffee } from 'lucide-react';
+import { tDna } from '@/utils/genomics/dnaPortalI18n';
+import {
+  translateDietTitleAr,
+  translateTierLabelAr,
+  AR_PLATE_STEPS,
+} from '@/data/genomics/i18n/arClinicalCatalog';
 
 function DonutGauge({ percent = 0, color = '#16a34a', size = 76 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
@@ -58,9 +64,16 @@ function DonutGauge({ percent = 0, color = '#16a34a', size = 76 }) {
  * Chapter 1: Your DNA in Plain Language (5 Key Body Priorities + 24Genomics Diet & Rebound Matrix)
  * Luxury MedTech UI with calm clinical cards, distinct priority badges, and the 3-step biochemical eating order.
  */
-export default function DnaPrioritiesSection({ clinicalProfile, patientName, audienceMode = 'patient' }) {
+export default function DnaPrioritiesSection({
+  clinicalProfile,
+  patientName,
+  audienceMode = 'patient',
+  language = 'en',
+  arData = null,
+}) {
   if (!clinicalProfile) return null;
   const isNutritionist = audienceMode === 'nutritionist';
+  const isAr = language === 'ar';
   const ancestry = clinicalProfile.ancestralMetabolicProfile || {};
   const topAxes = (clinicalProfile.fiveClinicalAxes || []).slice(0, 3);
   const dietProfile = clinicalProfile.dietEffectivenessProfile || null;
@@ -83,10 +96,12 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
           <div>
             <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              ANCESTRY × NUTRITION BRIDGE · 60-SECOND SUMMARY
+              {isAr ? 'ملخص الجينات والأصول · نظرة في 60 ثانية' : 'ANCESTRY × NUTRITION BRIDGE · 60-SECOND SUMMARY'}
             </span>
             <h3 style={{ fontSize: '1.08rem', fontWeight: 600, margin: '2px 0 0 0', color: '#202124' }}>
-              {patientName ? `${patientName}'s Combined DNA Story` : 'Your Combined DNA Story'}
+              {isAr
+                ? `قصتك الجينية المدمجة${patientName ? ` · ${patientName}` : ''}`
+                : patientName ? `${patientName}'s Combined DNA Story` : 'Your Combined DNA Story'}
             </h3>
           </div>
           <span
@@ -100,7 +115,9 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
               borderRadius: '999px'
             }}
           >
-            {isNutritionist ? 'Nutritionist Mode · Full Biomarkers' : 'Patient Mode · Practical Actions'}
+            {isAr
+              ? (isNutritionist ? 'وضع الأخصائي · جميع المؤشرات' : 'وضع المريض · خطوات عملية')
+              : (isNutritionist ? 'Nutritionist Mode · Full Biomarkers' : 'Patient Mode · Practical Actions')}
           </span>
         </div>
 
@@ -109,46 +126,55 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
           style={{
             backgroundColor: '#f8f9fa',
             border: '1px solid #e8eaed',
-            borderLeft: '3px solid #1a73e8',
+            borderInlineStart: '3px solid #1a73e8',
             borderRadius: '6px',
             padding: '9px 12px',
             marginBottom: '12px',
             fontSize: '0.75rem',
-            lineHeight: 1.48,
+            lineHeight: 1.55,
             color: '#3c4043'
           }}
         >
           <strong style={{ color: '#1a73e8' }}>
-            {isNutritionist
-              ? '2-Step Methodology (Ancestry → Nutrition): '
-              : 'Why we test Ancestry first, then Nutrition: '}
+            {isAr
+              ? 'لماذا نحلل الأصول أولاً ثم التغذية: '
+              : isNutritionist
+                ? '2-Step Methodology (Ancestry → Nutrition): '
+                : 'Why we test Ancestry first, then Nutrition: '}
           </strong>
-          {isNutritionist
-            ? 'Step 1 (Ancestry & Haplogroups) sets the evolutionary dietary baseline (A2 dairy tolerance, solar Vitamin D demand, oxidative heritage). Step 2 (Nutrition DNA) calibrates individual SNPs on top of that baseline for precision meal and supplement planning.'
-            : 'Your genes remember where your ancestors thrived. Testing Ancestry first shows the foods your body evolved to digest best; testing Nutrition second fine-tunes your exact daily vitamins, carbs, and fats so your plan fits both your biology and your food culture.'}
+          {isAr
+            ? 'تحفظ جيناتك طبيعة البيئة التي تأقلم معها أسلافك، ثم تضبط تحاليل التغذية احتياجاتك الدقيقة من الفيتامينات والكربوهيدرات والدهون.'
+            : isNutritionist
+              ? 'Step 1 (Ancestry & Haplogroups) sets the evolutionary dietary baseline (A2 dairy tolerance, solar Vitamin D demand, oxidative heritage). Step 2 (Nutrition DNA) calibrates individual SNPs on top of that baseline for precision meal and supplement planning.'
+              : 'Your genes remember where your ancestors thrived. Testing Ancestry first shows the foods your body evolved to digest best; testing Nutrition second fine-tunes your exact daily vitamins, carbs, and fats so your plan fits both your biology and your food culture.'}
         </div>
 
         <div className="gcp-odd-grid-scope">
           <div className="gcp-odd-grid--3">
             <div style={{ backgroundColor: '#f8f9fa', border: '1px solid #e8eaed', borderRadius: '6px', padding: '11px 12px' }}>
               <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', marginBottom: '4px' }}>
-                1. Ancestral Origin → Adaptation
+                {isAr ? '1. الأصول الجينية ← التكيف الأيضي' : '1. Ancestral Origin → Adaptation'}
               </div>
-              <div style={{ fontSize: '0.76rem', lineHeight: 1.45, color: '#3c4043' }}>
-                {ancestry.clinicalSynthesisEn || 'Combines your ancestral metabolic heritage with your active nutritional traits to personalize carbs, fats, and micronutrients.'}
+              <div style={{ fontSize: '0.76rem', lineHeight: 1.5, color: '#3c4043' }}>
+                {isAr
+                  ? (arData?.clinicalSynthesisAr || ancestry.clinicalSynthesisEn)
+                  : (ancestry.clinicalSynthesisEn || 'Combines your ancestral metabolic heritage with your active nutritional traits to personalize carbs, fats, and micronutrients.')}
               </div>
             </div>
 
-            {topAxes.slice(0, 2).map((ax, idx) => (
+            {topAxes.slice(0, 2).map((ax, idx) => {
+              const arAx = isAr ? arData?.axes?.find((a) => a.id === ax.id) : null;
+              return (
               <div key={ax.id || idx} style={{ backgroundColor: '#f8f9fa', border: '1px solid #e8eaed', borderRadius: '6px', padding: '11px 12px' }}>
                 <div style={{ fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', marginBottom: '4px' }}>
-                  {idx + 2}. Priority: {ax.titleEn}
+                  {isAr ? `${idx + 2}. الأولوية: ${arAx?.titleAr || ax.titleEn}` : `${idx + 2}. Priority: ${ax.titleEn}`}
                 </div>
-                <div style={{ fontSize: '0.76rem', lineHeight: 1.45, color: '#3c4043' }}>
-                  {ax.proteinTargetEn || ax.clinicalFindingEn}
+                <div style={{ fontSize: '0.76rem', lineHeight: 1.5, color: '#3c4043' }}>
+                  {isAr ? (arAx?.targetAr || arAx?.clinicalFindingAr || ax.proteinTargetEn || ax.clinicalFindingEn) : (ax.proteinTargetEn || ax.clinicalFindingEn)}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -172,14 +198,14 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
             <div>
               <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isNutritionist ? '24GENOMICS NUTRITIONAL EFFICACY & REBOUND MODEL' : 'YOUR BEST DIET STRATEGY & WEIGHT MAINTENANCE'}
+                {tDna(language, 'dietKicker', isNutritionist ? '24GENOMICS NUTRITIONAL EFFICACY & REBOUND MODEL' : 'YOUR BEST DIET STRATEGY & WEIGHT MAINTENANCE')}
               </span>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
-                Genetic Diet Effectiveness (%) & Weight Rebound Risk
+                {tDna(language, 'dietTitle', 'Genetic Diet Effectiveness (%) & Weight Rebound Risk')}
               </h3>
             </div>
             <span style={{ fontSize: '0.70rem', fontWeight: 600, color: '#3c4043', backgroundColor: '#f1f3f4', border: '1px solid #dadce0', padding: '4px 10px', borderRadius: '999px' }}>
-              24Genomics Nutrition 2.0 Genotypes
+              24Genomics Nutrition 2.0
             </span>
           </div>
 
@@ -188,7 +214,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
               style={{
                 backgroundColor: '#e6f4ea',
                 border: '1px solid #ceead6',
-                borderLeft: '4px solid #1e8e3e',
+                borderInlineStart: '4px solid #1e8e3e',
                 borderRadius: '6px',
                 padding: '14px 16px',
                 display: 'flex',
@@ -200,15 +226,19 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
             >
               <div style={{ flex: '1 1 280px' }}>
                 <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#137333', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '3px' }}>
-                  Recommended Nutritional Plan
+                  {isAr ? 'الخطة الغذائية الأنسب لجيناتك' : 'Recommended Nutritional Plan'}
                 </div>
                 <div style={{ fontSize: '1.0rem', fontWeight: 600, color: '#202124', marginBottom: '4px' }}>
-                  {dietProfile.recommendedDiet.headline}
+                  {isAr
+                    ? translateDietTitleAr(dietProfile.recommendedDiet.id, dietProfile.recommendedDiet.headline)
+                    : dietProfile.recommendedDiet.headline}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.45 }}>
-                  {isNutritionist
-                    ? dietProfile.recommendedDiet.rationaleClinical
-                    : dietProfile.recommendedDiet.rationalePatient}
+                <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
+                  {isAr
+                    ? (arData?.recommendedDietRationaleAr || dietProfile.recommendedDiet.rationalePatient)
+                    : isNutritionist
+                      ? dietProfile.recommendedDiet.rationaleClinical
+                      : dietProfile.recommendedDiet.rationalePatient}
                 </div>
               </div>
               {dietProfile.recommendedDiet.avoidedDiet && (
@@ -223,10 +253,13 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                   }}
                 >
                   <div style={{ fontSize: '0.65rem', fontWeight: 700, color: dietProfile.recommendedDiet.avoidedDiet.color, textTransform: 'uppercase' }}>
-                    Lowest Genetic Match
+                    {isAr ? 'أقل تطابقاً وراثياً' : 'Lowest Genetic Match'}
                   </div>
                   <div style={{ fontSize: '0.84rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: '#202124', marginTop: '2px' }}>
-                    {dietProfile.recommendedDiet.avoidedDiet.shortTitle} ({dietProfile.recommendedDiet.avoidedDiet.scorePercent}%)
+                    {isAr
+                      ? translateDietTitleAr(dietProfile.recommendedDiet.avoidedDiet.id, dietProfile.recommendedDiet.avoidedDiet.shortTitle)
+                      : dietProfile.recommendedDiet.avoidedDiet.shortTitle}{' '}
+                    <span className="dna-bidi-ltr">({dietProfile.recommendedDiet.avoidedDiet.scorePercent}%)</span>
                   </div>
                 </div>
               )}
@@ -255,7 +288,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                       <DonutGauge percent={diet.scorePercent} color={diet.color} size={72} />
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#202124', lineHeight: 1.25 }}>
-                          {diet.title}
+                          {isAr ? translateDietTitleAr(diet.id, diet.title) : diet.title}
                         </div>
                         <span
                           style={{
@@ -270,7 +303,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                             borderRadius: '999px',
                           }}
                         >
-                          {diet.tierLabel}
+                          {isAr ? translateTierLabelAr(diet.tierLabel) : diet.tierLabel}
                         </span>
                       </div>
                     </div>
@@ -339,7 +372,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
               style={{
                 backgroundColor: '#f8f9fa',
                 border: '1px solid #dadce0',
-                borderLeft: `4px solid ${reboundProfile.color}`,
+                borderInlineStart: `4px solid ${reboundProfile.color}`,
                 borderRadius: '8px',
                 padding: '16px',
                 display: 'grid',
@@ -355,14 +388,19 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                       <TrendingDown size={14} color={reboundProfile.color} />
                       <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase' }}>
-                        Weight Rebound Predisposition
+                        {isAr ? 'الاستعداد الوراثي لاستعادة الوزن' : 'Weight Rebound Predisposition'}
                       </span>
                     </div>
                     <div style={{ fontSize: '1.02rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: '#202124', marginTop: '2px' }}>
-                      {reboundProfile.tierLabel} ({reboundProfile.riskPercent}%)
+                      {isAr ? translateTierLabelAr(reboundProfile.tierLabel) : reboundProfile.tierLabel}{' '}
+                      <span className="dna-bidi-ltr">({reboundProfile.riskPercent}%)</span>
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: '#3c4043', marginTop: '4px', lineHeight: 1.45 }}>
-                      {isNutritionist ? reboundProfile.summaryClinical : reboundProfile.summaryPatient}
+                    <div style={{ fontSize: '0.75rem', color: '#3c4043', marginTop: '4px', lineHeight: 1.5 }}>
+                      {isAr
+                        ? (arData?.reboundSummaryAr || reboundProfile.summaryPatient)
+                        : isNutritionist
+                          ? reboundProfile.summaryClinical
+                          : reboundProfile.summaryPatient}
                     </div>
                   </div>
                 </div>
@@ -455,20 +493,23 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
           <div>
             <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {isNutritionist ? 'CHAPTER 1 · NUTRITIONIST INTELLIGENCE' : 'CHAPTER 1 · YOUR PERSONALIZED PRIORITIES'}
+              {tDna(language, 'prioritiesKicker', isNutritionist ? 'CHAPTER 1 · NUTRITIONIST INTELLIGENCE' : 'CHAPTER 1 · YOUR PERSONALIZED PRIORITIES')}
             </span>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
-              The 5 Key Body Priorities
+              {tDna(language, 'prioritiesTitle', 'The 5 Key Body Priorities')}
             </h3>
           </div>
           <span style={{ fontSize: '0.72rem', color: '#137333', backgroundColor: '#e6f4ea', padding: '4px 10px', borderRadius: '4px', border: '1px solid #ceead6', fontWeight: 600 }}>
-            {isNutritionist ? '5 Nutritionist Axes · CE-IVD SNPs' : '5 Daily Priorities · Plain English'}
+            {isAr
+              ? (isNutritionist ? '5 محاور أخصائي التغذية · SNPs' : '5 أولويات يومية · شرح مبسط')
+              : (isNutritionist ? '5 Nutritionist Axes · CE-IVD SNPs' : '5 Daily Priorities · Plain English')}
           </span>
         </div>
 
         <div className="gcp-odd-grid-scope">
           <div className="gcp-odd-grid--5">
             {clinicalProfile.fiveClinicalAxes?.map((axis) => {
+              const arAxis = isAr ? arData?.axes?.find((a) => a.id === axis.id) : null;
               const isHigh = axis.riskLevel.includes('HIGH') || axis.riskLevel.includes('SAFETY') || axis.riskLevel.includes('ACTIONABLE');
               const isMod = axis.riskLevel.includes('MODERATE');
               const gcpAccent = isHigh ? '#ea4335' : isMod ? '#f29900' : '#1e8e3e';
@@ -484,7 +525,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                     padding: '16px',
                     borderRadius: '6px',
                     border: '1px solid #dadce0',
-                    borderLeft: `4px solid ${gcpAccent}`,
+                    borderInlineStart: `4px solid ${gcpAccent}`,
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -494,10 +535,11 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                 >
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '0.76rem', fontWeight: 600, color: '#202124' }}>
-                        Axis {axis.number} · {axis.titleEn}
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124' }}>
+                        {isAr ? `المحور ${axis.number} · ${arAxis?.titleAr || axis.titleEn}` : `Axis ${axis.number} · ${axis.titleEn}`}
                       </span>
                       <span
+                        className="dna-bidi-ltr"
                         style={{
                           fontSize: '0.66rem',
                           fontWeight: 700,
@@ -514,12 +556,12 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                       </span>
                     </div>
                     {isNutritionist && (
-                      <div style={{ fontSize: '0.70rem', color: '#5f6368', fontFamily: 'monospace', marginBottom: '8px' }}>
+                      <div className="dna-bidi-ltr" style={{ fontSize: '0.70rem', color: '#5f6368', fontFamily: 'monospace', marginBottom: '8px' }}>
                         Genes / SNPs: {axis.keyGenes}
                       </div>
                     )}
-                    <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
-                      {axis.clinicalFindingEn}
+                    <p style={{ margin: '0 0 10px 0', fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.55 }}>
+                      {arAxis?.clinicalFindingAr || axis.clinicalFindingEn}
                     </p>
                     {/* Visual Score Bar */}
                     <div style={{ marginBottom: '10px' }}>
@@ -537,32 +579,32 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                   </div>
 
                   <div style={{ borderTop: '1px solid #f1f3f4', paddingTop: '10px', marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {axis.proteinTargetEn && (
-                      <div style={{ fontSize: '0.74rem', color: '#137333', backgroundColor: '#e6f4ea', borderLeft: '3px solid #1e8e3e', padding: '6px 10px', borderRadius: '0 4px 4px 0' }}>
-                        <strong>Target:</strong> {axis.proteinTargetEn}
+                    {(arAxis?.targetAr || axis.proteinTargetEn) && (
+                      <div style={{ fontSize: '0.74rem', color: '#137333', backgroundColor: '#e6f4ea', borderInlineStart: '3px solid #1e8e3e', padding: '6px 10px', borderRadius: '4px' }}>
+                        <strong>{isAr ? 'الهدف:' : 'Target:'}</strong> {arAxis?.targetAr || axis.proteinTargetEn}
                       </div>
                     )}
                     {axis.emotionalEatingProtocolEn && (
-                      <div style={{ fontSize: '0.74rem', color: '#b06000', backgroundColor: '#fef7e0', borderLeft: '3px solid #f29900', padding: '6px 10px', borderRadius: '0 4px 4px 0', lineHeight: 1.45 }}>
-                        <strong>Dopamine Swaps:</strong> {axis.emotionalEatingProtocolEn}
+                      <div style={{ fontSize: '0.74rem', color: '#b06000', backgroundColor: '#fef7e0', borderInlineStart: '3px solid #f29900', padding: '6px 10px', borderRadius: '4px', lineHeight: 1.45 }}>
+                        <strong>{isAr ? 'بدائل الدوبامين:' : 'Dopamine Swaps:'}</strong> {axis.emotionalEatingProtocolEn}
                       </div>
                     )}
                     {axis.criticalWarningEn && (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#c5221f', backgroundColor: '#fce8e6', borderLeft: '3px solid #ea4335', padding: '6px 10px', borderRadius: '0 4px 4px 0', fontWeight: 600, lineHeight: 1.45 }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#c5221f', backgroundColor: '#fce8e6', borderInlineStart: '3px solid #ea4335', padding: '6px 10px', borderRadius: '4px', fontWeight: 600, lineHeight: 1.45 }}>
                         <AlertTriangle size={13} style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span>{axis.criticalWarningEn}</span>
+                        <span>{arAxis?.warningAr || axis.criticalWarningEn}</span>
                       </div>
                     )}
                     {axis.criticalToxicityAlertEn && (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#c5221f', backgroundColor: '#fce8e6', borderLeft: '3px solid #ea4335', padding: '6px 10px', borderRadius: '0 4px 4px 0', fontWeight: 600, lineHeight: 1.45 }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#c5221f', backgroundColor: '#fce8e6', borderInlineStart: '3px solid #ea4335', padding: '6px 10px', borderRadius: '4px', fontWeight: 600, lineHeight: 1.45 }}>
                         <Ban size={13} style={{ flexShrink: 0, marginTop: '2px' }} />
                         <span>{axis.criticalToxicityAlertEn}</span>
                       </div>
                     )}
                     {axis.caffeineCutoffEn && (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#b06000', backgroundColor: '#fef7e0', borderLeft: '3px solid #f29900', padding: '6px 10px', borderRadius: '0 4px 4px 0', lineHeight: 1.45 }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#b06000', backgroundColor: '#fef7e0', borderInlineStart: '3px solid #f29900', padding: '6px 10px', borderRadius: '4px', lineHeight: 1.45 }}>
                         <Coffee size={13} style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span>{axis.caffeineCutoffEn}</span>
+                        <span>{arAxis?.warningAr || axis.caffeineCutoffEn}</span>
                       </div>
                     )}
                   </div>
@@ -587,21 +629,25 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase' }}>
-              BIOCHEMICAL EATING ORDER
+              {isAr ? 'ترتيب الطبق الكيميائي الحيوي' : 'BIOCHEMICAL EATING ORDER'}
             </span>
             <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#137333' }}>
-              Blunts glucose spikes by up to 45%
+              {isAr ? 'يخفض ارتفاع السكر بعد الأكل حتى 45%' : 'Blunts glucose spikes by up to 45%'}
             </span>
           </div>
           <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#202124', margin: '2px 0 6px 0' }}>
-            {clinicalProfile.plateSequencing.titleEn}
+            {isAr ? 'قاعدة ترتيب الطبق 1-2-3' : clinicalProfile.plateSequencing.titleEn}
           </h3>
           <p style={{ margin: '0 0 14px 0', fontSize: '0.80rem', color: '#5f6368', lineHeight: 1.5 }}>
-            {clinicalProfile.plateSequencing.impactEn}
+            {isAr
+              ? 'تناول مكونات وجبتك بهذا الترتيب الدقيق للتحكم في الإنسولين والشبع.'
+              : clinicalProfile.plateSequencing.impactEn}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #dadce0', borderRadius: '6px', overflow: 'hidden' }}>
-            {clinicalProfile.plateSequencing.steps?.map((st, idx, arr) => (
+            {clinicalProfile.plateSequencing.steps?.map((st, idx, arr) => {
+              const arStep = isAr ? AR_PLATE_STEPS.find((s) => s.step === st.step) : null;
+              return (
               <div
                 key={st.step}
                 style={{
@@ -614,6 +660,7 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                 }}
               >
                 <span
+                  className="dna-bidi-ltr"
                   style={{
                     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                     fontSize: '0.72rem',
@@ -632,17 +679,18 @@ export default function DnaPrioritiesSection({ clinicalProfile, patientName, aud
                 </span>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: '0.86rem', fontWeight: 600, color: '#202124', marginBottom: '3px' }}>
-                    {st.titleEn}
+                    {arStep?.titleAr || st.titleEn}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5, marginBottom: '4px' }}>
-                    <strong>Examples:</strong> {st.examplesEn}
+                    <strong>{isAr ? 'أمثلة:' : 'Examples:'}</strong> {arStep?.examplesAr || st.examplesEn}
                   </div>
                   <div style={{ fontSize: '0.74rem', color: '#5f6368', lineHeight: 1.45 }}>
-                    <em>Biochemical rationale:</em> {st.rationaleEn}
+                    <em>{isAr ? 'الفائدة الحيوية:' : 'Biochemical rationale:'}</em> {arStep?.rationaleAr || st.rationaleEn}
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components -- Next.js App Router: metadata exports must live in page/layout files */
 import '../index.css';
 import '../styles/design-tokens.css';
 import '../styles/atlas-primitives.css';
@@ -26,6 +25,16 @@ const jetbrainsMono = localFont({
   variable: '--font-jetbrains-mono',
   display: 'swap',
   fallback: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+});
+
+const ibmPlexArabic = localFont({
+  src: [
+    { path: './fonts/ibm-plex-sans-arabic-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/ibm-plex-sans-arabic-600.woff2', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-arabic',
+  display: 'swap',
+  fallback: ['IBM Plex Sans Arabic', 'Tahoma', 'Arial', 'sans-serif'],
 });
 
 
@@ -146,7 +155,7 @@ async function AuthWrapper({ children }) {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${ibmPlexArabic.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{

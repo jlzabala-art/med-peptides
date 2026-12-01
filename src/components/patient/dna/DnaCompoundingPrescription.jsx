@@ -3,6 +3,7 @@
 import React from 'react';
 import DataTable from '@/components/ui/DataTable';
 import { Sun, Moon, Clock } from 'lucide-react';
+import { tDna } from '@/utils/genomics/dnaPortalI18n';
 
 const compoundingColumns = [
   {
@@ -40,7 +41,9 @@ const compoundingColumns = [
 export default function DnaCompoundingPrescription({
   threeCapsuleProtocol,
   treatmentCycle,
+  language = 'en',
 }) {
+  const isAr = language === 'ar';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* ── Prescription Header Card (Option B Compounding) ── */}
@@ -49,17 +52,19 @@ export default function DnaCompoundingPrescription({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                CHAPTER 6 · OPTION B · 3-CAPSULE CUSTOM PHARMACY ORDER
+                {tDna(language, 'compoundingKicker', 'CHAPTER 6 · OPTION B · 3-CAPSULE CUSTOM PHARMACY ORDER')}
               </span>
               <span style={{ fontSize: '0.68rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '2px 8px', borderRadius: '4px' }}>
-                Single Daily Delivery · Non-Commercial Galenic Formula
+                {isAr ? '3 كبسولات يومية دقيقة التركيب' : 'Single Daily Delivery · Non-Commercial Galenic Formula'}
               </span>
             </div>
             <h3 style={{ fontSize: '1.20rem', fontWeight: 600, color: '#202124', margin: '2px 0 4px 0' }}>
-              Magistral Compounded Formulation Order (Fórmula Magistral)
+              {tDna(language, 'compoundingTitle', 'Magistral Compounded Formulation Order (Fórmula Magistral)')}
             </h3>
             <p style={{ margin: 0, fontSize: '0.84rem', color: '#5f6368' }}>
-              Consolidates all 14 targeted active ingredients into exactly 3 daily capsules formulated with compatible vehicles.
+              {isAr
+                ? 'تدمج 14 مكوناً نشطاً في 3 كبسولات يومية فقط متوافقة حيوياً لتحقيق أقصى امتصاص.'
+                : 'Consolidates all 14 targeted active ingredients into exactly 3 daily capsules formulated with compatible vehicles.'}
             </p>
           </div>
         </div>
@@ -125,7 +130,7 @@ export default function DnaCompoundingPrescription({
                 backgroundColor: '#ffffff',
                 borderRadius: '8px',
                 border: '1px solid #dadce0',
-                borderLeft: '4px solid #1a73e8',
+                borderInlineStart: '4px solid #1a73e8',
                 padding: '20px',
                 boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)'
               }}

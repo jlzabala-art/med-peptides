@@ -12,11 +12,11 @@ const BASE_URL = 'https://www.atlashealth-services.com';
 export async function generateMetadata({ searchParams }) {
   const sp = await searchParams;
   const sample = sp?.sample || '24G-QA-90421';
-  const isWafa = sample === 'G000943568';
-  const patient = sp?.patient || (isWafa ? 'Ms. Wafa Burud' : 'Hossam Ahmed');
+  const stored = await getGenomicReport(sample).catch(() => null);
+  const patient = sp?.patient || stored?.patientName || 'Precision Nutrition Patient';
 
   const title = `Genomic Nutrition & Formulation Report · ${patient}`;
-  const description = `Confidential CE-IVD DNA Analysis & Magistral Compounded Prescription (Sample #${sample}). Issued by Atlas Health Services.`;
+  const description = `Confidential CE-IVD DNA Analysis & Personalized Formulation Guide (Sample #${sample}). Issued by Atlas Health Services.`;
   const shareUrl = `${BASE_URL}/patient/dna-report?patient=${encodeURIComponent(patient)}&sample=${encodeURIComponent(sample)}`;
   const imageUrl = `${BASE_URL}/og-preview.png`;
 
@@ -34,47 +34,43 @@ export async function generateMetadata({ searchParams }) {
           url: imageUrl,
           width: 1200,
           height: 630,
-          alt: `Personal Genomic Report for ${patient}`
-        }
-      ]
+          alt: `Personal Genomic Report for ${patient}`,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [imageUrl]
-    }
+      images: [imageUrl],
+    },
   };
 }
 
 export default async function PatientDnaReportPage({ searchParams }) {
   const sp = await searchParams;
   const sampleCode = sp?.sample || '24G-QA-90421';
-  const isWafa = sampleCode === 'G000943568';
-  const patientName = sp?.patient || (isWafa ? 'Ms. Wafa Burud' : 'Hossam Ahmed');
-  const clinic = sp?.clinic || (isWafa ? 'Transcend Healthcare' : 'Ryhanh Medical Company · Doha');
-  const doctor = sp?.doctor || (isWafa ? 'Dr. Sajid Burud' : 'Lead Nutrigenomics Specialist');
-  const requestedView = (sp?.view === 'nutritionist' || sp?.audience === 'nutritionist') ? 'nutritionist' : 'patient';
-  const canAccessNutritionist = requestedView === 'nutritionist' && verifyNutritionistToken(sampleCode, sp?.nt);
+  const requestedView =
+    sp?.view === 'nutritionist' || sp?.audience === 'nutritionist' ? 'nutritionist' : 'patient';
+  const canAccessNutritionist =
+    requestedView === 'nutritionist' && verifyNutritionistToken(sampleCode, sp?.nt);
   const nutritionistToken = canAccessNutritionist ? computeNutritionistToken(sampleCode) : null;
 
-  // Layer 4 & Cache lookup: Retrieve canonical profile
+  // Canonical Firestore & 4-tier cache resolution (Golden Rule #2)
   const storedReport = await getGenomicReport(sampleCode);
-  const resolvedPatient = storedReport?.patientName || patientName;
-  const resolvedClinic = storedReport?.clinic || clinic;
-  const resolvedDoctor = storedReport?.doctor || doctor;
-  const resolvedSnps = storedReport?.snps;
-  const resolvedAncestry = storedReport?.ancestry;
-
-  // Rule #21: Server-side evaluation of clinical nutrigenomics profile
   const initialProfile = evaluateNutrigenomicProfile({
-    patientName: resolvedPatient,
     sampleCode,
-    clinic: resolvedClinic,
-    doctor: resolvedDoctor,
-    genotypes: resolvedSnps,
-    ancestry: resolvedAncestry
+    patientName: sp?.patient || storedReport?.patientName,
+    clinic: sp?.clinic || storedReport?.clinic,
+    doctor: sp?.doctor || storedReport?.doctor,
+    genotypes: storedReport?.snps,
+    ancestry: storedReport?.ancestry,
   });
+
+  const resolvedPatient = initialProfile.patient?.name || sp?.patient || storedReport?.patientName || 'Patient';
+  const resolvedClinic = initialProfile.patient?.clinic || sp?.clinic || storedReport?.clinic || 'Atlas Health Services';
+  const resolvedDoctor = initialProfile.patient?.doctor || sp?.doctor || storedReport?.doctor || 'Attending Specialist';
+  const initialArabicTranslation = storedReport?.translations?.ar?.data || null;
 
   return (
     <PatientDnaPortalClient
@@ -85,7 +81,7 @@ export default async function PatientDnaReportPage({ searchParams }) {
       initialProfile={initialProfile}
       initialCanAccessNutritionist={canAccessNutritionist}
       initialNutritionistToken={nutritionistToken}
+      initialArabicTranslation={initialArabicTranslation}
     />
   );
 }
-

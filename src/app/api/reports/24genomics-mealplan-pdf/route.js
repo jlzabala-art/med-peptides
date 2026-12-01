@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { generateMealplanPdf } from '@/lib/pdf/generators/generateMealplanPdf';
+import { generateArabicDnaPdf } from '@/lib/pdf/generators/generateArabicDnaPdf';
 import { computeNutritionistToken } from '@/utils/genomics/nutritionistAccess';
 
 export const dynamic = 'force-dynamic';
@@ -8,35 +9,54 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const sampleId = searchParams.get('sample') || '24G-QA-90421';
-    const isWafa = sampleId === 'G000943568';
-    const patientName = searchParams.get('patient') || (isWafa ? 'Ms. Wafa Burud' : 'Hossam Ahmed');
-    const doctorName = searchParams.get('doctor') || (isWafa ? 'Dr. Sajid Burud' : 'Dr. Ryhanh Medical');
-    const clinicName = searchParams.get('clinic') || (isWafa ? 'Dr. Sajid Burud Medical Practice' : 'Ryhanh Medical Wellness · Doha, Qatar');
-    const mealPlanPartner = searchParams.get('partner') || (isWafa ? 'Dr. Sajid Burud Clinical Nutrition' : 'Ryhanh Healthy Meal Plan & Diet Delivery');
+    const patientName = searchParams.get('patient') || undefined;
+    const doctorName = searchParams.get('doctor') || undefined;
+    const clinicName = searchParams.get('clinic') || undefined;
+    const mealPlanPartner = searchParams.get('partner') || undefined;
+    const lang = searchParams.get('lang') || 'en';
     const audience = searchParams.get('audience') === 'nutritionist' ? 'nutritionist' : 'patient';
-    const includeOriginal = audience === 'nutritionist' && searchParams.get('full') !== 'false' && searchParams.get('includeOriginal') !== 'false';
+    const includeOriginal =
+      audience === 'nutritionist' &&
+      searchParams.get('full') !== 'false' &&
+      searchParams.get('includeOriginal') !== 'false';
     const nutritionistToken = audience === 'nutritionist' ? computeNutritionistToken(sampleId) : null;
 
-    const pdfBytes = await generateMealplanPdf({
-      sampleId,
-      patientName,
-      doctorName,
-      clinicName,
-      mealPlanPartner,
-      includeOriginal,
-      audience,
-      nutritionistToken
-    });
+    const pdfBytes =
+      lang === 'ar'
+        ? await generateArabicDnaPdf({
+            mode: 'mealplan',
+            sampleId,
+            patientName,
+            doctorName,
+            clinicName,
+            audience,
+            nutritionistToken,
+          })
+        : await generateMealplanPdf({
+            sampleId,
+            patientName,
+            doctorName,
+            clinicName,
+            mealPlanPartner,
+            includeOriginal,
+            audience,
+            nutritionistToken,
+          });
 
-    const filePrefix = audience === 'nutritionist' ? 'Atlas-Nutritionist-MealPlan-Merged' : 'Atlas-Patient-MealPlan-Simple';
+    const langSuffix = lang === 'ar' ? '-AR' : '';
+    const filePrefix =
+      audience === 'nutritionist'
+        ? `Atlas-Nutritionist-MealPlan${langSuffix}`
+        : `Atlas-Patient-MealPlan${langSuffix}`;
+
     return new NextResponse(pdfBytes, {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `inline; filename="${filePrefix}-${sampleId}.pdf"`,
         'Content-Length': pdfBytes.length.toString(),
-        'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0'
-      }
+        'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+      },
     });
   } catch (error) {
     console.error('[API /api/reports/24genomics-mealplan-pdf] Generation failed:', error);

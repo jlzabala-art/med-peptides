@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import test from 'node:test';
+import { PDFDocument, rgb } from 'pdf-lib';
 import {
   ALLOWED_24GENOMICS_DIET_GENES,
   normalize24gGenotypes,
@@ -15,6 +16,22 @@ import {
   ARSHIYA_GENOTYPES,
   evaluateNutrigenomicProfile,
 } from '../src/data/genomics/clinicalNutrigenomicEngine.js';
+import {
+  registerArabicFonts,
+  shapeArabicForPdf,
+  drawRtlText,
+  drawRtlWrappedBlock,
+} from '../src/lib/pdf/arabicPdfHelper.js';
+import {
+  AR_17_FAMILIES,
+  AR_PLATE_STEPS,
+  translateFoodNameAr,
+} from '../src/data/genomics/i18n/arClinicalCatalog.js';
+import {
+  isRtlLanguage,
+  resolvePatientMarketContext,
+  tDna,
+} from '../src/utils/genomics/dnaPortalI18n.js';
 
 const FAGRON_EXCLUSIVE_GENES = [
   'ADIPOQ',
@@ -170,5 +187,99 @@ test('DNA Patient Portal Mobile-First UX guards: 56px non-wrapping TopBar, iOS s
     path.resolve(process.cwd(), 'src/components/patient/dna/DnaFoodMatrixSection.jsx'),
     'utf8'
   );
-  assert.equal(foodMatrixSrc.includes('Boolean(checkedGroceryItems[food.nameEn])'), true);
+  assert.equal(foodMatrixSrc.includes('checkGroceryItem(food.nameEn)'), true);
+  assert.equal(foodMatrixSrc.includes('!!checkedGroceryItems'), false);
+});
+
+test('DNA Patient Portal Zero-Hardcode, Arabic RTL & Atlas AI Pro guards', async () => {
+  const pageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/page.jsx'),
+    'utf8'
+  );
+  assert.equal(pageSrc.includes('isWafa'), false);
+  assert.equal(pageSrc.includes('Ms. Wafa Burud'), false);
+
+  const ancestrySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaAncestryHeritageSection.jsx'),
+    'utf8'
+  );
+  assert.equal(ancestrySrc.includes('80.61% Indian Subcontinent'), false);
+  assert.equal(ancestrySrc.includes('Andhra Pradesh'), false);
+  assert.equal(ancestrySrc.includes('Harappan & Indus Valley (32.8%)'), false);
+  assert.equal(ancestrySrc.includes("|| \"M2a'b\""), false);
+
+  const dnaPortalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/PatientDnaPortalClient.jsx'),
+    'utf8'
+  );
+  assert.equal(dnaPortalSrc.includes('Transcend Healthcare'), false);
+  assert.equal(dnaPortalSrc.includes('Dr. Sajid Burud'), false);
+  assert.equal(dnaPortalSrc.includes('Monoprix'), false);
+  assert.equal(dnaPortalSrc.includes('dynamic('), true);
+  assert.equal(dnaPortalSrc.includes('dir={isRtl ?'), true);
+  assert.equal(dnaPortalSrc.includes('masterFoodCatalog'), true);
+  assert.equal(dnaPortalSrc.includes('useDnaGroceryList'), true);
+  assert.equal(dnaPortalSrc.includes('DnaAtlasAiDrawer'), true);
+
+  const helpSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaHelpDrawer.jsx'),
+    'utf8'
+  );
+  assert.equal(helpSrc.includes('Transcend Healthcare'), false);
+  assert.equal(helpSrc.includes('Dr. Sajid Burud'), false);
+
+  const foodMatrixSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaFoodMatrixSection.jsx'),
+    'utf8'
+  );
+  assert.equal(foodMatrixSrc.includes('MCM6 GG (Dairy-Free)'), false);
+
+  const mealPdfRouteSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/api/reports/24genomics-mealplan-pdf/route.js'),
+    'utf8'
+  );
+  const patientPdfRouteSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/api/reports/24genomics-patient-pdf/route.js'),
+    'utf8'
+  );
+  assert.equal(mealPdfRouteSrc.includes('isWafa'), false);
+  assert.equal(mealPdfRouteSrc.includes('generateArabicDnaPdf'), true);
+  assert.equal(patientPdfRouteSrc.includes('isWafa'), false);
+  assert.equal(patientPdfRouteSrc.includes('generateArabicDnaPdf'), true);
+
+  // Verify i18n, RTL detection, Arabic catalog coverage & dynamic market helper
+  assert.equal(isRtlLanguage('ar'), true);
+  assert.equal(isRtlLanguage('en'), false);
+  assert.equal(Object.keys(AR_17_FAMILIES).length, 17);
+  assert.equal(AR_PLATE_STEPS.length, 3);
+  assert.ok(translateFoodNameAr('Cold-Pressed Extra Virgin Olive Oil (EVOO)').includes('زيت الزيتون'));
+  assert.equal(tDna('ar', 'eatFreely'), 'تناول بحرية');
+  assert.equal(resolvePatientMarketContext({ clinic: 'Custom Regional Clinic' }).regionLabel, 'Personalized Region');
+
+  // Real Arabic BiDi shaping + IBM Plex Sans Arabic TTF PDF embedding test
+  const shaped = shapeArabicForPdf('المغنيسيوم 300 mg · MCM6 GG');
+  assert.ok(shaped.includes('300 mg'), `Expected LTR clinical dose preserved in RTL visual run, got: ${shaped}`);
+
+  const pdfDoc = await PDFDocument.create();
+  const { arRegular, arBold } = await registerArabicFonts(pdfDoc);
+  const pg = pdfDoc.addPage([595.28, 841.89]);
+  drawRtlText(pg, 'تقرير التغذية الدقيقة المبني على الحمض النووي', {
+    rightX: 555,
+    y: 780,
+    size: 14,
+    font: arBold,
+    color: rgb(0.1, 0.45, 0.91),
+  });
+  drawRtlWrappedBlock(pg, 'المغنيسيوم 300 mg يومياً مع زيت الزيتون البكر الممتاز (1-2-3).', {
+    rightX: 555,
+    y: 750,
+    size: 10,
+    font: arRegular,
+    color: rgb(0.2, 0.2, 0.2),
+    maxWidth: 480,
+    lineHeight: 14,
+  });
+  const pdfBytes = await pdfDoc.save();
+  assert.ok(pdfBytes instanceof Uint8Array && pdfBytes.length > 15000);
+  assert.equal(String.fromCharCode(...pdfBytes.slice(0, 5)), '%PDF-');
 });

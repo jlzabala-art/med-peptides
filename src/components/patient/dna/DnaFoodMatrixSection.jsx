@@ -2,23 +2,46 @@
 
 import React, { useState, useEffect } from 'react';
 import { ShoppingBag, Search, Check, ChevronDown } from 'lucide-react';
+import { tDna } from '@/utils/genomics/dnaPortalI18n';
+import {
+  AR_17_FAMILIES,
+  AR_MACRO_GROUPS,
+  translateFoodNameAr,
+} from '@/data/genomics/i18n/arClinicalCatalog';
 
 /**
- * Chapter 2: Complete Food List & 17-Family Matrix
- * Luxury MedTech UI for the 17 clinical food families (116 foods total),
- * with instant search, traffic light filters, and 3 viewing modes.
+ * Chapter 3: Complete Food List & 17-Family Matrix
+ * GCP Console UI for the 17 clinical food families (116 foods total),
+ * instant search, traffic light filters, unified grocery checklist sync,
+ * and EN / ES / AR + RTL logical layout support.
  */
-export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode = 'fagron_matrix' }) {
-  const [foodViewMode, setFoodViewMode] = useState(initialViewMode);
+export default function DnaFoodMatrixSection({
+  clinicalProfile,
+  initialViewMode = 'fagron_matrix',
+  externalSearchQuery = '',
+  language = 'en',
+  isGroceryItemChecked,
+  onToggleGroceryItem,
+  onResetGroceryList,
+  groceryCheckedCount = 0,
+}) {
+  const [foodViewMode, setFoodViewMode] = useState(
+    externalSearchQuery && externalSearchQuery.trim() ? 'master_catalog' : initialViewMode
+  );
   const [fagronMacroGroup, setFagronMacroGroup] = useState('ALL');
   const [fagronSubfamilyFilter, setFagronSubfamilyFilter] = useState('ALL');
   const [foodTrafficFilter, setFoodTrafficFilter] = useState('all');
-  const [foodSearchQuery, setFoodSearchQuery] = useState('');
+  const [foodSearchQuery, setFoodSearchQuery] = useState(
+    externalSearchQuery ? externalSearchQuery.trim() : ''
+  );
   const [onlyDairyFreeSafe, setOnlyDairyFreeSafe] = useState(false);
-  const [checkedGroceryItems, setCheckedGroceryItems] = useState({});
+  const [localCheckedItems, setLocalCheckedItems] = useState({});
   const [copiedGroceryList, setCopiedGroceryList] = useState(false);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
   const [expandedFamilies, setExpandedFamilies] = useState({});
+
+  const isAr = language === 'ar';
+  const isEs = language === 'es';
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -30,46 +53,102 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
   }, []);
 
   const toggleFamilyAccordion = (code, defaultOpen) => {
-    setExpandedFamilies(prev => ({
+    setExpandedFamilies((prev) => ({
       ...prev,
-      [code]: !(prev[code] ?? defaultOpen)
+      [code]: !(prev[code] ?? defaultOpen),
     }));
   };
 
+  const checkGroceryItem = (name) =>
+    typeof isGroceryItemChecked === 'function'
+      ? isGroceryItemChecked(name)
+      : Boolean(localCheckedItems[name]);
+
   const toggleGroceryItem = (name) => {
-    setCheckedGroceryItems(prev => ({
+    if (typeof onToggleGroceryItem === 'function') {
+      onToggleGroceryItem(name);
+      return;
+    }
+    setLocalCheckedItems((prev) => ({
       ...prev,
-      [name]: !prev[name]
+      [name]: !prev[name],
     }));
+  };
+
+  const resetGroceryChecks = () => {
+    if (typeof onResetGroceryList === 'function') {
+      onResetGroceryList();
+      return;
+    }
+    setLocalCheckedItems({});
+  };
+
+  const hasCheckedGrocery =
+    typeof isGroceryItemChecked === 'function'
+      ? groceryCheckedCount > 0
+      : Object.values(localCheckedItems).some(Boolean);
+
+  const getFoodDisplayName = (f) => {
+    if (isAr) return translateFoodNameAr(f.nameEn);
+    if (isEs) return f.nameEs || f.nameEn;
+    return f.nameEn;
+  };
+
+  const getFamilyDisplayName = (fam) => {
+    if (isAr) return AR_17_FAMILIES[fam.code] || fam.familyEn;
+    return fam.familyEn;
   };
 
   const handleCopyGroceryList = () => {
     const catalog = clinicalProfile?.masterFoodCatalog || [];
-    const safeFoods = catalog.filter(f => f.trafficLight === 'GREEN' || (f.trafficLight === 'YELLOW' && f.ruleEn?.includes('grass-fed')));
-    
-    let text = `🛒 *MY GENOMIC SAFE GROCERY LIST* · Atlas Precision Health\n`;
-    text += `👤 Genotype Calibrated: MCM6 GG (Dairy-Free) · FTO (Glycemic Safe)\n\n`;
+    const safeFoods = catalog.filter(
+      (f) => f.trafficLight === 'GREEN' || (f.trafficLight === 'YELLOW' && f.ruleEn?.includes('grass-fed'))
+    );
+    const dairyNote = clinicalProfile?.ancestralMetabolicProfile?.dairyAdaptation?.status || 'DNA-Calibrated Dairy Rule';
+    const carbNote = clinicalProfile?.ancestralMetabolicProfile?.carbohydrateAdaptation?.status || 'Glycemic Sequencing';
+
+    let text = `*MY GENOMIC SAFE GROCERY LIST* · Atlas Precision Health\n`;
+    text += `Profile Calibrated: ${dairyNote} · ${carbNote}\n\n`;
 
     const groups = {
-      '🥦 Fresh Produce & Greens': safeFoods.filter(f => f.fagronSubfamily?.toLowerCase().includes('veg') || f.fagronSubfamily?.toLowerCase().includes('green')),
-      '🥩 Seafood & Pastured Proteins': safeFoods.filter(f => f.fagronSubfamily?.toLowerCase().includes('fish') || f.fagronSubfamily?.toLowerCase().includes('meat') || f.fagronSubfamily?.toLowerCase().includes('poultry')),
-      '🧈 Healthy Fats & A2 Ferments': safeFoods.filter(f => f.fagronSubfamily?.toLowerCase().includes('oil') || f.nameEn?.toLowerCase().includes('ghee') || f.nameEn?.toLowerCase().includes('parmigiano')),
-      '🌿 Spices, Teas & Pantry': safeFoods.filter(f => f.fagronSubfamily?.toLowerCase().includes('spice') || f.fagronSubfamily?.toLowerCase().includes('tea') || f.fagronSubfamily?.toLowerCase().includes('seed'))
+      'Fresh Produce & Greens': safeFoods.filter(
+        (f) => f.fagronSubfamily?.toLowerCase().includes('veg') || f.fagronSubfamily?.toLowerCase().includes('green')
+      ),
+      'Seafood & Pastured Proteins': safeFoods.filter(
+        (f) =>
+          f.fagronSubfamily?.toLowerCase().includes('fish') ||
+          f.fagronSubfamily?.toLowerCase().includes('meat') ||
+          f.fagronSubfamily?.toLowerCase().includes('poultry')
+      ),
+      'Healthy Fats & A2 Ferments': safeFoods.filter(
+        (f) =>
+          f.fagronSubfamily?.toLowerCase().includes('oil') ||
+          f.nameEn?.toLowerCase().includes('ghee') ||
+          f.nameEn?.toLowerCase().includes('parmigiano')
+      ),
+      'Spices, Teas & Pantry': safeFoods.filter(
+        (f) =>
+          f.fagronSubfamily?.toLowerCase().includes('spice') ||
+          f.fagronSubfamily?.toLowerCase().includes('tea') ||
+          f.fagronSubfamily?.toLowerCase().includes('seed')
+      ),
     };
 
     Object.entries(groups).forEach(([grpTitle, items]) => {
       if (items.length > 0) {
         text += `*${grpTitle}*\n`;
-        items.slice(0, 8).forEach(item => {
+        items.slice(0, 8).forEach((item) => {
           text += `  • [ ] ${item.nameEn} (${item.portionRuleEn || 'Eat freely'})\n`;
         });
         text += `\n`;
       }
     });
 
-    text += `⚠️ *STRICT AVOIDANCE AT SUPERMARKET:* Cow's milk, Processed soft cheeses, Soy lecithin, Refined seed oils.`;
+    text += `AVOIDANCE NOTE: Strictly avoid flagged Red items from your 17-family matrix.`;
 
-    navigator.clipboard.writeText(text);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
     setCopiedGroceryList(true);
     setTimeout(() => setCopiedGroceryList(false), 3500);
   };
@@ -93,30 +172,32 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              CHAPTER 3 · COMPLETE FOOD LIST (SUPERMARKET &amp; KITCHEN GUIDE)
+              {tDna(language, 'foodsKicker', 'CHAPTER 3 · COMPLETE FOOD LIST (SUPERMARKET & KITCHEN GUIDE)')}
             </span>
             <span style={{ fontSize: '0.68rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '2px 8px', borderRadius: '4px' }}>
-              17 Families · 4 Groups · {clinicalProfile.masterFoodCatalog?.length || 116} Foods Classified
+              {isAr
+                ? `17 عائلة · ${clinicalProfile.masterFoodCatalog?.length || 116} صنفاً غذائياً`
+                : `17 Families · 4 Groups · ${clinicalProfile.masterFoodCatalog?.length || 116} Foods Classified`}
             </span>
           </div>
           <h3 style={{ fontSize: '1.20rem', fontWeight: 600, color: '#202124', margin: '2px 0 4px 0' }}>
-            Personalized Food List &amp; 17-Family Traffic Light
+            {tDna(language, 'foodsTitle', 'Personalized Food List & 17-Family Traffic Light')}
           </h3>
           <p style={{ margin: 0, fontSize: '0.84rem', color: '#5f6368', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-            <span>Every food classified into:</span>
+            <span>{isAr ? 'تصنيف كل طعام:' : isEs ? 'Cada alimento clasificado en:' : 'Every food classified into:'}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#137333', fontWeight: 600 }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e', display: 'inline-block' }} />
-              Eat Freely
+              {tDna(language, 'eatFreely', 'Eat Freely')}
             </span>
             <span>·</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#b06000', fontWeight: 600 }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#f29900', display: 'inline-block' }} />
-              Normal Portion (1-2x/wk)
+              {tDna(language, 'normalPortion', 'Normal Portion (1-2x/wk)')}
             </span>
             <span>·</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#c5221f', fontWeight: 600 }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ea4335', display: 'inline-block' }} />
-              Avoid for your DNA
+              {tDna(language, 'avoid', 'Avoid')}
             </span>
           </p>
         </div>
@@ -124,10 +205,10 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
         {/* View Mode Segmented Control */}
         <div className="dna-scroll-row" style={{ display: 'inline-flex', gap: '3px', backgroundColor: '#f1f3f4', padding: '3px', borderRadius: '6px', border: '1px solid #dadce0', flexWrap: 'wrap' }}>
           {[
-            { id: 'fagron_matrix', label: '17-Family Matrix' },
-            { id: 'master_catalog', label: `All ${clinicalProfile.masterFoodCatalog?.length || 116} Foods` },
-            { id: 'summary', label: 'Top Highlights' },
-            { id: 'grocery_list', label: 'Grocery List' }
+            { id: 'fagron_matrix', label: tDna(language, 'matrix17', '17-Family Matrix') },
+            { id: 'master_catalog', label: `${tDna(language, 'allFoods', 'All Foods')} (${clinicalProfile.masterFoodCatalog?.length || 116})` },
+            { id: 'summary', label: tDna(language, 'topHighlights', 'Top Highlights') },
+            { id: 'grocery_list', label: tDna(language, 'groceryList', 'Grocery List') }
           ].map((tab) => {
             const active = foodViewMode === tab.id;
             return (
@@ -170,7 +251,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
         }}
       >
         <div style={{ flex: '1 1 240px', position: 'relative', display: 'flex', alignItems: 'center', minWidth: 0 }}>
-          <Search size={14} color="#5f6368" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+          <Search size={14} color="#5f6368" style={{ position: 'absolute', insetInlineStart: '10px', pointerEvents: 'none' }} />
           <input
             type="text"
             className="dna-food-search-input"
@@ -181,10 +262,18 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                 setFoodViewMode('master_catalog');
               }
             }}
-            placeholder="Quick search any ingredient (e.g. avocado, salmon, oats, feta, ghee)..."
+            placeholder={
+              isAr
+                ? 'ابحث عن أي مكون (مثل: سلمون، أفوكادو، شوفان، فيتا، سمن)...'
+                : isEs
+                  ? 'Buscar cualquier ingrediente (ej. salmón, aguacate, avena, feta)...'
+                  : 'Quick search any ingredient (e.g. avocado, salmon, oats, feta, ghee)...'
+            }
             style={{
               width: '100%',
-              padding: '8px 36px 8px 32px',
+              paddingBlock: '8px',
+              paddingInlineStart: '32px',
+              paddingInlineEnd: '36px',
               fontSize: '0.80rem',
               borderRadius: '6px',
               border: '1px solid #dadce0',
@@ -200,7 +289,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
               onClick={() => setFoodSearchQuery('')}
               style={{
                 position: 'absolute',
-                right: '2px',
+                insetInlineEnd: '2px',
                 top: '50%',
                 transform: 'translateY(-50%)',
                 border: 'none',
@@ -276,11 +365,11 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
           {/* Macro-Group Filter Bar */}
           <div className="dna-scroll-row" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '1rem', alignItems: 'center' }}>
             {[
-              { id: 'ALL', label: 'All 17 Families (4 Groups)' },
-              { id: 'CARBO+', label: 'Group 1: CARBO+ (5 Families)' },
-              { id: 'PROTEIN+', label: 'Group 2: PROTEIN+ (5 Families)' },
-              { id: 'LIPID+', label: 'Group 3: LIPID+ (2 Families)' },
-              { id: 'EXTRAS', label: 'Group 4: EXTRAS (5 Families)' }
+              { id: 'ALL', label: isAr ? AR_MACRO_GROUPS.ALL : 'All 17 Families (4 Groups)' },
+              { id: 'CARBO+', label: isAr ? AR_MACRO_GROUPS['CARBO+'] : 'Group 1: CARBO+ (5 Families)' },
+              { id: 'PROTEIN+', label: isAr ? AR_MACRO_GROUPS['PROTEIN+'] : 'Group 2: PROTEIN+ (5 Families)' },
+              { id: 'LIPID+', label: isAr ? AR_MACRO_GROUPS['LIPID+'] : 'Group 3: LIPID+ (2 Families)' },
+              { id: 'EXTRAS', label: isAr ? AR_MACRO_GROUPS.EXTRAS : 'Group 4: EXTRAS (5 Families)' }
             ].map(grp => {
               const active = fagronMacroGroup === grp.id;
               return (
@@ -359,7 +448,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                           <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 7px', borderRadius: '4px', flexShrink: 0 }}>
                             {fam.code}
                           </span>
-                          <strong style={{ fontSize: '0.86rem', fontWeight: 600, color: '#202124' }}>{fam.familyEn}</strong>
+                          <strong style={{ fontSize: '0.86rem', fontWeight: 600, color: '#202124' }}>{getFamilyDisplayName(fam)}</strong>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: '#5f6368' }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', color: '#137333' }}>
                               <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#1e8e3e' }} />
@@ -390,8 +479,8 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                         <span style={{ fontSize: '0.68rem', fontWeight: 700, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 7px', borderRadius: '4px' }}>
                           {fam.code} · {fam.macroGroup}
                         </span>
-                        <strong style={{ fontSize: '0.88rem', fontWeight: 600, color: '#202124' }}>{fam.familyEn}</strong>
-                        <span style={{ fontSize: '0.74rem', color: '#5f6368' }}>({fam.familyEs})</span>
+                        <strong style={{ fontSize: '0.88rem', fontWeight: 600, color: '#202124' }}>{getFamilyDisplayName(fam)}</strong>
+                        {!isAr && <span style={{ fontSize: '0.74rem', color: '#5f6368' }}>({fam.familyEs})</span>}
                       </div>
                     )}
                     <button
@@ -404,7 +493,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                       className="gcp-btn-secondary"
                       style={{ fontSize: '0.72rem', padding: '5px 10px', minHeight: isCompactMobile ? '36px' : 'auto' }}
                     >
-                      Inspect {fam.totalCount} items →
+                      {isAr ? `عرض ${fam.totalCount} صنفاً` : `Inspect ${fam.totalCount} items →`}
                     </button>
                   </div>
 
@@ -415,12 +504,12 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                       <div className="dna-matrix-col" style={{ padding: '10px 14px', backgroundColor: '#e6f4ea' }}>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#137333', marginBottom: '4px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#1e8e3e', display: 'inline-block' }} />
-                          <span>EAT FREELY ({fam.greenFoods.length})</span>
+                          <span>{tDna(language, 'eatFreely', 'EAT FREELY')} ({fam.greenFoods.length})</span>
                         </div>
                         <div style={{ fontSize: '0.78rem', color: '#202124', lineHeight: 1.5 }}>
                           {fam.greenFoods.length > 0
-                            ? fam.greenFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
-                            : 'None in this group (see Moderate or Avoid)'}
+                            ? fam.greenFoods.map(f => getFoodDisplayName(f).split(' (')[0]).join(' • ')
+                            : isAr ? 'لا يوجد في هذه الفئة' : 'None in this group (see Moderate or Avoid)'}
                         </div>
                       </div>
 
@@ -428,12 +517,12 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                       <div className="dna-matrix-col" style={{ padding: '10px 14px', backgroundColor: '#fef7e0' }}>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#b06000', marginBottom: '4px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#f29900', display: 'inline-block' }} />
-                          <span>NORMAL PORTION / 1-2x WK ({fam.amberFoods.length})</span>
+                          <span>{tDna(language, 'normalPortion', 'NORMAL PORTION / 1-2x WK')} ({fam.amberFoods.length})</span>
                         </div>
                         <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
                           {fam.amberFoods.length > 0
-                            ? fam.amberFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
-                            : 'No special portion restrictions'}
+                            ? fam.amberFoods.map(f => getFoodDisplayName(f).split(' (')[0]).join(' • ')
+                            : isAr ? 'لا توجد قيود خاصة' : 'No special portion restrictions'}
                         </div>
                       </div>
 
@@ -441,12 +530,12 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                       <div className="dna-matrix-col" style={{ padding: '10px 14px', backgroundColor: '#fce8e6' }}>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#c5221f', marginBottom: '4px', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#ea4335', display: 'inline-block' }} />
-                          <span>AVOID ({fam.redFoods.length})</span>
+                          <span>{tDna(language, 'avoid', 'AVOID')} ({fam.redFoods.length})</span>
                         </div>
                         <div style={{ fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
                           {fam.redFoods.length > 0
-                            ? fam.redFoods.map(f => f.nameEn.split(' (')[0]).join(' • ')
-                            : 'None excluded'}
+                            ? fam.redFoods.map(f => getFoodDisplayName(f).split(' (')[0]).join(' • ')
+                            : isAr ? 'لا توجد استثناءات' : 'None excluded'}
                         </div>
                       </div>
                     </div>
@@ -602,7 +691,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
               padding: '14px 18px',
               backgroundColor: '#f8f9fa',
               border: '1px solid #dadce0',
-              borderLeft: '4px solid #1a73e8',
+              borderInlineStart: '4px solid #1a73e8',
               borderRadius: '6px',
               display: 'flex',
               alignItems: 'center',
@@ -615,35 +704,37 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <ShoppingBag size={16} color="#1a73e8" />
                 <strong style={{ fontSize: '0.92rem', color: '#202124', fontWeight: 600 }}>
-                  Genomically Safe Supermarket Shopping Guide
+                  {isAr ? 'دليل التسوق الآمن جينياً' : isEs ? 'Lista de Compra Genéticamente Segura' : 'Genomically Safe Supermarket Shopping Guide'}
                 </strong>
                 <span style={{ fontSize: '0.68rem', fontWeight: 600, backgroundColor: '#e8f0fe', color: '#1a73e8', border: '1px solid #d2e3fc', padding: '2px 8px', borderRadius: '999px' }}>
-                  Mobile-Optimized Checklist
+                  {isAr ? 'متزامنة مع الفصل 5' : isEs ? 'Sincronizada con Cap. 5' : 'Synced with Chapter 5 Checklist'}
                 </span>
               </div>
               <p style={{ margin: '3px 0 0 0', fontSize: '0.78rem', color: '#5f6368' }}>
-                Tap items to cross them off your basket while shopping. Zero commercial cow dairy, zero inflammatory seed oils.
+                {isAr
+                  ? 'اضغط على أي صنف لشطبه من القائمة أثناء التسوق (يُحفظ تلقائياً).'
+                  : 'Tap items to cross them off your basket while shopping (auto-saved & synced).'}
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={handleCopyGroceryList}
                 className="gcp-btn-primary"
                 style={{ fontSize: '0.76rem', padding: '6px 14px' }}
               >
-                <span>{copiedGroceryList ? 'Copied to Clipboard' : 'Copy List for WhatsApp'}</span>
+                <span>{copiedGroceryList ? (isAr ? 'تم النسخ' : 'Copied to Clipboard') : (isAr ? 'نسخ للواتساب' : 'Copy List for WhatsApp')}</span>
               </button>
 
-              {Object.values(checkedGroceryItems).some(Boolean) && (
+              {hasCheckedGrocery && (
                 <button
                   type="button"
-                  onClick={() => setCheckedGroceryItems({})}
+                  onClick={resetGroceryChecks}
                   className="gcp-btn-secondary"
                   style={{ fontSize: '0.74rem', padding: '6px 12px' }}
                 >
-                  Clear Checks
+                  {tDna(language, 'resetList', 'Clear Checks')}
                 </button>
               )}
             </div>
@@ -706,7 +797,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                       {aisleItems.slice(0, 10).map((food, idx) => {
-                        const isChecked = Boolean(checkedGroceryItems[food.nameEn]);
+                        const isChecked = checkGroceryItem(food.nameEn);
                         return (
                           <label
                             key={idx}
@@ -730,6 +821,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                               style={{
                                 width: '16px',
                                 height: '16px',
+                                flexShrink: 0,
                                 cursor: 'pointer',
                                 accentColor: '#1a73e8'
                               }}
@@ -744,10 +836,10 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                                     textDecoration: isChecked ? 'line-through' : 'none'
                                   }}
                                 >
-                                  {food.nameEn}
+                                  {getFoodDisplayName(food)}
                                 </div>
                                 <div style={{ fontSize: '0.68rem', color: isChecked ? '#9aa0a6' : '#5f6368' }}>
-                                  {food.portionRuleEn || 'Eat freely in meals'}
+                                  {food.portionRuleEn || tDna(language, 'eatFreely', 'Eat freely in meals')}
                                 </div>
                               </div>
                               <span
@@ -763,7 +855,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                                   flexShrink: 0
                                 }}
                               >
-                                Safe
+                                {isAr ? 'آمن' : 'Safe'}
                               </span>
                             </div>
                           </label>
@@ -893,7 +985,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                       cursor: 'pointer'
                     }}
                   >
-                    {sf.code} {sf.familyEn} ({sf.totalCount})
+                    {sf.code} {getFamilyDisplayName(sf)} ({sf.totalCount})
                   </button>
                 );
               })}
@@ -926,6 +1018,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                 return (
                   f.nameEn.toLowerCase().includes(q) ||
                   f.nameEs.toLowerCase().includes(q) ||
+                  translateFoodNameAr(f.nameEn).toLowerCase().includes(q) ||
                   f.fagronSubfamily.toLowerCase().includes(q) ||
                   f.fagronCode.toLowerCase().includes(q)
                 );
@@ -943,7 +1036,7 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                     style={{
                       backgroundColor: '#ffffff',
                       border: '1px solid #dadce0',
-                      borderLeft: `3px solid ${accent}`,
+                      borderInlineStart: `3px solid ${accent}`,
                       borderRadius: '6px',
                       padding: '12px 14px',
                       display: 'flex',
@@ -955,17 +1048,19 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
                         <span style={{ fontSize: '0.67rem', fontWeight: 600, color: '#5f6368' }}>
-                          {f.fagronCode} · {f.fagronSubfamily}
+                          {f.fagronCode} · {isAr ? (AR_17_FAMILIES[f.fagronCode] || f.fagronSubfamily) : f.fagronSubfamily}
                         </span>
                         <span style={{ fontSize: '0.65rem', fontWeight: 700, backgroundColor: badgeBg, color: badgeColor, border: `1px solid ${badgeBorder}`, padding: '1px 7px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
-                          {label}
+                          {isAr
+                            ? (f.trafficLight === 'GREEN' ? tDna('ar', 'eatFreely') : f.trafficLight === 'AMBER' ? tDna('ar', 'normalPortion') : tDna('ar', 'avoid'))
+                            : label}
                         </span>
                       </div>
-                      <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#202124', marginBottom: '2px' }}>
-                        {f.nameEn}
+                      <div style={{ fontSize: '0.90rem', fontWeight: 600, color: '#202124', marginBottom: '2px' }}>
+                        {getFoodDisplayName(f)}
                       </div>
-                      <div style={{ fontSize: '0.74rem', color: '#5f6368', fontStyle: 'italic', marginBottom: '8px' }}>
-                        {f.nameEs}
+                      <div style={{ fontSize: '0.73rem', color: '#5f6368', fontStyle: isAr ? 'normal' : 'italic', marginBottom: '8px' }}>
+                        {isAr ? f.nameEn : f.nameEs}
                       </div>
                     </div>
 
@@ -982,14 +1077,14 @@ export default function DnaFoodMatrixSection({ clinicalProfile, initialViewMode 
 
       <style jsx>{`
         .dna-matrix-col {
-          border-right: 1px solid #dadce0;
+          border-inline-end: 1px solid #dadce0;
         }
         .dna-matrix-col:last-child {
-          border-right: none;
+          border-inline-end: none;
         }
         @container gcp-odd-grid (max-width: 559px) {
           .dna-matrix-col {
-            border-right: none;
+            border-inline-end: none;
             border-bottom: 1px solid #dadce0;
           }
           .dna-matrix-col:last-child {

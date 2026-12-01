@@ -765,6 +765,47 @@
   }
 }
 
+/* ── RTL Arabic Typography & Logical Layout Support ── */
+[dir="rtl"] {
+  font-family: var(--font-arabic), var(--font-inter), 'Tahoma', sans-serif;
+}
+
+.dna-bidi-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+[dir="rtl"] .dna-rtl-flip {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .atlas-console-rail {
+  border-right: none;
+  border-left: 1px solid var(--gcp-sb-border, #dadce0);
+}
+
+[dir="rtl"] .atlas-console-back {
+  text-align: right;
+}
+
+[dir="rtl"] .atlas-console-shell .gcp-sb-item,
+[dir="rtl"] .atlas-console-drawer-body .gcp-sb-item {
+  border-left: none;
+  border-right: 3px solid transparent;
+  padding: 0 13px 0 16px;
+}
+
+[dir="rtl"] .atlas-console-shell .gcp-sb-item.is-active,
+[dir="rtl"] .atlas-console-drawer-body .gcp-sb-item.is-active {
+  border-right-color: var(--gcp-sb-accent, #1a73e8);
+}
+
+[dir="rtl"] .atlas-console-rail.is-mini [data-tooltip]:hover::after {
+  left: auto;
+  right: calc(100% + 10px);
+}
+
 /* ── 100% Google Cloud Console Flush Left Rail (variant="console") ─────────── */
 .atlas-console-shell {
   display: grid;
