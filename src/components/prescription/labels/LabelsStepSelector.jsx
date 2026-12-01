@@ -1,13 +1,15 @@
 'use client';
 
 import React from 'react';
+import { Edit3, Eye } from '@/lib/icons';
 
 /**
  * LabelsStepSelector
  * ─────────────────────────────────────────────────────────────────────────────
  * Step 1 guided selector for Labels Studio: explicitly prompts the operator to
  * choose between Delivery Label (Client/Clinic) and Shipping Label (Customs-Safe)
- * right after importing or creating a prescription.
+ * right after importing or creating a prescription, alongside an unmistakable
+ * Edit / Preview toggle.
  */
 export default function LabelsStepSelector({
   isEs = false,
@@ -15,10 +17,14 @@ export default function LabelsStepSelector({
   activeVariant = 'backQr',
   hideShippingLabel = false,
   showPrintSettings = false,
+  isEditing = false,
+  canEdit = true,
+  isDirty = false,
   dimensions = { widthMm: 75, heightMm: 45 },
   onSelectDelivery,
   onSelectShipping,
   onSelectExternalSupplier,
+  onToggleEdit,
   onToggleSettings,
 }) {
   return (
@@ -116,30 +122,51 @@ export default function LabelsStepSelector({
       </div>
 
       {fulfillmentMode !== 'external_supplier' && (
-        <button
-          type="button"
-          onClick={onToggleSettings}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            padding: '4px 10px',
-            minHeight: '30px',
-            borderRadius: '6px',
-            border: showPrintSettings ? '1px solid #1a73e8' : '1px solid #dadce0',
-            background: showPrintSettings ? '#e8f0fe' : '#ffffff',
-            color: showPrintSettings ? '#1a73e8' : '#3c4043',
-            fontSize: '0.72rem',
-            fontWeight: 650,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span>⚙ {isEs ? 'Ajustes' : 'Settings'}</span>
-          <span style={{ fontSize: '0.66rem', color: '#64748b' }}>
-            ({dimensions.widthMm}×{dimensions.heightMm} mm)
-          </span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {canEdit && onToggleEdit && (
+            <button
+              type="button"
+              data-testid="step-toggle-edit-btn"
+              onClick={() => onToggleEdit(!isEditing)}
+              className={`gcp-label-card-edit-btn ${isEditing ? 'is-active' : ''}`}
+              style={{ minHeight: '32px', padding: '4px 11px', fontSize: '0.73rem' }}
+            >
+              {isEditing ? <Eye size={13} /> : <Edit3 size={13} />}
+              <span>
+                {isEditing
+                  ? (isEs ? 'Ocultar Editor' : 'Hide Editor')
+                  : (isEs ? 'Editar Etiqueta' : 'Edit Label')}
+              </span>
+              {isDirty && (
+                <span style={{ fontSize: '0.68rem', marginLeft: '2px' }} title={isEs ? 'Cambios sin guardar' : 'Unsaved changes'}>●</span>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onToggleSettings}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 10px',
+              minHeight: '32px',
+              borderRadius: '6px',
+              border: showPrintSettings ? '1px solid #1a73e8' : '1px solid #dadce0',
+              background: showPrintSettings ? '#e8f0fe' : '#ffffff',
+              color: showPrintSettings ? '#1a73e8' : '#3c4043',
+              fontSize: '0.72rem',
+              fontWeight: 650,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>⚙ {isEs ? 'Ajustes' : 'Settings'}</span>
+            <span style={{ fontSize: '0.66rem', color: '#64748b' }}>
+              ({dimensions.widthMm}×{dimensions.heightMm} mm)
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );

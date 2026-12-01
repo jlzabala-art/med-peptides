@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   getCustomsFriendlySuggestions,
   getCustomsFriendlyDefault,
@@ -144,5 +146,53 @@ test('Firestore write guard & markdown sanitizer strip Nova Plastic Surgery Clin
   assert.equal(
     sanitizeNovaClinicText('Dr. Marina · NOVA Plastic Surgery Clinic, Dubai'),
     'Dr. Marina · The Nova Clinic'
+  );
+});
+
+test('Labels Studio UX & Architecture Guards: edit tab bug fixed, clear Edit buttons, static CSS, and post-import edit mode', () => {
+  const modalSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/prescription/PharmacyLabelsModal.jsx'),
+    'utf8'
+  );
+  const previewSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/prescription/labels/LabelsPreviewColumn.jsx'),
+    'utf8'
+  );
+  const pageClientSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/labels/LabelsPageClient.jsx'),
+    'utf8'
+  );
+
+  // 1. Critical modal edit tab bug must stay fixed
+  assert.ok(
+    modalSrc.includes("(modalMainTab === 'label' || modalMainTab === 'edit')"),
+    'PharmacyLabelsModal must render body for both label and edit tabs'
+  );
+
+  // 2. Modular decomposition & zero inline <style> block
+  assert.ok(modalSrc.includes("import '@/styles/labels-studio.css';"), 'Static labels-studio.css must be imported');
+  assert.ok(!modalSrc.includes('<style>{`'), 'Inline <style> monolith must stay extracted');
+  assert.ok(modalSrc.includes('<LabelsPreviewColumn'), 'Must use unified LabelsPreviewColumn');
+  assert.ok(modalSrc.includes('<LabelEditorStickyBar'), 'Must render sticky editor action bar');
+  assert.ok(modalSrc.includes('<LabelActionFooter'), 'Must render modular LabelActionFooter');
+  assert.ok(modalSrc.includes('useLabelExporters('), 'Must use extracted useLabelExporters hook');
+
+  // 3. Clear Edit buttons + inline Hair selector on preview cards
+  assert.ok(previewSrc.includes('data-testid="edit-delivery-btn"'), 'Delivery card must expose explicit Edit Delivery button');
+  assert.ok(previewSrc.includes('data-testid="edit-shipping-btn"'), 'Shipping card must expose explicit Edit Shipping button');
+  assert.ok(previewSrc.includes('gcp-shipping-quick-bar'), 'Shipping card must include 1-click inline Hair selector');
+
+  // 4. Bidirectional edit sync + post-import edit mode in LabelsPageClient
+  assert.ok(pageClientSrc.includes('onEditModeChange='), 'LabelsPageClient must pass onEditModeChange to PharmacyLabelsModal');
+  assert.ok(
+    /onImported=[\s\S]{0,260}setIsEditing\(true\)/.test(pageClientSrc),
+    'Importing a prescription in /labels must open directly into edit mode for immediate review'
+  );
+
+  // 5. Orphaned DeliveryLabelControls removed
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/components/prescription/labels/DeliveryLabelControls.jsx')),
+    false,
+    'Dead orphan DeliveryLabelControls.jsx must not exist'
   );
 });

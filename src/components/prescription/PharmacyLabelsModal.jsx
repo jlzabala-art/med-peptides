@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { X, Download, QrCode, ExternalLink, Check, Maximize2, Edit3, FileText, Copy, RotateCcw, Database, Eye, Pill, ChevronLeft, ChevronRight, Share2, AlertTriangle, Printer, Info, ShieldAlert } from '@/lib/icons';
+import toast from 'react-hot-toast';
+import { X, Download, QrCode, ExternalLink, Check, Edit3, FileText, Copy, RotateCcw, Pill, AlertTriangle, Info, ShieldAlert } from '@/lib/icons';
+import '@/styles/labels-studio.css';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { verifyLabelSaveSecurity } from '@/utils/labels/labelSecurityGuard';
@@ -21,12 +23,14 @@ import {
 import ClinicPicker from '@/components/admin/patients/ClinicPicker';
 import PhysicianPicker from '@/components/admin/patients/PhysicianPicker';
 import { searchDoctorsAction } from '@/actions/patientsActions';
-import { canvasToPngBlobWithDpi } from '@/utils/pngDpi';
-import { generateLabelZpl } from '@/utils/labels/zplGenerator';
+import { useLabelExporters } from '@/hooks/labels/useLabelExporters';
 import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import RefillFormulaWorkbench from './RefillFormulaWorkbench';
 import ExternalFulfillmentRefillCard from './ExternalFulfillmentRefillCard';
 import LabelsStepSelector from './labels/LabelsStepSelector';
+import LabelsPreviewColumn from './labels/LabelsPreviewColumn';
+import LabelEditorStickyBar from './labels/LabelEditorStickyBar';
+import LabelActionFooter from './labels/LabelActionFooter';
 import {
   getFormattedDate,
   toIsoDateInput,
@@ -51,6 +55,7 @@ export default function PharmacyLabelsModal({
   initialVariant = null,
   isEs = false,
   initialEditMode = false,
+  onEditModeChange = null,
   initialTab = 'label', // 'label' | 'edit' | 'refill'
   sourceRx = null,
   isStandalone = false,
@@ -101,14 +106,8 @@ export default function PharmacyLabelsModal({
     try { window.localStorage.setItem('pharmacyLabelVariant', v); } catch { /* storage unavailable */ }
     onConfigChange?.({ widthMm: dimensions.widthMm, heightMm: dimensions.heightMm, variant: v, preset: selectedPreset });
   };
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedShareLink, setCopiedShareLink] = useState(false);
-  const [copiedZpl, setCopiedZpl] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [exportFormat, setExportFormat] = useState('png'); // 'png' | 'pdf' (Default to PNG as requested)
-  const [isGeneratingPng, setIsGeneratingPng] = useState(false);
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const [isGeneratingZip, setIsGeneratingZip] = useState(false);
   const [shippingDraft, setShippingDraft] = useState(null); // null = not editing
   const [boldPosology, setBoldPosology] = useState(true); // true = Bold 800 (standard), false = Normal 500 (compact, saves space)
   const [shippingSameAsDelivery, setShippingSameAsDelivery] = useState(false); // default false (discreet Customs-Safe); true mirrors Delivery Clinical Label
@@ -237,8 +236,67 @@ export default function PharmacyLabelsModal({
     }
   };
 
-  // Live Online Editing & Markdown Support
+  // Live Online Editing, Dirty State & Markdown Support
   const [isEditing, setIsEditing] = useState(Boolean(initialEditMode));
+  const [dirtyParts, setDirtyParts] = useState(() => new Set());
+  const [pendingPartSwitchIdx, setPendingPartSwitchIdx] = useState(null);
+  const [isBatchSaving, setIsBatchSaving] = useState(false);
+  const editorPanelRef = useRef(null);
+
+  const setEditMode = (nextVal) => {
+    const nextBool = Boolean(nextVal);
+    setIsEditing(nextBool);
+    onEditModeChange?.(nextBool);
+    if (nextBool && modalMainTab === 'refill') {
+      setModalMainTab('label');
+    }
+  };
+
+  const markPartDirty = (partIdx = selectedProductIdx) => {
+    setDirtyParts((prev) => {
+      if (prev.has(partIdx)) return prev;
+      const next = new Set(prev);
+      next.add(partIdx);
+      return next;
+    });
+  };
+
+  const clearPartDirty = (partIdx = selectedProductIdx) => {
+    setDirtyParts((prev) => {
+      if (!prev.has(partIdx)) return prev;
+      const next = new Set(prev);
+      next.delete(partIdx);
+      return next;
+    });
+  };
+
+  const isCurrentPartDirty = dirtyParts.has(selectedProductIdx);
+  const dirtyPartsCount = dirtyParts.size;
+
+  const focusEditorField = (fieldKey = null) => {
+    setEditMode(true);
+    setEditorTab('fields');
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        const rootEl = editorPanelRef.current || document;
+        const targetWrap = fieldKey
+          ? rootEl.querySelector?.(`[data-field-key="${fieldKey}"]`)
+          : null;
+        if (targetWrap) {
+          targetWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetWrap.classList.remove('gcp-field-highlight-pulse');
+          void targetWrap.offsetWidth;
+          targetWrap.classList.add('gcp-field-highlight-pulse');
+          const focusable = targetWrap.querySelector('input, textarea, select');
+          focusable?.focus?.();
+        } else if (editorPanelRef.current) {
+          editorPanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }, 60);
+    });
+  };
+
   const [internalEditorTab, setInternalEditorTab] = useState('fields'); // 'fields' | 'markdown'
   const editorTab = externalEditorTab || internalEditorTab;
   const setEditorTab = (nextTab) => {
@@ -272,9 +330,19 @@ export default function PharmacyLabelsModal({
     }
   }, [initialLabelIndex, labels]);
 
-  const handleSelectProduct = (idx) => {
+  const commitSelectProduct = (idx) => {
+    setPendingPartSwitchIdx(null);
     setSelectedProductIdx(idx);
     onLabelIndexChange?.(idx);
+  };
+
+  const handleSelectProduct = (idx) => {
+    if (idx === selectedProductIdx) return;
+    if (dirtyParts.has(selectedProductIdx)) {
+      setPendingPartSwitchIdx(idx);
+      return;
+    }
+    commitSelectProduct(idx);
   };
 
   // Sizing Presets & Custom Dimensions
@@ -399,6 +467,81 @@ export default function PharmacyLabelsModal({
     });
   }, [rawId, currentItem, sourceRx, readOnly, canSaveOverride, effectiveRole, can, isSavingToFirebase, isOnline, isEs]);
 
+  const mfgIsoValue = toIsoDateInput(currentItem.prodDate || currentItem.mfgDate) || getFormattedDate();
+  const dateValidation = validateLabelDates({
+    prodDate: mfgIsoValue,
+    expDate: currentItem.expDate || currentItem.expiryDate || currentItem.bud,
+  });
+
+  // Calculated pixel dimensions at current DPI: (mm / 25.4) * DPI
+  const exportWidthPx = Math.round((dimensions.widthMm / 25.4) * dpi);
+  const exportHeightPx = Math.round((dimensions.heightMm / 25.4) * dpi);
+
+  const {
+    isGeneratingPng,
+    isGeneratingPdf,
+    isGeneratingZip,
+    copiedLink,
+    copiedShareLink,
+    copiedZpl,
+    handleDownloadMarkdown,
+    handleShareEditor,
+    handleShareWhatsApp,
+    handleDownloadZpl,
+    handleCopyZpl,
+    handleCopyLink,
+    handleDownloadPng,
+    handleDownloadPdf,
+    handleDownloadZipPackage,
+    handleDownloadAllPdf,
+  } = useLabelExporters({
+    currentItem,
+    baseItem: baseItem || {},
+    labels,
+    editedOverrides,
+    selectedProductIdx,
+    dimensions,
+    activeVariant,
+    dpi,
+    exportWidthPx,
+    exportHeightPx,
+    colorMode,
+    boldPosology,
+    markdownText,
+    dateValidation,
+    svgContainerRef,
+    recordLabelPrintEvent,
+    setFirebaseSaveError,
+    isEs,
+  });
+
+  // ⌘S / Ctrl+S keyboard shortcut to save active label cleanly (respects disabled/date guards)
+  React.useEffect(() => {
+    if (!isOpen || !isEditing) return;
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const saveBtn = editorPanelRef.current?.querySelector('[data-testid="editor-save-btn"]');
+        if (saveBtn && !saveBtn.disabled) {
+          saveBtn.click();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isEditing]);
+
+  // Warn before browser unload when unsaved label edits exist
+  React.useEffect(() => {
+    if (!isOpen || dirtyParts.size === 0) return;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isOpen, dirtyParts.size]);
+
   if (!isOpen || !labels || labels.length === 0) return null;
 
   // Real-data batch verification & GMP format validation
@@ -406,12 +549,6 @@ export default function PharmacyLabelsModal({
   const currentBatch = String(currentItem.batchCode || currentItem.lote || '').trim();
   const isRealVerifiedBatch = Boolean(realDbBatch && currentBatch && (currentBatch === baseItem.batchCode || currentBatch === baseItem.lote));
   const isBatchFormatValid = Boolean(currentBatch && currentBatch.length >= 6 && /^[a-zA-Z0-9_-]+$/.test(currentBatch));
-
-  const mfgIsoValue = toIsoDateInput(currentItem.prodDate || currentItem.mfgDate) || getFormattedDate();
-  const dateValidation = validateLabelDates({
-    prodDate: mfgIsoValue,
-    expDate: currentItem.expDate || currentItem.expiryDate || currentItem.bud,
-  });
 
   const handleFieldChange = (key, val) => {
     const updated = { ...currentItem, [key]: val };
@@ -421,6 +558,7 @@ export default function PharmacyLabelsModal({
       ...prev,
       [selectedProductIdx]: updated
     }));
+    markPartDirty(selectedProductIdx);
     setMarkdownText(newMd);
     onLabelDataChange?.(selectedProductIdx, updated);
   };
@@ -442,6 +580,7 @@ export default function PharmacyLabelsModal({
       ...prev,
       [selectedProductIdx]: updated
     }));
+    markPartDirty(selectedProductIdx);
     setMarkdownText(newMd);
     onLabelDataChange?.(selectedProductIdx, updated);
   };
@@ -485,6 +624,7 @@ export default function PharmacyLabelsModal({
       ...prev,
       [selectedProductIdx]: updated
     }));
+    markPartDirty(selectedProductIdx);
     setMarkdownText(newMd);
     onLabelDataChange?.(selectedProductIdx, updated);
   };
@@ -497,6 +637,7 @@ export default function PharmacyLabelsModal({
       ...prev,
       [selectedProductIdx]: parsed
     }));
+    markPartDirty(selectedProductIdx);
     setApisEditorText(formatApisForEditor(parsed));
     onLabelDataChange?.(selectedProductIdx, parsed);
   };
@@ -507,10 +648,13 @@ export default function PharmacyLabelsModal({
       delete copy[selectedProductIdx];
       return copy;
     });
+    clearPartDirty(selectedProductIdx);
+    setShippingDraft(null);
     const original = labels[selectedProductIdx] || labels[0];
     if (original) {
       setMarkdownText(original.labelMarkdown || labelToMarkdown(original));
       setApisEditorText(formatApisForEditor(original));
+      onLabelDataChange?.(selectedProductIdx, original);
     }
   };
 
@@ -519,107 +663,6 @@ export default function PharmacyLabelsModal({
       navigator.clipboard.writeText(markdownText);
       setCopiedMd(true);
       setTimeout(() => setCopiedMd(false), 2000);
-    }
-  };
-
-  const handleDownloadMarkdown = () => {
-    const blob = new Blob([markdownText], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const rawPatient = currentItem.patientName || currentItem.patient?.name || '';
-    const patientClean = rawPatient.trim().replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
-    const rxCodeClean = String(currentItem.fileNumber || currentItem.rxCode || 'RX').trim().replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
-    a.download = `PHARMAPOLIS_${patientClean || 'LABEL'}_${rxCodeClean}_spec.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const getShareUrl = () => {
-    if (typeof window === 'undefined') return '';
-    const rawCode = currentItem.fileNumber || currentItem.rxCode || baseItem.fileNumber || baseItem.rxCode || baseItem.id || '';
-    const cleanCode = encodeURIComponent(String(rawCode).trim());
-    const origin = window.location.origin;
-    const phaseParam = (selectedProductIdx != null && selectedProductIdx > 0) ? `&phase=${selectedProductIdx + 1}` : '';
-    return `${origin}/labels?rx=${cleanCode}${phaseParam}&edit=true`;
-  };
-
-  const handleShareEditor = async () => {
-    if (typeof window === 'undefined') return;
-    const url = getShareUrl();
-    const rawPatient = currentItem.patientName || currentItem.patient?.name || baseItem.patientName || 'Patient';
-    const rawCode = currentItem.fileNumber || currentItem.rxCode || baseItem.fileNumber || baseItem.id || '';
-    const title = currentItem.productTitle || currentItem.productName || 'Compounded Pharmaceutical Formulation';
-    const partText = labels.length > 1 ? ` (Part ${(selectedProductIdx || 0) + 1})` : '';
-
-    const shareData = {
-      title: `${rawPatient} • #${rawCode} Compounding Label`,
-      text: isEs
-        ? `🏷️ Pharmapolis Label Studio • Paciente: ${rawPatient} • Prescripción: #${rawCode} • Fórmula${partText}: ${title}`
-        : `🏷️ Pharmapolis Label Studio • Patient: ${rawPatient} • Prescription: #${rawCode} • Formula${partText}: ${title}`,
-      url: url,
-    };
-
-    if (navigator?.share && typeof navigator.canShare === 'function' && navigator.canShare(shareData)) {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          console.warn('Web Share API error:', err);
-        }
-      }
-    }
-
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(url);
-      setCopiedShareLink(true);
-      setTimeout(() => setCopiedShareLink(false), 2500);
-    }
-  };
-
-  const handleShareWhatsApp = () => {
-    if (typeof window === 'undefined') return;
-    const url = getShareUrl();
-    const rawPatient = currentItem.patientName || currentItem.patient?.name || baseItem.patientName || 'Patient';
-    const rawCode = currentItem.fileNumber || currentItem.rxCode || baseItem.fileNumber || baseItem.id || '';
-    const title = currentItem.productTitle || currentItem.productName || 'Compounded Pharmaceutical Formulation';
-    const partText = labels.length > 1 ? ` (Part ${(selectedProductIdx || 0) + 1})` : '';
-
-    const text = isEs
-      ? `🏷️ *Pharmapolis Compounding Label Studio*\n👤 *Paciente:* ${rawPatient}\n📋 *Prescripción:* #${rawCode}\n💊 *Fórmula${partText}:* ${title}\n🔗 *Ver y Editar Etiqueta:* ${url}`
-      : `🏷️ *Pharmapolis Compounding Label Studio*\n👤 *Patient:* ${rawPatient}\n📋 *Prescription:* #${rawCode}\n💊 *Formula${partText}:* ${title}\n🔗 *View & Edit Label:* ${url}`;
-
-    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
-  };
-
-  const handleDownloadZpl = () => {
-    if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
-      return;
-    }
-    const zplString = generateLabelZpl(currentItem, dpi);
-    const blob = new Blob([zplString], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const rawPatient = currentItem.patientName || 'PATIENT';
-    const cleanPatient = String(rawPatient).replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-    link.href = url;
-    link.download = `PHARMAPOLIS_LABEL_${cleanPatient}_${currentItem.batchCode || 'LOT'}.zpl`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'zpl' });
-  };
-
-  const handleCopyZpl = () => {
-    const zplString = generateLabelZpl(currentItem, dpi);
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(zplString);
-      setCopiedZpl(true);
-      setTimeout(() => setCopiedZpl(false), 2500);
     }
   };
 
@@ -680,9 +723,17 @@ export default function PharmacyLabelsModal({
         }));
       }
 
+      clearPartDirty(selectedProductIdx);
       setFirebaseSaveSuccess(true);
       setFirebaseSaveError(null);
       setTimeout(() => setFirebaseSaveSuccess(false), 3000);
+
+      const patientLabel = currentItem.patientName || currentItem.patient?.name || '';
+      toast.success(
+        isEs
+          ? `Etiqueta${patientLabel ? ` de ${patientLabel}` : ''} (Parte ${selectedProductIdx + 1}) guardada ✓`
+          : `Label${patientLabel ? ` for ${patientLabel}` : ''} (Part ${selectedProductIdx + 1}) saved ✓`
+      );
 
       // Dispatch event to inform other active components (e.g. prescription views)
       if (typeof window !== 'undefined') {
@@ -706,19 +757,101 @@ export default function PharmacyLabelsModal({
           item: saveResult.updatedLabel || currentItem
         });
       }
+      return true;
     } catch (err) {
       console.error('[PharmacyLabelsModal] Error saving to Firebase via labelsRepository:', err);
       setFirebaseSaveSuccess(false);
       setFirebaseSaveError(err.message || (isEs ? 'Error al guardar la prescripción' : 'Error saving prescription'));
       setTimeout(() => setFirebaseSaveError(null), 5000);
+      return false;
     } finally {
       setIsSavingToFirebase(false);
     }
   };
 
-  // Calculated pixel dimensions at current DPI: (mm / 25.4) * DPI
-  const exportWidthPx = Math.round((dimensions.widthMm / 25.4) * dpi);
-  const exportHeightPx = Math.round((dimensions.heightMm / 25.4) * dpi);
+  const handleSaveAndNextPart = async () => {
+    const ok = await handleSaveToFirebase();
+    if (ok && labels.length > 1 && selectedProductIdx < labels.length - 1) {
+      commitSelectProduct(selectedProductIdx + 1);
+    }
+  };
+
+  const handleSaveAllDirtyParts = async () => {
+    if (!saveSecurity.canSave || !dateValidation.valid || isSavingToFirebase || isBatchSaving) return;
+    const indicesToSave = dirtyParts.size > 0
+      ? Array.from(dirtyParts).sort((a, b) => a - b)
+      : labels.map((_, i) => i);
+    setIsBatchSaving(true);
+    let savedCount = 0;
+    try {
+      for (const idx of indicesToSave) {
+        const itemAtIdx = editedOverrides[idx] || labels[idx];
+        if (!itemAtIdx) continue;
+        const targetId = rawId || itemAtIdx.rxId || itemAtIdx.prescriptionId || itemAtIdx.fileNumber || itemAtIdx.id;
+        const itemMd = itemAtIdx.labelMarkdown || labelToMarkdown(itemAtIdx);
+        const res = await labelsRepository.savePrescriptionLabel({
+          rawId: targetId,
+          currentItem: { ...itemAtIdx, boldPosology },
+          markdownText: itemMd,
+          activeVariant,
+          labels,
+          selectedProductIdx: idx,
+          editedOverrides,
+          boldPosology,
+          approvalStatus: itemAtIdx.approvalStatus || 'draft',
+        });
+        if (res?.success) {
+          savedCount += 1;
+          clearPartDirty(idx);
+          if (res.updatedLabel) {
+            setEditedOverrides((prev) => ({
+              ...prev,
+              [idx]: { ...(prev[idx] || {}), ...res.updatedLabel },
+            }));
+          }
+          if (typeof onPrescriptionUpdated === 'function') {
+            onPrescriptionUpdated({
+              id: res.docId,
+              rxId: targetId,
+              updatedFields: res.payload,
+              updatedData: res.payload,
+              item: res.updatedLabel || itemAtIdx,
+            });
+          }
+        }
+      }
+      if (savedCount > 0) {
+        setFirebaseSaveSuccess(true);
+        setTimeout(() => setFirebaseSaveSuccess(false), 3000);
+        toast.success(
+          isEs
+            ? `${savedCount} etiquetas guardadas correctamente ✓`
+            : `${savedCount} labels saved successfully ✓`
+        );
+      }
+    } catch (err) {
+      console.error('[PharmacyLabelsModal] Batch save error:', err);
+      setFirebaseSaveError(err.message || (isEs ? 'Error al guardar todas las partes' : 'Error saving all parts'));
+    } finally {
+      setIsBatchSaving(false);
+    }
+  };
+
+  const handleOpenEditDelivery = (fieldKey = null) => {
+    setFulfillmentMode('internal');
+    if (activeVariant === 'shipping') setActiveVariant('backQr');
+    focusEditorField(fieldKey);
+  };
+
+  const handleOpenEditShipping = (fieldKey = null) => {
+    setFulfillmentMode('internal');
+    setActiveVariant('shipping');
+    if (!currentItem.shippingTitle) {
+      const defTitle = getLegacyLabelSuggestions(currentItem, labels)[0] || getCustomsFriendlySuggestions(currentItem, labels)[0];
+      if (defTitle) handleFieldChange('shippingTitle', defTitle);
+    }
+    focusEditorField(fieldKey);
+  };
 
   // ── Optical Print Typography Monitor & Regulatory Alarm (< 6.0 pt) ──
   const calculatePhysicalPt = (svgUnits) => {
@@ -809,1258 +942,8 @@ export default function PharmacyLabelsModal({
     onConfigChange?.({ widthMm: dimensions.widthMm, heightMm: num, variant: activeVariant, preset: 'custom' });
   };
 
-  // Dynamic High-Resolution PNG Generator from SVG with user-selected DPI (300 / 600 / 1200)
-  const handleDownloadPng = async () => {
-    if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
-      return;
-    }
-    try {
-      setIsGeneratingPng(true);
-      const svgElement = svgContainerRef.current?.querySelector('svg');
-      if (!svgElement) {
-        setIsGeneratingPng(false);
-        return;
-      }
-
-      const widthPx = exportWidthPx;
-      const heightPx = exportHeightPx;
-
-      const clonedSvg = svgElement.cloneNode(true);
-      clonedSvg.setAttribute('width', `${widthPx}px`);
-      clonedSvg.setAttribute('height', `${heightPx}px`);
-
-      const svgXml = new XMLSerializer().serializeToString(clonedSvg);
-      const svgBlob = new Blob([svgXml], { type: 'image/svg+xml;charset=utf-8' });
-      const svgUrl = URL.createObjectURL(svgBlob);
-
-      const img = new Image();
-      img.onload = async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = widthPx;
-        canvas.height = heightPx;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, widthPx, heightPx);
-        ctx.drawImage(img, 0, 0, widthPx, heightPx);
-        URL.revokeObjectURL(svgUrl);
-
-        // Embed the selected DPI in the PNG metadata (pHYs) so viewers/printers
-        // read the same resolution that was selected (canvas defaults to 72 DPI).
-        const pngBlob = await canvasToPngBlobWithDpi(canvas, dpi);
-        const pngObjectUrl = URL.createObjectURL(pngBlob);
-        const downloadLink = document.createElement('a');
-        downloadLink.href = pngObjectUrl;
-
-        // ── Standardized Clinical File Naming Engine (Supplier + Patient + Rx + Part + Size + Specs) ──
-        const rawSupplier = currentItem.pharmacy || currentItem.supplier || 'Pharmapolis';
-        const supplierClean = rawSupplier.replace(/Compounding|Pharmacy|L\.?L\.?C\.?/gi, '').trim().replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'PHARMAPOLIS';
-
-        const rawPatient = currentItem.patientName || currentItem.patient?.name || currentItem.patient || '';
-        const patientClean = rawPatient.trim().replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
-
-        const rxCodeClean = String(currentItem.fileNumber || currentItem.rxCode || currentItem.id || 'RX')
-          .trim()
-          .replace(/[^a-zA-Z0-9-]/g, '')
-          .toUpperCase();
-
-        const isMultiPart = labels.length > 1 || Boolean(currentItem.phaseNumber && currentItem.phaseNumber > 0);
-        const partTag = isMultiPart ? `PART-${currentItem.phaseNumber || (selectedProductIdx + 1)}` : '';
-
-        const rawVol = String(currentItem.volume || currentItem.size || currentItem.netContent || '').trim();
-        let sizeTag = '';
-        const volMatch = rawVol.match(/(\d+(?:\.\d+)?)\s*(ml|caps?|capsules?|g|mg)?/i);
-        if (volMatch) {
-          const num = volMatch[1];
-          let unit = (volMatch[2] || '').toUpperCase();
-          if (unit.startsWith('CAP')) unit = 'CAPS';
-          sizeTag = `${num}${unit}`;
-        } else if (rawVol) {
-          sizeTag = rawVol.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8);
-        }
-
-        const variantClean = activeVariant === 'backQr' ? 'BACK-QR' : activeVariant === 'frontWithQr' ? 'FRONT-QR' : activeVariant === 'shipping' ? 'SHIPPING' : 'FRONT';
-
-        const nameSegments = [supplierClean, patientClean, rxCodeClean, partTag, sizeTag, `${dimensions.widthMm}x${dimensions.heightMm}mm`, variantClean, `${dpi}DPI`].filter(Boolean);
-        downloadLink.download = `${nameSegments.join('_')}.png`;
-        downloadLink.click();
-        recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'png' });
-        setTimeout(() => URL.revokeObjectURL(pngObjectUrl), 2000);
-        setIsGeneratingPng(false);
-      };
-      img.onerror = () => {
-        setIsGeneratingPng(false);
-      };
-      img.src = svgUrl;
-    } catch (err) {
-      console.error('Error generating PNG:', err);
-      setIsGeneratingPng(false);
-    }
-  };
-
-  // High-Precision SVG-to-Canvas rasterizer at specified physical DPI
-  const svgElementToImageData = async (svgEl, widthMm, heightMm, targetDpi = 600) => {
-    const widthPx = Math.round((widthMm / 25.4) * targetDpi);
-    const heightPx = Math.round((heightMm / 25.4) * targetDpi);
-    const clonedSvg = svgEl.cloneNode(true);
-    clonedSvg.setAttribute('width', `${widthPx}px`);
-    clonedSvg.setAttribute('height', `${heightPx}px`);
-
-    const svgXml = new XMLSerializer().serializeToString(clonedSvg);
-    const svgBlob = new Blob([svgXml], { type: 'image/svg+xml;charset=utf-8' });
-    const svgUrl = URL.createObjectURL(svgBlob);
-
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = widthPx;
-          canvas.height = heightPx;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, widthPx, heightPx);
-          ctx.drawImage(img, 0, 0, widthPx, heightPx);
-          URL.revokeObjectURL(svgUrl);
-          resolve(canvas.toDataURL('image/png', 1.0));
-        } catch (err) {
-          URL.revokeObjectURL(svgUrl);
-          reject(err);
-        }
-      };
-      img.onerror = (err) => {
-        URL.revokeObjectURL(svgUrl);
-        reject(err);
-      };
-      img.src = svgUrl;
-    });
-  };
-
-  // High-Resolution 1:1 Physical Scaled PDF Generator (Editable & Vector Compatible)
-  const handleDownloadPdf = async () => {
-    if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
-      return;
-    }
-    try {
-      setIsGeneratingPdf(true);
-      const svgElement = svgContainerRef.current?.querySelector('svg');
-      if (!svgElement) {
-        setIsGeneratingPdf(false);
-        return;
-      }
-
-      const { jsPDF } = await import('jspdf');
-      const isLandscape = dimensions.widthMm >= dimensions.heightMm;
-      const pdf = new jsPDF({
-        orientation: isLandscape ? 'landscape' : 'portrait',
-        unit: 'mm',
-        format: [dimensions.widthMm, dimensions.heightMm],
-        compress: true
-      });
-
-      const { renderSvgToPdfVector } = await import('@/utils/labels/vectorPdfEngine');
-      await renderSvgToPdfVector(svgElement, pdf, {
-        x: 0,
-        y: 0,
-        width: dimensions.widthMm,
-        height: dimensions.heightMm,
-        fallbackDpi: Math.max(dpi, 600)
-      });
-
-      // Standardized Clinical File Naming Engine (Supplier + Patient + Rx + Part + Size + Specs)
-      const rawSupplier = currentItem.pharmacy || currentItem.supplier || 'Pharmapolis';
-      const supplierClean = rawSupplier.replace(/Compounding|Pharmacy|L\.?L\.?C\.?/gi, '').trim().replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'PHARMAPOLIS';
-
-      const rawPatient = currentItem.patientName || currentItem.patient?.name || currentItem.patient || '';
-      const patientClean = rawPatient.trim().replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
-
-      const rxCodeClean = String(currentItem.fileNumber || currentItem.rxCode || currentItem.id || 'RX')
-        .trim()
-        .replace(/[^a-zA-Z0-9-]/g, '')
-        .toUpperCase();
-
-      const isMultiPart = labels.length > 1 || Boolean(currentItem.phaseNumber && currentItem.phaseNumber > 0);
-      const partTag = isMultiPart ? `PART-${currentItem.phaseNumber || (selectedProductIdx + 1)}` : '';
-
-      const rawVol = String(currentItem.volume || currentItem.size || currentItem.netContent || '').trim();
-      let sizeTag = '';
-      const volMatch = rawVol.match(/(\d+(?:\.\d+)?)\s*(ml|caps?|capsules?|g|mg)?/i);
-      if (volMatch) {
-        const num = volMatch[1];
-        let unit = (volMatch[2] || '').toUpperCase();
-        if (unit.startsWith('CAP')) unit = 'CAPS';
-        sizeTag = `${num}${unit}`;
-      } else if (rawVol) {
-        sizeTag = rawVol.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8);
-      }
-
-      const variantClean = activeVariant === 'backQr' ? 'BACK-QR' : activeVariant === 'frontWithQr' ? 'FRONT-QR' : activeVariant === 'shipping' ? 'SHIPPING' : 'FRONT';
-
-      const nameSegments = [supplierClean, patientClean, rxCodeClean, partTag, sizeTag, `${dimensions.widthMm}x${dimensions.heightMm}mm`, variantClean].filter(Boolean);
-
-      pdf.setProperties({
-        title: nameSegments.join('_'),
-        subject: currentItem.productTitle || currentItem.productName || 'Pharmapolis Compounded Label',
-        author: 'Pharmapolis Dispensary / Atlas Clinical Services',
-        creator: 'Pharmapolis Digital Prescription Registry'
-      });
-
-      pdf.save(`${nameSegments.join('_')}.pdf`);
-      recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'pdf' });
-    } catch (innerErr) {
-      console.error('Error generating PDF with jsPDF:', innerErr);
-    } finally {
-      setIsGeneratingPdf(false);
-    }
-  };
-
-  // Full package: every part × (Delivery + Shipping) as PNGs + manifest, bundled in one ZIP
-  const handleDownloadZipPackage = async () => {
-    if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
-      return;
-    }
-    setIsGeneratingZip(true);
-    let root = null;
-    let host = null;
-    try {
-      const [{ default: JSZip }, { createRoot }, { flushSync }] = await Promise.all([
-        import('jszip'),
-        import('react-dom/client'),
-        import('react-dom')
-      ]);
-      const zip = new JSZip();
-      host = document.createElement('div');
-      host.style.cssText = 'position:fixed;left:-99999px;top:0;width:1500px;pointer-events:none;';
-      document.body.appendChild(host);
-      root = createRoot(host);
-
-      const clean = (v, fallback = '') => String(v || fallback).trim().replace(/[^a-zA-Z0-9-]/g, '_').toUpperCase();
-      const variants = [['backQr', 'DELIVERY'], ['shipping', 'SHIPPING']];
-      const manifest = [];
-      const first = editedOverrides[0] ? { ...labels[0], ...editedOverrides[0] } : labels[0];
-      const rxClean = clean(first?.fileNumber || first?.rxCode || first?.id, 'RX');
-      const patientClean = clean(first?.patientName || first?.patient?.name);
-      const folder = [rxClean, patientClean].filter(Boolean).join('_');
-
-      for (let idx = 0; idx < labels.length; idx++) {
-        const item = editedOverrides[idx] ? { ...labels[idx], ...editedOverrides[idx] } : labels[idx];
-        const partTag = labels.length > 1 ? `PART-${item.phaseNumber || idx + 1}` : '';
-        for (const [variantKey, variantName] of variants) {
-          flushSync(() => {
-            root.render(
-              <PharmapolisLabelSvg
-                labelData={item}
-                variant={variantKey}
-                widthMm={dimensions.widthMm}
-                heightMm={dimensions.heightMm}
-                colorMode={colorMode}
-                showCutGuides={false}
-                boldPosology={boldPosology}
-              />
-            );
-          });
-          const svgEl = host.querySelector('svg');
-          if (!svgEl) continue;
-          const dataUrl = await svgElementToImageData(svgEl, dimensions.widthMm, dimensions.heightMm, dpi);
-          const blob = await (await fetch(dataUrl)).blob();
-          const fileName = [rxClean, patientClean, partTag, variantName, `${dpi}DPI`].filter(Boolean).join('_') + '.png';
-          zip.file(`${folder}/${variantName}/${fileName}`, blob);
-          manifest.push({
-            part: item.phaseNumber || idx + 1,
-            variant: variantName,
-            file: `${variantName}/${fileName}`,
-            title: variantKey === 'shipping'
-              ? (item.shippingTitle || getCustomsFriendlySuggestions(item)[0])
-              : (item.productTitle || item.productName || ''),
-            customsRisks: variantKey === 'shipping' ? findCustomsRisks(item) : undefined
-          });
-        }
-      }
-
-      zip.file(`${folder}/manifest.json`, JSON.stringify({ generatedAt: new Date().toISOString(), dpi, files: manifest }, null, 2));
-      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-      const url = URL.createObjectURL(zipBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${folder}_LABELS.zip`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (err) {
-      console.error('Error generating labels ZIP:', err);
-      setFirebaseSaveError(isEs ? 'No se pudo generar el ZIP' : 'Could not generate the ZIP');
-      setTimeout(() => setFirebaseSaveError(null), 4000);
-    } finally {
-      if (root) root.unmount();
-      if (host) host.remove();
-      setIsGeneratingZip(false);
-    }
-  };
-
-  // Bulk High-Precision PDF Generator (Supports 1:1 Multi-Page Roll & A4 10-Sticker Sheets)
-  const handleDownloadAllPdf = async (mode = 'individual') => {
-    if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
-      return;
-    }
-    try {
-      setIsGeneratingPdf(true);
-      const { jsPDF } = await import('jspdf');
-
-      if (mode === 'a4_sheet') {
-        // European standard A4 Sticker Sheet (210 × 297 mm, 2 columns × 5 rows = 10 stickers, 75 × 45 mm)
-        const pdf = new jsPDF({
-          orientation: 'portrait',
-          unit: 'mm',
-          format: 'a4',
-          compress: true
-        });
-
-        const STICKER_W = 75;
-        const STICKER_H = 45;
-        const MARGIN_LEFT = 25;
-        const MARGIN_TOP = 25;
-        const COL_GAP = 10;
-        const ROW_GAP = 5;
-        const COLS = 2;
-        const ROWS = 5;
-        const STICKERS_PER_PAGE = COLS * ROWS;
-
-        const totalPages = Math.max(1, Math.ceil(labels.length / STICKERS_PER_PAGE));
-
-        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-          if (pageIdx > 0) pdf.addPage('a4', 'portrait');
-
-          // Header
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(8);
-          pdf.setTextColor(71, 85, 105);
-          pdf.text(`PHARMAPOLIS COMPOUNDING PHARMACY — A4 PRESCRIPTION LABELS (75 × 45 mm) | Sheet ${pageIdx + 1}/${totalPages}`, MARGIN_LEFT, 14);
-          pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(7);
-          pdf.setTextColor(148, 163, 184);
-          pdf.text(`EU GMP Vector Standard • High-Precision Resolution (600 DPI) • Generated ${new Date().toLocaleDateString('en-GB')}`, MARGIN_LEFT, 18);
-
-          const pageLabels = labels.slice(pageIdx * STICKERS_PER_PAGE, (pageIdx + 1) * STICKERS_PER_PAGE);
-
-          for (let i = 0; i < pageLabels.length; i++) {
-            const globalIdx = pageIdx * STICKERS_PER_PAGE + i;
-            const col = i % COLS;
-            const row = Math.floor(i / COLS);
-            const x = MARGIN_LEFT + col * (STICKER_W + COL_GAP);
-            const y = MARGIN_TOP + row * (STICKER_H + ROW_GAP);
-
-            const container = document.getElementById(`pharmapolis-bulk-label-${globalIdx}`);
-            const svgEl = container?.querySelector('svg');
-            if (svgEl) {
-              const { renderSvgToPdfVector } = await import('@/utils/labels/vectorPdfEngine');
-              await renderSvgToPdfVector(svgEl, pdf, {
-                x,
-                y,
-                width: STICKER_W,
-                height: STICKER_H,
-                fallbackDpi: 600
-              });
-              pdf.setDrawColor(226, 232, 240);
-              pdf.setLineWidth(0.2);
-              pdf.roundedRect(x, y, STICKER_W, STICKER_H, 1.5, 1.5, 'S');
-            }
-          }
-        }
-
-        const dateStr = new Date().toISOString().slice(0, 10);
-        const variantTag = activeVariant === 'shipping' ? 'SHIPPING' : 'DELIVERY';
-        pdf.save(`PHARMAPOLIS_A4_${variantTag}_SHEET_${labels.length}_LABELS_${dateStr}.pdf`);
-      } else {
-        // Individual 1:1 Scale Multi-page PDF for Thermal Label / Roll Printers
-        const isLandscape = dimensions.widthMm >= dimensions.heightMm;
-        const pdf = new jsPDF({
-          orientation: isLandscape ? 'landscape' : 'portrait',
-          unit: 'mm',
-          format: [dimensions.widthMm, dimensions.heightMm],
-          compress: true
-        });
-
-        for (let idx = 0; idx < labels.length; idx++) {
-          if (idx > 0) {
-            pdf.addPage([dimensions.widthMm, dimensions.heightMm], isLandscape ? 'landscape' : 'portrait');
-          }
-          const container = document.getElementById(`pharmapolis-bulk-label-${idx}`);
-          const svgEl = container?.querySelector('svg');
-          if (svgEl) {
-            const { renderSvgToPdfVector } = await import('@/utils/labels/vectorPdfEngine');
-            await renderSvgToPdfVector(svgEl, pdf, {
-              x: 0,
-              y: 0,
-              width: dimensions.widthMm,
-              height: dimensions.heightMm,
-              fallbackDpi: Math.max(dpi, 600)
-            });
-          }
-        }
-
-        const dateStr = new Date().toISOString().slice(0, 10);
-        pdf.save(`PHARMAPOLIS_LABELS_BULK_${labels.length}_ITEMS_${dimensions.widthMm}x${dimensions.heightMm}mm_${dateStr}.pdf`);
-        recordLabelPrintEvent({ parts: labels.map((_, i) => i), partsCount: labels.length, trigger: 'modal_bulk' });
-      }
-    } catch (err) {
-      console.error('Error generating bulk PDF:', err);
-    } finally {
-      setIsGeneratingPdf(false);
-    }
-  };
-
-  const handleCopyLink = () => {
-    if (currentItem.targetRxUrl) {
-      navigator.clipboard.writeText(currentItem.targetRxUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }
-  };
-
   return (
     <div className={`gcp-labels-backdrop ${isStandalone ? 'is-standalone-page' : ''}`}>
-      <style>{`
-        .gcp-split-workbench {
-          display: grid;
-          grid-template-columns: minmax(360px, 0.9fr) minmax(0, 1.1fr);
-          gap: 16px;
-          align-items: start;
-          width: 100%;
-          max-width: 1320px;
-          margin: 0 auto;
-        }
-        .gcp-split-preview-col {
-          order: -1;
-          position: sticky;
-          top: 12px;
-        }
-        @media (max-width: 1024px) {
-          .gcp-split-workbench {
-            grid-template-columns: 1fr;
-          }
-          .gcp-split-preview-col {
-            order: -1;
-            position: static;
-          }
-        }
-        .gcp-labels-backdrop {
-          position: fixed;
-          inset: 0;
-          z-index: 9999;
-          background: rgba(15, 23, 42, 0.75);
-          backdrop-filter: blur(4px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 16px;
-          overflow-y: auto;
-          box-sizing: border-box;
-        }
-        .gcp-labels-backdrop.is-standalone-page {
-          position: static;
-          inset: auto;
-          z-index: 1;
-          background: transparent;
-          backdrop-filter: none;
-          padding: 0 !important;
-          min-height: auto;
-          display: flex;
-          align-items: stretch;
-          justify-content: center;
-          width: 100%;
-        }
-        .gcp-labels-backdrop.is-standalone-page .gcp-labels-dialog {
-          max-width: 100% !important;
-          width: 100% !important;
-          max-height: none;
-          height: auto;
-          box-shadow: none !important;
-          border: none !important;
-          border-radius: 0 !important;
-          background: transparent !important;
-        }
-        .gcp-labels-backdrop.is-standalone-page .gcp-labels-body {
-          max-width: 1100px;
-          margin: 0 auto;
-          width: 100%;
-          padding: 8px 16px 40px 16px;
-        }
-        .gcp-labels-dialog {
-          background: #ffffff;
-          border-radius: 12px;
-          max-width: 940px;
-          width: 100%;
-          max-height: calc(100vh - 32px);
-          max-height: calc(100dvh - 32px);
-          display: flex;
-          flex-direction: column;
-          box-shadow: 0 20px 48px -10px rgba(60, 64, 67, 0.28), 0 4px 12px rgba(60, 64, 67, 0.15);
-          overflow: hidden;
-          border: 1px solid #dadce0;
-          position: relative;
-          margin: auto;
-          box-sizing: border-box;
-        }
-        .gcp-labels-header {
-          padding: 10px 18px;
-          border-bottom: 1px solid #dadce0;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          background: #ffffff;
-          flex-shrink: 0;
-          box-sizing: border-box;
-        }
-        .gcp-labels-body {
-          flex: 1 1 auto;
-          min-height: 0;
-          overflow-y: auto;
-          padding: 12px 18px 28px 18px;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          align-items: center;
-          -webkit-overflow-scrolling: touch;
-          overscroll-behavior: contain;
-          box-sizing: border-box;
-          width: 100%;
-        }
-        .gcp-labels-sticky-footer {
-          flex-shrink: 0;
-          background: #ffffff;
-          border-top: 1px solid #dadce0;
-          padding: 10px 18px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 12px;
-          z-index: 20;
-          box-shadow: 0 -2px 8px rgba(60, 64, 67, 0.08);
-          box-sizing: border-box;
-          width: 100%;
-        }
-        .gcp-footer-desktop-specs {
-          display: block;
-          min-width: 0;
-          flex: 0 1 auto;
-          overflow: hidden;
-        }
-        .gcp-footer-mobile-specs {
-          display: none;
-        }
-        .gcp-footer-actions-wrap {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-          flex-wrap: nowrap;
-        }
-        .gcp-footer-secondary-grid {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-        }
-        .gcp-btn-primary {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          height: 36px;
-          padding: 0 16px;
-          border-radius: 4px;
-          background: #1a73e8;
-          color: #ffffff;
-          font-size: 0.82rem;
-          font-weight: 600;
-          cursor: pointer;
-          border: 1px solid #1a73e8;
-          box-shadow: 0 1px 2px rgba(60, 64, 67, 0.3);
-          transition: background 0.15s, box-shadow 0.15s;
-          white-space: nowrap;
-          flex-shrink: 0;
-        }
-        .gcp-btn-primary:hover:not(:disabled) {
-          background: #1557b0;
-          box-shadow: 0 1px 3px rgba(60, 64, 67, 0.4);
-        }
-        .gcp-btn-secondary {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          height: 36px;
-          padding: 0 12px;
-          border-radius: 4px;
-          background: #ffffff;
-          border: 1px solid #dadce0;
-          color: #1a73e8;
-          font-size: 0.80rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.15s, border-color 0.15s;
-          white-space: nowrap;
-          flex-shrink: 0;
-        }
-        .gcp-btn-secondary:hover {
-          background: #f8fafd;
-          border-color: #1a73e8;
-        }
-        .gcp-btn-copy {
-          color: #3c4043;
-          font-weight: 500;
-        }
-        .gcp-btn-copy:hover {
-          color: #202124;
-        }
-
-        /* ── Google Cloud Resource Selector (Dedicated Full-Width Banner) ── */
-        .gcp-resource-selector-card {
-          width: 100%;
-          max-width: 860px;
-          background: #ffffff;
-          border: 1px solid #c2e7ff;
-          border-left: 4px solid #1a73e8;
-          border-radius: 8px;
-          padding: 10px 14px;
-          box-shadow: 0 1px 3px rgba(60, 64, 67, 0.08);
-          box-sizing: border-box;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          flex-shrink: 0;
-        }
-        .gcp-resource-header-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          flex-wrap: wrap;
-        }
-        .gcp-resource-icon-box {
-          width: 28px;
-          height: 28px;
-          border-radius: 6px;
-          background: #e8f0fe;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        .gcp-resource-title-label {
-          font-size: 0.68rem;
-          font-weight: 700;
-          color: #5f6368;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-        }
-        .gcp-resource-subtitle-code {
-          font-size: 0.74rem;
-          font-weight: 600;
-          color: #1a73e8;
-        }
-        .gcp-resource-count-badge {
-          font-size: 0.70rem;
-          font-weight: 600;
-          color: #1a73e8;
-          background: #e8f0fe;
-          padding: 2px 8px;
-          border-radius: 12px;
-          border: 1px solid #d2e3fc;
-          white-space: nowrap;
-        }
-        .gcp-resource-nav-btn {
-          width: 30px;
-          height: 30px;
-          border-radius: 4px;
-          border: 1px solid #dadce0;
-          background: #ffffff;
-          color: #5f6368;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: all 0.15s;
-        }
-        .gcp-resource-nav-btn:hover:not(:disabled) {
-          background: #f1f3f4;
-          color: #202124;
-          border-color: #1a73e8;
-        }
-        .gcp-resource-nav-btn:disabled {
-          opacity: 0.4;
-          cursor: not-allowed;
-        }
-        .gcp-resource-select {
-          width: 100%;
-          height: 40px;
-          padding: 0 34px 0 12px;
-          border-radius: 6px;
-          border: 1.5px solid #1a73e8;
-          background: #ffffff;
-          font-size: 0.83rem;
-          letter-spacing: -0.01em;
-          font-weight: 600;
-          color: #202124;
-          cursor: pointer;
-          appearance: none;
-          -webkit-appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231a73e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 12px center;
-          outline: none;
-          box-sizing: border-box;
-        }
-        .gcp-resource-select:focus {
-          box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.2);
-        }
-        .gcp-resource-details-strip {
-          display: flex;
-          align-items: center;
-          gap: 8px 14px;
-          flex-wrap: wrap;
-          background: #f8fafd;
-          border: 1px solid #e8eaed;
-          border-radius: 6px;
-          padding: 8px 12px;
-        }
-        .gcp-resource-detail-item {
-          display: inline-flex;
-          align-items: baseline;
-          gap: 6px;
-          flex-wrap: wrap;
-        }
-        .gcp-detail-tag {
-          font-size: 0.68rem;
-          font-weight: 700;
-          color: #5f6368;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
-        }
-        .gcp-detail-text {
-          font-size: 0.82rem;
-          font-weight: 600;
-          color: #202124;
-          word-break: break-word;
-        }
-        .gcp-detail-patient {
-          color: #202124;
-          font-weight: 700;
-        }
-        .gcp-detail-formula {
-          color: #1a73e8;
-          font-weight: 700;
-        }
-
-        /* ── Controls Toolbar (Structured 2-Row Layout) ── */
-        .gcp-controls-toolbar {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          background: #ffffff;
-          padding: 10px 14px;
-          border-radius: 8px;
-          border: 1px solid #dadce0;
-          width: 100%;
-          max-width: 960px;
-          margin: 0 auto;
-          box-sizing: border-box;
-          box-shadow: 0 1px 3px rgba(60, 64, 67, 0.06);
-        }
-        .gcp-toolbar-row-top {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 8px 14px;
-          width: 100%;
-        }
-        .gcp-toolbar-group {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px 12px;
-          flex: 1 1 auto;
-          min-width: 0;
-        }
-        .gcp-toolbar-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.72rem;
-          color: #1a73e8;
-          background: #e8f0fe;
-          border: 1px solid #d2e3fc;
-          padding: 4px 10px;
-          border-radius: 4px;
-          font-weight: 600;
-          white-space: nowrap;
-          flex-shrink: 0;
-        }
-        .gcp-toolbar-row-bottom {
-          display: flex;
-          align-items: center;
-          justify-content: flex-start;
-          flex-wrap: wrap;
-          gap: 8px;
-          width: 100%;
-          padding-top: 8px;
-          border-top: 1px dashed #e8eaed;
-        }
-        .gcp-toolbar-control {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .gcp-toolbar-label {
-          font-size: 0.70rem;
-          font-weight: 700;
-          color: #5f6368;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
-          white-space: nowrap;
-        }
-        .gcp-toolbar-select {
-          height: 32px;
-          padding: 0 24px 0 8px;
-          border-radius: 4px;
-          border: 1px solid #dadce0;
-          background: #ffffff;
-          font-size: 0.78rem;
-          font-weight: 600;
-          color: #202124;
-          cursor: pointer;
-          appearance: none;
-          -webkit-appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6368' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 6px center;
-          outline: none;
-          transition: border-color 0.15s;
-        }
-        .gcp-toolbar-select:focus {
-          border-color: #1a73e8;
-        }
-        .gcp-toolbar-btn {
-          height: 32px;
-          padding: 0 12px;
-          border-radius: 4px;
-          border: 1px solid #dadce0;
-          background: #ffffff;
-          color: #3c4043;
-          font-size: 0.76rem;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          transition: all 0.15s;
-        }
-        .gcp-toolbar-btn:hover {
-          border-color: #1a73e8;
-          color: #1a73e8;
-        }
-
-        /* ── Google Cloud Resource Editor Header & Toolbar Bar ── */
-        .gcp-editor-header-bar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          background: #f8fafd;
-          border-bottom: 1px solid #dadce0;
-          padding: 0 12px;
-          min-height: 42px;
-          box-sizing: border-box;
-          gap: 12px;
-        }
-        .gcp-editor-tabs-wrap {
-          display: flex;
-          align-items: center;
-          gap: 2px;
-          height: 100%;
-        }
-        .gcp-editor-tab-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 0 12px;
-          height: 42px;
-          background: transparent;
-          border: none;
-          border-bottom: 2px solid transparent;
-          color: #5f6368;
-          font-size: 0.76rem;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          box-sizing: border-box;
-        }
-        .gcp-editor-tab-btn:hover {
-          color: #202124;
-          background: rgba(0, 0, 0, 0.02);
-        }
-        .gcp-editor-tab-btn.active {
-          color: #1a73e8;
-          font-weight: 600;
-          border-bottom: 2px solid #1a73e8;
-          background: transparent;
-        }
-        .gcp-editor-actions-wrap {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-        .gcp-editor-save-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          height: 30px;
-          padding: 0 12px;
-          border-radius: 4px;
-          background: #1a73e8;
-          color: #ffffff;
-          border: 1px solid #1a73e8;
-          font-size: 0.74rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.15s;
-          box-shadow: 0 1px 2px rgba(60,64,67,0.2);
-          white-space: nowrap;
-        }
-        .gcp-editor-save-btn:hover:not(:disabled) {
-          background: #1557b0;
-          border-color: #1557b0;
-          box-shadow: 0 1px 3px rgba(60,64,67,0.3);
-        }
-        .gcp-editor-save-btn:disabled {
-          opacity: 0.7;
-          cursor: wait;
-        }
-        .gcp-editor-save-btn.is-success {
-          background: #e6f4ea;
-          color: #137333;
-          border-color: #ceead6;
-          box-shadow: none;
-        }
-        .gcp-editor-aux-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-          height: 30px;
-          padding: 0 10px;
-          border-radius: 4px;
-          background: #ffffff;
-          border: 1px solid #dadce0;
-          color: #3c4043;
-          font-size: 0.74rem;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.15s;
-          white-space: nowrap;
-        }
-        .gcp-editor-aux-btn:hover {
-          background: #f1f3f4;
-          border-color: #bdc1c6;
-          color: #202124;
-        }
-        .gcp-editor-reset-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 5px;
-          height: 30px;
-          padding: 0 10px;
-          border-radius: 4px;
-          background: #ffffff;
-          border: 1px solid #dadce0;
-          color: #d93025;
-          font-size: 0.74rem;
-          font-weight: 500;
-          cursor: pointer;
-          transition: all 0.15s;
-          white-space: nowrap;
-        }
-        .gcp-editor-reset-btn:hover {
-          background: #fce8e6;
-          border-color: #fad2cf;
-        }
-
-        /* ── Responsive 12-Column Google Cloud Editor Form (NO INNER SCROLL TRAP) ── */
-        .gcp-editor-container {
-          padding: 14px 16px;
-          background: #fafbfc;
-          overflow: visible;
-          box-sizing: border-box;
-          width: 100%;
-        }
-        .gcp-editor-fields-grid {
-          display: grid;
-          grid-template-columns: repeat(12, 1fr);
-          gap: 12px;
-          width: 100%;
-          box-sizing: border-box;
-        }
-        .gcp-col-12 { grid-column: span 12; }
-        .gcp-col-8  { grid-column: span 8; }
-        .gcp-col-6  { grid-column: span 6; }
-        .gcp-col-5  { grid-column: span 5; }
-        .gcp-col-4  { grid-column: span 4; }
-        .gcp-col-3  { grid-column: span 3; }
-
-        .gcp-field-wrap {
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-          box-sizing: border-box;
-        }
-        .gcp-form-label {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          font-size: 0.70rem;
-          font-weight: 700;
-          color: #5f6368;
-          text-transform: uppercase;
-          letter-spacing: 0.04em;
-          margin-bottom: 2px;
-        }
-        .gcp-form-input {
-          width: 100%;
-          height: 38px;
-          font-size: 0.86rem;
-          font-weight: 500;
-          color: #202124;
-          background: #ffffff;
-          border: 1px solid #dadce0;
-          border-radius: 4px;
-          padding: 0 10px;
-          box-sizing: border-box;
-          transition: border-color 0.15s, box-shadow 0.15s;
-        }
-        .gcp-form-input:focus {
-          border-color: #1a73e8;
-          outline: none;
-          box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
-        }
-        .gcp-form-textarea {
-          width: 100%;
-          font-size: 0.84rem;
-          line-height: 1.45;
-          padding: 8px 10px;
-          border: 1px solid #dadce0;
-          border-radius: 4px;
-          box-sizing: border-box;
-          background: #ffffff;
-          color: #202124;
-          transition: border-color 0.15s, box-shadow 0.15s;
-        }
-        .gcp-form-textarea:focus {
-          border-color: #1a73e8;
-          outline: none;
-          box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
-        }
-
-        /* ── Compact screens (<= 768px): Strictly following Rule #23 and Google Cloud Mobile UX ── */
-        @media (max-width: 768px) {
-          .gcp-labels-backdrop:not(.is-standalone-page) {
-            padding: 0 !important;
-            align-items: flex-end !important;
-          }
-          .gcp-labels-backdrop.is-standalone-page {
-            padding: 8px 8px 32px 8px !important;
-          }
-          .gcp-labels-backdrop:not(.is-standalone-page) .gcp-labels-dialog {
-            max-height: 100dvh !important;
-            height: 100dvh !important;
-            border-radius: 14px 14px 0 0 !important;
-            border: none !important;
-            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25) !important;
-          }
-          .gcp-labels-backdrop.is-standalone-page .gcp-labels-dialog {
-            border-radius: 8px !important;
-            height: auto !important;
-            max-height: none !important;
-          }
-          .gcp-labels-header {
-            padding: 10px 14px !important;
-          }
-          .gcp-labels-body {
-            padding: 10px 12px 32px 12px !important;
-            gap: 10px !important;
-          }
-          .gcp-labels-sticky-footer {
-            padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 10px)) 14px !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 8px !important;
-            background: #ffffff !important;
-            border-top: 1px solid #dadce0 !important;
-            box-shadow: 0 -4px 18px rgba(60, 64, 67, 0.12) !important;
-          }
-          .gcp-footer-desktop-specs {
-            display: none !important;
-          }
-          .gcp-footer-mobile-specs {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            gap: 8px !important;
-            font-size: 0.76rem !important;
-            color: #5f6368 !important;
-            padding: 0 2px !important;
-          }
-          .gcp-footer-actions-wrap {
-            width: 100% !important;
-            display: flex !important;
-            flex-direction: column !important;
-            gap: 8px !important;
-          }
-          .gcp-btn-primary {
-            width: 100% !important;
-            height: 44px !important;
-            min-height: 44px !important;
-            font-size: 0.88rem !important;
-            border-radius: 6px !important;
-            font-weight: 700 !important;
-          }
-          .gcp-btn-secondary {
-            width: 100% !important;
-            height: 42px !important;
-            min-height: 42px !important;
-            font-size: 0.82rem !important;
-            border-radius: 6px !important;
-          }
-          .gcp-footer-secondary-grid {
-            display: grid !important;
-            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
-            gap: 8px !important;
-            width: 100% !important;
-          }
-          .gcp-footer-secondary-grid .gcp-btn-secondary {
-            width: 100% !important;
-            height: 40px !important;
-            min-height: 40px !important;
-            justify-content: center !important;
-          }
-          .gcp-editor-container {
-            padding: 10px 10px 24px 10px !important;
-            max-height: none !important;
-            overflow: visible !important;
-          }
-          .gcp-editor-fields-grid {
-            grid-template-columns: 1fr !important;
-            gap: 12px !important;
-          }
-          .gcp-col-12, .gcp-col-8, .gcp-col-6, .gcp-col-5, .gcp-col-4, .gcp-col-3 {
-            grid-column: span 1 !important;
-          }
-          .gcp-form-input {
-            height: 44px !important;
-            min-height: 44px !important;
-            font-size: 16px !important; /* Prevents iOS Safari 120% auto-zoom */
-            padding: 0 12px !important;
-            border-radius: 6px !important;
-          }
-          .gcp-form-textarea {
-            font-size: 15px !important;
-            padding: 10px 12px !important;
-            border-radius: 6px !important;
-            min-height: 96px !important;
-          }
-          .gcp-form-label {
-            font-size: 0.72rem !important;
-            margin-bottom: 4px !important;
-          }
-          .gcp-resource-select {
-            height: 44px !important;
-            font-size: 13.5px !important;
-            border-radius: 6px !important;
-          }
-          .gcp-resource-nav-btn {
-            width: 38px !important;
-            height: 38px !important;
-            border-radius: 6px !important;
-          }
-          .gcp-resource-details-strip {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 6px !important;
-          }
-          .gcp-controls-toolbar {
-            padding: 8px 10px !important;
-            gap: 8px !important;
-          }
-          .gcp-toolbar-row-top {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 8px !important;
-          }
-          .gcp-toolbar-group {
-            width: 100% !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 8px !important;
-          }
-          .gcp-toolbar-control {
-            width: 100% !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 4px !important;
-          }
-          .gcp-toolbar-select {
-            width: 100% !important;
-            height: 40px !important;
-            font-size: 14px !important;
-          }
-          .gcp-toolbar-badge {
-            align-self: flex-start !important;
-          }
-          .gcp-toolbar-btn {
-            height: 38px !important;
-            font-size: 13px !important;
-            padding: 0 10px !important;
-          }
-          .gcp-editor-header-bar {
-            padding: 8px 10px !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 8px !important;
-          }
-          .gcp-editor-tabs-wrap {
-            width: 100% !important;
-            display: flex !important;
-          }
-          .gcp-editor-tab-btn {
-            flex: 1 1 50% !important;
-            justify-content: center !important;
-            height: 36px !important;
-          }
-          .gcp-editor-actions-wrap {
-            width: 100% !important;
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 6px !important;
-          }
-          .gcp-editor-save-btn {
-            width: 100% !important;
-            height: 40px !important;
-            justify-content: center !important;
-            font-size: 0.82rem !important;
-          }
-          .gcp-editor-aux-btn,
-          .gcp-editor-reset-btn {
-            flex: 1 1 calc(50% - 3px) !important;
-            min-width: 66px !important;
-            height: 36px !important;
-            justify-content: center !important;
-          }
-        }
-      `}</style>
 
       <div className="gcp-labels-dialog">
         {/* Header (Only in popup modal mode; hidden in standalone GCP studio) */}
@@ -2119,7 +1002,7 @@ export default function PharmacyLabelsModal({
                 type="button"
                 onClick={() => {
                   setModalMainTab('label');
-                  setIsEditing(false);
+                  setEditMode(false);
                 }}
                 style={{
                   display: 'inline-flex',
@@ -2128,23 +1011,23 @@ export default function PharmacyLabelsModal({
                   padding: '5px 12px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: modalMainTab === 'label' ? '#ffffff' : 'transparent',
-                  color: modalMainTab === 'label' ? '#1a73e8' : '#5f6368',
-                  fontWeight: modalMainTab === 'label' ? 800 : 600,
+                  background: modalMainTab === 'label' && !isEditing ? '#ffffff' : 'transparent',
+                  color: modalMainTab === 'label' && !isEditing ? '#1a73e8' : '#5f6368',
+                  fontWeight: modalMainTab === 'label' && !isEditing ? 800 : 600,
                   fontSize: '0.75rem',
                   cursor: 'pointer',
-                  boxShadow: modalMainTab === 'label' ? '0 1px 3px rgba(60,64,67,0.15)' : 'none',
+                  boxShadow: modalMainTab === 'label' && !isEditing ? '0 1px 3px rgba(60,64,67,0.15)' : 'none',
                   transition: 'all 0.15s ease',
                 }}
               >
                 <span>🏷️</span>
-                <span>{isEs ? 'Etiqueta' : 'Label'}</span>
+                <span>{isEs ? 'Vista Previa' : 'Preview'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setModalMainTab('edit');
-                  setIsEditing(true);
+                  setEditMode(true);
                 }}
                 style={{
                   display: 'inline-flex',
@@ -2153,12 +1036,12 @@ export default function PharmacyLabelsModal({
                   padding: '5px 12px',
                   borderRadius: '6px',
                   border: 'none',
-                  background: modalMainTab === 'edit' ? '#ffffff' : 'transparent',
-                  color: modalMainTab === 'edit' ? '#1a73e8' : '#5f6368',
-                  fontWeight: modalMainTab === 'edit' ? 800 : 600,
+                  background: (modalMainTab === 'edit' || (modalMainTab === 'label' && isEditing)) ? '#ffffff' : 'transparent',
+                  color: (modalMainTab === 'edit' || (modalMainTab === 'label' && isEditing)) ? '#1a73e8' : '#5f6368',
+                  fontWeight: (modalMainTab === 'edit' || (modalMainTab === 'label' && isEditing)) ? 800 : 600,
                   fontSize: '0.75rem',
                   cursor: 'pointer',
-                  boxShadow: modalMainTab === 'edit' ? '0 1px 3px rgba(60,64,67,0.15)' : 'none',
+                  boxShadow: (modalMainTab === 'edit' || (modalMainTab === 'label' && isEditing)) ? '0 1px 3px rgba(60,64,67,0.15)' : 'none',
                   transition: 'all 0.15s ease',
                 }}
               >
@@ -2169,7 +1052,7 @@ export default function PharmacyLabelsModal({
                 type="button"
                 onClick={() => {
                   setModalMainTab('refill');
-                  setIsEditing(false);
+                  setEditMode(false);
                 }}
                 style={{
                   display: 'inline-flex',
@@ -2496,14 +1379,62 @@ export default function PharmacyLabelsModal({
                 onCancel={() => setModalMainTab('label')}
               />
             </div>
-          ) : modalMainTab === 'label' ? (
+          ) : (modalMainTab === 'label' || modalMainTab === 'edit') ? (
             <>
+              {pendingPartSwitchIdx !== null && (
+                <div className="gcp-dirty-guard-banner" role="alert">
+                  <span>
+                    ⚠️ {isEs
+                      ? `Tienes cambios sin guardar en Parte ${selectedProductIdx + 1}. ¿Qué deseas hacer antes de pasar a Parte ${pendingPartSwitchIdx + 1}?`
+                      : `You have unsaved changes in Part ${selectedProductIdx + 1}. What would you like to do before switching to Part ${pendingPartSwitchIdx + 1}?`}
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="gcp-btn-primary"
+                      disabled={isSavingToFirebase}
+                      onClick={async () => {
+                        const targetIdx = pendingPartSwitchIdx;
+                        const ok = await handleSaveToFirebase();
+                        if (ok) commitSelectProduct(targetIdx);
+                      }}
+                      style={{ minHeight: '34px', padding: '4px 12px', fontSize: '0.75rem' }}
+                    >
+                      {isEs ? 'Guardar y cambiar' : 'Save & Switch'}
+                    </button>
+                    <button
+                      type="button"
+                      className="gcp-btn-secondary"
+                      onClick={() => {
+                        const targetIdx = pendingPartSwitchIdx;
+                        handleResetOriginal();
+                        commitSelectProduct(targetIdx);
+                      }}
+                      style={{ minHeight: '34px', padding: '4px 10px', fontSize: '0.75rem' }}
+                    >
+                      {isEs ? 'Descartar y cambiar' : 'Discard & Switch'}
+                    </button>
+                    <button
+                      type="button"
+                      className="gcp-btn-secondary"
+                      onClick={() => setPendingPartSwitchIdx(null)}
+                      style={{ minHeight: '34px', padding: '4px 10px', fontSize: '0.75rem' }}
+                    >
+                      {isEs ? 'Cancelar' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <LabelsStepSelector
                 isEs={isEs}
                 fulfillmentMode={fulfillmentMode}
                 activeVariant={activeVariant}
                 hideShippingLabel={hideShippingLabel}
                 showPrintSettings={showPrintSettings}
+                isEditing={isEditing}
+                canEdit={!readOnly}
+                isDirty={isCurrentPartDirty}
                 dimensions={dimensions}
                 onSelectDelivery={() => {
                   setFulfillmentMode('internal');
@@ -2518,6 +1449,7 @@ export default function PharmacyLabelsModal({
                   }
                 }}
                 onSelectExternalSupplier={() => setFulfillmentMode('external_supplier')}
+                onToggleEdit={(next) => setEditMode(next)}
                 onToggleSettings={() => setShowPrintSettings((prev) => !prev)}
               />
 
@@ -2755,25 +1687,48 @@ export default function PharmacyLabelsModal({
           {/* Online Label Editor & Live SVG Preview (Split-View on Desktop when Editing) */}
           <div className={isEditing ? 'gcp-split-workbench' : undefined} style={!isEditing ? { width: '100%' } : undefined}>
           {isEditing && (
-            <div style={{
-              width: '100%',
-              maxWidth: '960px',
-              margin: '0 auto',
-              background: '#ffffff',
-              border: '1px solid #1a73e8',
-              borderRadius: '8px',
-              boxShadow: '0 4px 12px rgba(26,115,232,0.12)',
-              overflow: 'hidden',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              flexShrink: 0,
-              marginBottom: '6px'
-            }}>
-              {/* Editor Header Bar with Tabs and Actions */}
+            <div
+              ref={editorPanelRef}
+              style={{
+                width: '100%',
+                maxWidth: '960px',
+                margin: '0 auto',
+                background: '#ffffff',
+                border: '1px solid #1a73e8',
+                borderRadius: '8px',
+                boxShadow: '0 4px 12px rgba(26,115,232,0.12)',
+                overflow: 'clip',
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                flexShrink: 0,
+                marginBottom: '6px'
+              }}
+            >
+              {/* Editor Header Bar with Clear Active Label Context, Tabs & Actions */}
               <div className="gcp-editor-header-bar">
-                {/* Tabs & Approval Status (Golden Rule #8 & #28) */}
                 <div className="gcp-editor-tabs-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      background: '#1a73e8',
+                      color: '#ffffff',
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <Edit3 size={12} />
+                    <span>
+                      {activeVariant === 'shipping'
+                        ? (isEs ? 'Editando: 2. Shipping (Hair)' : 'Editing: 2. Shipping (Hair)')
+                        : (isEs ? 'Editando: 1. Delivery (Clínica)' : 'Editing: 1. Delivery (Client)')}
+                    </span>
+                  </span>
                   {!externalEditorTab && (
                     <>
                       <button
@@ -3419,7 +2374,7 @@ export default function PharmacyLabelsModal({
 
                     {/* Row 2: Product Title / Formula (Delivery only) */}
                     {activeVariant !== 'shipping' && (
-                    <div className="gcp-col-12 gcp-field-wrap">
+                    <div className="gcp-col-12 gcp-field-wrap" data-field-key="productTitle">
                       <label className="gcp-form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <span>{isEs ? 'Título Producto / Fórmula' : 'Product Title / Formula'}</span>
@@ -3493,7 +2448,7 @@ export default function PharmacyLabelsModal({
                       const isCustomShippingTitle = Boolean(currentItem.shippingTitle && currentItem.shippingTitle !== defaultShippingTitle);
                       const isPresetShippingTitle = hairSuggestions.includes(activeShippingTitle);
                       return (
-                      <div className="gcp-col-12 gcp-field-wrap">
+                      <div className="gcp-col-12 gcp-field-wrap" data-field-key="shippingTitle">
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
                           <label className="gcp-form-label" htmlFor="gcp-shipping-name-select" style={{ marginBottom: 0 }}>
                             <span>{isEs ? 'Nombre para Aduanas / Shipping' : 'Customs / Shipping Name'}</span>
@@ -3670,13 +2625,14 @@ export default function PharmacyLabelsModal({
                             ...prev,
                             [selectedProductIdx]: updated
                           }));
+                          markPartDirty(selectedProductIdx);
                           setMarkdownText(newMd);
                           onLabelDataChange?.(selectedProductIdx, updated);
                         }}
                       />
                     </div>
 
-                    <div className="gcp-col-6 gcp-field-wrap">
+                    <div className="gcp-col-6 gcp-field-wrap" data-field-key="clinic">
                       <label className="gcp-form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                         <span style={{ whiteSpace: 'nowrap' }}>{isEs ? 'Clínica en Etiqueta' : 'Clinic on Label'}</span>
                         {currentItem.clinicName ? (
@@ -3734,6 +2690,7 @@ export default function PharmacyLabelsModal({
                             ...prev,
                             [selectedProductIdx]: updated
                           }));
+                          markPartDirty(selectedProductIdx);
                           setMarkdownText(newMd);
                           onLabelDataChange?.(selectedProductIdx, updated);
                         }}
@@ -3744,7 +2701,7 @@ export default function PharmacyLabelsModal({
                       </div>
                     </div>
 
-                    <div className="gcp-col-12 gcp-field-wrap">
+                    <div className="gcp-col-12 gcp-field-wrap" data-field-key="apis">
                       <label className="gcp-form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <span>{isEs ? 'Principios Activos y Concentración' : 'Active Ingredients & Strength'}</span>
@@ -3783,7 +2740,7 @@ export default function PharmacyLabelsModal({
                       />
                     </div>
 
-                    <div className="gcp-col-12 gcp-field-wrap">
+                    <div className="gcp-col-12 gcp-field-wrap" data-field-key="directions">
                       <label className="gcp-form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <span>{isEs ? 'Posología / Modo de Empleo (Directions for Use)' : 'Directions for Use'}</span>
@@ -4105,280 +3062,59 @@ export default function PharmacyLabelsModal({
                   </div>
                 )}
               </div>
+
+              {/* Sticky Editor Action Bar: Unsaved Pill + Discard + Save (⌘S) + Save & Next + Save All */}
+              <LabelEditorStickyBar
+                isEs={isEs}
+                isDirty={isCurrentPartDirty}
+                isSaving={isSavingToFirebase}
+                isBatchSaving={isBatchSaving}
+                saveSuccess={firebaseSaveSuccess}
+                canSave={saveSecurity.canSave}
+                dateValid={dateValidation.valid}
+                disabledReason={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : saveSecurity.reason}
+                labelsCount={labels.length}
+                selectedProductIdx={selectedProductIdx}
+                dirtyPartsCount={dirtyPartsCount}
+                onDiscard={handleResetOriginal}
+                onSave={() => handleSaveToFirebase()}
+                onSaveAndNext={handleSaveAndNextPart}
+                onSaveAllParts={handleSaveAllDirtyParts}
+              />
             </div>
           )}
 
-          {/* High-Precision Interactive Vector SVG Preview Frame */}
-          <div
-            className={isEditing ? 'gcp-split-preview-col' : undefined}
-            style={{
-              width: '100%',
-              maxWidth: '960px',
-              margin: '0 auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-              flexShrink: 0,
-              boxSizing: 'border-box'
+          {/* Unified Live Preview Column (Delivery + Shipping with clear Edit buttons & 1-click Hair selector) */}
+          <LabelsPreviewColumn
+            isEditing={isEditing}
+            isEs={isEs}
+            activeVariant={activeVariant}
+            hideShippingLabel={hideShippingLabel}
+            shippingSameAsDelivery={shippingSameAsDelivery}
+            zoomLevel={zoomLevel}
+            setZoomLevel={setZoomLevel}
+            dimensions={dimensions}
+            currentItem={currentItem}
+            labels={labels}
+            selectedProductIdx={selectedProductIdx}
+            colorMode={colorMode}
+            showCutGuides={showCutGuides}
+            boldPosology={boldPosology}
+            svgContainerRef={svgContainerRef}
+            legibilityBadge={<FontLegibilityPill pt={minPatientPt} isEs={isEs} compact={false} threshold={legalThreshold} />}
+            canEdit={!readOnly}
+            canSave={saveSecurity.canSave && dateValidation.valid}
+            isSaving={isSavingToFirebase}
+            isDirty={isCurrentPartDirty}
+            onEditDelivery={handleOpenEditDelivery}
+            onEditShipping={handleOpenEditShipping}
+            onQuickShippingTitleChange={(val) => {
+              setFulfillmentMode('internal');
+              setActiveVariant('shipping');
+              handleFieldChange('shippingTitle', val);
             }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px', flexWrap: 'wrap', gap: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  {isEs ? 'Vistas Previas (Pulsa para editar)' : 'Live Previews (Click to edit)'}
-                </span>
-                <FontLegibilityPill pt={minPatientPt} isEs={isEs} compact={false} threshold={legalThreshold} />
-              </div>
-
-              {/* Multi-step Zoom Bar */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ fontSize: '0.68rem', color: '#5f6368', textTransform: 'uppercase', fontWeight: 600, marginRight: '2px' }}>
-                  Zoom:
-                </span>
-                <div style={{ display: 'inline-flex', background: '#f1f3f4', padding: '2px', borderRadius: '4px', gap: '2px' }}>
-                  {[
-                    { id: 'fit', label: isEs ? 'Ajustar' : 'Fit' },
-                    { id: 1, label: '100%' },
-                    { id: 1.5, label: '150%' },
-                    { id: 2, label: '200%' }
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setZoomLevel(opt.id)}
-                      style={{
-                        padding: '3px 8px',
-                        borderRadius: '3px',
-                        border: 'none',
-                        background: zoomLevel === opt.id ? '#ffffff' : 'transparent',
-                        color: zoomLevel === opt.id ? '#1a73e8' : '#5f6368',
-                        fontSize: '0.70rem',
-                        fontWeight: zoomLevel === opt.id ? 700 : 500,
-                        boxShadow: zoomLevel === opt.id ? '0 1px 2px rgba(60,64,67,0.15)' : 'none',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Card 1: Delivery Label (Clinical Client Label — Clickable) */}
-            {(() => {
-              const isDeliveryActive = activeVariant !== 'shipping';
-              const deliveryVariant = activeVariant === 'shipping' ? 'backQr' : activeVariant;
-              return (
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    setFulfillmentMode('internal');
-                    if (activeVariant === 'shipping') setActiveVariant('backQr');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setFulfillmentMode('internal');
-                      if (activeVariant === 'shipping') setActiveVariant('backQr');
-                    }
-                  }}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    borderRadius: '10px',
-                    padding: '10px',
-                    border: isDeliveryActive ? '2px solid #1a73e8' : '1px solid #dadce0',
-                    background: isDeliveryActive ? '#f8fbff' : '#ffffff',
-                    boxShadow: isDeliveryActive
-                      ? '0 4px 14px rgba(26, 115, 232, 0.14)'
-                      : '0 1px 3px rgba(60, 64, 67, 0.06)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 750, color: isDeliveryActive ? '#1a73e8' : '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {isEs ? '1. Delivery Label (Cliente)' : '1. Delivery Label (Client)'}
-                    </span>
-                    <span style={{
-                      fontSize: '0.66rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                      background: isDeliveryActive ? '#1a73e8' : '#f1f5f9',
-                      color: isDeliveryActive ? '#ffffff' : '#64748b'
-                    }}>
-                      {isDeliveryActive ? (isEs ? '✓ Editando' : '✓ Editing') : (isEs ? 'Pulsa para editar' : 'Click to edit')}
-                    </span>
-                  </div>
-                  <div
-                    ref={isDeliveryActive ? svgContainerRef : undefined}
-                    style={{
-                      width: '100%',
-                      borderRadius: '8px',
-                      border: '1px solid #e2e8f0',
-                      overflow: 'auto',
-                      background: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: zoomLevel === 'fit' ? 'center' : 'flex-start',
-                      padding: zoomLevel === 'fit' ? '8px' : '16px',
-                      maxHeight: zoomLevel === 'fit' ? 'clamp(170px, 28vh, 240px)' : '400px',
-                      boxSizing: 'border-box'
-                    }}
-                  >
-                    <div style={{
-                      width: zoomLevel === 'fit'
-                        ? 'auto'
-                        : zoomLevel === 1
-                          ? '380px'
-                          : zoomLevel === 1.5
-                            ? '620px'
-                            : '860px',
-                      height: zoomLevel === 'fit' ? '100%' : 'auto',
-                      maxWidth: zoomLevel === 'fit' ? '100%' : 'none',
-                      maxHeight: zoomLevel === 'fit' ? 'clamp(160px, 26vh, 225px)' : 'none',
-                      aspectRatio: `${dimensions.widthMm} / ${dimensions.heightMm}`,
-                      flexShrink: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      margin: zoomLevel === 'fit' ? '0' : '0 auto'
-                    }}>
-                      <PharmapolisLabelSvg
-                        labelData={{
-                          ...currentItem,
-                          shippingTitle: currentItem.shippingTitle || getLegacyLabelSuggestions(currentItem, labels)[0] || '',
-                          partLabel: currentItem.partLabel || (labels.length > 1 ? `Part ${(selectedProductIdx || 0) + 1} of ${labels.length}` : ''),
-                          partIndex: selectedProductIdx || 0,
-                          totalParts: labels.length
-                        }}
-                        variant={deliveryVariant}
-                        widthMm={dimensions.widthMm}
-                        heightMm={dimensions.heightMm}
-                        colorMode={colorMode}
-                        showCutGuides={showCutGuides}
-                        boldPosology={boldPosology}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Card 2: Shipping Label (Simple Customs / Outer Parcel — Clickable) */}
-            {!hideShippingLabel && (() => {
-              const isShippingActive = activeVariant === 'shipping';
-              return (
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    setFulfillmentMode('internal');
-                    setActiveVariant('shipping');
-                    if (!currentItem.shippingTitle) {
-                      const defTitle = getLegacyLabelSuggestions(currentItem, labels)[0] || getCustomsFriendlySuggestions(currentItem)[0];
-                      if (defTitle) handleFieldChange('shippingTitle', defTitle);
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setFulfillmentMode('internal');
-                      setActiveVariant('shipping');
-                    }
-                  }}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    borderRadius: '10px',
-                    padding: '10px',
-                    border: isShippingActive ? '2px solid #1a73e8' : '1px solid #dadce0',
-                    background: isShippingActive ? '#f8fbff' : '#ffffff',
-                    boxShadow: isShippingActive
-                      ? '0 4px 14px rgba(26, 115, 232, 0.14)'
-                      : '0 1px 3px rgba(60, 64, 67, 0.06)',
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 750, color: isShippingActive ? '#1a73e8' : '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {shippingSameAsDelivery
-                        ? (isEs ? '2. Shipping Label (= Delivery)' : '2. Shipping Label (= Delivery)')
-                        : (isEs ? '2. Shipping Label (Envío / Aduanas)' : '2. Shipping Label (Simple / Customs)')}
-                    </span>
-                    <span style={{
-                      fontSize: '0.66rem',
-                      fontWeight: 700,
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                      background: isShippingActive ? '#1a73e8' : '#f1f5f9',
-                      color: isShippingActive ? '#ffffff' : '#64748b'
-                    }}>
-                      {isShippingActive ? (isEs ? '✓ Editando' : '✓ Editing') : (isEs ? 'Pulsa para editar' : 'Click to edit')}
-                    </span>
-                  </div>
-                  <div
-                    ref={isShippingActive ? svgContainerRef : undefined}
-                    style={{
-                      width: '100%',
-                      borderRadius: '8px',
-                      border: '1px solid #e2e8f0',
-                      overflow: 'auto',
-                      background: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: zoomLevel === 'fit' ? 'center' : 'flex-start',
-                      padding: zoomLevel === 'fit' ? '8px' : '16px',
-                      maxHeight: zoomLevel === 'fit' ? 'clamp(170px, 28vh, 240px)' : '400px',
-                      boxSizing: 'border-box'
-                    }}
-                  >
-                    <div style={{
-                      width: zoomLevel === 'fit'
-                        ? 'auto'
-                        : zoomLevel === 1
-                          ? '380px'
-                          : zoomLevel === 1.5
-                            ? '620px'
-                            : '860px',
-                      height: zoomLevel === 'fit' ? '100%' : 'auto',
-                      maxWidth: zoomLevel === 'fit' ? '100%' : 'none',
-                      maxHeight: zoomLevel === 'fit' ? 'clamp(160px, 26vh, 225px)' : 'none',
-                      aspectRatio: `${dimensions.widthMm} / ${dimensions.heightMm}`,
-                      flexShrink: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      margin: zoomLevel === 'fit' ? '0' : '0 auto'
-                    }}>
-                      <PharmapolisLabelSvg
-                        labelData={{
-                          ...currentItem,
-                          shippingTitle: currentItem.shippingTitle || getLegacyLabelSuggestions(currentItem, labels)[0] || '',
-                          partLabel: currentItem.partLabel || (labels.length > 1 ? `Part ${(selectedProductIdx || 0) + 1} of ${labels.length}` : ''),
-                          partIndex: selectedProductIdx || 0,
-                          totalParts: labels.length
-                        }}
-                        variant={shippingSameAsDelivery ? 'backQr' : 'shipping'}
-                        widthMm={dimensions.widthMm}
-                        heightMm={dimensions.heightMm}
-                        colorMode={colorMode}
-                        showCutGuides={isShippingActive ? showCutGuides : false}
-                        boldPosology={boldPosology}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
+            onQuickSave={() => handleSaveToFirebase()}
+          />
           </div>
           </>
           )}
@@ -4388,361 +3124,50 @@ export default function PharmacyLabelsModal({
 
         {/* ── GCP Sticky Action Footer / Mobile Dock Sticker ── */}
         {modalMainTab !== 'refill' && (
-        <div className="gcp-labels-sticky-footer">
-          {/* Desktop Single-Line Specs */}
-          <div className="gcp-footer-desktop-specs" style={{ minWidth: 0, flex: '0 1 auto', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{
-              background: '#e8f0fe',
-              color: '#1a73e8',
-              padding: '3px 10px',
-              borderRadius: '4px',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-              letterSpacing: '0.02em',
-              whiteSpace: 'nowrap'
-            }}>
-              {isEs ? `Parte ${selectedProductIdx + 1}` : `Part ${selectedProductIdx + 1}`}
-            </span>
-            <StatusBadge status={currentItem.approvalStatus || 'draft'} />
-            <span style={{ fontSize: '0.72rem', color: '#5f6368', fontWeight: 600 }}>
-              v{currentItem.version || 1}
-            </span>
-          </div>
-
-          {/* Mobile Part Badge */}
-          <div className="gcp-footer-mobile-specs" style={{ display: 'none' }}>
-            <span style={{
-              background: '#e8f0fe',
-              color: '#1a73e8',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              letterSpacing: '0.02em',
-              whiteSpace: 'nowrap'
-            }}>
-              {isEs ? `Parte ${selectedProductIdx + 1}` : `Part ${selectedProductIdx + 1}`}
-            </span>
-          </div>
-
-          {/* Action Buttons Group (Google Cloud UX Hierarchy) */}
-          <div className="gcp-footer-actions-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'nowrap' }}>
-            {/* Primary Action: Download based on selected format */}
-            {exportFormat === 'md' ? (
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={handleDownloadMarkdown}
-                style={{ background: '#1a73e8' }}
-              >
-                <Download size={15} />
-                <span>
-                  {isEs ? 'Descargar Markdown (.md)' : 'Download Markdown (.md)'}
-                </span>
-              </button>
-            ) : exportFormat === 'pdf' ? (
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={handleDownloadPdf}
-                disabled={isGeneratingPdf || !dateValidation.valid}
-                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
-                style={{
-                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPdf ? 'wait' : 'pointer'),
-                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPdf ? 0.75 : 1)
-                }}
-              >
-                <Download size={15} />
-                <span>
-                  {isGeneratingPdf 
-                    ? (isEs ? 'Generando PDF...' : 'Creating PDF...') 
-                    : (isEs ? `Descargar PDF (${dimensions.widthMm}×${dimensions.heightMm}mm)` : `Download PDF (${dimensions.widthMm}×${dimensions.heightMm}mm)`)}
-                </span>
-              </button>
-            ) : exportFormat === 'pdf_all' ? (
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={() => handleDownloadAllPdf('individual')}
-                disabled={isGeneratingPdf || !dateValidation.valid}
-                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
-                style={{
-                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPdf ? 'wait' : 'pointer'),
-                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPdf ? 0.75 : 1)
-                }}
-              >
-                <Download size={15} />
-                <span>
-                  {isGeneratingPdf 
-                    ? (isEs ? 'Generando PDF...' : 'Creating PDF...') 
-                    : (isEs ? `Descargar Todas (${labels.length})` : `Download All (${labels.length})`)}
-                </span>
-              </button>
-            ) : exportFormat === 'zip' ? (
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={handleDownloadZipPackage}
-                disabled={isGeneratingZip || !dateValidation.valid}
-                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
-                style={{
-                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingZip ? 'wait' : 'pointer'),
-                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingZip ? 0.75 : 1)
-                }}
-              >
-                <Download size={15} />
-                <span>
-                  {isGeneratingZip
-                    ? (isEs ? 'Generando ZIP...' : 'Creating ZIP...')
-                    : (isEs ? `Descargar ZIP (${labels.length * 2} etiquetas)` : `Download ZIP (${labels.length * 2} labels)`)}
-                </span>
-              </button>
-            ) : exportFormat === 'pdf_a4' ? (
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={() => handleDownloadAllPdf('a4_sheet')}
-                disabled={isGeneratingPdf || !dateValidation.valid}
-                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
-                style={{
-                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPdf ? 'wait' : 'pointer'),
-                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPdf ? 0.75 : 1)
-                }}
-              >
-                <Download size={15} />
-                <span>
-                  {isGeneratingPdf 
-                    ? (isEs ? 'Generando Hoja A4...' : 'Creating A4 Sheet...') 
-                    : (isEs
-                        ? `Descargar Hoja A4 · ${activeVariant === 'shipping' ? 'Shipping' : 'Delivery'} (${labels.length})`
-                        : `Download A4 Sheet · ${activeVariant === 'shipping' ? 'Shipping' : 'Delivery'} (${labels.length})`)}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={handleDownloadPng}
-                disabled={isGeneratingPng || !dateValidation.valid}
-                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : undefined}
-                style={{
-                  cursor: !dateValidation.valid ? 'not-allowed' : (isGeneratingPng ? 'wait' : 'pointer'),
-                  opacity: !dateValidation.valid ? 0.45 : (isGeneratingPng ? 0.75 : 1)
-                }}
-              >
-                <Download size={15} />
-                <span>
-                  {isGeneratingPng 
-                    ? (isEs ? `Generando ${dpi} DPI...` : `Rendering ${dpi} DPI...`) 
-                    : (isEs
-                        ? `Descargar PNG · ${activeVariant === 'shipping' ? 'Shipping' : 'Delivery'} (${dpi} DPI)`
-                        : `Download PNG · ${activeVariant === 'shipping' ? 'Shipping' : 'Delivery'} (${dpi} DPI)`)}
-                </span>
-              </button>
-            )}
-
-            {/* Save Action (visible when in Edit mode) */}
-            {isEditing && (
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={() => {
-                  if (!saveSecurity.canSave || !dateValidation.valid) return;
-                  handleSaveToFirebase();
-                }}
-                disabled={!saveSecurity.canSave || !dateValidation.valid}
-                aria-disabled={!saveSecurity.canSave || !dateValidation.valid}
-                title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : saveSecurity.reason}
-                style={{
-                  background: firebaseSaveSuccess ? '#e6f4ea' : '#ffffff',
-                  color: firebaseSaveSuccess ? '#137333' : ((!saveSecurity.canSave || !dateValidation.valid) ? '#94a3b8' : '#1a73e8'),
-                  border: firebaseSaveSuccess ? '1px solid #137333' : ((!saveSecurity.canSave || !dateValidation.valid) ? '1px solid #cbd5e1' : '1px solid #1a73e8'),
-                  fontWeight: 600,
-                  opacity: (!saveSecurity.canSave || !dateValidation.valid) && !isSavingToFirebase && !firebaseSaveSuccess ? 0.45 : 1,
-                  cursor: (!saveSecurity.canSave || !dateValidation.valid) ? 'not-allowed' : 'pointer'
-                }}
-              >
-                {firebaseSaveSuccess ? <Check size={14} color="#137333" /> : <Database size={14} />}
-                <span>{firebaseSaveSuccess ? (isEs ? 'Guardado ✓ (Receta Sincronizada)' : 'Saved ✓ (Master Rx Updated)') : (isSavingToFirebase ? (isEs ? 'Guardando...' : 'Saving...') : (isEs ? 'Guardar' : 'Save'))}</span>
-              </button>
-            )}
-
-            {/* Direct Zebra ZPL II Thermal Printer Export */}
-            <button
-              type="button"
-              className="gcp-btn-secondary"
-              onClick={handleDownloadZpl}
-              disabled={!dateValidation.valid}
-              title={!dateValidation.valid ? (isEs ? dateValidation.messageEs : dateValidation.messageEn) : (isEs ? 'Descargar código nativo Zebra ZPL II para impresoras térmicas' : 'Download native Zebra ZPL II code for thermal printers')}
-              style={{
-                color: !dateValidation.valid ? '#94a3b8' : '#1e293b',
-                background: '#ffffff',
-                borderColor: '#cbd5e1',
-                fontWeight: 600,
-                opacity: !dateValidation.valid ? 0.45 : 1,
-                cursor: !dateValidation.valid ? 'not-allowed' : 'pointer'
-              }}
-            >
-              <Printer size={14} />
-              <span>ZPL (Zebra)</span>
-            </button>
-
-            {/* UNIFIED SINGLE SHARE ACTION (Golden Rule: Single Unified Share UI) */}
-            {!hideBottomShare && (
-              <div style={{ position: 'relative' }}>
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={() => setShowShareMenu(prev => !prev)}
-                style={{
-                  color: (copiedShareLink || copiedLink || copiedZpl) ? '#137333' : '#3c4043',
-                  background: (copiedShareLink || copiedLink || copiedZpl) ? '#e6f4ea' : '#ffffff',
-                  borderColor: (copiedShareLink || copiedLink || copiedZpl) ? '#ceead6' : '#dadce0',
-                  fontWeight: 600
-                }}
-                title={isEs ? 'Compartir editor, enlace QR del paciente o WhatsApp' : 'Share editor, patient QR link or WhatsApp'}
-              >
-                {(copiedShareLink || copiedLink || copiedZpl) ? <Check size={14} color="#137333" /> : <Share2 size={14} />}
-                <span>{(copiedShareLink || copiedLink || copiedZpl) ? (isEs ? 'Copiado ✓' : 'Copied ✓') : (isEs ? 'Compartir' : 'Share')}</span>
-              </button>
-
-              {showShareMenu && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: 'calc(100% + 8px)',
-                    right: 0,
-                    background: '#ffffff',
-                    border: '1px solid #dadce0',
-                    borderRadius: '8px',
-                    boxShadow: '0 6px 20px rgba(0,0,0,0.15)',
-                    minWidth: '240px',
-                    padding: '6px',
-                    zIndex: 1000,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px'
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleShareEditor();
-                      setShowShareMenu(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '8px 10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      color: '#1a73e8',
-                      background: 'transparent',
-                      border: 'none',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      width: '100%'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = '#f1f5f9'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <Share2 size={14} />
-                    <span>{isEs ? 'Copiar Enlace del Editor (Studio)' : 'Copy Studio Editor Link'}</span>
-                  </button>
-
-                  {currentItem.targetRxUrl && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleCopyLink();
-                        setShowShareMenu(false);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '8px 10px',
-                        fontSize: '0.8rem',
-                        fontWeight: 600,
-                        color: '#334155',
-                        background: 'transparent',
-                        border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        width: '100%'
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = '#f1f5f9'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                    >
-                      <ExternalLink size={14} />
-                      <span>{isEs ? 'Copiar Enlace QR del Paciente' : 'Copy Patient QR Link'}</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleShareWhatsApp();
-                      setShowShareMenu(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '8px 10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      color: '#047857',
-                      background: 'transparent',
-                      border: 'none',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      width: '100%'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = '#ecfdf5'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <span style={{ fontSize: '14px' }}>💬</span>
-                    <span>{isEs ? 'Compartir por WhatsApp' : 'Share via WhatsApp'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleCopyZpl();
-                      setShowShareMenu(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '8px 10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      color: '#334155',
-                      background: 'transparent',
-                      border: 'none',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      width: '100%'
-                    }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = '#f1f5f9'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <Printer size={14} />
-                    <span>{isEs ? 'Copiar Código Zebra (ZPL II)' : 'Copy Zebra ZPL II Code'}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-            )}
-          </div>
-        </div>
+          <LabelActionFooter
+            isEs={isEs}
+            selectedProductIdx={selectedProductIdx}
+            currentItem={currentItem}
+            labelsCount={labels.length}
+            activeVariant={activeVariant}
+            exportFormat={exportFormat}
+            dimensions={dimensions}
+            dpi={dpi}
+            isEditing={isEditing}
+            canEdit={!readOnly}
+            isDirty={isCurrentPartDirty}
+            isGeneratingPdf={isGeneratingPdf}
+            isGeneratingPng={isGeneratingPng}
+            isGeneratingZip={isGeneratingZip}
+            isSavingToFirebase={isSavingToFirebase}
+            firebaseSaveSuccess={firebaseSaveSuccess}
+            saveSecurity={saveSecurity}
+            dateValidation={dateValidation}
+            hideBottomShare={hideBottomShare}
+            showShareMenu={showShareMenu}
+            setShowShareMenu={setShowShareMenu}
+            copiedShareLink={copiedShareLink}
+            copiedLink={copiedLink}
+            copiedZpl={copiedZpl}
+            onEnterEdit={() => {
+              if (activeVariant === 'shipping') {
+                handleOpenEditShipping();
+              } else {
+                handleOpenEditDelivery();
+              }
+            }}
+            onSave={() => handleSaveToFirebase()}
+            onDownloadMarkdown={handleDownloadMarkdown}
+            onDownloadPdf={handleDownloadPdf}
+            onDownloadAllPdf={handleDownloadAllPdf}
+            onDownloadZipPackage={handleDownloadZipPackage}
+            onDownloadPng={handleDownloadPng}
+            onDownloadZpl={handleDownloadZpl}
+            onShareEditor={handleShareEditor}
+            onCopyLink={handleCopyLink}
+            onShareWhatsApp={handleShareWhatsApp}
+            onCopyZpl={handleCopyZpl}
+          />
         )}
       </div>
 

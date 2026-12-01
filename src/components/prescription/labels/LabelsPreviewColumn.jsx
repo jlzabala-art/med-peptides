@@ -1,36 +1,61 @@
 'use client';
 
 import React from 'react';
+import { Edit3, Check } from '@/lib/icons';
 import PharmapolisLabelSvg from '../PharmapolisLabelSvg';
+import { getLegacyLabelSuggestions } from '@/utils/legacyLabels';
 
 /**
  * LabelsPreviewColumn
  * ─────────────────────────────────────────────────────────────────────────────
- * Left-hand live preview column for Labels Studio. Renders clickable Delivery
- * and Shipping label cards with zoom controls and click-to-edit switching.
+ * Authoritative live preview column for Labels Studio (both Modal and Standalone).
+ *
+ * Key UX guarantees:
+ *  - Explicit, high-contrast "Editar Delivery" / "Editar Shipping" buttons directly
+ *    on each card header (no hidden toggles or false "Click to edit" badges).
+ *  - Clicking any card or quick-jump pill immediately opens the editor focused on
+ *    that exact variant and field.
+ *  - 1-click inline Hair-only Shipping Name selector + explicit Save button right on
+ *    the Shipping card for fast post-import review.
  */
 export default function LabelsPreviewColumn({
-  isEditing = true,
+  isEditing = false,
   isEs = false,
   activeVariant = 'backQr',
   hideShippingLabel = false,
+  shippingSameAsDelivery = false,
   zoomLevel = 'fit',
   setZoomLevel,
   dimensions = { widthMm: 75, heightMm: 45 },
   currentItem = {},
+  labels = [],
   selectedProductIdx = 0,
-  labelsCount = 1,
   colorMode = 'monochrome',
   showCutGuides = false,
-  boldPosology = false,
+  boldPosology = true,
   svgContainerRef,
   legibilityBadge = null,
-  onSelectDelivery,
-  onSelectShipping,
+  canEdit = true,
+  canSave = true,
+  isSaving = false,
+  isDirty = false,
+  onEditDelivery,
+  onEditShipping,
+  onQuickShippingTitleChange,
+  onQuickSave,
 }) {
-  const isDeliveryActive = activeVariant !== 'shipping';
+  const labelsCount = labels.length || 1;
+  const isDeliverySelected = activeVariant !== 'shipping';
   const deliveryVariant = activeVariant === 'shipping' ? 'backQr' : activeVariant;
-  const isShippingActive = activeVariant === 'shipping';
+  const isShippingSelected = activeVariant === 'shipping';
+
+  const isEditingDelivery = isEditing && isDeliverySelected;
+  const isEditingShipping = isEditing && isShippingSelected;
+
+  const hairSuggestions = getLegacyLabelSuggestions(currentItem, labels);
+  const defaultShippingTitle = hairSuggestions[0] || 'Hair Vitamins 60 caps';
+  const activeShippingTitle = currentItem.shippingTitle || defaultShippingTitle;
+  const isPresetShipping = hairSuggestions.includes(activeShippingTitle);
 
   const previewBoxStyle = {
     width: '100%',
@@ -67,10 +92,18 @@ export default function LabelsPreviewColumn({
 
   const labelPayload = {
     ...currentItem,
+    shippingTitle: activeShippingTitle,
     partLabel: currentItem.partLabel || (labelsCount > 1 ? `Part ${(selectedProductIdx || 0) + 1} of ${labelsCount}` : ''),
     partIndex: selectedProductIdx || 0,
     totalParts: labelsCount,
   };
+
+  const quickJumpFields = [
+    { key: 'productTitle', label: isEs ? 'Título' : 'Title' },
+    { key: 'clinic', label: isEs ? 'Doctor / Clínica' : 'Doctor / Clinic' },
+    { key: 'apis', label: isEs ? 'Activos' : 'Ingredients' },
+    { key: 'directions', label: isEs ? 'Posología' : 'Directions' },
+  ];
 
   return (
     <div
@@ -81,15 +114,16 @@ export default function LabelsPreviewColumn({
         margin: '0 auto',
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '10px',
         flexShrink: 0,
         boxSizing: 'border-box',
       }}
     >
+      {/* Top Preview Strip: Title + Legibility Pill + Zoom Controls */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px', flexWrap: 'wrap', gap: '6px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            {isEs ? 'Vistas Previas (Pulsa para editar)' : 'Live Previews (Click to edit)'}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#3c4043', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            {isEs ? 'Vistas Previas en Vivo' : 'Live Label Previews'}
           </span>
           {legibilityBadge}
         </div>
@@ -129,48 +163,60 @@ export default function LabelsPreviewColumn({
         </div>
       </div>
 
-      {/* Card 1: Delivery Label */}
+      {/* ── Card 1: Delivery Label (Clinical / Client) ── */}
       <div
-        role="button"
-        tabIndex={0}
-        onClick={onSelectDelivery}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onSelectDelivery?.();
-          }
-        }}
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: '6px',
-          cursor: 'pointer',
+          gap: '8px',
           borderRadius: '10px',
-          padding: '10px',
-          border: isDeliveryActive ? '2px solid #1a73e8' : '1px solid #dadce0',
-          background: isDeliveryActive ? '#f8fbff' : '#ffffff',
-          boxShadow: isDeliveryActive
+          padding: '12px',
+          border: isDeliverySelected ? '2px solid #1a73e8' : '1px solid #dadce0',
+          background: isDeliverySelected ? '#f8fbff' : '#ffffff',
+          boxShadow: isDeliverySelected
             ? '0 4px 14px rgba(26, 115, 232, 0.14)'
             : '0 1px 3px rgba(60, 64, 67, 0.06)',
           transition: 'all 0.15s ease',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-          <span style={{ fontSize: '0.72rem', fontWeight: 750, color: isDeliveryActive ? '#1a73e8' : '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            {isEs ? '1. Delivery Label (Cliente)' : '1. Delivery Label (Client)'}
-          </span>
-          <span style={{
-            fontSize: '0.66rem',
-            fontWeight: 700,
-            padding: '2px 8px',
-            borderRadius: '999px',
-            background: isDeliveryActive ? '#1a73e8' : '#f1f5f9',
-            color: isDeliveryActive ? '#ffffff' : '#64748b',
-          }}>
-            {isDeliveryActive ? (isEs ? '✓ Editando' : '✓ Editing') : (isEs ? 'Pulsa para editar' : 'Click to edit')}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 800, color: isDeliverySelected ? '#1a73e8' : '#202124', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              {isEs ? '1. Delivery Label (Clínica)' : '1. Delivery Label (Client)'}
+            </span>
+          </div>
+          {canEdit && (
+            <button
+              type="button"
+              data-testid="edit-delivery-btn"
+              onClick={() => onEditDelivery?.()}
+              className={`gcp-label-card-edit-btn ${isEditingDelivery ? 'is-active' : ''}`}
+            >
+              {isEditingDelivery ? <Check size={14} /> : <Edit3 size={14} />}
+              <span>
+                {isEditingDelivery
+                  ? (isEs ? 'Editando Delivery' : 'Editing Delivery')
+                  : (isEs ? 'Editar Delivery' : 'Edit Delivery')}
+              </span>
+            </button>
+          )}
         </div>
-        <div ref={isDeliveryActive ? svgContainerRef : undefined} style={previewBoxStyle}>
+
+        {/* Clickable SVG frame (opens Delivery editor directly on click) */}
+        <div
+          ref={isDeliverySelected ? svgContainerRef : undefined}
+          role="button"
+          tabIndex={0}
+          onClick={() => onEditDelivery?.()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onEditDelivery?.();
+            }
+          }}
+          title={isEs ? 'Pulsa para editar la etiqueta Delivery' : 'Click to edit Delivery label'}
+          style={{ ...previewBoxStyle, cursor: canEdit ? 'pointer' : 'default' }}
+        >
           <div style={innerFrameStyle}>
             <PharmapolisLabelSvg
               labelData={labelPayload}
@@ -183,59 +229,134 @@ export default function LabelsPreviewColumn({
             />
           </div>
         </div>
+
+        {/* Quick-jump section pills: click any field name to open editor and focus it directly */}
+        {canEdit && (
+          <div className="gcp-quick-jump-strip">
+            <span style={{ fontSize: '0.67rem', color: '#5f6368', fontWeight: 600, marginRight: '2px' }}>
+              {isEs ? 'Editar rápido:' : 'Quick edit:'}
+            </span>
+            {quickJumpFields.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className="gcp-quick-jump-pill"
+                onClick={() => onEditDelivery?.(f.key)}
+              >
+                <Edit3 size={10} />
+                <span>{f.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Card 2: Shipping Label */}
+      {/* ── Card 2: Shipping Label (Customs / Hair-Only) ── */}
       {!hideShippingLabel && (
         <div
-          role="button"
-          tabIndex={0}
-          onClick={onSelectShipping}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onSelectShipping?.();
-            }
-          }}
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '6px',
-            cursor: 'pointer',
+            gap: '8px',
             borderRadius: '10px',
-            padding: '10px',
-            border: isShippingActive ? '2px solid #1a73e8' : '1px solid #dadce0',
-            background: isShippingActive ? '#f8fbff' : '#ffffff',
-            boxShadow: isShippingActive
+            padding: '12px',
+            border: isShippingSelected ? '2px solid #1a73e8' : '1px solid #dadce0',
+            background: isShippingSelected ? '#f8fbff' : '#ffffff',
+            boxShadow: isShippingSelected
               ? '0 4px 14px rgba(26, 115, 232, 0.14)'
               : '0 1px 3px rgba(60, 64, 67, 0.06)',
             transition: 'all 0.15s ease',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <span style={{ fontSize: '0.72rem', fontWeight: 750, color: isShippingActive ? '#1a73e8' : '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {isEs ? '2. Shipping Label (Envío / Aduanas)' : '2. Shipping Label (Simple / Customs)'}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 800, color: isShippingSelected ? '#1a73e8' : '#202124', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              {isEs ? '2. Shipping Label (Aduanas · Hair)' : '2. Shipping Label (Customs · Hair)'}
             </span>
-            <span style={{
-              fontSize: '0.66rem',
-              fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: '999px',
-              background: isShippingActive ? '#1a73e8' : '#f1f5f9',
-              color: isShippingActive ? '#ffffff' : '#64748b',
-            }}>
-              {isShippingActive ? (isEs ? '✓ Editando' : '✓ Editing') : (isEs ? 'Pulsa para editar' : 'Click to edit')}
-            </span>
+            {canEdit && (
+              <button
+                type="button"
+                data-testid="edit-shipping-btn"
+                onClick={() => onEditShipping?.()}
+                className={`gcp-label-card-edit-btn ${isEditingShipping ? 'is-active' : ''}`}
+              >
+                {isEditingShipping ? <Check size={14} /> : <Edit3 size={14} />}
+                <span>
+                  {isEditingShipping
+                    ? (isEs ? 'Editando Shipping' : 'Editing Shipping')
+                    : (isEs ? 'Editar Shipping' : 'Edit Shipping')}
+                </span>
+              </button>
+            )}
           </div>
-          <div ref={isShippingActive ? svgContainerRef : undefined} style={previewBoxStyle}>
+
+          {/* 1-Click Inline Hair Shipping Selector + Explicit Save (Golden Rule #5) */}
+          {canEdit && !shippingSameAsDelivery && (
+            <div className="gcp-shipping-quick-bar">
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#475569', whiteSpace: 'nowrap' }}>
+                {isEs ? 'Nombre Shipping:' : 'Shipping Name:'}
+              </span>
+              <select
+                aria-label={isEs ? 'Nombre rápido de Shipping (Hair)' : 'Quick Shipping Name (Hair)'}
+                className="gcp-shipping-quick-select"
+                value={isPresetShipping ? activeShippingTitle : '__custom__'}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__custom__') {
+                    onEditShipping?.('shippingTitle');
+                  } else {
+                    onQuickShippingTitleChange?.(val);
+                  }
+                }}
+              >
+                {hairSuggestions.map((s, idx) => (
+                  <option key={`quick-hair-${s}`} value={s}>
+                    {idx === 0 ? `${s} (${isEs ? 'Defecto' : 'Default'})` : s}
+                  </option>
+                ))}
+                {!isPresetShipping && activeShippingTitle && (
+                  <option value="__custom__">{activeShippingTitle} ({isEs ? 'Personalizado' : 'Custom'})</option>
+                )}
+                {isPresetShipping && (
+                  <option value="__custom__">{isEs ? 'Personalizado…' : 'Custom…'}</option>
+                )}
+              </select>
+              {canSave && isDirty && (
+                <button
+                  type="button"
+                  className="gcp-shipping-quick-save"
+                  disabled={isSaving}
+                  onClick={() => onQuickSave?.()}
+                  title={isEs ? 'Guardar cambio en la receta' : 'Save change to prescription'}
+                >
+                  <Check size={13} />
+                  <span>{isSaving ? (isEs ? 'Guardando...' : 'Saving...') : (isEs ? 'Guardar' : 'Save')}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          <div
+            ref={isShippingSelected ? svgContainerRef : undefined}
+            role="button"
+            tabIndex={0}
+            onClick={() => onEditShipping?.()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onEditShipping?.();
+              }
+            }}
+            title={isEs ? 'Pulsa para editar la etiqueta Shipping' : 'Click to edit Shipping label'}
+            style={{ ...previewBoxStyle, cursor: canEdit ? 'pointer' : 'default' }}
+          >
             <div style={innerFrameStyle}>
               <PharmapolisLabelSvg
                 labelData={labelPayload}
-                variant="shipping"
+                variant={shippingSameAsDelivery ? 'backQr' : 'shipping'}
                 widthMm={dimensions.widthMm}
                 heightMm={dimensions.heightMm}
                 colorMode={colorMode}
-                showCutGuides={isShippingActive ? showCutGuides : false}
+                showCutGuides={isShippingSelected ? showCutGuides : false}
                 boldPosology={boldPosology}
               />
             </div>

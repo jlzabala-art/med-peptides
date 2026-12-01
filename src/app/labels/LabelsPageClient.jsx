@@ -1321,6 +1321,10 @@ export default function PublicLabelsAppClient({
                   }
                 }}
                 initialEditMode={isEditing}
+                onEditModeChange={(nextEditing) => {
+                  setIsEditing(Boolean(nextEditing));
+                  updatePref('preferredEditMode', Boolean(nextEditing));
+                }}
                 isStandalone={true}
                 isEs={isEs}
                 colorMode={colorMode}
@@ -1433,6 +1437,9 @@ export default function PublicLabelsAppClient({
           setShowImport(false);
           setWorklistPage(1);
           refreshWorklist?.();
+          setIsEditing(true);
+          setEditorTab('fields');
+          updatePref('preferredEditMode', true);
           const first = Array.isArray(created) ? created[0] : null;
           if (first?.id || first?.code) handleSelectOrAddPatient(first.id || first.code, true);
         }}
