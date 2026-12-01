@@ -121,7 +121,13 @@
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid #e8eaed;
+}
+
+.ps-expanded-actions.is-borderless {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .ps-expanded-btn {
@@ -165,6 +171,7 @@
   background: var(--color-primary, #003666);
   border-color: var(--color-primary, #003666);
   color: #ffffff;
+  margin-left: auto;
 }
 
 .ps-expanded-btn.is-primary:hover {
@@ -207,7 +214,13 @@
   .ps-expanded-btn {
     min-height: 44px;
     padding: 8px 12px;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     flex: 1 1 calc(50% - 4px);
+  }
+
+  .ps-expanded-btn.is-primary {
+    margin-left: 0;
+    order: -1;
+    flex: 1 1 100%;
   }
 }

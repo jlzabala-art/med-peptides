@@ -687,7 +687,13 @@ export default function PeptidesPriceListClient({
           { label: isEs ? 'Moneda' : 'Currency', value: currency },
           { label: isEs ? 'Corredor' : 'Corridor', value: shippingDest },
           { label: isEs ? 'Formulaciones' : 'Visible SKUs', value: `${filteredProducts.length} / ${processedProducts.length}` },
-          { label: isEs ? 'FDA Estatus' : 'FDA Filter', value: selectedFdaStatus },
+          {
+            label: isEs ? 'Estatus FDA' : 'FDA Filter',
+            value: (() => {
+              const fdaMatch = FDA_FILTERS.find((f) => f.id === selectedFdaStatus);
+              return isEs ? (fdaMatch?.labelEs || selectedFdaStatus) : (fdaMatch?.labelEn || selectedFdaStatus);
+            })(),
+          },
         ],
         primaryAction: {
           label: isEs ? 'Ver Pedido / Proforma' : 'Request Quote',
@@ -726,6 +732,7 @@ export default function PeptidesPriceListClient({
         ),
         mobileTriggerLabel: isEs ? 'Categorías & Filtros' : 'Categories & Filters',
       }}
+      footerProps={{ lang }}
       floatingSlots={
         <>
           {/* Quick Order Request Drawer & Printable Proforma */}
@@ -834,6 +841,7 @@ export default function PeptidesPriceListClient({
               onAddToCart={handleAddToCart}
               currency={currency}
               currencySymbol={currencySymbol}
+              lang={lang}
             />
           )}
 
@@ -847,6 +855,7 @@ export default function PeptidesPriceListClient({
               currency={currency}
               currencySymbol={currencySymbol}
               isDistributor={isDistributor}
+              lang={lang}
             />
           )}
 

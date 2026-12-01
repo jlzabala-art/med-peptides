@@ -34,10 +34,10 @@ export const CATEGORY_ORDER = [
 ];
 
 export const DOSAGE_STRENGTHS = [
-  { id: 'all', label: 'All Strengths' },
-  { id: '5mg', label: '5 mg' },
-  { id: '10mg', label: '10 mg' },
-  { id: '20mg_plus', label: '15–20 mg+' }
+  { id: 'all', label: 'All Strengths', labelEn: 'All Strengths', labelEs: 'Todas las Dosis' },
+  { id: '5mg', label: '5 mg', labelEn: '5 mg', labelEs: '5 mg' },
+  { id: '10mg', label: '10 mg', labelEn: '10 mg', labelEs: '10 mg' },
+  { id: '20mg_plus', label: '15–20 mg+', labelEn: '15–20 mg+', labelEs: '15–20 mg+' }
 ];
 
 export const MEDICAL_SPECIALTIES = {

@@ -82,8 +82,8 @@ export default function GlobalBottomStickyBar() {
     if (!isPricingRoute && totalRfqQty === 0) return null;
     return {
       label: totalRfqQty > 0
-        ? `Checkout (${totalRfqQty})`
-        : (isSpanish ? 'Checkout / Carrito' : 'Checkout'),
+        ? (isSpanish ? `Pedido (${totalRfqQty})` : `Checkout (${totalRfqQty})`)
+        : (isSpanish ? 'Carrito / Pedido' : 'Checkout'),
       icon: <ShoppingBag size={14} />,
       onClick: () => setIsQuoteDrawerOpen(true),
       badgeCount: totalRfqQty,

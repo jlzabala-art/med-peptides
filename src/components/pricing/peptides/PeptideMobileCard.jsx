@@ -9,23 +9,17 @@ import {
   Sparkles,
   ChevronDown,
   ChevronUp,
-  Activity,
-  Clock,
-  Droplets,
-  Layers,
-  ArrowRight,
   Mail,
   FileText
 } from 'lucide-react';
-import CopyableId from '@/components/ui/CopyableId';
-import { getPeptideClinicalSummary } from '@/constants/peptidePharmacology';
 import { parsePeptideBlendDisplay } from '@/components/pricing/PeptidePricePdfPreviewModal';
+import PeptideClinicalDetailPanel from '@/components/pricing/peptides/PeptideClinicalDetailPanel';
 
 /**
  * Dedicated Mobile Card for Peptide Price Schedule
  * (Rule #23: Mobile-First UX Compatibility)
  * Displays each peptide with guaranteed side-by-side pricing tiles (Single Vial vs Pack ×10),
- * 3-action utility toolbar (Posology AI, Specs, Inquire), and interactive Reconstitution Guide.
+ * 3-action utility toolbar (Posology AI, Specs, Inquire), and unified GCP Reconstitution Guide.
  */
 export default function PeptideMobileCard({
   row,
@@ -33,6 +27,7 @@ export default function PeptideMobileCard({
   updateItemQuantity,
   cartItems = {},
   formatPrice,
+  currency = 'EUR',
   lang = 'en',
   onOpenSpecs,
   onOpenAi,
@@ -53,7 +48,6 @@ export default function PeptideMobileCard({
   const inCart10x = cartItems[row.id]?.quantity10x || 0;
   const hasCart = inCart1x > 0 || inCart10x > 0;
 
-  const clinical = getPeptideClinicalSummary(row.productName, row.therapeuticClass || row.category, lang);
   const blendInfo = parsePeptideBlendDisplay(row.productName, row.dosage);
 
   return (
@@ -549,237 +543,13 @@ export default function PeptideMobileCard({
         </div>
 
         {isClinicalExpanded && (
-          <div style={{
-            background: '#ffffff',
-            border: '1px solid #dadce0',
-            borderTop: 'none',
-            borderRadius: '0 0 6px 6px',
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            boxShadow: '0 2px 6px rgba(60,64,67,0.08)',
-            animation: 'fadeIn 0.15s ease'
-          }}>
-            {/* Meta Chips Ribbon */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              flexWrap: 'wrap',
-              padding: '7px 12px',
-              background: '#f8f9fa',
-              borderBottom: '1px solid #eceff1'
-            }}>
-              <span style={{
-                fontSize: '0.66rem',
-                fontWeight: 700,
-                color: '#1a73e8',
-                background: '#e8f0fe',
-                border: '1px solid #c2e7ff',
-                padding: '2px 7px',
-                borderRadius: '4px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '3px'
-              }}>
-                <Activity size={10} />
-                <span>{clinical.route || 'SubQ'}</span>
-              </span>
-              <span style={{
-                fontSize: '0.66rem',
-                fontWeight: 600,
-                color: '#475569',
-                background: '#ffffff',
-                border: '1px solid #dadce0',
-                padding: '2px 7px',
-                borderRadius: '4px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '3px'
-              }}>
-                <Clock size={10} color="#d97706" />
-                <span>{isEs ? 'T1/2:' : 'Half-life:'} {clinical.halfLife}</span>
-              </span>
-              {clinical.casNumber && (
-                <CopyableId
-                  value={clinical.casNumber}
-                  displayValue={`CAS: ${clinical.casNumber}`}
-                />
-              )}
-            </div>
-
-            {/* Continuous Spec Body */}
-            <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '9px' }}>
-              {/* Section 1: Reconstitution & Syringe Math Spec Card */}
-              <div style={{
-                background: '#f8fafd',
-                border: '1px solid #d0e2ff',
-                borderRadius: '5px',
-                padding: '8px 10px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px'
-              }}>
-                <div style={{
-                  fontSize: '0.64rem',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.04em',
-                  color: '#185abc',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}>
-                  <Droplets size={11} color="#185abc" />
-                  <span>{isEs ? 'Reconstitución & Regla Jeringa (U-100)' : 'Reconstitution & Syringe Math (U-100)'}</span>
-                </div>
-                <div style={{ fontSize: '0.73rem', color: '#202124', fontWeight: 700 }}>
-                  {clinical.recon}
-                </div>
-                <div style={{
-                  fontSize: '0.70rem',
-                  color: '#185abc',
-                  fontFamily: 'monospace',
-                  fontWeight: 700,
-                  background: '#e8f0fe',
-                  padding: '2px 6px',
-                  borderRadius: '3px',
-                  border: '1px solid #c2e7ff',
-                  display: 'inline-block',
-                  alignSelf: 'flex-start'
-                }}>
-                  {clinical.syringeCalc}
-                </div>
-                <div style={{ fontSize: '0.70rem', color: '#3c4043', marginTop: '2px' }}>
-                  <strong style={{ color: '#202124' }}>{isEs ? 'Pauta estándar:' : 'Standard posology:'}</strong> {clinical.dose}
-                </div>
-                {(clinical.vialYield || clinical.stability) && (
-                  <div style={{
-                    fontSize: '0.67rem',
-                    color: '#5f6368',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    flexWrap: 'wrap',
-                    borderTop: '1px solid #e1eaf8',
-                    paddingTop: '4px',
-                    marginTop: '2px'
-                  }}>
-                    {clinical.vialYield && <span>⏱️ <strong>{isEs ? 'Rendimiento:' : 'Yield:'}</strong> {clinical.vialYield}</span>}
-                    {clinical.stability && <span>❄️ <strong>{isEs ? 'Estabilidad:' : 'Storage:'}</strong> {clinical.stability}</span>}
-                  </div>
-                )}
-              </div>
-
-              {/* Section 2: Clinical Indication & Synergies */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <div>
-                  <div style={{
-                    fontSize: '0.64rem',
-                    fontWeight: 750,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    color: '#5f6368',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    marginBottom: '2px'
-                  }}>
-                    <Sparkles size={11} color="#1a73e8" />
-                    <span>{isEs ? 'Indicación Clínica & MoA' : 'Clinical Indication & MoA'}</span>
-                  </div>
-                  <p style={{ margin: 0, color: '#1e293b', fontSize: '0.74rem', lineHeight: 1.45 }}>
-                    {clinical.indication}
-                  </p>
-                </div>
-
-                {clinical.stack && (
-                  <div style={{ borderTop: '1px solid #f1f3f4', paddingTop: '6px' }}>
-                    <div style={{
-                      fontSize: '0.64rem',
-                      fontWeight: 750,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      color: '#7c3aed',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      marginBottom: '2px'
-                    }}>
-                      <Layers size={11} color="#7c3aed" />
-                      <span>{isEs ? 'Stack Clínico Sinergia' : 'Recommended Synergy Stack'}</span>
-                    </div>
-                    <p style={{ margin: 0, color: '#334155', fontSize: '0.73rem', lineHeight: 1.42 }}>
-                      {clinical.stack}
-                    </p>
-                    {clinical.crossSellName && onFilterByPeptide && (
-                      <div style={{ marginTop: '5px' }}>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onFilterByPeptide(clinical.crossSellName);
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            background: '#ffffff',
-                            border: '1px solid #dadce0',
-                            color: '#1a73e8',
-                            borderRadius: '4px',
-                            padding: '4px 10px',
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <span>+ {isEs ? 'Ver' : 'View'} {clinical.crossSellName} ({isEs ? 'Sinergia' : 'Stack'}) →</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Contextual AI Action Strip */}
-            <div style={{
-              padding: '8px 12px',
-              borderTop: '1px solid #f1f3f4',
-              background: '#f8fafc'
-            }}>
-              <button
-                type="button"
-                onClick={() => onOpenAi && onOpenAi(row)}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                  background: '#faf5ff',
-                  color: '#6b21a8',
-                  border: '1px solid #e9d5ff',
-                  padding: '8px 14px',
-                  borderRadius: '6px',
-                  fontSize: '0.76rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  minHeight: '38px',
-                  boxShadow: '0 1px 2px rgba(124,58,237,0.08)',
-                  transition: 'all 0.15s ease'
-                }}
-                title={isEs ? 'Consultar dosificación y posología con Atlas AI' : 'Calculate clinical posology with Atlas AI'}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Sparkles size={14} color="#7c3aed" />
-                  <span>{isEs ? 'Calcular Pauta y Reconstitución con Atlas AI' : 'Calculate Posology & Reconstitution with Atlas AI'}</span>
-                </div>
-                <ArrowRight size={13} color="#7c3aed" />
-              </button>
-            </div>
-          </div>
+          <PeptideClinicalDetailPanel
+            row={row}
+            lang={lang}
+            currency={currency}
+            compact={true}
+            onFilterByPeptide={onFilterByPeptide}
+          />
         )}
       </div>
     </div>

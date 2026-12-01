@@ -158,7 +158,8 @@ export default function PublicUnifiedHeader({
   const workspace = usePublicWorkspace();
   const { screenContext } = useAtlasContext();
   const { user, activeRole } = useAuth();
-  const isSpanish = lang === 'es';
+  const effectiveLang = workspace?.lang || lang || 'en';
+  const isSpanish = effectiveLang === 'es';
 
   // Future-proof context guards (prevent duplicate or irrelevant header actions)
   const isPricingOrCatalogRoute =
@@ -305,7 +306,6 @@ export default function PublicUnifiedHeader({
   // Currency selector state & handler (EUR / USD / AED)
   const [internalCurrency, setInternalCurrency] = useState(currency || workspace?.currency || 'USD');
 
-  const effectiveLang = workspace?.lang || lang || 'en';
   const effectiveCurrency = currency || workspace?.currency || internalCurrency || 'USD';
 
   // Language selector handler

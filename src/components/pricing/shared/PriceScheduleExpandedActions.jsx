@@ -10,15 +10,16 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { buildPriceActionPayload } from './priceActionHelpers';
 import './PriceScheduleActions.css';
 
 /**
  * PriceScheduleExpandedActions
  * ─────────────────────────────────────────────────────────────────────────────
- * Unified, non-redundant action bar rendered inside expandableRender panels
+ * Unified, non-redundant GCP action bar rendered inside expandableRender panels
  * across all /pricing/* DataTables (Quote & Quick View live in the row above).
- * Responsive on laptop and mobile (>=44px touch targets on <768px).
+ * Fully bilingual (EN/ES) and responsive on laptop & mobile (>=44px touch targets).
  */
 export default function PriceScheduleExpandedActions({
   item,
@@ -27,11 +28,16 @@ export default function PriceScheduleExpandedActions({
   formattedPrice = '',
   categoryLabel = '',
   monographUrl = null,
+  lang = null,
+  noTopBorder = false,
   onPrescribe = null,
   onOpenCalculator = null,
   onOpenMonograph = null,
 }) {
   const { openAtlasAi } = useAtlasContext();
+  const workspace = usePublicWorkspace();
+  const effectiveLang = (lang || workspace?.lang || 'en').toLowerCase();
+  const isEs = effectiveLang === 'es';
 
   const payload = useMemo(
     () =>
@@ -49,9 +55,13 @@ export default function PriceScheduleExpandedActions({
     e.stopPropagation();
     try {
       await navigator.clipboard.writeText(payload.b2bSummaryText);
-      toast.success(`Copied ${payload.name} B2B summary`);
+      toast.success(
+        isEs
+          ? `Resumen B2B de ${payload.name} copiado ✓`
+          : `Copied ${payload.name} B2B summary`
+      );
     } catch {
-      toast.error('Unable to copy to clipboard');
+      toast.error(isEs ? 'No se pudo copiar al portapapeles' : 'Unable to copy to clipboard');
     }
   };
 
@@ -61,15 +71,18 @@ export default function PriceScheduleExpandedActions({
   };
 
   return (
-    <div className="ps-expanded-actions" onClick={(e) => e.stopPropagation()}>
+    <div
+      className={`ps-expanded-actions${noTopBorder ? ' is-borderless' : ''}`}
+      onClick={(e) => e.stopPropagation()}
+    >
       <button type="button" className="ps-expanded-btn" onClick={handleCopy}>
         <Copy size={14} />
-        <span>Copy B2B Summary</span>
+        <span>{isEs ? 'Copiar Resumen B2B' : 'Copy B2B Summary'}</span>
       </button>
 
       <button type="button" className="ps-expanded-btn is-ai" onClick={handleAskAi}>
         <Sparkles size={14} />
-        <span>Ask AI</span>
+        <span>{isEs ? 'Preguntar a Atlas AI' : 'Ask AI'}</span>
       </button>
 
       {typeof onPrescribe === 'function' && (
@@ -82,7 +95,7 @@ export default function PriceScheduleExpandedActions({
           }}
         >
           <FilePlus2 size={14} />
-          <span>Prescribe / Use in Rx</span>
+          <span>{isEs ? 'Prescribir / Usar en Rx' : 'Prescribe / Use in Rx'}</span>
         </button>
       )}
 
@@ -96,7 +109,7 @@ export default function PriceScheduleExpandedActions({
           }}
         >
           <Calculator size={14} />
-          <span>Reconstitution Calc</span>
+          <span>{isEs ? 'Calculadora U-100' : 'Reconstitution Calc'}</span>
         </button>
       )}
 
@@ -112,7 +125,7 @@ export default function PriceScheduleExpandedActions({
             }
           }}
         >
-          <span>Open Full Monograph</span>
+          <span>{isEs ? 'Abrir Monografía Completa' : 'Open Full Monograph'}</span>
           <ArrowRight size={14} />
         </a>
       )}

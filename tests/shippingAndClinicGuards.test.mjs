@@ -17,6 +17,7 @@ import {
   CANONICAL_NOVA_CLINIC_NAME,
 } from '../src/utils/clinicNormalizer.js';
 import { normalizePrescriptionWritePayload } from '../src/utils/firestoreModelGuard.js';
+import { computeDynamicVialReconstitution } from '../src/utils/vialReconstitutionMath.js';
 
 test('Shipping labels: Nadeen Progesterone 300 mg (60 Capsules) defaults strictly to Hair Vitamins 60 caps', () => {
   const item = {
@@ -195,4 +196,105 @@ test('Labels Studio UX & Architecture Guards: edit tab bug fixed, clear Edit but
     false,
     'Dead orphan DeliveryLabelControls.jsx must not exist'
   );
+});
+
+test('Peptides Pricing Spanish i18n sync: header, filters hook, footer, and page stay 100% aligned with workspace.lang', () => {
+  const headerSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/PublicUnifiedHeader.jsx'),
+    'utf8'
+  );
+  const filtersSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/hooks/pricing/usePeptidesFilters.js'),
+    'utf8'
+  );
+  const footerSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/PublicUnifiedFooter.jsx'),
+    'utf8'
+  );
+  const peptidesSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/pricing/peptides/PeptidesPriceListClient.jsx'),
+    'utf8'
+  );
+
+  assert.ok(
+    headerSrc.includes("const effectiveLang = workspace?.lang || lang || 'en';\n  const isSpanish = effectiveLang === 'es';"),
+    'PublicUnifiedHeader must derive isSpanish from effectiveLang (workspace?.lang || lang)'
+  );
+  assert.ok(
+    filtersSrc.includes('usePublicWorkspace') && filtersSrc.includes("atlas-language-changed"),
+    'usePeptidesFilters must sync with PublicWorkspaceContext and atlas-language-changed'
+  );
+  assert.ok(
+    footerSrc.includes('usePublicWorkspace') && footerSrc.includes("atlas-language-changed"),
+    'PublicUnifiedFooter must reactively sync with PublicWorkspaceContext and atlas-language-changed'
+  );
+  assert.ok(
+    peptidesSrc.includes('footerProps={{ lang }}'),
+    'PeptidesPriceListClient must pass footerProps={{ lang }} to PricingScheduleShell'
+  );
+});
+
+test('Dynamic per-vial reconstitution math accurately scales BPC-157 2mg/5mg/10mg and guards blends', () => {
+  // BPC-157 2 mg (EN & ES) — fixes static 5 mg dosing bug
+  const bpc2En = computeDynamicVialReconstitution('bpc157', '2 mg', 'BPC-157', false);
+  assert.equal(bpc2En.isBlend, false);
+  assert.equal(bpc2En.computedForVialMg, 2);
+  assert.equal(bpc2En.bacMl, 1);
+  assert.equal(bpc2En.concMgPerMl, 2);
+  assert.equal(bpc2En.drawIu, 12.5);
+  assert.equal(bpc2En.dosesPerVial, 8);
+  assert.ok(bpc2En.recon.includes('1 mL BAC Water → 2 mg/mL (2 mg vial)'));
+  assert.ok(bpc2En.syringeCalc.includes('12.5 IU (0.125 mL) = 250 mcg'));
+  assert.ok(bpc2En.vialYield.includes('8 doses @ 250 mcg'));
+
+  const bpc2Es = computeDynamicVialReconstitution('bpc157', '2 mg', 'BPC-157', true);
+  assert.ok(bpc2Es.recon.includes('1 mL Agua BAC → 2 mg/mL (vial 2 mg)'));
+  assert.ok(bpc2Es.syringeCalc.includes('12.5 UI (0.125 mL) = 250 mcg'));
+  assert.ok(bpc2Es.vialYield.includes('8 dosis de 250 mcg'));
+
+  // BPC-157 5 mg
+  const bpc5 = computeDynamicVialReconstitution('bpc157', '5 mg', 'BPC-157', false);
+  assert.equal(bpc5.bacMl, 2);
+  assert.equal(bpc5.concMgPerMl, 2.5);
+  assert.equal(bpc5.drawIu, 10);
+  assert.equal(bpc5.dosesPerVial, 20);
+
+  // BPC-157 10 mg
+  const bpc10 = computeDynamicVialReconstitution('bpc157', '10 mg', 'BPC-157', false);
+  assert.equal(bpc10.bacMl, 2);
+  assert.equal(bpc10.concMgPerMl, 5);
+  assert.equal(bpc10.drawIu, 5);
+  assert.equal(bpc10.dosesPerVial, 40);
+
+  // Multi-peptide blends must NOT compute single-molecule math
+  const blend = computeDynamicVialReconstitution('bpc157', '10 mg Total', 'BPC-157 + TB-500', true);
+  assert.equal(blend.isBlend, true);
+  assert.equal(blend.computedForVialMg, null);
+  assert.ok(blend.syringeCalc.includes('Fórmula combinada'));
+});
+
+test('Unified GCP PeptideClinicalDetailPanel guards: shared by Laptop & Mobile, zero inline <style>, bilingual actions', () => {
+  const columnsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pricing/peptides/PeptidesTableColumns.jsx'),
+    'utf8'
+  );
+  const mobileCardSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pricing/peptides/PeptideMobileCard.jsx'),
+    'utf8'
+  );
+  const panelSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pricing/peptides/PeptideClinicalDetailPanel.jsx'),
+    'utf8'
+  );
+  const actionsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pricing/shared/PriceScheduleExpandedActions.jsx'),
+    'utf8'
+  );
+
+  assert.ok(columnsSrc.includes('<PeptideClinicalDetailPanel'), 'Desktop PeptidesTableColumns must render unified PeptideClinicalDetailPanel');
+  assert.ok(!columnsSrc.includes('<style>{`'), 'PeptidesTableColumns must not contain inline <style> blocks');
+  assert.ok(mobileCardSrc.includes('<PeptideClinicalDetailPanel'), 'Mobile PeptideMobileCard must render unified PeptideClinicalDetailPanel');
+  assert.ok(panelSrc.includes("import './PeptideClinicalDetailPanel.css';"), 'PeptideClinicalDetailPanel must use static CSS');
+  assert.ok(panelSrc.includes('noTopBorder={true}'), 'PeptideClinicalDetailPanel must prevent double footer divider borders');
+  assert.ok(actionsSrc.includes('Copiar Resumen B2B') && actionsSrc.includes('Abrir Monografía Completa') && actionsSrc.includes('Calculadora U-100'), 'PriceScheduleExpandedActions must provide full Spanish translations');
 });

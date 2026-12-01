@@ -1,11 +1,15 @@
 import { KNOWN_PEPTIDE_DATA } from '@/utils/knownPeptideData';
 import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
+import { computeDynamicVialReconstitution } from '@/utils/vialReconstitutionMath';
+
+export { computeDynamicVialReconstitution };
 
 /**
  * Standardized Clinical Pharmacology & Indication resolver (¿Para qué sirve?)
- * Combines KNOWN_PEPTIDE_DATA, PEPTIDE_REFERENCE_DOSSIERS, and curated therapeutic targets.
+ * Combines KNOWN_PEPTIDE_DATA, PEPTIDE_REFERENCE_DOSSIERS, curated therapeutic targets,
+ * and dynamic per-vial U-100 reconstitution math.
  */
-export function getPeptideClinicalSummary(productName = '', category = '', lang = 'en') {
+export function getPeptideClinicalSummary(productName = '', category = '', lang = 'en', dosageStr = '') {
   const isEs = lang === 'es';
   const cleanName = (productName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -408,6 +412,9 @@ export function getPeptideClinicalSummary(productName = '', category = '', lang 
 
   const matchedDosing = Object.keys(dosingMap).find(k => cleanName.includes(k));
   const dosing = matchedDosing ? dosingMap[matchedDosing] : null;
+  const dynamicRecon = dosageStr
+    ? computeDynamicVialReconstitution(matchedDosing, dosageStr, productName, isEs)
+    : null;
 
   return {
     targetSystem: fallbackTarget || known?.targetSystem || dossier?.pharmacology?.title || (isEs ? `Eje ${category || 'Bioactivo Clínico'}` : `${category || 'Clinical Bioactive'} Axis`),
@@ -421,9 +428,11 @@ export function getPeptideClinicalSummary(productName = '', category = '', lang 
     synergy,
     dose: dosing?.dose || (isEs ? 'Dosificación individualizada según criterio facultativo.' : 'Individualized clinical dosing per physician guidance.'),
     route: dosing?.route || 'SubQ',
-    recon: dosing?.recon || '2.0 mL BAC Water',
-    syringeCalc: dosing?.syringeCalc || (isEs ? 'Usar jeringa de insulina U-100 para dosificación de precisión.' : 'Use standard U-100 insulin syringe for precision dosing.'),
-    vialYield: dosing?.vialYield || (isEs ? '10 a 20 dosis según pauta' : '10 to 20 doses per clinical titration'),
+    recon: dynamicRecon?.recon || dosing?.recon || (isEs ? '2.0 mL Agua BAC' : '2.0 mL BAC Water'),
+    syringeCalc: dynamicRecon?.syringeCalc || dosing?.syringeCalc || (isEs ? 'Usar jeringa de insulina U-100 para dosificación de precisión.' : 'Use standard U-100 insulin syringe for precision dosing.'),
+    vialYield: dynamicRecon?.vialYield || dosing?.vialYield || (isEs ? '10 a 20 dosis según pauta' : '10 to 20 doses per clinical titration'),
+    computedForVialMg: dynamicRecon?.computedForVialMg || null,
+    isBlend: Boolean(dynamicRecon?.isBlend),
     stability: dosing?.stability || (isEs ? '28 días refrigerado (2–8°C) con agua bacteriostática' : '28 days refrigerated (2–8°C) with bacteriostatic water'),
     hardware: dosing?.hardware || (isEs ? 'Jeringa Insulina U-100 · Aguja 30G–31G (8 mm)' : 'U-100 Insulin Syringe · 30G–31G Needle (8 mm)'),
     crossSellName: dosing?.crossSellName || null,

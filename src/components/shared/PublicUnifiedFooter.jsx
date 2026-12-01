@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   Microscope,
   Briefcase,
 } from '@/lib/icons';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import BrandLogo from '../common/BrandLogo';
 import AtlasAiFooterBar from './AtlasAiFooterBar';
 import './PublicUnifiedFooter.css';
@@ -62,7 +63,9 @@ const FOOTER_SECTIONS = [
  * Completely static & non-clickable as per strict specification.
  */
 export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
+  const workspace = usePublicWorkspace();
   const [currentLang, setCurrentLang] = useState(() => {
+    if (workspace?.lang === 'es' || workspace?.lang === 'en') return workspace.lang;
     if (typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search).get('lang');
       if (p === 'es' || p === 'en') return p;
@@ -72,7 +75,27 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
     return lang;
   });
 
-  const isEs = currentLang === 'es';
+  // Reactively sync footer language with workspace context, lang prop, and global language events
+  useEffect(() => {
+    const next = workspace?.lang || lang;
+    if (next === 'es' || next === 'en') {
+      setCurrentLang(next);
+    }
+  }, [workspace?.lang, lang]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onLangChanged = (e) => {
+      const next = String(e?.detail?.lang || '').toLowerCase();
+      if (next === 'es' || next === 'en') {
+        setCurrentLang(next);
+      }
+    };
+    window.addEventListener('atlas-language-changed', onLangChanged);
+    return () => window.removeEventListener('atlas-language-changed', onLangChanged);
+  }, []);
+
+  const isEs = (workspace?.lang || currentLang || lang) === 'es';
   const [openMobileSections, setOpenMobileSections] = useState({});
 
   const toggleMobileSection = (id) => {
@@ -89,7 +112,9 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
         localStorage.setItem('atlas_portal_lang', nextLang);
         localStorage.setItem('atlas_catalog_lang', nextLang);
         window.dispatchEvent(new CustomEvent('atlas-language-changed', { detail: { lang: nextLang } }));
-      } catch (_e) {}
+      } catch {
+        /* ignore storage errors */
+      }
       const url = new URL(window.location.href);
       url.searchParams.set('lang', nextLang);
       window.location.href = url.toString();

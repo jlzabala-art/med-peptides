@@ -44,7 +44,7 @@ export default function PeptidesPageHeader({
     <PageHeroCard
       className="peptides-page-header"
       brandRight={isDistributor ? (isEs ? 'DISTRIBUIDOR B2B' : 'DISTRIBUTOR B2B') : (isEs ? 'MAYORISTA B2B' : 'WHOLESALE B2B')}
-      badges={['≥99.0% HPLC', 'cGMP 10R Vials']}
+      badges={isEs ? ['≥99.0% HPLC', 'Viales cGMP 10R'] : ['≥99.0% HPLC', 'cGMP 10R Vials']}
       title={title}
       subtitle={subtitle}
       metaItems={[

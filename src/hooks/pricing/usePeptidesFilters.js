@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import {
   CATEGORY_MAP,
   CATEGORY_ORDER,
@@ -30,9 +31,13 @@ export function usePeptidesFilters({
   initialSpecialty = 'all',
   setOrderForm
 }) {
-  const [currency, setCurrency] = useState(initialCurrency || 'USD');
+  const workspace = usePublicWorkspace();
+  const [currency, setCurrency] = useState(initialCurrency || workspace?.currency || 'USD');
   const [shippingDest, setShippingDest] = useState(initialDest || 'EU');
-  const [lang, setLang] = useState(initialLang || 'en');
+  const [lang, setLang] = useState(() => {
+    if (workspace?.lang === 'es' || workspace?.lang === 'en') return workspace.lang;
+    return initialLang || 'en';
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -48,8 +53,25 @@ export function usePeptidesFilters({
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       const pLang = (url.searchParams.get('lang') || '').toLowerCase();
-      const resolvedLang = (pLang === 'es' || pLang === 'en') ? pLang : 'en';
+      let storedLang = '';
+      try {
+        storedLang = (localStorage.getItem('atlas_portal_lang') || localStorage.getItem('atlas_catalog_lang') || '').toLowerCase();
+      } catch {
+        // ignore storage errors
+      }
+      const wsLang = (workspace?.lang || '').toLowerCase();
+      const resolvedLang =
+        (pLang === 'es' || pLang === 'en')
+          ? pLang
+          : (wsLang === 'es' || wsLang === 'en')
+            ? wsLang
+            : (storedLang === 'es' || storedLang === 'en')
+              ? storedLang
+              : (initialLang === 'es' ? 'es' : 'en');
       setLang(resolvedLang);
+      if (workspace?.setLang && resolvedLang !== workspace.lang) {
+        workspace.setLang(resolvedLang);
+      }
 
       const pCurr = (url.searchParams.get('currency') || url.searchParams.get('cur') || url.searchParams.get('curr') || '').toUpperCase();
       const resolvedCurr = (pCurr === 'USD' || pCurr === 'EUR' || pCurr === 'AED') ? pCurr : (initialCurrency || 'USD');
@@ -112,6 +134,33 @@ export function usePeptidesFilters({
       window.history.replaceState({}, '', url.toString());
     }
   }, [initialProducts]);
+
+  // Stay reactively synced with global PublicWorkspaceContext & atlas-language-changed event
+  useEffect(() => {
+    const wsLang = (workspace?.lang || '').toLowerCase();
+    if (wsLang === 'es' || wsLang === 'en') {
+      setLang((prev) => (prev === wsLang ? prev : wsLang));
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('lang') !== wsLang) {
+          url.searchParams.set('lang', wsLang);
+          window.history.replaceState({}, '', url.toString());
+        }
+      }
+    }
+  }, [workspace?.lang]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onGlobalLangChanged = (e) => {
+      const next = String(e?.detail?.lang || '').toLowerCase();
+      if (next === 'es' || next === 'en') {
+        setLang(next);
+      }
+    };
+    window.addEventListener('atlas-language-changed', onGlobalLangChanged);
+    return () => window.removeEventListener('atlas-language-changed', onGlobalLangChanged);
+  }, []);
 
   // Sync active filters to URL for shareable deep links
   useEffect(() => {
@@ -189,6 +238,9 @@ export function usePeptidesFilters({
 
   const handleLanguageChange = (nextLang) => {
     setLang(nextLang);
+    if (workspace?.setLang && workspace.lang !== nextLang) {
+      workspace.setLang(nextLang);
+    }
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('atlas_portal_lang', nextLang);
