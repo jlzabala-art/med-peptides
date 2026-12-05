@@ -92,6 +92,7 @@ import PrescriptionTrustWatermark from '@/components/prescription/PrescriptionTr
 import PatientActionBannerCard from '@/components/prescription/PatientActionBannerCard';
 import CompoundedFormulationsSection from '@/components/prescription/CompoundedFormulationsSection';
 import PatientPrescriptionGuide from '@/components/prescription/PatientPrescriptionGuide';
+import RxClinicalEvidenceCard from '@/components/prescription/RxClinicalEvidenceCard';
 import RoadmapMilestonesSection from '@/components/prescription/RoadmapMilestonesSection';
 import QualityTraceabilitySection from '@/components/prescription/QualityTraceabilitySection';
 import PrescriptionModalsContainer from '@/components/prescription/PrescriptionModalsContainer';
@@ -895,6 +896,11 @@ export default function PublicPrescriptionClient({ rx, embedded = false, onBackT
                   setShowLabelsModal={setShowLabelsModal}
                   canManageLabels={isAdmin}
                 />
+              )}
+
+              {/* ── Patient Application Guide & Verified PubMed Clinical Evidence (when attached to Rx) ── */}
+              {(!isPatientView || activeGcpTab === 'treatment') && (
+                <RxClinicalEvidenceCard rx={currentRx} isEs={isEs} />
               )}
 
               {/* ── Subtle Patient Contact Capture (Only shown on ?view=patient when phone/email is missing in Atlas) ── */}
