@@ -346,13 +346,13 @@ export const BASELINE_PRICE_SCHEDULES = [
 export const TOTAL_SKUS = BASELINE_PRICE_SCHEDULES.reduce((s, g) => s + g.skuCount, 0);
 
 export const MACRO_CATEGORIES = [
-  { id: 'all', label: `All Catalogs (${BASELINE_PRICE_SCHEDULES.length})` },
-  { id: 'peptides', label: 'Peptides & Hormones', groupIds: ['peptides', 'pellets', 'dnlab-pens', 'ultraperson', 'weight-management', 'hair-treatments'] },
-  { id: 'genomics', label: 'Genomics CE-IVD', groupIds: ['24genetics', '24genomics-qatar', 'teletest', 'eterna'] },
-  { id: 'cosmetics', label: 'Cosmetics & Collagen', groupIds: ['colway', 'colway-hair', 'colway-qatar', 'larimedical'] },
-  { id: 'injectables', label: 'Medical Injectables', groupIds: ['aesthetic-injectables'] },
-  { id: 'diagnostics', label: 'DBS Diagnostics', groupIds: ['bloodo', 'teletest'] },
-  { id: 'equipment', label: 'Lab Equipment', groupIds: ['telstar-freeze-dryers'] },
+  { id: 'all', label: `All Catalogs (${BASELINE_PRICE_SCHEDULES.length})`, labelEs: `Todos los Catálogos (${BASELINE_PRICE_SCHEDULES.length})` },
+  { id: 'peptides', label: 'Peptides & Hormones', labelEs: 'Péptidos y Hormonas', groupIds: ['peptides', 'pellets', 'dnlab-pens', 'ultraperson', 'weight-management', 'hair-treatments'] },
+  { id: 'genomics', label: 'Genomics CE-IVD', labelEs: 'Genómica CE-IVD', groupIds: ['24genetics', '24genomics-qatar', 'teletest', 'eterna'] },
+  { id: 'cosmetics', label: 'Cosmetics & Collagen', labelEs: 'Cosmética y Colágeno', groupIds: ['colway', 'colway-hair', 'colway-qatar', 'larimedical'] },
+  { id: 'injectables', label: 'Medical Injectables', labelEs: 'Inyectables Médicos', groupIds: ['aesthetic-injectables'] },
+  { id: 'diagnostics', label: 'DBS Diagnostics', labelEs: 'Diagnóstico DBS', groupIds: ['bloodo', 'teletest'] },
+  { id: 'equipment', label: 'Lab Equipment', labelEs: 'Equipamiento Lab', groupIds: ['telstar-freeze-dryers'] },
 ];
 
 // 4-Layer Caching (Golden Rule #2)
@@ -422,17 +422,21 @@ export function usePriceSchedulesData() {
     // Layer 3 / 4: Live Firestore SSOT Sync
     try {
       setLoading(true);
-      const [summaryRes, sharesRes] = await Promise.all([
+      const [summaryRes, sharesRes, facetsRes] = await Promise.all([
         fetch('/api/catalog/summary', { cache: 'no-store' }).catch(() => null),
         fetch('/api/shares?limit=150', { cache: 'no-store' }).catch(() => null),
+        fetch('/api/catalog/public?facets=schedules', { cache: 'no-store' }).catch(() => null),
       ]);
 
       const summaryData = summaryRes && summaryRes.ok ? await summaryRes.json().catch(() => null) : null;
       const sharesData = sharesRes && sharesRes.ok ? await sharesRes.json().catch(() => null) : null;
+      const facetsData = facetsRes && facetsRes.ok ? await facetsRes.json().catch(() => null) : null;
+      const countsBySchedule = facetsData?.countsBySchedule || {};
       const shareItems = Array.isArray(sharesData?.items) ? sharesData.items : [];
 
       const updatedSchedules = getCleanBaselineSchedules().map((base) => {
         const remote = summaryData?.catalogs?.find((c) => c.id === base.id);
+        const liveFacetCount = Number(countsBySchedule[base.id]);
         const labelLower = (base.label || '').toLowerCase();
         const matchingShares = shareItems.filter((item) => {
           const assetId = (item.assetId || item.catalogId || '').toLowerCase();
@@ -459,7 +463,7 @@ export function usePriceSchedulesData() {
 
         return {
           ...base,
-          skuCount: remote?.skuCount || base.skuCount,
+          skuCount: (Number.isFinite(liveFacetCount) && liveFacetCount > 0) ? liveFacetCount : (remote?.skuCount || base.skuCount),
           sharesCount: matchingShares.length,
           recipients,
         };
@@ -577,6 +581,31 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
       }
     }
 
+    // Primary canonical SSOT query: direct `priceScheduleIds array-contains groupId` (zero mapping tables)
+    if (products.length === 0 && isAdmin && db && groupId) {
+      const q = query(
+        collection(db, 'products'),
+        where('priceScheduleIds', 'array-contains', groupId),
+        limit(200)
+      );
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        products = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((p) => !['draft', 'archived', 'disabled'].includes(p.status));
+      }
+    }
+
+    if (products.length === 0 && groupId) {
+      const res = await fetch(`/api/catalog/public?schedule=${encodeURIComponent(groupId)}&channel=wholesale&limit=200`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          products = data.products;
+        }
+      }
+    }
+
     if (products.length === 0 && isAdmin && db && fetchGroup) {
       const q = query(
         collection(db, 'products'),
@@ -597,6 +626,14 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
           products = data.products;
         }
       }
+    }
+
+    if (groupId === 'colway-hair' && products.length > 0) {
+      const hairRx = /hair|shampoo|conditioner|baicapil|capilar|tricholog/i;
+      const hairOnly = products.filter((p) =>
+        hairRx.test(`${p.name || ''} ${p.title || ''} ${p.subcategory || ''} ${p.category || ''} ${p.slug || ''}`)
+      );
+      if (hairOnly.length > 0) products = hairOnly;
     }
   } catch {
     // ignore fetch error

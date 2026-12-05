@@ -24,19 +24,35 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
+    const facetsParam = (searchParams.get('facets') || '').toLowerCase().trim();
+    if (facetsParam === 'schedules') {
+      const facetSnap = await adminDb.collection('_meta').doc('price_schedules_facets').get();
+      const facetData = facetSnap.exists ? (facetSnap.data() || {}) : {};
+      return NextResponse.json({
+        countsBySchedule: facetData.countsBySchedule || {},
+        totalTaggedProducts: facetData.totalTaggedProducts || 0,
+        updatedAt: facetData.updatedAt || null,
+      });
+    }
+
     const channel = (searchParams.get('channel') || 'b2c').toLowerCase();
+    const schedule = (searchParams.get('schedule') || '').toLowerCase().trim();
     const category = (searchParams.get('category') || '').toLowerCase().trim();
     const supplierIdParam = (searchParams.get('supplierId') || '').trim();
     const goal = (searchParams.get('goal') || '').toLowerCase().trim();
     const search = (searchParams.get('search') || '').toLowerCase().trim();
     const limit = Math.min(parseInt(searchParams.get('limit') || '100', 10), 200);
 
-    // Fetch active/published products
+    // Fetch active/published products (direct canonical `priceScheduleIds` query when `schedule` is specified)
     let queryRef = adminDb.collection('products')
       .where('status', 'in', ['active', 'published'])
       .limit(limit);
 
-    if (supplierIdParam) {
+    if (schedule) {
+      queryRef = adminDb.collection('products')
+        .where('priceScheduleIds', 'array-contains', schedule)
+        .limit(limit);
+    } else if (supplierIdParam) {
       queryRef = adminDb.collection('products')
         .where('supplierId', '==', supplierIdParam)
         .limit(limit);
@@ -92,7 +108,7 @@ export async function GET(request) {
 
       // Resolve channel pricing securely
       let displayPrice = data.price || data.canonical_price_usd || 0;
-      let displayCurrency = data.currency || 'USD';
+      const displayCurrency = data.currency || 'USD';
       
       if (channel === 'wholesale' || channel === 'b2b') {
         displayPrice = data.wholesalePrice || data.trade_price || (displayPrice > 0 ? displayPrice * 0.7 : 0);
