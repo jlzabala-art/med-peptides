@@ -8,6 +8,14 @@ import { normalizeLabelsArray } from '@/utils/labels/labelContract';
 import { normalizeStorageCondition, getDefaultStorageForLabel } from '../constants/labelStoragePresets.js';
 import { enforceValidLabelDates } from '../constants/labelDateRules.js';
 import { normalizeClinicName } from '../utils/clinicNormalizer.js';
+import {
+  resolveCanonicalProductTitle,
+  resolveDeterministicVolume,
+  isTrichoSolFormulation,
+  isHormonalTransdermalCream,
+  TRICHOSOL_OFFICIAL_POSOLOGY,
+  buildHormonalCreamDirections,
+} from '../lib/clinical/prescriptionRulesEngine.js';
 
 export const PHARMAPOLIS_LABELS_REGISTRY = [
   // ── 51857: Amna Sultan Mohamed Ahmed Alotaiba ──
@@ -1876,6 +1884,10 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
         id: `${rx.id || 'rx'}-phase-${phaseNum}`,
         phaseNumber: phaseNum,
         patientName: auth.patientName || 'Patient Record',
+        country: rx.destinationCountry || rx.shippingCountry || rx.patient?.country || rx.country || rx.doctorCountry || rx.clinicCountry || '',
+        destinationCountry: rx.destinationCountry || rx.shippingCountry || rx.patient?.country || rx.country || rx.doctorCountry || rx.clinicCountry || '',
+        patientCountry: rx.patient?.country || '',
+        clinicAddress: rx.doctor?.clinicAddress || rx.clinicAddress || '',
         fileNumber: auth.fileNumber || '51857',
         productName: pName,
         productTitle: pName,
@@ -1993,16 +2005,28 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
 
       // Directions text
       const rawPos = p.instructions || p.directions || p.sig || (typeof p.posology === 'string' ? p.posology : (p.posology?.summary || p.posology?.instructions || p.posology?.regimen)) || p.regimen || (Array.isArray(rx.posology?.steps) ? rx.posology.steps[idx] : null) || (typeof rx.posology === 'string' ? rx.posology : (rx.posology?.summary || rx.posology?.instructions || rx.posology?.regimen)) || rx.instructions || 'Take / apply as directed by prescribing physician.';
-      const directionsText = String(rawPos).replace(/^phase\s*\d+\s*:\s*/i, '').trim();
+      let directionsText = String(rawPos).replace(/^phase\s*\d+\s*:\s*/i, '').trim();
 
-      // Product Title
-      const pName = p.productTitle || p.productName || p.title || p.phaseTitle || p.treatmentType || p.phaseName || (rawBlocks.length === 1 ? (rx.treatmentType || rx.title || rx.medicationName) : null) || `Phase ${phaseNum} Compounded Protocol`;
+      // Product Title (resolve generic "Phase 1" / "Part 1" to TrichoSol / TrichoOil / etc.)
+      const rawPName = p.productTitle || p.productName || p.title || p.phaseTitle || p.treatmentType || p.phaseName || (rawBlocks.length === 1 ? (rx.treatmentType || rx.title || rx.medicationName) : null) || `Phase ${phaseNum} Compounded Protocol`;
+      const blockVehicleCorpus = `${p.vehicle?.name || p.vehicle || ''} ${p.vehicleBase?.name || p.vehicleBase || ''} ${p.dispensingForm || ''} ${p.dosageForm || ''} ${p.formula || ''} ${blockApis.map(a => a?.name || '').join(' ')}`;
+      const pName = resolveCanonicalProductTitle(rawPName, blockVehicleCorpus);
 
       // Route & Volume Detection (Strict hierarchy: Hormone/Transdermal vs Pomade vs Oral vs Topical)
       const blockSpecificText = `${pName} ${p.dispensingForm || ''} ${p.dosageForm || ''} ${p.vehicle?.name || p.vehicle || ''} ${directionsText}`.toLowerCase();
       const globalText = `${blockSpecificText} ${rawBlocks.length === 1 ? `${rx.dispensingForm || ''} ${rx.treatmentType || ''}` : ''}`.toLowerCase();
 
-      const isHormoneCue = /\b(estradiol|testosterone|progesterone|bhrt|transdermal|pentravan)\b/i.test(globalText);
+      const isHormoneCue = isHormonalTransdermalCream({ ...p, productTitle: pName, posology: directionsText }, globalText);
+      const isTrichoSolCue = isTrichoSolFormulation({ ...p, productTitle: pName }, `${blockVehicleCorpus} ${globalText}`);
+      if (isTrichoSolCue) {
+        directionsText = TRICHOSOL_OFFICIAL_POSOLOGY;
+      } else if (isHormoneCue) {
+        directionsText = buildHormonalCreamDirections(
+          { ...p, productTitle: pName, posology: directionsText },
+          { usePumpUnit: false, fallbackCorpus: globalText }
+        );
+      }
+
       const isPomadeCue = !isHormoneCue && /\b(pomade|pomada|ointment|ung[uü]ento|diltiazem)\b/i.test(globalText);
       const isOralCue = !isHormoneCue && !isPomadeCue && (
         /\b(oral|capsule|c[aá]psula|comprimido|tablet|swallow|ingest|tome|ingerir|with water|with food|with breakfast|with lunch|with dinner|on empty stomach)\b/i.test(globalText) ||
@@ -2015,26 +2039,7 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
         /\b(?:massage\s+for\s+\d+\s*min.*rinse|rinse\s+thoroughly)\b/i.test(directionsText)
       );
 
-      const explicitVol = p.volume || p.netContent || p.size || p.packaging?.volume || p.vehicle?.volume || (rawBlocks.length === 1 ? rx.volume : null);
-      let pVol = explicitVol ? String(explicitVol).trim() : null;
-      if (!pVol) {
-        if (p.quantity || p.count) {
-          pVol = `${p.quantity || p.count} ${isOralCue ? 'Capsules' : (isPomadeCue ? 'g' : 'mL')}`;
-        } else if (isOralCue) {
-          pVol = rx.duration?.includes('90') || rx.duration?.includes('3') ? '90 Capsules (3 Months)' : '60 Capsules (2 Months)';
-        } else if (isHormoneCue) {
-          pVol = '90 mL (3 Months)';
-        } else if (isPomadeCue) {
-          pVol = '30 g';
-        } else if (isScalpWash) {
-          pVol = '250 mL';
-        } else if (isTopicalCue) {
-          const isOil = /\boil\b/i.test(blockSpecificText) || (/\b(massage|washing your hair)\b/i.test(blockSpecificText) && !blockSpecificText.includes('rinse'));
-          pVol = isOil ? '30 mL' : (blockSpecificText.includes('wash') || blockSpecificText.includes('250') ? '250 mL' : '100 mL');
-        } else {
-          pVol = '90 Capsules (3 Months)';
-        }
-      }
+      const pVol = resolveDeterministicVolume(p, rx);
 
       // Dosage Form
       let pForm = p.dosageForm || p.dispensingForm || p.format || p.presentation || p.form || p.route;
@@ -2079,6 +2084,10 @@ export function getPharmapolisLabelsForPrescription(rx, explicitFormulations = n
         id: `${rx.id || 'rx'}-label-${idx}`,
         phaseNumber: phaseNum,
         patientName: auth.patientName || 'Patient Record',
+        country: rx.destinationCountry || rx.shippingCountry || rx.patient?.country || rx.country || rx.doctorCountry || rx.clinicCountry || '',
+        destinationCountry: rx.destinationCountry || rx.shippingCountry || rx.patient?.country || rx.country || rx.doctorCountry || rx.clinicCountry || '',
+        patientCountry: rx.patient?.country || '',
+        clinicAddress: rx.doctor?.clinicAddress || rx.clinicAddress || '',
         fileNumber: auth.fileNumber || '51857',
         rxCode: rx.code || rx.prescriptionNumber || rx.id || auth.fileNumber,
         productName: pName,

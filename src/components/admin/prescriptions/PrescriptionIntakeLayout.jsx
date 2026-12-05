@@ -6,7 +6,7 @@ import { subscribeToPrescriptionIntakeQueue } from '../../../services/prescripti
 import WorkflowDetailWorkspace from '../../../features/operations/components/WorkflowDetailWorkspace';
 import toast from 'react-hot-toast';
 import { useDropzone } from 'react-dropzone';
-import { usePrescriptionAI } from '../../../hooks/shared/usePrescriptionAI';
+import { usePrescriptionExtraction } from '@/hooks/usePrescriptionExtraction';
 
 export default function PrescriptionIntakeLayout() {
   const [queue, setQueue] = useState([]);
@@ -21,7 +21,7 @@ export default function PrescriptionIntakeLayout() {
     return () => unsubscribe();
   }, []);
 
-  const { queuePrescription } = usePrescriptionAI();
+  const { queuePrescription } = usePrescriptionExtraction({ mode: 'admin_queue' });
   const onDrop = useCallback(async (acceptedFiles) => {
     if (acceptedFiles.length === 0) return;
     const file = acceptedFiles[0];

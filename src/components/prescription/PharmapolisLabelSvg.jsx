@@ -6,6 +6,16 @@ import { sanitizeDoctorLicense } from '@/utils/doctorLicenseSanitizer';
 import { formatCustomsDate, getCustomsFriendlyDefault } from '@/utils/labels/customsNaming';
 import { formatLabelDateDmy, validateLabelDates } from '@/constants/labelDateRules';
 import { normalizeClinicName } from '@/utils/clinicNormalizer';
+import {
+  resolveCanonicalProductTitle,
+  isTrichoSolFormulation,
+  isHormonalTransdermalCream,
+  TRICHOSOL_OFFICIAL_POSOLOGY,
+  buildHormonalCreamDirections,
+  resolveDeterministicVolume,
+  shouldMaskHormoneIngredientsForDestination,
+  GENERAL_HORMONE_FORMULA_LABEL,
+} from '@/lib/clinical/prescriptionRulesEngine';
 
 /**
  * Wraps text into lines with a maximum character limit.
@@ -448,30 +458,12 @@ export default function PharmapolisLabelSvg({
   const resolvedPatientLabelFontSize = Math.max(18, Math.floor(patientLabelFontSize * patientScaleRatio));
   const resolvedPatientNameFontSize = Math.max(19, Math.floor(patientNameFontSize * patientScaleRatio));
 
-  // Rule #71: Strip any "Part 1", "Part 2", "Part 3", "Part 4", "Parte X", "PART X OF Y" prefixes/tokens
-  const rawBaseTitle = (labelData.productTitle || labelData.productName || '')
-    .replace(/\b(?:part|parte)\s*\d+(?:\s*(?:\/|of|de)\s*\d+)?\s*(?:·|:|-|\|)?\s*/gi, '')
-    .replace(/\s*\((?:recommended|recomendad[oa])[^)]*\)/gi, '')
-    .replace(/\bhygrocaps?\b/gi, 'Capsules')
-    .replace(/\(\s*capsules?\s*\)/gi, '')
-    .trim();
-  const vehicleSearchCorpus = `${labelData.vehicle || ''} ${labelData.base || ''} ${labelData.dispensingForm || ''} ${labelData.formula || ''} ${labelData.subTitle || ''}`;
-  const matchedTrichoVehicle = vehicleSearchCorpus.match(/\b(TrichoSol|TrichoOil|TrichoFoam|TrichoWash|TrichoSerum|TrichoCond)\b/i);
-  const isGenericTopicalTitle =
-    /^(?:topical|scalp)(?:\s+(?:treatment|follicular|precision|therapy|care|and|hygiene|solution|wash|foam|serum|oil|lotion))+(?:\s*\([^)]*\))?$/i.test(rawBaseTitle) ||
-    /^(?:tratamiento\s+t[óo]pico|lavado\s+t[óo]pico)$/i.test(rawBaseTitle);
-  const isGenericOralTitle = /^(oral\s+treatment|tratamiento\s+oral)$/i.test(rawBaseTitle);
-  const isTrichoWashProduct =
-    /trichowash/i.test(rawBaseTitle) ||
-    (isGenericTopicalTitle && /^trichowash$/i.test(matchedTrichoVehicle?.[1] || ''));
-  const resolvedProductTitle = isTrichoWashProduct
-    ? 'TrichoWash Shampoo 250ml'
-    : (isGenericTopicalTitle && matchedTrichoVehicle)
-      ? matchedTrichoVehicle[1]
-      : isGenericOralTitle
-        ? 'Oral Capsules'
-        : (rawBaseTitle || 'Compounded Pharmaceutical Protocol');
-  const productTitle = resolvedProductTitle;
+  // Rule #71 + Canonical Rules Engine: Strip Part/Phase/Formula generic titles and resolve TrichoSol/TrichoOil/etc.
+  const vehicleSearchCorpus = `${typeof labelData.vehicle === 'object' ? (labelData.vehicle?.name || '') : (labelData.vehicle || '')} ${labelData.base || ''} ${labelData.dispensingForm || ''} ${labelData.dosageForm || ''} ${labelData.formula || ''} ${labelData.subTitle || ''}`;
+  const productTitle = resolveCanonicalProductTitle(
+    labelData.productTitle || labelData.productName || '',
+    vehicleSearchCorpus
+  );
   const formula = labelData.formula || '';
   const rawDirections = labelData.directions || labelData.instructions || 'Take / apply as directed by prescribing physician.';
   const rawExtraAppInstructions =
@@ -522,19 +514,26 @@ export default function PharmapolisLabelSvg({
     if (d && !d.endsWith('.')) d += '.';
     const basePosology = d || 'Take / apply as directed by prescribing physician.';
 
+    // 1. Official Fagron TrichoSol™ posology (always enforced for TrichoSol products)
+    if (isTrichoSolFormulation({ ...labelData, productTitle }, vehicleSearchCorpus)) {
+      return TRICHOSOL_OFFICIAL_POSOLOGY;
+    }
+
+    // 2. Official Hormonal Transdermal Cream (BHRT / Pentravan®) full instructions with Rx timing
+    if (isHormonalTransdermalCream({ ...labelData, productTitle, posology: basePosology }, vehicleSearchCorpus)) {
+      return buildHormonalCreamDirections(
+        { ...labelData, productTitle, posology: basePosology },
+        { usePumpUnit: true, fallbackCorpus: `${productTitle} ${vehicleSearchCorpus}` }
+      );
+    }
+
     const extraSource = (Array.isArray(rawExtraAppInstructions) && rawExtraAppInstructions.length > 0)
       ? rawExtraAppInstructions
       : (rawExtraAppInstructions || embeddedExtra);
     const appSummary = summarizeApplicationInstructions(extraSource, basePosology);
     if (appSummary) return `${basePosology} ${appSummary}`;
-    const isHormoneOrTransdermal = /\b(transdermal|cream|pentravan|dhea|testosterone|estradiol|estriol|progesterone|hormone|bhrt|pessar|vaginal)\b/i.test(
-      `${productTitle} ${vehicleSearchCorpus} ${basePosology}`
-    );
-    if (isHormoneOrTransdermal && !/clinic\s+prescription|full\s+application/i.test(basePosology)) {
-      return `${basePosology} Follow full application instructions in your clinic prescription.`;
-    }
     return basePosology;
-  }, [rawDirections, rawExtraAppInstructions, productTitle, vehicleSearchCorpus]);
+  }, [rawDirections, rawExtraAppInstructions, productTitle, vehicleSearchCorpus, labelData]);
   const warnings = labelData.warnings || labelData.warning || 'For external / patient use only. Keep out of reach of children.';
   const rawProdDate = labelData.prodDate || labelData.mfgDate;
   const rawExpDate = labelData.expDate || labelData.expiryDate || labelData.bud;
@@ -544,7 +543,9 @@ export default function PharmapolisLabelSvg({
     ? formatLabelDateDmy(rawExpDate, '04-10-2027')
     : 'INVALID EXP (<= MFG)';
   const storage = labelData.storage || 'Store at room temperature';
-  const rawDoctorName = labelData.doctorName !== undefined && labelData.doctorName !== null ? String(labelData.doctorName).trim() : (labelData.physician || '');
+  const rawDoctorName = labelData.doctorName !== undefined && labelData.doctorName !== null && String(labelData.doctorName).trim()
+    ? String(labelData.doctorName).trim()
+    : (labelData.physician || labelData.prescriberName || '').trim();
   const doctorName = rawDoctorName && !/^(dr\.?|dra\.?)\s+/i.test(rawDoctorName) ? `Dr. ${rawDoctorName}` : rawDoctorName;
   const rawClinicName = normalizeClinicName(
     labelData.clinicName !== undefined && labelData.clinicName !== null ? String(labelData.clinicName).trim() : (labelData.clinic || '')
@@ -558,7 +559,7 @@ export default function PharmapolisLabelSvg({
   const doctorLicense = sanitizeDoctorLicense(rawDoctorLicense, labelData.lang === 'es');
   const batchCode = labelData.batchCode || 'PHARM-2026-B948';
   const lote = labelData.lote || '2609-PLV';
-  const volume = formatPharmaUnits(labelData.volume || labelData.netVolume || labelData.size || labelData.netContent || labelData.totalVolume || labelData.quantity || '100 mL');
+  const volume = formatPharmaUnits(resolveDeterministicVolume(labelData));
 
   // Dynamic Dispensing Pharmacy Name & Address
   let rawPharmacyName = (labelData.pharmacyName || labelData.pharmacy || labelData.dispensingPharmacy || 'Pharmapolis Compounding Pharmacy').trim();
@@ -600,6 +601,12 @@ export default function PharmapolisLabelSvg({
 
   // Extract active ingredients list for Block 2 (Back Label)
   const activeIngredientsList = React.useMemo(() => {
+    // GCC regulatory rule: for hormone formulas destined to Kuwait or KSA,
+    // always display the general formula instead of listing individual hormones.
+    // UAE patients may display the explicit hormone ingredients.
+    if (shouldMaskHormoneIngredientsForDestination(labelData)) {
+      return [GENERAL_HORMONE_FORMULA_LABEL];
+    }
     const rawApisSource =
       (Array.isArray(labelData.apis) && labelData.apis.length > 0 ? labelData.apis : null) ||
       (Array.isArray(labelData.items) && labelData.items.length > 0 ? labelData.items : null) ||

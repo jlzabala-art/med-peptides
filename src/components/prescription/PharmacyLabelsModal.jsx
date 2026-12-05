@@ -10,6 +10,12 @@ import { verifyLabelSaveSecurity } from '@/utils/labels/labelSecurityGuard';
 import { labelsRepository } from '@/repositories/labelsRepository';
 import PharmapolisLabelSvg, { computeDefaultHeaderBadge } from './PharmapolisLabelSvg';
 import { getCustomsFriendlySuggestions, findCustomsRisks } from '@/utils/labels/customsNaming';
+import {
+  DESTINATION_COUNTRY_OPTIONS,
+  detectDestinationCountry,
+  shouldMaskHormoneIngredientsForDestination,
+  isHormonalTransdermalCream,
+} from '@/lib/clinical/prescriptionRulesEngine';
 import { getLegacyLabelSuggestions } from '@/utils/legacyLabels';
 import { normalizeClinicTuple } from '@/utils/clinicNormalizer';
 import { formatApisForEditor, labelToMarkdown, parseMarkdownToLabel } from '@/utils/labels/labelMarkdown';
@@ -2177,26 +2183,93 @@ export default function PharmacyLabelsModal({
                       );
                     })()}
 
-                    {/* Row 1.5: Header Timing / Part Badge (Delivery only) */}
+                    {/* Row 1.4: Destination Country & GCC Hormone Labeling Rule (Delivery only) */}
                     {activeVariant !== 'shipping' && (() => {
-                      const autoBadge = computeDefaultHeaderBadge(currentItem, selectedProductIdx, labels.length);
+                      const currentCountry = detectDestinationCountry({
+                        ...sourceRx,
+                        ...currentItem,
+                      });
+                      const isHormone = isHormonalTransdermalCream(currentItem);
+                      const isMasked = shouldMaskHormoneIngredientsForDestination({
+                        ...sourceRx,
+                        ...currentItem,
+                        destinationCountry: currentCountry,
+                      });
+                      return (
+                        <div className="gcp-col-12" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.73rem', fontWeight: 700, color: '#334155' }}>
+                              {isEs ? 'País de destino (Regla de etiqueta):' : 'Destination Country (Label Rule):'}
+                            </span>
+                            <select
+                              aria-label={isEs ? 'País de destino' : 'Destination Country'}
+                              value={currentCountry}
+                              onChange={(e) => {
+                                const nextCountry = e.target.value;
+                                setEditedOverrides((prev) => {
+                                  const base = prev[selectedProductIdx] || labels[selectedProductIdx] || {};
+                                  const nextItem = {
+                                    ...base,
+                                    country: nextCountry,
+                                    destinationCountry: nextCountry,
+                                  };
+                                  nextItem.labelMarkdown = labelToMarkdown(nextItem);
+                                  return { ...prev, [selectedProductIdx]: nextItem };
+                                });
+                              }}
+                              className="gcp-form-input"
+                              style={{ width: 'auto', minWidth: '170px', height: '30px', padding: '0 8px', fontSize: '0.76rem', cursor: 'pointer' }}
+                            >
+                              {DESTINATION_COUNTRY_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {isEs ? opt.labelEs : opt.labelEn}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          {isHormone && (
+                            <span style={{
+                              fontSize: '0.67rem',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              background: isMasked ? '#fffbeb' : '#f0fdf4',
+                              color: isMasked ? '#b45309' : '#15803d',
+                              border: `1px solid ${isMasked ? '#fcd34d' : '#86efac'}`
+                            }}>
+                              {isMasked
+                                ? (isEs ? 'Hormona GCC (Kuwait/KSA): Fórmula general' : 'Hormone GCC (Kuwait/KSA): General Formula')
+                                : (isEs ? 'Hormona UAE: Ingredientes reales' : 'Hormone UAE: Full Hormone APIs')}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {/* Row 1.5: Header Timing Badge (Delivery only — never emit PART X OF Y) */}
+                    {activeVariant !== 'shipping' && (() => {
+                      const stripPartPrefix = (val) =>
+                        String(val || '')
+                          .replace(/\b(?:part|parte)\s*\d+(?:\s*(?:\/|of|de)\s*\d+)?\s*(?:·|:|-|\|)?\s*/gi, '')
+                          .trim();
+                      const autoBadge = stripPartPrefix(computeDefaultHeaderBadge(currentItem, selectedProductIdx, labels.length));
                       const isBadgeVisible = currentItem.showHeaderBadge !== false;
-                      const currentBadgeVal = typeof currentItem.customHeaderBadge === 'string' ? currentItem.customHeaderBadge : autoBadge;
-                      const partPrefix = labels.length > 1 ? `PART ${selectedProductIdx + 1} OF ${labels.length}` : '';
+                      const currentBadgeVal = typeof currentItem.customHeaderBadge === 'string'
+                        ? stripPartPrefix(currentItem.customHeaderBadge)
+                        : autoBadge;
                       const quickTimings = [
-                        { label: '🌙 NIGHT / BEDTIME', value: partPrefix ? `${partPrefix} · 🌙 NIGHT / BEDTIME` : '🌙 NIGHT / BEDTIME' },
-                        { label: '☀️ MORNING', value: partPrefix ? `${partPrefix} · ☀️ MORNING` : '☀️ MORNING' },
-                        { label: '🌅 EVENING', value: partPrefix ? `${partPrefix} · 🌅 EVENING` : '🌅 EVENING' },
-                        { label: '1-2×/WK · PRE-WASH', value: partPrefix ? `${partPrefix} · 1-2×/WK · PRE-WASH` : '1-2×/WK · PRE-WASH' },
-                        { label: 'ONCE DAILY', value: partPrefix ? `${partPrefix} · ONCE DAILY` : 'ONCE DAILY' },
-                        ...(partPrefix ? [{ label: isEs ? `Solo ${partPrefix}` : `Only ${partPrefix}`, value: partPrefix }] : [])
+                        { label: '🌙 NIGHT / BEDTIME', value: '🌙 NIGHT / BEDTIME' },
+                        { label: '☀️ MORNING', value: '☀️ MORNING' },
+                        { label: '🌅 EVENING', value: '🌅 EVENING' },
+                        { label: '1-2×/WK · PRE-WASH', value: '1-2×/WK · PRE-WASH' },
+                        { label: 'ONCE DAILY', value: 'ONCE DAILY' },
                       ];
 
                       return (
                         <details className="gcp-col-12" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 12px' }}>
                           <summary style={{ cursor: 'pointer', fontSize: '0.73rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', userSelect: 'none' }}>
                             <span>
-                              {isEs ? '▸ Insignia Superior (Parte / Horario)' : '▸ Top Header Badge (Part / Timing)'}
+                              {isEs ? '▸ Insignia Superior (Horario)' : '▸ Top Header Badge (Timing)'}
                             </span>
                             <span style={{
                               fontSize: '0.65rem',
@@ -2215,7 +2288,7 @@ export default function PharmacyLabelsModal({
                           <div className="gcp-field-wrap" style={{ marginTop: '8px' }}>
                             <label className="gcp-form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                <span>{isEs ? 'Insignia Superior (Parte / Cuándo tomar o aplicar)' : 'Top Header Badge (Part / When to take or apply)'}</span>
+                                <span>{isEs ? 'Insignia Superior (Cuándo tomar o aplicar)' : 'Top Header Badge (When to take or apply)'}</span>
                               </div>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -2332,7 +2405,7 @@ export default function PharmacyLabelsModal({
                               }}
                               className="gcp-form-input"
                               style={{ flex: '1 1 260px', opacity: isBadgeVisible ? 1 : 0.65 }}
-                              placeholder={isEs ? 'Sin insignia al imprimir (escribe ej. PART 1 OF 2 · 🌙 NIGHT / BEDTIME)' : 'No badge on print (type e.g. PART 1 OF 2 · 🌙 NIGHT / BEDTIME)'}
+                              placeholder={isEs ? 'Sin insignia al imprimir (escribe ej. 🌙 NIGHT / BEDTIME)' : 'No badge on print (type e.g. 🌙 NIGHT / BEDTIME)'}
                             />
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                               {quickTimings.map((qt) => (

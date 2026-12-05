@@ -137,10 +137,14 @@ export async function lookupDoctorByNameOrLicense(doctorName = '', doctorLicense
 
 /**
  * Sends a file (PDF or Image) to the multimodal AI endpoint for extraction.
- * @param {File|Blob} file 
+ * Throws a structured Error carrying `status`, `code`, `retryable`, and `attemptedModels`
+ * so the canonical `usePrescriptionExtraction` hook can perform deterministic retries.
+ *
+ * @param {File|Blob} file
+ * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<Object>} Raw structured extraction from Gemini
  */
-export async function extractPrescriptionFromDocument(file) {
+export async function extractPrescriptionFromDocument(file, { signal } = {}) {
   if (!file) {
     throw new Error('No file provided for AI extraction.');
   }
@@ -151,11 +155,22 @@ export async function extractPrescriptionFromDocument(file) {
   const res = await fetch('/api/ai-extract-prescription', {
     method: 'POST',
     body: formData,
+    ...(signal ? { signal } : {}),
   });
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || `AI extraction failed with HTTP status ${res.status}`);
+    const err = new Error(
+      errorData.error || `AI extraction failed with HTTP status ${res.status}`
+    );
+    err.status = res.status;
+    err.code = errorData.code || (res.status === 504 ? 'AI_TIMEOUT' : res.status === 503 || res.status === 429 ? 'AI_CAPACITY_EXHAUSTED' : 'AI_EXTRACTION_FAILED');
+    err.retryable =
+      typeof errorData.retryable === 'boolean'
+        ? errorData.retryable
+        : [429, 502, 503, 504].includes(res.status);
+    err.attemptedModels = Array.isArray(errorData.attemptedModels) ? errorData.attemptedModels : [];
+    throw err;
   }
 
   const data = await res.json();

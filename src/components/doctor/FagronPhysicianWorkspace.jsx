@@ -42,7 +42,7 @@ import { RX_STATUS, rxEvent } from '../../config/prescriptionConfig';
 // ── Constants ─────────────────────────────────────────────────────────────────
 const STEP = { UPLOAD: 0, REVIEW: 1, DONE: 2 };
 
-import { extractPrescriptionFromDocument } from '../../services/prescriptionAiService';
+import { usePrescriptionExtraction } from '@/hooks/usePrescriptionExtraction';
 import ComplementaryHairMineralCard from '../prescription/ComplementaryHairMineralCard';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -63,10 +63,10 @@ function fmt(d) {
  * extractFromPdf
  * Calls real multimodal Gemini AI parser with graceful fallback to demo structure.
  */
-async function extractFromPdf(file) {
-  if (file) {
+async function extractFromPdf(file, extractRawDocumentFn) {
+  if (file && typeof extractRawDocumentFn === 'function') {
     try {
-      const rawData = await extractPrescriptionFromDocument(file);
+      const rawData = await extractRawDocumentFn(file);
       const firstBlock = rawData.formulationBlocks?.[0] || {};
       const rawItems = firstBlock.items || rawData.ingredients || [];
 
@@ -298,6 +298,10 @@ function Field({ label, name, value, onChange, type = 'text', rows }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 export default function FagronPhysicianWorkspace({ doctorId, doctorMeta }) {
+  const { extractRawDocument } = usePrescriptionExtraction({
+    doctorContext: { doctorId, ...(doctorMeta || {}) },
+    mode: 'fagron_workspace',
+  });
   const [step, setStep] = useState(STEP.UPLOAD);
   const [file, setFile] = useState(null);
   const [extracting, setExtracting] = useState(false);
@@ -321,7 +325,7 @@ export default function FagronPhysicianWorkspace({ doctorId, doctorMeta }) {
     setFilePreviewUrl(URL.createObjectURL(f));
     setExtracting(true);
     try {
-      const data = await extractFromPdf(f);
+      const data = await extractFromPdf(f, extractRawDocument);
       setPatient(data.patient);
       setItems(data.items);
       setDiagnosis(data.diagnosis);
@@ -335,7 +339,7 @@ export default function FagronPhysicianWorkspace({ doctorId, doctorMeta }) {
     } finally {
       setExtracting(false);
     }
-  }, []);
+  }, [extractRawDocument]);
 
   // ── Item field helpers ─────────────────────────────────────────────────────
   const updateItem = (idx, field, val) => {

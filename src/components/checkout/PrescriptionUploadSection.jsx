@@ -1,6 +1,6 @@
 import React from 'react';
 import { Activity, CheckCircle2, Sparkles, Check, FileSearch, Zap } from '@/lib/icons';
-import { usePrescriptionAI } from '../../hooks/shared/usePrescriptionAI';
+import { usePrescriptionExtraction } from '@/hooks/usePrescriptionExtraction';
 
 const PrescriptionUploadSection = ({
   prescriptionName,
@@ -14,7 +14,7 @@ const PrescriptionUploadSection = ({
   region,
   updateCart
 }) => {
-  const { processPrescription, isProcessing, error } = usePrescriptionAI();
+  const { processPrescription, isProcessing, error } = usePrescriptionExtraction({ mode: 'b2c_checkout' });
 
   const handlePrescriptionUpload = async (e) => {
     const file = e.target.files?.[0];

@@ -3,6 +3,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { checkRateLimit, rateLimitExceededResponse, applyRateLimitHeaders } from '@/utils/rateLimiter';
 import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
 import { normalizeClinicName } from '@/utils/clinicNormalizer';
+import { applyClinicalPrescriptionRules } from '@/lib/clinical/prescriptionRulesEngine';
 
 function getGeminiApiKey() {
   return (
@@ -25,7 +26,7 @@ const ALLOWED_MIME_TYPES = new Set([
 ]);
 
 export async function POST(request) {
-  const rateInfo = checkRateLimit(request, { limit: 15, windowMs: 60 * 1000, tier: 'extract-prescription' });
+  const rateInfo = checkRateLimit(request, { limit: 60, windowMs: 60 * 1000, tier: 'extract-prescription' });
   if (!rateInfo.allowed) {
     return rateLimitExceededResponse(rateInfo);
   }
@@ -377,10 +378,15 @@ CRITICAL CLINICAL EXTRACTION RULES LEARNED FROM REAL-WORLD CLINICAL AUDITS:
     - Store barcodes, sample codes, accession IDs, and protocol numbers into 'labResult.patientCode', 'fileNumber', or 'fagronDetails.boxId'.`;
 
     // Resilient multi-model extraction via Atlas AI Model Router
-    // Use FAST tier for multi-page PDFs to stay well under Firebase Hosting 60s proxy timeout
-    const { text } = await generateWithResilientGemini({
+    // Use FAST tier for multi-page PDFs with strict per-attempt timeout & total budget
+    // so a congested model (e.g. 80s 503 hang) fails fast to the next healthy model
+    // well under the 60s hosting proxy limit.
+    const { text, modelUsed, attemptedModels, durationMs } = await generateWithResilientGemini({
       tier: mimeType === 'application/pdf' ? AI_TIER.FAST : AI_TIER.REASONING,
       aiClient: ai,
+      apiKey,
+      perAttemptTimeoutMs: 24 * 1000,
+      totalBudgetMs: 52 * 1000,
       contents: [
         {
           role: 'user',
@@ -424,24 +430,59 @@ CRITICAL CLINICAL EXTRACTION RULES LEARNED FROM REAL-WORLD CLINICAL AUDITS:
       parsedData.clinic = normalizeClinicName(parsedData.clinic);
     }
 
-    // Attach raw file metadata
+    // Apply single deterministic clinical rules (BHRT full instructions + timing,
+    // TrichoSol official Fagron posology & title, exact volume calculation)
+    parsedData = applyClinicalPrescriptionRules(parsedData);
+
+    // Attach raw file & AI observability metadata
     parsedData._fileName = file.name;
     parsedData._fileSize = file.size;
     parsedData._mimeType = mimeType;
+    parsedData._aiMeta = {
+      modelUsed: modelUsed || null,
+      attemptedModels: attemptedModels || [],
+      durationMs: durationMs || null,
+    };
 
     return applyRateLimitHeaders(NextResponse.json(parsedData), rateInfo);
   } catch (error) {
-    console.error('[ai-extract-prescription] Extraction error:', error);
+    console.error('[ai-extract-prescription] Extraction error:', {
+      message: error?.message,
+      code: error?.code,
+      attemptedModels: error?.attemptedModels,
+      durationMs: error?.durationMs,
+    });
     const rawMsg = String(error?.message || '');
-    const isCapacityIssue = /503|UNAVAILABLE|high demand|overloaded|ResourceExhausted|429|spikes in demand/i.test(rawMsg);
+    const isTimeout =
+      error?.name === 'TimeoutError' ||
+      error?.code === 'AI_TIMEOUT' ||
+      /timed out|timeout|aborted/i.test(rawMsg);
+    const isCapacityIssue =
+      /503|UNAVAILABLE|high demand|overloaded|ResourceExhausted|RESOURCE_EXHAUSTED|429|spikes in demand|quota/i.test(rawMsg);
 
-    const friendlyError = isCapacityIssue
-      ? 'Atlas Clinical AI is experiencing temporary peak demand. Please try again in a few moments.'
-      : 'Atlas Clinical AI was unable to parse the document. Please verify the document is clear and retry.';
+    const code = isTimeout
+      ? 'AI_TIMEOUT'
+      : isCapacityIssue
+        ? 'AI_CAPACITY_EXHAUSTED'
+        : 'AI_EXTRACTION_FAILED';
+
+    const retryable = isTimeout || isCapacityIssue;
+    const status = isTimeout ? 504 : isCapacityIssue ? 503 : 500;
+
+    const friendlyError = isTimeout
+      ? 'Atlas Clinical AI took longer than expected to analyze this document. Retrying automatically or please try again in a moment.'
+      : isCapacityIssue
+        ? 'Atlas Clinical AI is experiencing temporary peak demand. Please try again in a few moments.'
+        : 'Atlas Clinical AI was unable to parse the document. Please verify the document is clear and retry.';
 
     return NextResponse.json(
-      { error: friendlyError },
-      { status: isCapacityIssue ? 503 : 500 }
+      {
+        error: friendlyError,
+        code,
+        retryable,
+        attemptedModels: error?.attemptedModels || [],
+      },
+      { status }
     );
   }
 }

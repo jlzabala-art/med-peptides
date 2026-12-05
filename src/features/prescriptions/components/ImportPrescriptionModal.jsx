@@ -18,11 +18,22 @@ import AIContextBadge from '../../../components/ui/AIContextBadge';
 import { processPrescriptionZohoOnImport } from '../../../actions/zohoAutoIngestMatcher';
 import ClinicPicker from '../../../components/admin/patients/ClinicPicker';
 import PhysicianPicker from '../../../components/admin/patients/PhysicianPicker';
-import PharmapolisLabelSvg from '../../../components/prescription/PharmapolisLabelSvg';
+import RxLabelPreviewStep from './RxLabelPreviewStep';
 import AlgoliaIngredientSearchInput from './AlgoliaIngredientSearchInput';
 import { usePrescriptionExtraction } from '../../../hooks/usePrescriptionExtraction';
 import { buildImportedPrescriptionPayload } from '../utils/buildImportedPrescriptionPayload';
 import { isGalenicVehicleOrBase } from '../../../services/prescriptionAiService';
+import {
+  resolveDeterministicVolume,
+  resolveCanonicalProductTitle,
+  isTrichoSolFormulation,
+  isHormonalTransdermalCream,
+  TRICHOSOL_OFFICIAL_POSOLOGY,
+  buildHormonalCreamDirections,
+  detectDestinationCountry,
+  DESTINATION_COUNTRY_OPTIONS,
+  shouldMaskHormoneIngredientsForDestination,
+} from '../../../lib/clinical/prescriptionRulesEngine';
 
 function extractIngredientTokens(obj = {}) {
   const names = [];
@@ -467,7 +478,7 @@ export default function ImportPrescriptionModal({
             treatmentType: extractedData.treatmentTitle || 'Compounded Pharmaceutical Formula',
             treatmentProgram: extractedData.clinicalCategory || 'Compounding',
             dispensingForm: extractedData.dispensingForm || 'Magistral Solution',
-            volume: extractedData.volume || '100 mL',
+            volume: resolveDeterministicVolume(extractedData, extractedData),
             posology: extractedData.posology || extractedData.directions || '',
             items: Array.isArray(extractedData.ingredients) ? extractedData.ingredients : []
           }];
@@ -475,14 +486,40 @@ export default function ImportPrescriptionModal({
       const normalizedBlocks = rawBlocks.map((b, bIdx) => {
         const rawItems = Array.isArray(b.items) ? b.items : (Array.isArray(b.ingredients) ? b.ingredients : []);
         const parsedDays = Number(b.treatmentDays);
+        const vehicleCorpus = [
+          typeof b.vehicleBase === 'object' ? b.vehicleBase?.name : b.vehicleBase,
+          b.dispensingForm,
+          b.treatmentType,
+          b.phaseName,
+          ...rawItems.map((it) => it.name || it.activeIngredient || ''),
+        ].filter(Boolean).join(' ');
+
+        const resolvedVolume = resolveDeterministicVolume(b, extractedData);
+        let resolvedPosology = resolveBlockPosology(b);
+        let resolvedTreatmentType = resolveCanonicalProductTitle(
+          b.treatmentType || b.phaseName || b.treatmentProgram || `Formula ${bIdx + 1}`,
+          vehicleCorpus
+        );
+
+        if (isTrichoSolFormulation(b, vehicleCorpus)) {
+          resolvedTreatmentType = resolveCanonicalProductTitle(resolvedTreatmentType, `${vehicleCorpus} TrichoSol`);
+          resolvedPosology = TRICHOSOL_OFFICIAL_POSOLOGY;
+        } else if (isHormonalTransdermalCream(b, vehicleCorpus)) {
+          resolvedPosology = buildHormonalCreamDirections(
+            { ...b, posology: resolvedPosology },
+            { usePumpUnit: false, fallbackCorpus: `${extractedData.diagnosis || ''} ${extractedData.clinicalNotes || ''}` }
+          );
+        }
+
         return {
-          treatmentType: b.treatmentType || b.phaseName || b.treatmentProgram || `Formula ${bIdx + 1}`,
+          treatmentType: resolvedTreatmentType,
           treatmentProgram: b.treatmentProgram || 'Compounding',
           dispensingForm: b.dispensingForm || 'Magistral Solution',
-          volume: b.volume || '100 mL',
+          volume: resolvedVolume,
           duration: b.duration || '',
           treatmentDays: Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : null,
-          posology: resolveBlockPosology(b),
+          timeOfDay: b.timeOfDay || '',
+          posology: resolvedPosology,
           posologySteps: Array.isArray(b.posologySteps) ? b.posologySteps : [],
           safetyWarnings: Array.isArray(b.safetyWarnings) ? b.safetyWarnings : [],
           items: rawItems.map((it, itIdx) => ({
@@ -522,6 +559,10 @@ export default function ImportPrescriptionModal({
         patientGender: lr.patientGender || extractedData.patient?.gender || (isLab ? 'Male' : ''),
         clinicName,
         clinicId: extractedData.matchedClinic?.id || '',
+        destinationCountry: detectDestinationCountry({
+          ...extractedData,
+          code: pCode || lr.protocolNumber || extractedData.prescriptionNumber || '',
+        }),
         doctorName,
         doctorId: extractedData.matchedDoctor?.id || (isLab ? 'z3aUIMaYsPViG1JgM95r' : ''),
         doctorLicense: extractedData.doctor?.licenseNumber || extractedData.doctorLicense || '',
@@ -672,10 +713,10 @@ export default function ImportPrescriptionModal({
           },
           patientCode: reviewData.patientCode || 'Anonymous',
           patientName: reviewData.patientName || `Patient #${reviewData.patientCode || 'Anonymous'}`,
-          doctorId: reviewData.doctorId || 'dr-sobia',
-          doctorName: reviewData.doctorName || 'Dr. Sobia Mirza',
+          doctorId: reviewData.doctorId || null,
+          doctorName: reviewData.doctorName || '',
           doctorSpecialty: 'Aesthetic Medicine & Regenerative Biology',
-          clinicName: reviewData.clinicName || 'My London Skin Clinic',
+          clinicName: reviewData.clinicName || '',
           testType: 'nad_dbs',
           testName: reviewData.labTestName || 'Nicotinamide Adenine Dinucleotide (NAD+) Quantitative Test',
           shortName: 'NAD+ Dried Blood Spot (DBS)',
@@ -764,10 +805,10 @@ export default function ImportPrescriptionModal({
         }
       }
 
-      // 2. Doctor / Clinic auto-matching (e.g. My London Skin Clinic -> Dr. Sobia Mirza)
+      // 2. Doctor / Clinic auto-matching (never default unrelated doctors to another clinic)
       let finalDoctorName = doctorName.trim() || 'Unknown Doctor';
       let finalDoctorId = doctorId || null;
-      let finalDoctorSlug = doctorId || 'dr-sobia';
+      let finalDoctorSlug = doctorId || null;
       let finalDoctorLicense = doctorLicense || null;
       let finalClinicName = clinicName || null;
       let finalClinicId = clinicId || null;
@@ -864,7 +905,7 @@ export default function ImportPrescriptionModal({
           title: block.treatmentType || `Part ${bIdx + 1}`,
           treatmentType: block.treatmentType || `Part ${bIdx + 1}`,
           treatmentProgram: block.treatmentProgram || 'Compounding',
-          volume: block.volume || '100 mL',
+          volume: resolveDeterministicVolume(block, reviewData),
           dispensingForm: block.dispensingForm || block.treatmentType || 'Magistral Formulation',
           duration: block.duration || '',
           treatmentDays: block.treatmentDays || null,
@@ -1546,6 +1587,49 @@ export default function ImportPrescriptionModal({
                           placeholder="e.g. 51861 or BOX03509AATRI"
                         />
                       </div>
+
+                      {/* Destination Country (UAE vs Kuwait/KSA hormone labeling rule) */}
+                      <div>
+                        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                          <span>Destination Country (Label Rule)</span>
+                          {(() => {
+                            const hasHormoneBlock = (reviewData.blocks || []).some((b) => isHormonalTransdermalCream(b));
+                            if (!hasHormoneBlock) return null;
+                            const masked = shouldMaskHormoneIngredientsForDestination({
+                              ...(reviewData.blocks?.[0] || {}),
+                              destinationCountry: reviewData.destinationCountry,
+                            });
+                            return (
+                              <span style={{
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                padding: '1px 6px',
+                                borderRadius: '999px',
+                                background: masked ? '#fffbeb' : '#f0fdf4',
+                                color: masked ? '#b45309' : '#15803d',
+                                border: `1px solid ${masked ? '#fcd34d' : '#86efac'}`
+                              }}>
+                                {masked ? 'General Formula (GCC)' : 'Full Hormone APIs'}
+                              </span>
+                            );
+                          })()}
+                        </label>
+                        <select
+                          value={reviewData.destinationCountry || 'UAE'}
+                          onChange={(e) => setReviewData(prev => ({ ...prev, destinationCountry: e.target.value }))}
+                          style={{
+                            width: '100%', height: '38px', borderRadius: '6px',
+                            border: '1px solid #cbd5e1', padding: '0 10px',
+                            fontSize: '0.86rem', color: '#0f172a', background: '#ffffff', boxSizing: 'border-box'
+                          }}
+                        >
+                          {DESTINATION_COUNTRY_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.labelEn}{opt.masksHormones ? ' — General Hormone Formula' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
                     {/* Clinic & Prescribing Doctor with Pickers */}
@@ -1899,77 +1983,13 @@ export default function ImportPrescriptionModal({
                 </div>
               )}
 
-              {/* ── TAB 2: Live Vector SVG Label Preview ── */}
+              {/* ── TAB 2: Live Vector SVG Label Preview (Modular Shared Component) ── */}
               {activeTab === 'preview' && !reviewData.isLabResult && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {/* Phase selector tabs if multi-block */}
-                  {reviewData.blocks.length > 1 && (
-                    <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
-                      {reviewData.blocks.map((b, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => setPreviewBlockIdx(idx)}
-                          style={{
-                            padding: '6px 14px',
-                            borderRadius: '6px',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            border: previewBlockIdx === idx ? '1px solid #0284c7' : '1px solid #cbd5e1',
-                            background: previewBlockIdx === idx ? '#e0f2fe' : '#ffffff',
-                            color: previewBlockIdx === idx ? '#0369a1' : '#475569',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >
-                          Phase {idx + 1}: {b.treatmentType || `Formula ${idx + 1}`}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* SVG Container Mockup */}
-                  <div style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    padding: '24px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '14px'
-                  }}>
-                    <div style={{
-                      maxWidth: '460px',
-                      width: '100%',
-                      background: '#ffffff',
-                      borderRadius: '8px',
-                      padding: '12px',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-                      border: '1px solid #cbd5e1'
-                    }}>
-                      <PharmapolisLabelSvg
-                        labelData={{
-                          patientName: reviewData.patientName,
-                          code: reviewData.protocolNumber || 'RX-PENDING',
-                          productName: currentPreviewBlock.treatmentType || 'Compounded Pharmaceutical Formula',
-                          ingredients: currentPreviewIngredients,
-                          directions: currentPreviewBlock.posology || 'Use as clinically directed by prescribing physician.',
-                          prescriberName: reviewData.doctorName || 'Prescribing Physician',
-                          date: reviewData.mfgDate || new Date().toISOString().split('T')[0],
-                          volume: currentPreviewBlock.volume || '100 mL'
-                        }}
-                        variant="backQr"
-                        widthMm={75}
-                        heightMm={45}
-                      />
-                    </div>
-
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', textAlign: 'center', maxWidth: '420px', lineHeight: 1.4 }}>
-                      Real-time regulatory label preview (75 mm × 45 mm) with active ingredients, posology, lot, 2D DataMatrix code, and prescriber credentials.
-                    </div>
-                  </div>
-                </div>
+                <RxLabelPreviewStep
+                  reviewData={reviewData}
+                  previewBlockIdx={previewBlockIdx}
+                  onSelectBlock={setPreviewBlockIdx}
+                />
               )}
 
             </div>

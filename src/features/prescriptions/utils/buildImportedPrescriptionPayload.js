@@ -3,6 +3,7 @@
  * Kept Firebase-free so they can be unit-tested directly in Node.
  */
 import { normalizeClinicTuple } from '../../../utils/clinicNormalizer.js';
+import { resolveDeterministicVolume, detectDestinationCountry } from '../../../lib/clinical/prescriptionRulesEngine.js';
 
 /**
  * Extract numeric course duration in days from formulation blocks, extracted metadata, or posology text.
@@ -185,6 +186,8 @@ export function buildImportedPrescriptionPayload({
     clinicName: canonicalClinicName,
     clinic: canonicalClinicName,
     clinicId: canonicalClinicId,
+    country: reviewData?.destinationCountry || detectDestinationCountry({ ...reviewData, ...extractedData, code: cleanCode }),
+    destinationCountry: reviewData?.destinationCountry || detectDestinationCountry({ ...reviewData, ...extractedData, code: cleanCode }),
     sourceType: 'fagron_genomics',
     source: 'fagron',
     testType: String(resolvedKind || 'Compounded Rx').toLowerCase().replace(/\s+/g, '_'),
@@ -208,7 +211,7 @@ export function buildImportedPrescriptionPayload({
     treatmentTitle: finalTreatmentTitle,
     importSource: 'fagron_genomics',
     posology: safeParts[0]?.posology || '',
-    volume: safeParts[0]?.volume || '100 mL',
+    volume: resolveDeterministicVolume(safeParts[0], reviewData),
     dispensingForm: safeParts[0]?.dispensingForm || 'Magistral Formulation',
     prescriptionDate: reviewData?.mfgDate || reviewData?.prescriptionDate || nowIso.split('T')[0],
     duration: resolvedDuration,
