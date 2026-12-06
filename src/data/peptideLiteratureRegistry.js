@@ -195,11 +195,76 @@ export const PEPTIDE_LITERATURE_REGISTRY = {
       doi: '10.1056/NEJMoa2206038',
       pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/35658024/',
       evidenceType: 'Phase 3 Randomized Controlled Clinical Trial (NEJM)',
-      clinicalSummary: 'Seminal double-blind, randomized, controlled Phase 3 trial evaluating once-weekly Tirzepatide (dual GIP and GLP-1 receptor agonist) in 2,539 adults. Participants achieved an average weight reduction of up to 20.9% (23.6 kg) at 72 weeks with profound improvements in cardiometabolic risk parameters.',
+      clinicalSummary: 'Seminal double-blind, randomized, controlled Phase 3 trial evaluating once-weekly Tirzepatide (dual GIP and GLP-1 receptor agonist) in 2,539 adults without diabetes. Participants achieved an average weight reduction of up to 20.9% (23.6 kg) at 72 weeks with profound improvements in cardiometabolic risk parameters.',
       keyFindings: [
-        'Average weight reduction of 15.0% (5 mg), 19.5% (10 mg), and 20.9% (15 mg) at 72 weeks.',
+        'Average weight reduction of 15.0% (5 mg), 19.5% (10 mg), and 20.9% (15 mg) vs. 3.1% placebo at 72 weeks.',
         'Over 90% of participants on 15 mg achieved ≥ 5% weight loss; 57% achieved ≥ 20% weight loss.',
-        'Clinically significant improvements in blood pressure, fasting lipid profiles, and glycemic control.'
+        'Clinically significant improvements in blood pressure, fasting lipid profiles, and waist circumference.'
+      ]
+    },
+    {
+      id: 'tirzepatide-pubmed-2',
+      title: 'Tirzepatide versus Semaglutide Once Weekly in Patients with Type 2 Diabetes (SURPASS-2)',
+      authors: 'Frías JP, Davies MJ, Rosenstock J, et al.',
+      journal: 'The New England Journal of Medicine (NEJM)',
+      year: 2021,
+      pmid: '34170651',
+      doi: '10.1056/NEJMoa2107519',
+      pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/34170651/',
+      evidenceType: 'Phase 3 Head-to-Head RCT (NEJM)',
+      clinicalSummary: 'Open-label, 40-week Phase 3 trial in 1,879 adults with T2DM comparing Tirzepatide (5, 10, 15 mg) directly against Semaglutide 1 mg once weekly. All three Tirzepatide doses demonstrated statistical superiority in both HbA1c lowering and body weight reduction.',
+      keyFindings: [
+        'Mean HbA1c reduction of -2.01% (5 mg), -2.24% (10 mg), and -2.30% (15 mg) vs. -1.86% with Semaglutide 1 mg.',
+        'Mean body weight reduction of -7.6 kg, -9.3 kg, and -11.2 kg vs. -5.7 kg with Semaglutide 1 mg.',
+        'Low incidence of clinically significant hypoglycemia (< 2%) across Tirzepatide arms.'
+      ]
+    },
+    {
+      id: 'tirzepatide-pubmed-3',
+      title: 'Tirzepatide Once Weekly for the Treatment of Obesity in People with Type 2 Diabetes (SURMOUNT-2)',
+      authors: 'Garvey WT, Frias JP, Jastreboff AM, et al.',
+      journal: 'The Lancet',
+      year: 2023,
+      pmid: '37385275',
+      doi: '10.1016/S0140-6736(23)01200-X',
+      pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/37385275/',
+      evidenceType: 'Phase 3 Randomized Controlled Clinical Trial (Lancet)',
+      clinicalSummary: 'Double-blind, placebo-controlled 72-week Phase 3 trial in 938 adults with BMI ≥ 27 kg/m² and T2DM. Demonstrated substantial, clinically meaningful weight loss alongside near-normalization of HbA1c.',
+      keyFindings: [
+        'Mean body weight change at 72 weeks: -12.8% (10 mg) and -14.7% (15 mg) vs. -3.2% with placebo.',
+        'HbA1c lowered by -2.1 percentage points with ~50% of treated participants reaching HbA1c < 5.7%.'
+      ]
+    },
+    {
+      id: 'tirzepatide-pubmed-4',
+      title: 'Continued Treatment With Tirzepatide for Maintenance of Weight Reduction in Adults With Obesity (SURMOUNT-4)',
+      authors: 'Aronne LJ, Sattar N, Horn DB, et al.',
+      journal: 'JAMA',
+      year: 2024,
+      pmid: '38078870',
+      doi: '10.1001/jama.2023.24945',
+      pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/38078870/',
+      evidenceType: 'Phase 3 Randomized Withdrawal Trial (JAMA)',
+      clinicalSummary: 'Evaluated 670 adults completing a 36-week open-label lead-in (mean -20.9% weight loss), randomized to continue Tirzepatide or switch to placebo for 52 additional weeks. Confirmed that chronic maintenance therapy sustains and deepens weight reduction.',
+      keyFindings: [
+        'Continued Tirzepatide achieved an additional -5.5% weight loss (total -25.3% from baseline).',
+        'Switching to placebo led to +14.0% weight regain over 52 weeks, highlighting the need for structured maintenance strategies.'
+      ]
+    },
+    {
+      id: 'tirzepatide-pubmed-5',
+      title: 'Tirzepatide for the Treatment of Obstructive Sleep Apnea and Obesity (SURMOUNT-OSA)',
+      authors: 'Malhotra A, Grunstein RR, Fietze I, et al.',
+      journal: 'The New England Journal of Medicine (NEJM)',
+      year: 2024,
+      pmid: '38912654',
+      doi: '10.1056/NEJMoa2404881',
+      pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/38912654/',
+      evidenceType: 'Phase 3 Randomized Controlled Clinical Trial (NEJM)',
+      clinicalSummary: 'Two 52-week Phase 3 trials in 469 adults with moderate-to-severe obstructive sleep apnea (OSA) and obesity (with and without PAP therapy). Tirzepatide markedly reduced apnea-hypopnea index (AHI), hypoxic burden, hsCRP, and systolic blood pressure.',
+      keyFindings: [
+        'Mean AHI reduction of -25.3 to -29.3 events/hour (up to ~59% relative reduction from baseline).',
+        'Supported FDA expansion of Tirzepatide labeling for moderate-to-severe OSA in adults with obesity.'
       ]
     }
   ],

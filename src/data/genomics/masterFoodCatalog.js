@@ -11,7 +11,7 @@
  *
  * Each food item defines its nutritional traits, micronutrient density (B9, B12,
  * Vit E, Vit D, Choline, Zinc, Magnesium), glycemic impact, satiety index, and
- * genetic rule triggers (MTHFR, MC4R, FTO, IRS1, TCF7L2, CYP4F2, MCM6, VDR, ADORA2A).
+ * genetic rule triggers (MTHFR, MC4R, FTO, IRS1, TCF7L2, CYP4F2, MCM6, GC, ADORA2A).
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -885,8 +885,8 @@ export const MASTER_FOOD_CATALOG = [
     nutrients: ['EPA & DHA Omega-3', 'Astaxanthin', 'Vit D3', 'Vit B12'],
     tags: ['anti_inflammatory', 'vdr_synergy', 'leptin_sensitizer', 'satiety_gold_standard'],
     defaultLevel: 'GREEN_ADJUSTING',
-    rationaleEn: 'Top anti-inflammatory protein: rich in natural Vitamin D3 (supports VDR gene) and Omega-3s.',
-    rationaleEs: 'Proteína antiinflamatoria nº 1: aporta Vitamina D3 natural (gen VDR) y Omega-3 EPA/DHA.'
+    rationaleEn: 'Top anti-inflammatory protein: rich in natural Vitamin D3 (supports GC transport) and Omega-3s.',
+    rationaleEs: 'Proteína antiinflamatoria nº 1: aporta Vitamina D3 natural (transporte GC) y Omega-3 EPA/DHA.'
   },
   {
     id: 'protein_wild_sardines_evoo',
@@ -898,8 +898,8 @@ export const MASTER_FOOD_CATALOG = [
     nutrients: ['High EPA/DHA', 'Dairy-Free Calcium', 'CoQ10', 'Vit D3'],
     tags: ['calcium_without_dairy', 'cardiovascular', 'heavy_metal_safe', 'vdr_synergy'],
     defaultLevel: 'GREEN_ADJUSTING',
-    rationaleEn: 'Small fish have zero mercury and provide natural calcium without lactose (ideal for MCM6 + VDR).',
-    rationaleEs: 'Pescado azul pequeño sin mercurio que aporta calcio natural sin lactosa (ideal MCM6 y VDR).'
+    rationaleEn: 'Small fish have zero mercury and provide natural calcium without lactose (ideal for MCM6 + GC).',
+    rationaleEs: 'Pescado azul pequeño sin mercurio que aporta calcio natural sin lactosa (ideal MCM6 y GC).'
   },
   {
     id: 'protein_local_white_fish',
@@ -1679,7 +1679,7 @@ export const MASTER_FOOD_CATALOG = [
 
 /**
  * Evaluates any food from the master catalog against an individual patient's
- * genetic profile (MTHFR, MC4R, FTO, IRS1, TCF7L2, CYP4F2, MCM6, VDR, ADORA2A).
+ * genetic profile (MTHFR, MC4R, FTO, IRS1, TCF7L2, CYP4F2, MCM6, GC, ADORA2A).
  * Returns the adjusted traffic light classification, genetic rationale, and clinical tag.
  */
 export function evaluateFoodForGeneticProfile(foodItem, snpMap = {}) {
@@ -1689,6 +1689,10 @@ export function evaluateFoodForGeneticProfile(foodItem, snpMap = {}) {
   const irs1InsulinResistant = snpMap.irs1Resistant ?? true;
   const cyp4f2VitERisk = snpMap.cyp4f2Risk ?? true;
   const adora2aCaffeineSensitive = snpMap.caffeineSensitive ?? true;
+  const saltHypertensionRisk = Boolean(snpMap.saltHypertensionRisk);
+  const daoHistamineRisk = Boolean(snpMap.daoHistamineRisk);
+  const highLdlRisk = Boolean(snpMap.highLdlRisk);
+  const highTgRisk = Boolean(snpMap.highTgRisk);
 
   let finalLevel = foodItem.defaultLevel;
   const geneticDrivers = [];
@@ -1771,6 +1775,38 @@ export function evaluateFoodForGeneticProfile(foodItem, snpMap = {}) {
     }
     if (foodItem.tags.includes('adora2a_safe') || foodItem.tags.includes('gaba_calm')) {
       geneticDrivers.push('Deep Sleep Friendly (ADORA2A): Calms the nervous system naturally.');
+    }
+  }
+
+  const lowerName = String(foodItem.nameEn || '').toLowerCase();
+
+  // Rule 7: 24Genomics 4-Gene Salt-Sensitive Blood Pressure (AGT / AGTR1 / ADD1 / SLC4A5)
+  if (saltHypertensionRisk) {
+    if (/(sausage|hot dog|salami|bacon|deli|cured|soy sauce|stock cube|pickle|salted)/.test(lowerName)) {
+      finalLevel = 'RED_RESTRICT';
+      geneticDrivers.push('Sodium BP Alert (AGT/AGTR1): High sodium load elevates vascular pressure.');
+    } else if (/(olive|feta|halloumi|parmigiano|canned)/.test(lowerName)) {
+      if (finalLevel === 'GREEN_ADJUSTING') finalLevel = 'YELLOW_CONTROLLED';
+      geneticDrivers.push('Moderate Sodium Portion (AGT/AGTR1): Rinse or keep portion small.');
+    }
+  }
+
+  // Rule 8: 24Genomics Histamine / DAO Activity (AOC1 ×2)
+  if (daoHistamineRisk) {
+    if (/(aged|fermented|kefir|sauerkraut|canned|smoked|salami|sausage|spinach|tomato|eggplant|vinegar|wine|beer)/.test(lowerName)) {
+      if (finalLevel === 'GREEN_ADJUSTING') finalLevel = 'YELLOW_CONTROLLED';
+      geneticDrivers.push('Histamine / DAO Caution (AOC1): Prefer freshly cooked ingredients when symptomatic.');
+    }
+  }
+
+  // Rule 9: 24Genomics Lipid Panel (LDLR / APOB / GCKR / LPL)
+  if (highLdlRisk || highTgRisk) {
+    if (highLdlRisk && /(ribeye|pork|bacon|butter|cream|mascarpone|fried)/.test(lowerName)) {
+      finalLevel = 'RED_RESTRICT';
+      geneticDrivers.push('Saturated Fat / LDL Caution (24G Lipid Panel): Limit saturated fat to protect LDL/ApoB.');
+    }
+    if (/(salmon|sardines|mackerel|oats|lentils|chickpeas|olive oil|avocado|walnuts)/.test(lowerName)) {
+      geneticDrivers.push('Cardio-Lipid Ally (24G HDL/LDL/TG Panel): Supports healthy ApoB & triglyceride clearance.');
     }
   }
 

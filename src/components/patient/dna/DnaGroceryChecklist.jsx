@@ -3,7 +3,7 @@
 import React from 'react';
 import { ShoppingBag, Check, RotateCcw } from 'lucide-react';
 import { resolvePatientMarketContext, tDna } from '@/utils/genomics/dnaPortalI18n';
-import { translateFoodNameAr } from '@/data/genomics/i18n/arClinicalCatalog';
+import { translateFoodNameAr, translateGroceryCategoryAr } from '@/data/genomics/i18n/arClinicalCatalog';
 
 /**
  * Mobile-Ready Interactive Supermarket Grocery Checklist
@@ -169,7 +169,7 @@ export default function DnaGroceryChecklist({
               >
                 <ShoppingBag size={15} color="#1a73e8" style={{ flexShrink: 0 }} />
                 <strong style={{ fontSize: '0.84rem', color: '#202124', fontWeight: 600 }}>
-                  {cat.category}
+                  {isAr ? translateGroceryCategoryAr(cat.category) : cat.category}
                 </strong>
               </div>
 

@@ -94,8 +94,8 @@ export default function VariantTimelinePanel({ variant, selectedProduct, onUpdat
   const rawSlug = selectedProduct?.slug || selectedProduct?.id || '';
   const canonicalMonographPath = isCosmetic
     ? `/p/${encodeURIComponent(rawSlug)}`
-    : `/p/${encodeURIComponent(rawSlug)}?dose=${doseParam}&presentation=${formatParam}&supplier=${suppParam}&batch=${batchParam}&vialCode=${batchParam}`;
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    : `/p/${encodeURIComponent(rawSlug)}?dose=${doseParam}&presentation=${formatParam}&batch=${batchParam}&vialCode=${batchParam}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.atlashealth-services.com';
   const absoluteMonographUrl = `${origin}${canonicalMonographPath}`;
 
   const baseLabelQuery = `variantId=${variantIdParam}&supplier=${suppParam}&dose=${doseParam}&presentation=${formatParam}&batch=${batchParam}${isCosmetic ? '' : `&vialCode=${batchParam}`}&url=${encodeURIComponent(absoluteMonographUrl)}`;
@@ -1035,6 +1035,31 @@ export default function VariantTimelinePanel({ variant, selectedProduct, onUpdat
               </a>
 
               <a
+                href={shippingLabelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={`shipping_label_${vFileSuffix}_38x90.pdf`}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '8px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  color: '#0f172a',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  textDecoration: 'none',
+                  textAlign: 'center'
+                }}
+                title="Download 38x90mm discreet shipping barcode label for supplier logistics"
+              >
+                <Download size={14} /> Shipping Label (38×90)
+              </a>
+
+              <a
                 href={clientLabelUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1052,10 +1077,11 @@ export default function VariantTimelinePanel({ variant, selectedProduct, onUpdat
                   border: '1px solid #bae6fd',
                   borderRadius: '8px',
                   textDecoration: 'none',
-                  textAlign: 'center'
+                  textAlign: 'center',
+                  gridColumn: '1 / -1'
                 }}
               >
-                <Download size={14} /> Client Label (PDF)
+                <Download size={14} /> Client Vial Label (PDF 38×90)
               </a>
             </div>
           </div>

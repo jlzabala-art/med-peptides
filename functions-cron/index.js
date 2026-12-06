@@ -36,7 +36,8 @@ exports.sendReminders = sendReminders.sendReminders;
 // -- Backups --
 exports.scheduledFirestoreExport = require('./src/triggers/scheduled_backups').scheduledFirestoreExport;
 
-// -- Algolia Zero-Drift Auto-Sync --
+// -- Algolia Zero-Drift Nightly Master Auto-Sync --
+exports.nightlyAlgoliaMasterReconcile = require('./src/scheduled/algoliaMasterReconcile').nightlyAlgoliaMasterReconcile;
 exports.nightlyAlgoliaPrescriptionSync = require('./src/scheduled/algoliaPrescriptionSync').nightlyAlgoliaPrescriptionSync;
 
 

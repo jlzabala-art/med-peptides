@@ -1,237 +1,492 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import {
+  FORMULARY_PALETTE,
+  sanitizePdfText,
+  formatPdfMoney,
+  generateQrDataUrl,
+  drawFullBleedEditorialCover,
+  drawEditorialCoverHeader,
+  drawAnalyticalSpecStrip,
+  drawEditorialBriefBox,
+  drawCommercialLogisticsBox,
+  drawPelletZeroOrderCurveDiagram,
+  drawAppendixHeading,
+  drawReferenceCardsGrid,
+  drawCitationsList,
+  drawB2BOrderingGuideBox,
+  applyPdfOutlineBookmarks,
+  applyInstitutionalFooters,
+} from '@/lib/pdf/atlasClinicalFormularyKit';
+import { enrichAndOrderPellets } from '@/lib/pdf/hormonePelletClinicalResolver';
+
+/**
+ * Renders Vol. III (EU GMP Subcutaneous Hormone Pellets & Surgical Trocars)
+ * into an existing jsPDF document (used standalone and by the 3-in-1 Compendium).
+ */
+export function renderPelletsVolumeIntoDoc(
+  doc,
+  {
+    products = [],
+    currency = 'EUR',
+    currencySymbol = '€',
+    formatPrice,
+    isEs = false,
+    includePricing = true,
+    showShippingBox = true,
+    documentRef = 'ATL-FORM-PEL-2026',
+    issuedDate = new Date().toISOString().slice(0, 10),
+  } = {}
+) {
+  const cleanRef = String(documentRef || 'ATL-FORM-PEL-2026').replace(/^PHARM-/i, 'ATL-');
+
+  const formatMoney = (val) => formatPdfMoney(val, currencySymbol, formatPrice);
+
+  // ── 1. Editorial Cover Header ──
+  const editionLabel = includePricing
+    ? isEs
+      ? 'FORMULARIO + TARIFA INSTITUCIONAL'
+      : 'FORMULARY + INSTITUTIONAL SCHEDULE'
+    : isEs
+      ? 'DOSSIER CIENTÍFICO · SIN TARIFA'
+      : 'SCIENTIFIC DOSSIER · NON-COMMERCIAL';
+
+  let cursorY = drawEditorialCoverHeader(doc, {
+    eyebrow: isEs
+      ? 'VOL. III · ATLAS HEALTH SERVICES · ENDOCRINOLOGÍA Y FORMULACIÓN EU GMP'
+      : 'VOL. III · ATLAS HEALTH SERVICES · EU GMP ENDOCRINOLOGY FORMULARY',
+    title: isEs
+      ? 'Formulario de Pellets Hormonales Subcutáneos'
+      : 'Subcutaneous Hormone Pellets Formulary',
+    subtitle: isEs
+      ? 'Cilindros cristalinos bioidénticos sin aglutinantes · Esterilización terminal E-Beam (SAL 10^-6) · Liberación de orden cero'
+      : 'Binder-free bioidentical crystalline implants · Terminal E-Beam sterilization (SAL 10^-6) · Zero-order release kinetics',
+    documentRef: cleanRef,
+    issuedDate,
+    editionLabel,
+    audienceLabel: isEs ? 'Uso Médico / Clínicas' : 'Licensed Physicians & Clinics',
+  });
+
+  // ── 2. Analytical & Pharmaceutical Standards Strip (Non-Commercial) ──
+  cursorY = drawAnalyticalSpecStrip(doc, {
+    startY: cursorY,
+    specs: [
+      {
+        label: isEs ? 'ESTÁNDAR FARMACÉUTICO' : 'PHARMACEUTICAL GRADE',
+        value: 'EU GMP / Ph. Eur.',
+        sub: isEs ? 'Pureza API >=99.5% HPLC' : 'API purity >=99.5% HPLC',
+        accent: FORMULARY_PALETTE.navyMid,
+      },
+      {
+        label: isEs ? 'ESTERILIDAD TERMINAL' : 'TERMINAL STERILITY',
+        value: 'E-Beam SAL 10^-6',
+        sub: isEs ? 'Endotoxinas <0.25 EU/mg' : 'Endotoxins <0.25 EU/mg',
+        accent: FORMULARY_PALETTE.teal,
+      },
+      {
+        label: isEs ? 'PERFIL FARMACOCINÉTICO' : 'PHARMACOKINETICS',
+        value: isEs ? 'Orden Cero · 3.5-6 m' : 'Zero-Order · 3.5-6 mo',
+        sub: isEs ? '0% primer paso hepático' : '0% hepatic first-pass bypass',
+        accent: FORMULARY_PALETTE.navyMid,
+      },
+      {
+        label: includePricing
+          ? isEs
+            ? 'FORMULARIO ACTIVO'
+            : 'ACTIVE FORMULARY'
+          : isEs
+            ? 'ALCANCE CLÍNICO'
+            : 'CLINICAL SCOPE',
+        value: includePricing ? `${products.length} SKUs · ${currency}` : `${products.length} ${isEs ? 'Formulaciones' : 'Formulations'}`,
+        sub: includePricing
+          ? isEs
+            ? 'Blíster monodosis y Pack x10'
+            : 'Single-dose blister & Pack x10'
+          : isEs
+            ? '6 familias + kits trócar'
+            : '6 hormone families + trocars',
+        accent: FORMULARY_PALETTE.teal,
+      },
+    ],
+  });
+
+  // ── 3. Pharmacokinetic & Galenic Brief ──
+  cursorY = drawEditorialBriefBox(doc, {
+    startY: cursorY,
+    title: isEs
+      ? 'Fundamento Galeno-Farmacocinético e Instrumental de Implantación'
+      : 'Galenic Pharmacokinetics & Implantation Instrumentation',
+    columns: [
+      {
+        heading: isEs ? 'Cinética de Liberación de Orden Cero' : 'Zero-Order Subcutaneous Dissolution',
+        items: isEs
+          ? [
+              'Microdisolución capilar constante regulada por el flujo sanguíneo subcutáneo: Tmax en 24-72 h y meseta fisiológica estable (3.5-6 meses).',
+              'Evita el metabolismo de primer paso hepático (sin elevación de SHBG ni factores procoagulantes) y elimina fluctuaciones pico-valle.',
+            ]
+          : [
+              'Steady capillary micro-dissolution governed by subcutaneous blood flow: Tmax in 24-72 h with physiological steady-state plateau (3.5-6 months).',
+              'Bypasses hepatic first-pass metabolism (preserving physiological SHBG and coagulation balance) and eliminates peak-and-trough fluctuations.',
+            ],
+      },
+      {
+        heading: isEs ? 'Composición y Selección de Trócar' : 'Matrix Composition & Trocar Sizing',
+        items: isEs
+          ? [
+              'Cilindro microcristalino comprimido libre de aglutinantes sintéticos (<0.5% ácido esteárico farmacéutico); blíster doble barrera estéril.',
+              'Trócar 3.2 mm: 17-beta Estradiol <=30 mg, Bi-Est, Progesterona, Gestrinona y Testosterona <=50 mg · Trócar 4.5 mm: Testosterona >=62.5 mg y Estradiol >=37.5 mg.',
+            ]
+          : [
+              'Compressed microcrystalline cylinder free of synthetic binders (<0.5% pharmaceutical stearic acid) in sterile double-barrier single blister.',
+              '3.2 mm Trocar: 17-beta Estradiol <=30 mg, Bi-Est, Progesterone, Gestrinone & Testosterone <=50 mg · 4.5 mm Trocar: Testosterone >=62.5 mg & Estradiol >=37.5 mg.',
+            ],
+      },
+    ],
+  });
+
+  if (includePricing && showShippingBox) {
+    cursorY = drawCommercialLogisticsBox(doc, {
+      startY: cursorY,
+      currency,
+      currencySymbol,
+      isEs,
+      volumeType: 'pellets',
+    });
+  }
+
+  // ── 4. Normalize, Enrich & Group Products by Hormone Family (SSOT Resolver) ──
+  const normalizedPellets = enrichAndOrderPellets(products, { isEs });
+  const estrogenItems = normalizedPellets.filter((p) => p.hormoneFamily === 'estrogen' || p.hormoneFamily === 'biest');
+  const androgenItems = normalizedPellets.filter((p) => p.hormoneFamily === 'androgen');
+  const progestItems = normalizedPellets.filter((p) => p.hormoneFamily === 'progesterone');
+  const synergyItems = normalizedPellets.filter((p) => p.hormoneFamily === 'synergy');
+  const gestrinoneItems = normalizedPellets.filter((p) => p.hormoneFamily === 'gestrinone');
+  const trocarItems = normalizedPellets.filter((p) => p.hormoneFamily === 'instrument');
+  const otherItems = normalizedPellets.filter(
+    (p) =>
+      !estrogenItems.includes(p) &&
+      !androgenItems.includes(p) &&
+      !progestItems.includes(p) &&
+      !synergyItems.includes(p) &&
+      !gestrinoneItems.includes(p) &&
+      !trocarItems.includes(p)
+  );
+
+  const groups = [
+    {
+      title: isEs
+        ? '17-BETA ESTRADIOL Y BI-EST (ESTRÓGENOS BIOIDÉNTICOS)  ·  Tmax 24-72 h · Meseta 4.5-6 meses'
+        : '17-BETA ESTRADIOL & BI-EST (BIOIDENTICAL ESTROGENS)  ·  Tmax 24-72 h · Plateau 4.5-6 mo',
+      items: estrogenItems,
+    },
+    {
+      title: isEs
+        ? 'TESTOSTERONA BIOIDÉNTICA (TRT / BHRT)  ·  Tmax 24-72 h · Meseta 3.5-6 meses'
+        : 'BIOIDENTICAL TESTOSTERONE (TRT / BHRT)  ·  Tmax 24-72 h · Plateau 3.5-6 mo',
+      items: androgenItems,
+    },
+    {
+      title: isEs
+        ? 'PROGESTERONA BIOIDÉNTICA (P4)  ·  Soporte Lúteo y Protección Endometrial'
+        : 'BIOIDENTICAL PROGESTERONE (P4)  ·  Luteal & Endometrial Support',
+      items: progestItems,
+    },
+    {
+      title: isEs
+        ? 'TESTOSTERONA + ANASTROZOL  ·  Control Integrado de Aromatización (Ratio Fijo)'
+        : 'TESTOSTERONE + ANASTROZOLE  ·  Fixed-Ratio Aromatase Control',
+      items: synergyItems,
+    },
+    {
+      title: isEs
+        ? 'GESTRINONA (MODULADOR ANTIGONADOTRÓPICO)  ·  Endometriosis y Preservación Endometrial'
+        : 'GESTRINONE (ANTIGONADOTROPIC PROGESTIN)  ·  Endometriosis & Endometrial Suppression',
+      items: gestrinoneItems,
+    },
+    {
+      title: isEs
+        ? 'INSTRUMENTAL QUIRÚRGICO ESTÉRIL  ·  Kits de Trócar Desechables Monouso'
+        : 'STERILE SURGICAL INSTRUMENTATION  ·  Single-Use Disposable Trocar Kits',
+      items: trocarItems,
+    },
+    {
+      title: isEs ? 'OTRAS FORMULACIONES ENDOCRINAS' : 'ADDITIONAL ENDOCRINE FORMULATIONS',
+      items: otherItems,
+    },
+  ].filter((g) => g.items.length > 0);
+
+  const colSpanCount = 6;
+  const head = includePricing
+    ? [[
+        'Ref.',
+        isEs ? 'Formulación, Perfil Clínico y Calidad' : 'Formulation, Clinical Profile & Quality',
+        isEs ? 'Ventana Sérica / Especif.' : 'Target Serum / Spec',
+        isEs ? 'Cánula / Trócar' : 'Cannula / Trocar',
+        isEs ? `Unidad\nEXW ${currency}` : `Unit\nEXW ${currency}`,
+        isEs ? `Pack x10\nEXW ${currency}` : `Pack x10\nEXW ${currency}`,
+      ]]
+    : [[
+        'Ref.',
+        isEs ? 'Formulación y Concentración' : 'Formulation & Strength',
+        isEs ? 'Indicación Clínica / Perfil' : 'Clinical Profile / Indication',
+        isEs ? 'Ventana Sérica / Especif.' : 'Target Serum / Spec',
+        isEs ? 'Duración' : 'Duration',
+        isEs ? 'Cánula / Trócar' : 'Cannula / Trocar',
+      ]];
+
+  const body = [];
+
+  groups.forEach((group) => {
+    body.push([
+      {
+        content: `${sanitizePdfText(group.title)}  (${group.items.length})`,
+        colSpan: colSpanCount,
+        styles: {
+          fillColor: FORMULARY_PALETTE.catBg,
+          textColor: FORMULARY_PALETTE.navyDark,
+          fontStyle: 'bold',
+          fontSize: 7.2,
+          cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 },
+        },
+      },
+    ]);
+
+    group.items.forEach((p) => {
+      const isInstrument = p.hormoneFamily === 'instrument';
+      const refCode = p.atlasRefCode;
+      const rawName = sanitizePdfText(p.name || p.canonicalName || 'Hormone Pellet');
+      const strength = sanitizePdfText(p.strength || '');
+      const roleDetail = sanitizePdfText(p.resolvedRole);
+      const trocar = sanitizePdfText(p.trocarSize || '3.2 mm');
+      const targetSerum = sanitizePdfText(p.targetSerum);
+      const duration = sanitizePdfText(p.duration);
+      const qualityBadge = p.qualityStandard ? `  [${sanitizePdfText(p.qualityStandard)}]` : '';
+
+      if (includePricing) {
+        const unitP = Number(p.pricing?.wholesalePriceEur ?? p.pricing?.price_eur ?? p.costPriceEur ?? 50);
+        const pack10P = Number(p.pricing?.pack10PriceEur ?? unitP * 10 * 0.9);
+        const perUnit10 = pack10P / 10;
+
+        body.push([
+          { content: refCode, styles: { halign: 'center', fontStyle: 'bold', fontSize: 6.4, textColor: FORMULARY_PALETTE.navyMid } },
+          { content: `${rawName}${qualityBadge}\n${roleDetail}`, styles: { textColor: FORMULARY_PALETTE.slate900 } },
+          { content: isInstrument ? duration : `${targetSerum}\n${duration}`, styles: { textColor: FORMULARY_PALETTE.slate700 } },
+          { content: trocar, styles: { halign: 'center', fontStyle: 'bold', textColor: FORMULARY_PALETTE.navyMid } },
+          { content: formatMoney(unitP), styles: { halign: 'right', fontStyle: 'bold', textColor: FORMULARY_PALETTE.slate900 } },
+          {
+            content: `${formatMoney(pack10P)}\n(${formatMoney(perUnit10)}/u)`,
+            styles: { halign: 'right', fontStyle: 'bold', textColor: FORMULARY_PALETTE.navyDark },
+          },
+        ]);
+      } else {
+        const nameDisplay = strength && !rawName.toLowerCase().includes(strength.toLowerCase()) ? `${rawName} (${strength})` : rawName;
+        body.push([
+          { content: refCode, styles: { halign: 'center', fontStyle: 'bold', fontSize: 6.4, textColor: FORMULARY_PALETTE.navyMid } },
+          { content: `${nameDisplay}${qualityBadge}`, styles: { fontStyle: 'bold', textColor: FORMULARY_PALETTE.slate900 } },
+          { content: roleDetail, styles: { textColor: FORMULARY_PALETTE.slate700 } },
+          { content: targetSerum, styles: { textColor: FORMULARY_PALETTE.slate700 } },
+          { content: duration, styles: { halign: 'center', textColor: FORMULARY_PALETTE.slate700 } },
+          { content: trocar, styles: { halign: 'center', fontStyle: 'bold', textColor: FORMULARY_PALETTE.navyMid } },
+        ]);
+      }
+    });
+  });
+
+  autoTable(doc, {
+    startY: cursorY,
+    head,
+    body,
+    theme: 'grid',
+    showHead: 'everyPage',
+    rowPageBreak: 'avoid',
+    margin: { left: 12, right: 12, top: 14, bottom: 16 },
+    styles: {
+      fontSize: 7.0,
+      cellPadding: { top: 2.3, bottom: 2.3, left: 2.2, right: 2.2 },
+      valign: 'middle',
+      overflow: 'linebreak',
+      lineColor: FORMULARY_PALETTE.border,
+      lineWidth: 0.18,
+    },
+    headStyles: {
+      fillColor: FORMULARY_PALETTE.navyDark,
+      textColor: FORMULARY_PALETTE.white,
+      fontStyle: 'bold',
+      fontSize: 7.1,
+      cellPadding: { top: 2.8, bottom: 2.8, left: 2.2, right: 2.2 },
+    },
+    alternateRowStyles: {
+      fillColor: FORMULARY_PALETTE.surface,
+    },
+    columnStyles: includePricing
+      ? {
+          0: { cellWidth: 18 },
+          1: { cellWidth: 52 },
+          2: { cellWidth: 38 },
+          3: { cellWidth: 16 },
+          4: { cellWidth: 26 },
+          5: { cellWidth: 36 },
+        }
+      : {
+          0: { cellWidth: 18 },
+          1: { cellWidth: 50 },
+          2: { cellWidth: 46 },
+          3: { cellWidth: 30 },
+          4: { cellWidth: 24 },
+          5: { cellWidth: 18 },
+        },
+  });
+
+  // ── 5. Scientific Appendix: Implantation, Monitoring & Pharmacopoeia Standards ──
+  doc.addPage();
+  let appY = drawAppendixHeading(doc, {
+    startY: 18,
+    kicker: isEs ? 'APÉNDICE CLÍNICO Y FARMACOCINÉTICO' : 'CLINICAL & PHARMACOKINETIC APPENDIX',
+    title: isEs
+      ? 'Protocolo de Implantación, Monitorización y Calidad EU GMP'
+      : 'Implantation Protocol, Monitoring & EU GMP Quality Standards',
+    subtitle: isEs
+      ? 'Referencia clínica resumida para médicos prescriptores de terapia hormonal bioidéntica subcutánea (BHRT / TRT).'
+      : 'Concise clinical reference for physicians prescribing subcutaneous bioidentical hormone replacement therapy (BHRT / TRT).',
+  });
+
+  appY = drawPelletZeroOrderCurveDiagram(doc, { startY: appY, isEs });
+
+  appY = drawReferenceCardsGrid(doc, {
+    startY: appY,
+    cards: [
+      {
+        title: isEs ? 'Técnica de Implantación Subcutánea' : 'Subcutaneous Implantation Technique',
+        bullets: isEs
+          ? [
+              'Plano anatómico: tejido adiposo subcutáneo del cuadrante glúteo superior externo (4-5 cm lateral a línea media) o abdomen inferior.',
+              'Procedimiento ambulatorio bajo anestesia local (lidocaína 1-2% con epinefrina), incisión de 3-4 mm y cierre con tiras adhesivas estériles.',
+              'Reposo relativo de tren inferior e inmersión en agua durante 5-7 días para minimizar riesgo de extrusión.',
+            ]
+          : [
+              'Anatomical plane: subcutaneous adipose layer of the upper outer gluteal quadrant (4-5 cm lateral to midline) or lower flank.',
+              'In-office sterile procedure under local anesthesia (1-2% lidocaine), 3-4 mm skin incision, closed with sterile adhesive strips.',
+              'Avoid vigorous lower-body exercise and water immersion for 5-7 days post-insertion to minimize pellet extrusion risk.',
+            ],
+      },
+      {
+        title: isEs ? 'Calendario de Monitorización Analítica' : 'Laboratory Monitoring Schedule',
+        bullets: isEs
+          ? [
+              'Basal (pre-implante): Estradiol, Testosterona total/libre, FSH/LH, SHBG, hemograma completo, perfil lipídico, función hepática y PSA (varones).',
+              'Control de meseta (semanas 4-6): verificación de ventana sérica terapéutica y correlación sintomática.',
+              'Seguridad: progesterona micronizada obligatoria en mujeres con útero intacto bajo terapia estrogénica; vigilar hematocrito (<54%) y E2 en TRT masculina.',
+            ]
+          : [
+              'Baseline (pre-implant): Estradiol, Total/Free Testosterone, FSH/LH, SHBG, CBC/hematocrit, lipid panel, hepatic enzymes, and PSA (males).',
+              'Steady-state check (weeks 4-6): confirm therapeutic serum window and correlate with clinical symptom trajectory.',
+              'Safety: concomitant bioidentical progesterone is mandatory in women with an intact uterus on estrogen therapy; monitor hematocrit (<54%) and E2 in male TRT.',
+            ],
+      },
+    ],
+  });
+
+  const endY = drawCitationsList(doc, {
+    startY: appY + 2,
+    heading: isEs
+      ? 'Referencias Científicas y Estándares Normativos'
+      : 'Selected Clinical Literature & Pharmacopoeial Standards',
+    citations: [
+      'Glaser RL, Dimitrakakis C. Reduced breast cancer incidence in women treated with subcutaneous testosterone, or testosterone with anastrozole: a prospective, observational study. Maturitas. 2013;76(4):342-349. PMID: 24075126.',
+      'Donovitz GS. Low complication rates of testosterone and estradiol implants for androgen and estrogen replacement therapy in over 1 million procedures. Therapeutic Advances in Endocrinology and Metabolism. 2021;12:20420188211015238. PMID: 34104400.',
+      'Handelsman DJ, Conway AJ, Boylan LM. Pharmacokinetics and pharmacodynamics of testosterone pellets in man. Journal of Clinical Endocrinology & Metabolism. 1990;71(1):216-222. PMID: 2115044.',
+      'European Pharmacopoeia (Ph. Eur.) 11th Edition · Parenteral Preparations & Sterility Assurance Level (SAL 10^-6); USP <85> Bacterial Endotoxins (<0.25 EU/mg); USP <467> Residual Solvents.',
+    ],
+  });
+  return { endY };
+}
 
 /**
  * buildPelletsPriceSchedulePdfBlob
- * ─────────────────────────────────────────────────────────────────────────────
- * Generates an institutional-grade A4 PDF document for EU GMP Subcutaneous
- * Hormone Pellets & Surgical Trocar Kits.
- *
- * Features:
- *  - Atlas Health Services European Pharmacy EU GMP letterhead
- *  - Official Schedule Reference Card (Purity ≥99.5%, E-Beam SAL 10⁻⁶)
- *  - 4-Card Executive KPI Grid (Currency, 41 Active SKUs, Pack ×10 -10% Savings, EU GMP)
- *  - Detailed Tables Grouped by Hormone Family
- *  - Formatted Unit and 10-Pack Wholesaler Prices
- *  - Running institutional footer with dynamic "Page X of Y" and verification QR
+ * Generates standalone Vol. III A4 Clinical Formulary PDF with full-bleed cover,
+ * zero-order pharmacokinetic curve diagram, QR code, and optional clinic personalization.
  */
-export function buildPelletsPriceSchedulePdfBlob({
-  products = [],
-  currency = 'EUR',
-  currencySymbol = '€',
-  formatPrice,
-  isEs = false,
-  documentRef = 'PHARM-PELLETS-B2B-2026'
-}) {
+export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
+  const {
+    isEs = false,
+    includePricing = true,
+    includeCover = true,
+    recipientName = '',
+    documentRef = 'ATL-FORM-PEL-2026',
+  } = opts;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
+  const issuedDate = new Date().toISOString().slice(0, 10);
+  const cleanRef = String(documentRef || 'ATL-FORM-PEL-2026').replace(/^PHARM-/i, 'ATL-');
 
   doc.setProperties({
     title: isEs
-      ? 'Tarifa Oficial B2B Pellets Hormonales Subcutáneos EU GMP'
-      : 'Official B2B Pellets Price Schedule EU GMP',
-    subject: 'Certified Subcutaneous Hormone Pellets & Surgical Trocar Kits',
-    author: 'Atlas Health Services',
-    keywords: 'hormone pellets, testosterone, estradiol, progesterone, biest, trocar, b2b, EU GMP',
-    creator: 'Atlas Health Verified Document Engine'
+      ? includePricing
+        ? 'Formulario Clinico de Pellets Hormonales EU GMP · Tarifa Institucional - Atlas Health'
+        : 'Dossier Cientifico de Pellets Hormonales Subcutaneos EU GMP - Atlas Health'
+      : includePricing
+        ? 'EU GMP Subcutaneous Hormone Pellets Formulary · Institutional Schedule - Atlas Health'
+        : 'EU GMP Subcutaneous Hormone Pellets Scientific Dossier - Atlas Health',
+    subject: 'Sterile Binder-Free Bioidentical Hormone Pellets & Disposable Surgical Trocar Kits',
+    author: 'Atlas Health Services · European Compounding & Endocrinology Division',
+    keywords: 'hormone pellets, BHRT, TRT, 17-beta estradiol, testosterone, EU GMP, zero-order kinetics, atlas health',
+    creator: 'Atlas Health Clinical Formulary Engine',
   });
 
-  const formatMoney = (val) => {
-    if (typeof formatPrice === 'function') {
-      try { return formatPrice(val); } catch { /* fallback */ }
-    }
-    const num = Number(val || 0);
-    return `${currencySymbol}${num.toFixed(2)}`;
-  };
-
-  // ── Header Banner ──
-  const headerH = 26;
-  doc.setFillColor(0, 54, 102); // #003666 Navy
-  doc.rect(0, 0, pageWidth, headerH, 'F');
-  doc.setFillColor(13, 148, 136); // #0d9488 Teal Accent
-  doc.rect(0, headerH, pageWidth, 1.2, 'F');
-
-  doc.setTextColor(186, 230, 253);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
-  doc.text(
-    isEs
-      ? 'ATLAS HEALTH SERVICES · EUROPEAN PHARMACY (EU GMP)'
-      : 'ATLAS HEALTH SERVICES · EUROPEAN PHARMACY (EU GMP)',
-    12,
-    7.5
-  );
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(12);
-  doc.text(
-    isEs
-      ? 'Pellets Hormonales Subcutáneos & Kits Trócar · Tarifa Oficial B2B'
-      : 'Subcutaneous Hormone Pellets & Trocar Kits · Official B2B Price Schedule',
-    12,
-    14.5
-  );
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(226, 232, 240);
-  doc.text(
-    isEs
-      ? 'Cilindros Cristalinos Puros Sin Aglutinantes · Esterilización Terminal E-Beam (SAL 10⁻⁶) · Farmacia Europea Licenciada'
-      : 'Pure Binder-Free Crystalline Cylinders · Terminal E-Beam Sterilization (SAL 10⁻⁶) · European Union Licensed Pharmacy',
-    12,
-    20.5
-  );
-
-  // ── Header Right: Schedule Metadata Box ──
-  const boxW = 58;
-  const boxX = pageWidth - 12 - boxW;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(boxX, 4.2, boxW, 18.5, 1.5, 1.5, 'F');
-
-  doc.setFontSize(6.2);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(100, 116, 139);
-  doc.text(isEs ? 'TARIFA:' : 'SCHEDULE:', boxX + 3, 8.2);
-  doc.setTextColor(22, 101, 52);
-  doc.text(isEs ? 'DISTRIBUIDOR B2B' : 'DISTRIBUTOR B2B', boxX + 22, 8.2);
-
-  doc.setTextColor(100, 116, 139);
-  doc.text(isEs ? 'REF DOC:' : 'REF DOC:', boxX + 3, 13);
-  doc.setTextColor(15, 23, 42);
-  doc.text(documentRef, boxX + 22, 13);
-
-  doc.setTextColor(100, 116, 139);
-  doc.text(isEs ? 'MONEDA:' : 'CURRENCY:', boxX + 3, 17.8);
-  doc.setTextColor(0, 54, 102);
-  doc.text(`${currency} (${currencySymbol})`, boxX + 22, 17.8);
-
-  // ── Metadata Strip ──
-  const metaY = headerH + 4;
-  doc.setFillColor(241, 245, 249);
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(12, metaY, pageWidth - 24, 11, 1.5, 1.5, 'FD');
-
-  doc.setFontSize(6.5);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(15, 23, 42);
-  doc.text(
-    isEs
-      ? 'CALIDAD ANALÍTICA: HPLC ≥99.5% · Endotoxinas <0.25 EU/mg · Disolución Continua Orden Cero (3.5 - 6 Meses)'
-      : 'ANALYTICAL RELEASE: HPLC ≥99.5% · Endotoxin <0.25 EU/mg · Zero-Order Sustained Dissolution (3.5 - 6 Months)',
-    15,
-    metaY + 4.5
-  );
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    isEs
-      ? 'Presentación: Blíster Estéril Monodosis (1 pellet) · Instrumental: Kits de Trócar Desechables 3.2 mm y 4.5 mm · Descuento Pack ×10: -10%'
-      : 'Dispensing Form: Single-dose Sterile Blister (1 pellet) · Instrumentation: Disposable 3.2 mm & 4.5 mm Trocar Kits · Pack ×10 Savings: -10%',
-    15,
-    metaY + 8.5
-  );
-
-  // Group products
-  const estrogenItems = products.filter(p => p.hormoneType === 'estrogen' || p.hormoneType === 'biest');
-  const androgenItems = products.filter(p => p.hormoneType === 'androgen');
-  const progestItems = products.filter(p => p.hormoneType === 'progesterone');
-  const synergyItems = products.filter(p => p.hormoneType === 'synergy');
-  const trocarItems = products.filter(p => p.category === 'Trocar Kits' || p.hormoneType === 'instrument');
-
-  const groups = [
-    { title: isEs ? '17β-Estradiol & Biest 50:50 (Pellets de Estrógenos)' : '17β-Estradiol & Biest 50:50 (Subcutaneous Estrogen Pellets)', items: estrogenItems },
-    { title: isEs ? 'Testosterona (Pellets Androgénicos TRT / BHRT)' : 'Testosterone (Subcutaneous Androgen Pellets TRT / BHRT)', items: androgenItems },
-    { title: isEs ? 'Progesterona Bioidéntica (Pellets de Protección Endometrial)' : 'Bioidentical Progesterone (Subcutaneous Implants)', items: progestItems },
-    { title: isEs ? 'Testosterona + Anastrozol (Pellets Combinados Anti-Aromatasa)' : 'Testosterone + Anastrozole (Fixed-Ratio Aromatase Control Pellets)', items: synergyItems },
-    { title: isEs ? 'Kits Quirúrgicos de Trócar Desechable (Instrumental Estéril)' : 'Disposable Surgical Trocar Kits (Sterile Implantation Sets)', items: trocarItems }
-  ].filter(g => g.items.length > 0);
-
-  let startY = metaY + 14;
-
-  groups.forEach((group) => {
-    const tableBody = group.items.map((p, pIdx) => {
-      const unitP = p.pricing?.wholesalePriceEur ?? p.pricing?.price_eur ?? p.costPriceEur ?? 50;
-      const pack10P = p.pricing?.pack10PriceEur ?? (unitP * 10 * 0.90);
-      const trocar = p.trocarSize || (p.hormoneType === 'instrument' ? p.strength : '3.2 mm');
-      const pack = p.dispensingForm || p.dosageForm || '1 pellet';
-
-      return [
-        String(pIdx + 1),
-        p.sku || 'SKU-PHARM',
-        p.name || p.canonicalName,
-        p.strength || '—',
-        trocar,
-        pack,
-        formatMoney(unitP),
-        `${formatMoney(pack10P)} (-10%)`
-      ];
-    });
-
-    autoTable(doc, {
-      startY,
-      head: [
-        [
-          { content: group.title, colSpan: 8, styles: { fillColor: [0, 54, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5, halign: 'left' } }
-        ],
-        [
-          '#',
-          'SKU Code',
-          isEs ? 'Molécula / Denominación' : 'Molecule / Product Name',
-          isEs ? 'Concentración' : 'Strength',
-          isEs ? 'Trócar Req.' : 'Trocar Size',
-          isEs ? 'Presentación' : 'Dispensing Form',
-          isEs ? 'Precio B2B Unidad' : 'Unit B2B Price',
-          isEs ? 'Pack ×10 Clínicas (-10%)' : 'Pack ×10 Institutional (-10%)'
-        ]
+  const skipPages = [];
+  if (includeCover) {
+    const qrDataUrl = await generateQrDataUrl('https://www.atlashealth-services.com/pricing/pellets');
+    drawFullBleedEditorialCover(doc, {
+      collectionTag: 'ATLAS CLINICAL FORMULARY COLLECTION',
+      volumeLabel: isEs ? 'VOLUMEN III · IMPLANTES SUBCUTÁNEOS EU GMP' : 'VOLUME III · EU GMP SUBCUTANEOUS IMPLANTS',
+      title: isEs ? 'Pellets Hormonales Bioidénticos' : 'Bioidentical Hormone Pellets',
+      subtitle: isEs
+        ? 'Cilindros cristalinos sin aglutinantes, esterilización terminal E-Beam (SAL 10^-6), farmacocinética de orden cero e instrumental quirúrgico de trócar.'
+        : 'Binder-free crystalline subcutaneous implants, terminal E-Beam sterility (SAL 10^-6), zero-order release kinetics, and sterile surgical trocar kits.',
+      recipientName,
+      documentRef: cleanRef,
+      issuedDate,
+      editionLabel: includePricing
+        ? isEs
+          ? 'FORMULARIO + TARIFA INSTITUCIONAL'
+          : 'FORMULARY + INSTITUTIONAL SCHEDULE'
+        : isEs
+          ? 'DOSSIER CIENTÍFICO · SIN TARIFA'
+          : 'SCIENTIFIC DOSSIER · NON-COMMERCIAL',
+      pillars: [
+        { k: isEs ? 'FARMACOPEA' : 'PHARMACOPOEIA', v: 'EU GMP / Ph. Eur. · >=99.5%' },
+        { k: isEs ? 'ESTERILIDAD' : 'STERILITY', v: 'E-Beam SAL 10^-6 · <0.25 EU/mg' },
+        { k: isEs ? 'LIBERACIÓN' : 'RELEASE KINETICS', v: isEs ? 'Orden Cero · 3.5-6 Meses' : 'Zero-Order · 3.5-6 Months' },
       ],
-      body: tableBody,
-      theme: 'grid',
-      styles: {
-        fontSize: 6.2,
-        cellPadding: 1.5,
-        lineColor: [226, 232, 240],
-        lineWidth: 0.1
-      },
-      headStyles: {
-        fillColor: [241, 245, 249],
-        textColor: [51, 65, 85],
-        fontStyle: 'bold',
-        fontSize: 6.2,
-        halign: 'left'
-      },
-      columnStyles: {
-        0: { cellWidth: 7, halign: 'center' },
-        1: { cellWidth: 26, fontStyle: 'bold', textColor: [0, 54, 102] },
-        2: { cellWidth: 50 },
-        3: { cellWidth: 20, fontStyle: 'bold' },
-        4: { cellWidth: 18, halign: 'center' },
-        5: { cellWidth: 24 },
-        6: { cellWidth: 20, halign: 'right', fontStyle: 'bold' },
-        7: { cellWidth: 25, halign: 'right', fontStyle: 'bold', textColor: [22, 101, 52] }
-      },
-      margin: { left: 12, right: 12 },
-      pageBreak: 'auto',
-      didDrawPage: () => {
-        // Institutional Footer
-        doc.setFontSize(5.8);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(148, 163, 184);
-        doc.text(
-          isEs
-            ? 'Atlas Health Services · EU GMP Certified Compounding · Liberación Continua Subcutánea SAL 10⁻⁶ · https://www.atlashealth-services.com/pricing/pellets'
-            : 'Atlas Health Services · EU GMP Certified Compounding · Zero-Order Subcutaneous Release SAL 10⁻⁶ · https://www.atlashealth-services.com/pricing/pellets',
-          12,
-          pageHeight - 6
-        );
-      }
+      qrDataUrl,
+      qrUrlLabel: 'atlashealth-services.com/pricing/pellets',
+      isEs,
     });
+    skipPages.push(1);
+    doc.addPage();
+  }
 
-    startY = doc.lastAutoTable.finalY + 4;
+  const volStartPage = doc.internal.getNumberOfPages();
+  const res = renderPelletsVolumeIntoDoc(doc, { ...opts, documentRef: cleanRef, issuedDate });
+  if (res?.endY) {
+    drawB2BOrderingGuideBox(doc, {
+      startY: res.endY + 4,
+      currency: opts.currency || 'EUR',
+      isEs,
+      includePricing,
+    });
+  }
+
+  applyPdfOutlineBookmarks(doc, [
+    ...(includeCover ? [{ title: isEs ? 'Portada Vol. III' : 'Cover Vol. III', pageNumber: 1 }] : []),
+    { title: isEs ? 'Pellets Hormonales EU GMP' : 'EU GMP Hormone Pellets', pageNumber: volStartPage },
+    { title: isEs ? 'Curva Orden Cero y Pedido' : 'Zero-Order PK & Ordering', pageNumber: doc.internal.getNumberOfPages() },
+  ]);
+
+  applyInstitutionalFooters(doc, {
+    rightUrl: 'https://www.atlashealth-services.com/pricing/pellets',
+    isEs,
+    includePricing,
+    skipPages,
   });
 
   return doc.output('blob');

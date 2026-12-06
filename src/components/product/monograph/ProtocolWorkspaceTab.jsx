@@ -454,6 +454,7 @@ export function formatClinicalDose(doseMg) {
 
 export default function ProtocolWorkspaceTab({
   product = {},
+  lang = 'en',
   associatedProtocols = [],
   activeFormat = null,
   selectedStrength = null,
@@ -463,9 +464,10 @@ export default function ProtocolWorkspaceTab({
   onAddToCart,
   onProtocolChange
 }) {
+  const isEs = String(lang || 'en').toLowerCase().startsWith('es');
   const { user } = useAuth();
   const router = useRouter();
-  const canonicalName = product.canonicalName || product.name || 'PT-141';
+  const canonicalName = product.canonicalName || product.name || 'Peptide';
 
   // Format detection supporting both string format and object format ({ id, name })
   const formatStr = (
@@ -859,10 +861,10 @@ export default function ProtocolWorkspaceTab({
             </div>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: '0.64rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Clinical Protocols
+                {isEs ? 'Protocolos Clínicos' : 'Clinical Protocols'}
               </div>
               <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003666', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {canonicalName} Blueprints
+                {isEs ? `Protocolos ${canonicalName}` : `${canonicalName} Blueprints`}
               </div>
             </div>
           </div>
@@ -877,7 +879,7 @@ export default function ProtocolWorkspaceTab({
             borderRadius: '12px',
             flexShrink: 0
           }}>
-            {availableProtocols.length} {availableProtocols.length === 1 ? 'option' : 'options'}
+            {availableProtocols.length} {isEs ? (availableProtocols.length === 1 ? 'opción' : 'opciones') : (availableProtocols.length === 1 ? 'option' : 'options')}
           </span>
         </div>
 
@@ -1015,13 +1017,13 @@ export default function ProtocolWorkspaceTab({
                 <FlaskConical size={16} />
               </div>
               <div>
-                <span className="pds-gcp-switcher-eyebrow">Available Protocol Blueprints</span>
+                <span className="pds-gcp-switcher-eyebrow">{isEs ? 'Protocolos Clínicos Disponibles' : 'Available Protocol Blueprints'}</span>
                 <div className="pds-gcp-switcher-title-row">
                   <h3 className="pds-gcp-switcher-title">
                     {sanitizeProtocolTitle(activeProtocol.name, canonicalName)}
                   </h3>
                   <span className="pds-gcp-switcher-pill">
-                    {availableProtocols.length} available
+                    {availableProtocols.length} {isEs ? 'disponibles' : 'available'}
                   </span>
                 </div>
               </div>
@@ -1037,7 +1039,7 @@ export default function ProtocolWorkspaceTab({
               aria-label="Compare all protocols"
             >
               <Layers size={13} />
-              <span>Compare All ({availableProtocols.length})</span>
+              <span>{isEs ? 'Comparar' : 'Compare All'} ({availableProtocols.length})</span>
             </button>
           </div>
 

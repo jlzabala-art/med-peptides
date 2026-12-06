@@ -45,7 +45,16 @@ export const PRODUCT_PUBLIC_WHITELIST = [
   'clinical_indications', 'synergistic_products', 'product_positioning', 'post_transplant_protocol',
   'paired_product', 'inci_complete', 'usage_steps', 'standard',
   'is_cosmetic', 'is_aesthetic', 'is_aesthetic_injectable',
-  'commercialNames', 'commercialProducts', 'brandNames', 'tradeNames', 'commercial_names'
+  'commercialNames', 'commercialProducts', 'brandNames', 'tradeNames', 'commercial_names',
+  // Enriched clinical & localized monograph fields
+  'description_es', 'targetSystem_es', 'objective_es',
+  'pharmacokinetics', 'pharmacokineticsSummary', 'pharmacokineticsSummary_es',
+  'clinicalDosingWindow', 'clinicalDosingWindow_es',
+  'missedDoseRule', 'missedDoseRule_es',
+  'drugInteractions', 'drugInteractions_es',
+  'adverseEffects', 'adverseEffects_es',
+  'recommendedLabs', 'recommendedLabs_es',
+  'reconstitutionSpec', 'reference_pmids',
 ];
 
 

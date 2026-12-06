@@ -216,8 +216,17 @@
     "contraindications": ["Active autoimmune disease on immunosuppressants (relative)", "Zinc metabolism disorders", "Pregnancy"]
   },
   "Tirzepatide": {
-    "safetyNote": "FDA-approved dual GIP/GLP-1 agonist (Mounjaro/Zepbound). Dose titration required (2.5mg→5→7.5→10→12.5→15mg). GI adverse effects most common. Thyroid C-cell hyperplasia in rodents — monitor in at-risk patients. Do not use in MEN2 or MTC history.",
-    "contraindications": ["Personal or family history of medullary thyroid carcinoma", "MEN2 syndrome", "Active pancreatitis", "Pregnancy", "Severe gastroparesis", "Type 1 diabetes (monotherapy)"]
+    "safetyNote": "FDA-approved dual GIP/GLP-1 receptor agonist (Mounjaro® / Zepbound®). Gradual 4-week titration required (2.5 → 5 → 7.5 → 10 → 12.5 → 15 mg once weekly) to minimize GI adverse events (nausea, diarrhea, vomiting, constipation). Drug interactions: delays gastric emptying and reduces oral contraceptive exposure — use non-oral or backup barrier contraception for 4 weeks after initiation and after each dose escalation; monitor for hypoglycemia if co-administered with insulin or sulfonylureas. Perioperative warning: risk of pulmonary aspiration during general anesthesia or deep sedation due to delayed gastric emptying. Monitor hydration (acute kidney injury risk during severe GI events), gallbladder symptoms (cholelithiasis), and lean mass preservation (adequate protein intake + resistance training). Missed dose rule: administer within 4 days (96 hours); if >4 days have elapsed, skip and resume on the next scheduled day. Boxed warning: thyroid C-cell tumors in rodents; contraindicated in MTC or MEN2.",
+    "contraindications": [
+      "Personal or family history of medullary thyroid carcinoma (MTC)",
+      "Multiple Endocrine Neoplasia syndrome type 2 (MEN2)",
+      "Known serious hypersensitivity to tirzepatide or any excipient",
+      "Active or history of severe acute pancreatitis (discontinue immediately if suspected)",
+      "Pregnancy or breastfeeding (discontinue at least 1–2 months prior to planned pregnancy)",
+      "Severe gastrointestinal disease including severe gastroparesis",
+      "Type 1 diabetes mellitus or diabetic ketoacidosis (not indicated)",
+      "Concurrent use with other GLP-1 or dual GIP/GLP-1 receptor agonists"
+    ]
   },
   "Tesamorelin": {
     "safetyNote": "FDA-approved GHRH analog (Egrifta) for HIV-associated lipodystrophy. Monitor IGF-1, glucose, and fluid retention. Approved for specific indication only; off-label use requires informed consent.",

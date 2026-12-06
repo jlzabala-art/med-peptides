@@ -715,8 +715,8 @@ export default function GlobalSearchBar({
 
       saveRecentSearch(item.name);
       trackSearchClick({
-        indexName: item.indexName || (isUsersPage ? 'atlas_users' : isPatientsPage ? 'atlas_patients' : isSuppliersPage ? 'suppliers' : 'products'),
-        objectID: item.id,
+        indexName: item.indexName || (isUsersPage ? 'atlas_users' : isPatientsPage ? 'atlas_patients' : isSuppliersPage ? 'atlas_suppliers' : 'products'),
+        objectID: item.objectID || item.id,
         eventName: 'GlobalSearchBar Suggestion Clicked'
       });
 

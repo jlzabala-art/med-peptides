@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
@@ -424,6 +425,8 @@ export default function ProtocolsCatalogSidebar({
           )}
         </div>
       </div>
+
+      <SidebarBlogLink topic="Protocols" hints={[selectedGoal, selectedCategory, selectedTrack]} lang={lang} />
     </div>
   );
 

@@ -22,7 +22,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
 
 const APP_ID = process.env.NEXT_PUBLIC_ALGOLIA_APP_ID || 'G722EVODUJ';
-const ADMIN_KEY = process.env.ALGOLIA_ADMIN_KEY || 'b3a78c3cf33841e6676a0da714800e0f';
+const ADMIN_KEY = process.env.ALGOLIA_ADMIN_KEY;
 
 if (!ADMIN_KEY) {
   console.error('❌  ALGOLIA_ADMIN_KEY is required');

@@ -376,7 +376,7 @@ export default function AppSidebar({
 
           {/* Favorites Section */}
           {isMounted && expanded && favorites.length > 0 && (
-            <div className="sb-group">
+            <div className="sb-group sb-favorites">
               <div className="sb-group-header">Favorites</div>
               <div className="sb-group-items">
                 {favorites.map(id => renderItem(getItemById(id), 1, 'fav-'))}
@@ -386,7 +386,7 @@ export default function AppSidebar({
 
           {/* Recents Section — always visible/open */}
           {isMounted && recents.length > 0 && (
-            <div className="sb-group">
+            <div className="sb-group sb-recents">
               {expanded ? (
                 <div className="sb-group-header">Recent</div>
               ) : (
@@ -399,7 +399,7 @@ export default function AppSidebar({
                 </div>
               )}
               <div className="sb-group-items">
-                {recents.slice(0, 4).map(id => renderItem(getItemById(id), 1, 'recent-'))}
+                {recents.slice(0, 3).map(id => renderItem(getItemById(id), 1, 'recent-'))}
               </div>
             </div>
           )}

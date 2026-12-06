@@ -36,6 +36,7 @@ import {
   normalizeProtocolCategory,
   normalizeEvidenceLevel,
 } from '../utils/firestoreModelGuard.js';
+import { normalizeAndValidateProtocolPayload } from '../utils/protocolMathGuard.js';
 
 // ── Custom Error ──────────────────────────────────────────────────────────────
 
@@ -253,6 +254,22 @@ export function validateProtocolWrite(data, opts = {}) {
       for (const f of unknownFields) {
         delete cleaned[f];
       }
+    }
+  }
+
+  // ── 6b. Phase Reconstitution Math & Contraindication Guard ────────────────
+  // Always recompute derived unitsPerDose / finalConcentration and block unsafe
+  // vial overfills (> 3 mL) or syringe overflows (> 100 U) before Firestore write.
+  if (Array.isArray(cleaned.phases) || Array.isArray(cleaned.contraindications)) {
+    const mathCheck = normalizeAndValidateProtocolPayload(cleaned, { autoFixDiluent: false });
+    if (Array.isArray(cleaned.phases)) {
+      cleaned.phases = mathCheck.normalizedProtocol.phases;
+    }
+    if (Array.isArray(cleaned.contraindications)) {
+      cleaned.contraindications = mathCheck.normalizedProtocol.contraindications;
+    }
+    if (!mathCheck.valid) {
+      errors.push(...mathCheck.errors);
     }
   }
 

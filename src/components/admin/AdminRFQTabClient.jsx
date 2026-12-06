@@ -2,17 +2,17 @@
 
 import { usePathname } from 'next/navigation';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, doc, updateDoc, limit } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, functions, storage, auth } from '../../firebase';
+import app, { db, functions, storage, auth } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 
 
 
 
-import { Card, MetricCard, StatusChip } from '../ui';
+import { Card, MetricCard, OptionChipGroup, StatusChip } from '../ui';
 import notifier from '../../services/NotificationService';
 import SupplierPriceListUpdater from './gadgets/SupplierPriceListUpdater';
 import DataTable from '../ui/DataTable';
@@ -23,14 +23,32 @@ import DataTableSkeleton from '../ui/skeletons/DataTableSkeleton';
 import { FileText, Loader2, Plus, Sparkles, CheckCircle, AlertTriangle, Send, Receipt, Download, Activity, Eye, Link, FileCheck, ShoppingCart, Clock } from '@/lib/icons';
 import AdminTabErrorBoundary from './AdminTabErrorBoundary';
 import AppActionGroup from '../ui/AppActionGroup';
-export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false }) {
+import MultiSupplierRfqDrawer from './procurement/MultiSupplierRfqDrawer';
+import AdminProcurementRFQsTab from './procurement/AdminProcurementRFQsTab';
+
+export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false, openMultiRfqSignal = 0 }) {
   const { user } = useAuth();
   const [rfqs, setRfqs] = useState(initialRfqs);
   const [loading, setLoading] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [parseProgress, setParseProgress] = useState({ state: 'idle', count: 0 });
   const [searchTerm, setSearchTerm] = useState('');
+  const [rfqView, setRfqView] = useState('outbound'); // 'outbound' (purchase_rfqs) | 'agency' (agency_rfqs)
+  const [multiRfqOpen, setMultiRfqOpen] = useState(false);
+  const [multiRfqInitialItems, setMultiRfqInitialItems] = useState([]);
+  const [multiRfqClientName, setMultiRfqClientName] = useState('');
+  const [outboundRefreshKey, setOutboundRefreshKey] = useState(0);
+  const lastSignalRef = useRef(openMultiRfqSignal);
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (openMultiRfqSignal > 0 && openMultiRfqSignal !== lastSignalRef.current) {
+      lastSignalRef.current = openMultiRfqSignal;
+      setMultiRfqInitialItems([]);
+      setMultiRfqClientName('');
+      setMultiRfqOpen(true);
+    }
+  }, [openMultiRfqSignal]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -93,7 +111,7 @@ export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false }
       await uploadBytes(storageRef, file);
 
       setParseProgress({ state: 'analyzing', count: 0 });
-      const parseRFQDocument = httpsCallable(functions, 'parseRFQDocument');
+      const parseRFQDocument = httpsCallable(getFunctions(app, 'us-central1'), 'parseRFQDocument');
       const response = await parseRFQDocument({
         storagePath: storagePath,
         mimeType: file.type || 'application/octet-stream',
@@ -476,7 +494,54 @@ export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false }
             }
           />
         )}
-        <div className="tab-container" style={{ padding: '1.5rem', flex: 1, overflowY: 'auto' }}>
+        <div className="tab-container" style={{ padding: isSubTab ? '0' : '1.5rem', flex: 1, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+            <OptionChipGroup
+              ariaLabel="Select RFQ view"
+              value={rfqView}
+              onChange={setRfqView}
+              options={[
+                { id: 'outbound', label: 'Outbound Supplier RFQs (Sent)' },
+                { id: 'agency', label: 'Client / Agency RFQs (B2B)' },
+              ]}
+              mobileGrid={false}
+            />
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="gcp-btn gcp-btn--secondary"
+                onClick={handleCreateNewRFQ}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minHeight: '44px' }}
+              >
+                <Sparkles size={15} /> Parse Client RFQ File
+              </button>
+              <button
+                type="button"
+                className="gcp-btn gcp-btn--primary"
+                onClick={() => {
+                  setMultiRfqInitialItems([]);
+                  setMultiRfqClientName('');
+                  setMultiRfqOpen(true);
+                }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minHeight: '44px' }}
+              >
+                <Send size={15} /> Request Quotes from Suppliers
+              </button>
+            </div>
+          </div>
+
+          {rfqView === 'outbound' ? (
+            <AdminProcurementRFQsTab
+              isSubTab={true}
+              refreshKey={outboundRefreshKey}
+              onNewMultiRfq={() => {
+                setMultiRfqInitialItems([]);
+                setMultiRfqClientName('');
+                setMultiRfqOpen(true);
+              }}
+            />
+          ) : (
+            <>
           <div className="kpi-scroll-row" style={{ marginBottom: '1.5rem' }}>
             <MetricCard 
               icon={FileText} 
@@ -689,11 +754,11 @@ export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false }
             {!currentRFQ && (
               <div style={{ border: '2px dashed #cbd5e1', padding: '3rem', textAlign: 'center', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
                 <FileText size={48} color="#94a3b8" style={{ margin: '0 auto 1rem' }} />
-                <h4 style={{ margin: '0 0 0.5rem' }}>Upload Excel or CSV</h4>
+                <h4 style={{ margin: '0 0 0.5rem' }}>Upload Image, PDF, Excel, or CSV</h4>
                 <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>The AI will extract items, dosages, and quantities automatically.</p>
                 <input 
                   type="file" 
-                  accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                  accept="image/*,.pdf,.csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
                   onChange={handleFileUpload}
                   style={{ display: 'none' }}
                   id="rfq-upload"
@@ -839,10 +904,23 @@ export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false }
                   );
                 })()}
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
                   <button className="gcp-btn gcp-btn--secondary" onClick={() => setCurrentRFQ(null)}>Reset</button>
+                  <button
+                    type="button"
+                    className="gcp-btn gcp-btn--secondary"
+                    onClick={() => {
+                      setMultiRfqInitialItems(currentRFQ.items || []);
+                      setMultiRfqClientName(currentRFQ.clientName || '');
+                      setShowUploadModal(false);
+                      setMultiRfqOpen(true);
+                    }}
+                    style={{ display: 'inline-flex', gap: '0.45rem', alignItems: 'center' }}
+                  >
+                    <Send size={15} /> Request Quotes from Suppliers →
+                  </button>
                   <button className="gcp-btn gcp-btn--primary" onClick={handleSaveRFQ} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <Send size={16} /> Save Quote
+                    <CheckCircle size={16} /> Save Quote
                   </button>
                 </div>
               </div>
@@ -852,6 +930,21 @@ export default function AdminRFQTabClient({ initialRfqs = [], isSubTab = false }
       )}
       {/* Supplier Price List Updater */}
       <SupplierPriceListUpdater />
+            </>
+          )}
+
+      {multiRfqOpen && (
+        <MultiSupplierRfqDrawer
+          isOpen={multiRfqOpen}
+          onClose={() => setMultiRfqOpen(false)}
+          initialItems={multiRfqInitialItems}
+          initialClientName={multiRfqClientName}
+          onDispatched={() => {
+            setRfqView('outbound');
+            setOutboundRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
 
       <style>{`
         .spin { animation: spin 1s linear infinite; }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import {
   List,
   X,
@@ -501,6 +502,8 @@ export default function LabResultDetailSidebar({
           <span>{copiedUrl ? 'Copied to Clipboard ✓' : 'Copy Permanent URL'}</span>
         </button>
       </div>
+
+      <SidebarBlogLink topic={productName} hints={['testing', 'purity', 'coa', productSlug]} />
     </div>
   );
 

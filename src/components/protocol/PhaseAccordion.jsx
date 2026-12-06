@@ -11,6 +11,7 @@ import Activity from "lucide-react/dist/esm/icons/activity";
 import Droplets from "lucide-react/dist/esm/icons/droplets";
 import ShieldCheck from "lucide-react/dist/esm/icons/shield-check";
 import Info from "lucide-react/dist/esm/icons/info";
+import { deriveLiveCompoundReconstitution } from '../../utils/protocolMathGuard';
 
 /**
  * Route badge color helper
@@ -354,17 +355,23 @@ export const PhaseAccordion = memo(function PhaseAccordion({ phase, index, weekR
                                   </div>
                                 </div>
                               )}
-                              {d.reconstitution && (
-                                <div>
-                                  <div style={{ fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                                    <Droplets size={12} color="#2563eb" />
-                                    Reconstitution Parameters:
+                              {d.reconstitution && (() => {
+                                const liveRecon = deriveLiveCompoundReconstitution(d);
+                                const dilMl = liveRecon?.diluentMl ?? (d.reconstitution.diluentMl || 2.0);
+                                const vMg = liveRecon?.vialStrengthMg ?? (d.reconstitution.vialStrengthMg || 5);
+                                const units = liveRecon?.unitsPerDose ?? (d.reconstitution.unitsPerDose || 10);
+                                return (
+                                  <div>
+                                    <div style={{ fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                      <Droplets size={12} color="#2563eb" />
+                                      Reconstitution Parameters:
+                                    </div>
+                                    <div style={{ color: '#475569', marginTop: '0.2rem', lineHeight: 1.4 }}>
+                                      Diluent: <strong>{dilMl} mL BAC Water</strong> | Vial: <strong>{vMg} mg</strong> | Insulin Syringe: <strong>{units} U ({(units / 100).toFixed(2)} mL)</strong>
+                                    </div>
                                   </div>
-                                  <div style={{ color: '#475569', marginTop: '0.2rem', lineHeight: 1.4 }}>
-                                    Diluent: <strong>{d.reconstitution.diluentMl || 2.0} mL BAC Water</strong> | Vial: <strong>{d.reconstitution.vialStrengthMg || 5} mg</strong> | Insulin Syringe: <strong>{d.reconstitution.unitsPerDose || 10} UI</strong>
-                                  </div>
-                                </div>
-                              )}
+                                );
+                              })()}
                               {d.storage && (
                                 <div>
                                   <div style={{ fontWeight: 700, color: '#334155' }}>

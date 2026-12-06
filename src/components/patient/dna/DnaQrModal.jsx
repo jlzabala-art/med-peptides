@@ -14,6 +14,7 @@ export default function DnaQrModal({
   patientName,
   sampleCode,
   patientPortalUrl,
+  copilotUrl = '',
   canAccessNutritionist,
   nutritionistPortalUrl,
   language = 'en',
@@ -23,6 +24,8 @@ export default function DnaQrModal({
   if (!isOpen) return null;
 
   const isAr = language === 'ar';
+  const isEs = language === 'es';
+  const cardCount = 1 + (copilotUrl ? 1 : 0) + (canAccessNutritionist && nutritionistPortalUrl ? 1 : 0);
 
   const handleCopySpecificUrl = (type, url) => {
     if (typeof window !== 'undefined' && url) {
@@ -50,7 +53,7 @@ export default function DnaQrModal({
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '12px',
-          maxWidth: canAccessNutritionist && nutritionistPortalUrl ? '680px' : '380px',
+          maxWidth: cardCount >= 3 ? '920px' : cardCount === 2 ? '680px' : '380px',
           width: '100%',
           maxHeight: '90dvh',
           overflowY: 'auto',
@@ -100,7 +103,7 @@ export default function DnaQrModal({
           style={{
             display: 'grid',
             gridTemplateColumns:
-              canAccessNutritionist && nutritionistPortalUrl ? 'repeat(auto-fit, minmax(240px, 1fr))' : '1fr',
+              cardCount > 1 ? 'repeat(auto-fit, minmax(240px, 1fr))' : '1fr',
             gap: '16px',
           }}
         >
@@ -128,6 +131,56 @@ export default function DnaQrModal({
                 : isAr ? 'نسخ رابط المريض' : 'Copy Patient Link'}
             </button>
           </div>
+
+          {/* Direct Atlas DNA AI Copilot QR (Standalone Scanner Only) */}
+          {copilotUrl && (
+            <div style={{ border: '1px solid #d2e3fc', borderRadius: '8px', padding: '16px', backgroundColor: '#ffffff', textAlign: 'center' }}>
+              <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 700, color: '#137333', backgroundColor: '#e6f4ea', border: '1px solid #ceead6', padding: '2px 8px', borderRadius: '4px', marginBottom: '10px', textTransform: 'uppercase' }}>
+                {isAr
+                  ? 'ماسح Atlas AI المباشر فقط'
+                  : isEs
+                    ? 'Solo Escáner Atlas AI (Directo)'
+                    : 'Atlas DNA AI Scanner Only'}
+              </span>
+              <div style={{ backgroundColor: '#ffffff', padding: '12px', borderRadius: '8px', display: 'inline-block', border: '1px solid #e8eaed', marginBottom: '10px' }}>
+                <QRCodeSVG value={copilotUrl} size={156} level="M" includeMargin={false} />
+              </div>
+              <p style={{ fontSize: '0.72rem', color: '#5f6368', margin: '0 0 10px 0', lineHeight: 1.45 }}>
+                {isAr
+                  ? 'يفتح الماسح الجيني والذكاء الاصطناعي فقط بدون بقية البوابة — مثالي للسوبرماركت والمطاعم.'
+                  : isEs
+                    ? 'Abre únicamente el Escáner Atlas AI (sin el resto del portal) — ideal para móvil y supermercado.'
+                    : 'Opens Atlas DNA Copilot directly with zero portal clutter — ideal for daily supermarket & dining use.'}
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => handleCopySpecificUrl('copilot', copilotUrl)}
+                  className="gcp-btn-primary"
+                  style={{ width: '100%', minHeight: '40px', justifyContent: 'center', fontSize: '0.74rem' }}
+                >
+                  {copiedQrType === 'copilot'
+                    ? isAr ? 'تم نسخ رابط الماسح' : isEs ? 'Enlace Atlas AI copiado' : 'Atlas AI Link Copied'
+                    : isAr ? 'نسخ رابط Atlas AI' : isEs ? 'Copiar enlace Atlas AI' : 'Copy Atlas AI Link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = isAr
+                      ? `رابط ماسح التغذية الجيني Atlas AI:\n${copilotUrl}`
+                      : isEs
+                        ? `Tu acceso directo al Escáner Nutricional Atlas ADN:\n${copilotUrl}`
+                        : `Your direct Atlas DNA Nutrition Scanner link:\n${copilotUrl}`;
+                    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                  }}
+                  className="gcp-btn-secondary"
+                  style={{ width: '100%', minHeight: '38px', justifyContent: 'center', fontSize: '0.73rem' }}
+                >
+                  {isAr ? 'إرسال عبر واتساب' : isEs ? 'Enviar por WhatsApp' : 'Send via WhatsApp'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Nutritionist QR (ONLY visible when authorized) */}
           {canAccessNutritionist && nutritionistPortalUrl && (

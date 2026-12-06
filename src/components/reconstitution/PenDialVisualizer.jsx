@@ -179,7 +179,7 @@ export default function PenDialVisualizer({
               minWidth: 0,
             }}>
               <div style={{ fontSize: '0.62rem', fontWeight: 800, color: exceedsSingleDial ? '#dc2626' : '#1d4ed8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? 'DIAL U-100' : 'U-100 PEN DIAL'}
+                {isEs ? 'DIAL MECÁNICO' : 'PEN CLICK-DIAL'}
               </div>
               <div style={{ fontSize: '1.15rem', fontWeight: 900, fontFamily: 'monospace', color: exceedsSingleDial ? '#dc2626' : '#003666', marginTop: '1px' }}>
                 {penClicks} {isEs ? 'clics' : 'clicks'}

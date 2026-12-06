@@ -27,11 +27,15 @@ exports.linkedinAutoPost = onDocumentWritten("blogPosts/{docId}", async (event) 
       return null;
     }
 
-    const blogUrl = `https://atlashealth-services.com/blog/${afterData.slug}`;
+    const blogUrl = `https://www.atlashealth-services.com/blog/${afterData.slug}`;
     const summaryText = afterData.excerpt || afterData.summary || '';
 
     try {
-      const result = await linkedinService.publishPost(accessToken, urn, afterData.title, summaryText, blogUrl);
+      const result = await linkedinService.publishPost(accessToken, urn, afterData.title, summaryText, blogUrl, {
+        lang: afterData.lang || 'es',
+        linkedinPost: afterData.linkedinPost || '',
+        hashtags: afterData.tags || [],
+      });
       
       console.log("Successfully posted to LinkedIn:", result.postId);
       

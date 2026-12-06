@@ -7,6 +7,7 @@ import {
   PRESCRIPTION_COMPARISON,
 } from '@/data/genomics/clinicalNutrigenomicEngine';
 import { resolvePatientMarketContext, tDna } from '@/utils/genomics/dnaPortalI18n';
+import { DnaSupplementPhasesStrip } from './DnaVisualEnhancementsSuite';
 
 /**
  * Chapter 6 · Option A: Local Retail Pharmacy Supplements (OTC)
@@ -27,6 +28,10 @@ export default function DnaLocalPharmacyOptionA({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {/* #5 — 3-Phase Dynamic Supplement Roadmap Strip */}
+      {clinicalProfile && (
+        <DnaSupplementPhasesStrip clinicalProfile={clinicalProfile} language={language} />
+      )}
       {/* Header Banner */}
       <div className="dna-section-card" style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', padding: '20px', boxShadow: '0 1px 2px rgba(60, 64, 67, 0.06)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '8px' }}>
@@ -129,38 +134,98 @@ export default function DnaLocalPharmacyOptionA({
       {/* Commercial Supplement Cards (5 items -> 3+2 symmetric Bento, zero orphans) */}
       <div className="gcp-odd-grid-scope">
         <div className="gcp-odd-grid--5">
-          {supplements.map((supp, sIdx) => (
-            <div key={sIdx} style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 1px 2px rgba(60, 64, 67, 0.04)' }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase' }}>
-                    {supp.category}
-                  </span>
-                  <span className="dna-bidi-ltr" style={{ fontSize: '0.66rem', fontWeight: 600, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '1px 6px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
-                    {supp.timing}
-                  </span>
-                </div>
-                <h4 style={{ margin: '0 0 4px 0', fontSize: '0.96rem', fontWeight: 600, color: '#202124' }}>
-                  {supp.productName}
-                </h4>
-                <div style={{ fontSize: '0.74rem', color: '#5f6368', marginBottom: '8px' }}>
-                  {isAr ? 'مثال تجاري:' : 'Brand Example:'} <strong style={{ color: '#3c4043' }}>{supp.recommendedBrand}</strong>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.5 }}>
-                  {supp.description}
-                </p>
-              </div>
+          {supplements.map((supp, sIdx) => {
+            const isEs = language === 'es';
+            const title = isEs ? (supp.nutrientEs || supp.nutrientEn || supp.productName) : (supp.nutrientEn || supp.productName);
+            const formText = isEs ? (supp.chemicalFormEs || supp.chemicalFormEn) : supp.chemicalFormEn;
+            const avoidText = isEs ? (supp.avoidEs || supp.avoidEn) : supp.avoidEn;
+            const timingText = isEs ? (supp.timingEs || supp.timingEn || supp.timing) : (supp.timingEn || supp.timing);
+            const brandText = isEs ? (supp.localBrandsEs || supp.localBrandsEn || supp.recommendedBrand) : (supp.localBrandsEn || supp.recommendedBrand);
+            const doseText = supp.doseDaily || supp.dose || '—';
+            const badgeText = supp.priorityBadge || supp.category || `PRIORITY ${supp.priorityLevel || 1}`;
+            const badgeColor = supp.priorityColor || '#1a73e8';
+            const badgeBg = supp.priorityBg || '#e8f0fe';
+            const badgeBorder = supp.priorityBorder || '#d2e3fc';
 
-              <div style={{ borderTop: '1px solid #e8eaed', paddingTop: '8px', marginTop: '10px', fontSize: '0.74rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', color: '#202124', fontWeight: 600 }}>
-                <span className="dna-bidi-ltr">Dose: {supp.dose}</span>
-                <span style={{ color: supp.availInQatar ? '#137333' : '#5f6368' }}>
-                  {supp.availInQatar
-                    ? (isAr ? 'متوفر بالصيدليات' : 'Widely Available OTC')
-                    : (isAr ? 'طلب خاص' : 'Special Order')}
-                </span>
+            return (
+              <div
+                key={supp.id || sIdx}
+                style={{
+                  backgroundColor: '#ffffff',
+                  borderRadius: '8px',
+                  border: '1px solid #dadce0',
+                  borderTop: `3px solid ${badgeColor}`,
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  boxShadow: '0 1px 2px rgba(60, 64, 67, 0.04)',
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
+                    <span
+                      style={{
+                        fontSize: '0.64rem',
+                        fontWeight: 700,
+                        color: badgeColor,
+                        backgroundColor: badgeBg,
+                        border: `1px solid ${badgeBorder}`,
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {badgeText}
+                    </span>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#1a73e8', fontVariantNumeric: 'tabular-nums' }}>
+                      {doseText}
+                    </span>
+                  </div>
+
+                  <h4 style={{ margin: '0 0 6px 0', fontSize: '0.96rem', fontWeight: 600, color: '#202124' }}>
+                    {title}
+                  </h4>
+
+                  {formText && (
+                    <div style={{ fontSize: '0.76rem', color: '#3c4043', marginBottom: '6px', lineHeight: 1.45 }}>
+                      <strong>{isAr ? 'الصيغة النشطة:' : isEs ? 'Forma Activa:' : 'Active Form:'}</strong> {formText}
+                    </div>
+                  )}
+
+                  {timingText && (
+                    <div style={{ fontSize: '0.74rem', color: '#5f6368', marginBottom: '6px', lineHeight: 1.45 }}>
+                      <strong>{isAr ? 'التوقيت:' : isEs ? 'Toma:' : 'Timing:'}</strong> {timingText}
+                    </div>
+                  )}
+
+                  {avoidText && (
+                    <div
+                      style={{
+                        fontSize: '0.72rem',
+                        color: '#991b1b',
+                        backgroundColor: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        borderRadius: '5px',
+                        padding: '5px 8px',
+                        marginTop: '6px',
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      <strong>{isAr ? 'تجنب:' : isEs ? 'Evitar:' : 'Avoid:'}</strong> {avoidText}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ borderTop: '1px solid #e8eaed', paddingTop: '8px', marginTop: '10px', fontSize: '0.72rem', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', color: '#5f6368' }}>
+                  <span>{brandText || 'Clinical-grade OTC'}</span>
+                  <span style={{ color: '#137333', fontWeight: 600 }}>
+                    {isAr ? 'متوفر بالصيدليات' : isEs ? 'Disponible en Farmacia' : 'Widely Available OTC'}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import { Award, ShieldCheck, Microscope, Lock } from '@/lib/icons';
 import GcpFilterRail from '@/components/ui/GcpFilterRail';
 
@@ -82,6 +83,9 @@ export default function BloodoCollectionSidebar({ lang = 'en', onOpenInquiry = n
         steps={steps}
         actions={actions}
       />
+      <div className="gcp-sb-card" style={{ padding: '0.25rem 0.75rem 0.75rem' }}>
+        <SidebarBlogLink topic="Diagnostics Blood" hints={['longevity', 'metabolic', 'testing']} lang={lang} />
+      </div>
     </aside>
   );
 }

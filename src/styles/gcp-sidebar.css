@@ -1146,3 +1146,33 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* ── Native Arabic & RTL Authoritative Rules (Post-cascade guarantees) ─────── */
+[dir="rtl"] .atlas-console-rail {
+  border-right: none;
+  border-left: 1px solid var(--gcp-sb-border, #dadce0);
+}
+
+[dir="rtl"] .atlas-console-collapse-btn svg {
+  transform: scaleX(-1);
+}
+
+.dna-rtl-root[dir="rtl"] {
+  font-family: var(--font-ibm-arabic), 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  line-height: 1.65;
+}
+
+.dna-rtl-root[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+
+.dna-rtl-root[dir="rtl"] .dna-rtl-flip {
+  transform: scaleX(-1);
+}
+
+.dna-bidi-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}

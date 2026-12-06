@@ -246,9 +246,12 @@ export function getPeptidesColumns({
       align: 'right',
       sortable: true,
       render: (_, row) => {
-        const p10 = row.pack10Price || (row.unitPrice * 10 * 0.85);
-        const perUnit = row.tier10UnitPrice || (row.unitPrice * 0.85);
-        const discountPct = Math.max(10, Math.round((1 - (p10 / (row.unitPrice * 10))) * 100));
+        const resolved = typeof resolveProduct === 'function' ? resolveProduct(row) : null;
+        const effectiveUnit = resolved?.primaryPrice ?? row.unitPrice;
+        const ratio = row.unitPrice > 0 && resolved?.primaryPrice ? resolved.primaryPrice / row.unitPrice : 1;
+        const p10 = Number(((row.pack10Price || (row.unitPrice * 10 * 0.85)) * ratio).toFixed(2));
+        const perUnit = Number(((row.tier10UnitPrice || (row.unitPrice * 0.85)) * ratio).toFixed(2));
+        const discountPct = effectiveUnit > 0 ? Math.max(10, Math.round((1 - (p10 / (effectiveUnit * 10))) * 100)) : 15;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', textAlign: 'right', alignItems: 'flex-end' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '5px', flexWrap: 'wrap' }}>

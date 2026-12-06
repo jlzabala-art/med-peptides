@@ -224,55 +224,95 @@ async function callVertexAgent(message, sessionId, role, contextData, overrideAg
   }
 }
 
-async function callGemini(contents, systemInstruction, modelName = "gemini-2.5-flash", responseMimeType = "text/plain", maxOutputTokens = null, agentKey = "unknown") {
-  try {
-    const key = GEMINI_API_KEY_SECRET.value();
-    if (!key) throw new Error("GEMINI_API_KEY secret is missing or empty");
+const DEPRECATED_GEMINI_MODELS = new Set([
+  "gemini-1.5-pro",
+  "gemini-1.5-flash",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-exp",
+  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+]);
 
-    const url     = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${key}`;
-    const genConfig = { temperature: 0.2, responseMimeType };
-    if (maxOutputTokens) genConfig.maxOutputTokens = maxOutputTokens;
+const RESILIENT_GEMINI_WATERFALL = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-flash-latest",
+];
 
-    const payload = {
-      contents,
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      generationConfig: genConfig,
-    };
+function resolveResilientModels(requestedModel) {
+  const clean = String(requestedModel || "").trim();
+  const list = [
+    ...(clean && !DEPRECATED_GEMINI_MODELS.has(clean) ? [clean] : []),
+    ...RESILIENT_GEMINI_WATERFALL,
+  ];
+  return Array.from(new Set(list));
+}
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+async function callGemini(contents, systemInstruction, modelName = "gemini-3.5-flash-lite", responseMimeType = "text/plain", maxOutputTokens = null, agentKey = "unknown") {
+  const key = GEMINI_API_KEY_SECRET.value();
+  if (!key) throw new Error("GEMINI_API_KEY secret is missing or empty");
 
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Gemini API Error (status ${response.status}): ${errText}`);
-    }
-    const data = await response.json();
-    if (!data.candidates?.[0]?.content?.parts?.[0]?.text) throw new Error("Invalid response format from Gemini API");
+  const candidates = resolveResilientModels(modelName);
+  const genConfig = { temperature: 0.2, responseMimeType };
+  if (maxOutputTokens) genConfig.maxOutputTokens = maxOutputTokens;
 
-    let resultText = data.candidates[0].content.parts[0].text;
+  const payload = {
+    contents,
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    generationConfig: genConfig,
+  };
 
-    // Track usage asynchronously if agentKey provided
-    if (agentKey && agentKey !== "unknown" && data.usageMetadata) {
-      logAgentUsage(agentKey, modelName, data.usageMetadata).catch(e => structuredLogger.warn(`[logAgentUsage] failed: ${e.message}`));
-      
-      if (agentKey === "admin") {
-        const cost = estimateCost(modelName, data.usageMetadata);
-        resultText += `\n\n*(📊 Tokens de esta consulta: ${data.usageMetadata.totalTokenCount} | Coste est.: $${cost.toFixed(5)})*`;
-      }
-    }
-
-    return resultText;
-  } catch (directErr) {
-    structuredLogger.warn(`[callGemini] Direct call failed, trying proxy: ${directErr.message}`);
+  let lastErr = null;
+  for (const candidateModel of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 24000);
     try {
-      return await callCloudAgent(contents, systemInstruction, modelName, responseMimeType);
-    } catch (proxyErr) {
-      structuredLogger.error(`[callGemini] Both direct and proxy failed: ${proxyErr.message}`);
-      throw directErr;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${candidateModel}:generateContent?key=${key}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Gemini API Error [${candidateModel}] (status ${response.status}): ${errText}`);
+      }
+      const data = await response.json();
+      if (!data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        throw new Error(`Invalid response format from Gemini API [${candidateModel}]`);
+      }
+
+      let resultText = data.candidates[0].content.parts[0].text;
+
+      if (agentKey && agentKey !== "unknown" && data.usageMetadata) {
+        logAgentUsage(agentKey, candidateModel, data.usageMetadata).catch(e => structuredLogger.warn(`[logAgentUsage] failed: ${e.message}`));
+        if (agentKey === "admin") {
+          const cost = estimateCost(candidateModel, data.usageMetadata);
+          resultText += `\n\n*(📊 Tokens de esta consulta: ${data.usageMetadata.totalTokenCount} | Coste est.: $${cost.toFixed(5)})*`;
+        }
+      }
+
+      return resultText;
+    } catch (directErr) {
+      lastErr = directErr;
+      structuredLogger.warn(`[callGemini] Model "${candidateModel}" failed: ${directErr.message}`);
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  structuredLogger.warn(`[callGemini] All direct Gemini candidates failed, trying Cloud Agent proxy...`);
+  try {
+    return await callCloudAgent(contents, systemInstruction, candidates[0], responseMimeType);
+  } catch (proxyErr) {
+    structuredLogger.error(`[callGemini] Both direct waterfall and proxy failed: ${proxyErr.message}`);
+    throw lastErr || proxyErr;
   }
 }
 

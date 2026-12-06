@@ -1,9 +1,8 @@
 import React from 'react';
-import dnLabCatalog from '@/data/dnLabPensCatalog.json';
 import DnLabPensPriceListClient from '@/app/pricing/dnlab-pens/DnLabPensPriceListClient';
 import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelper';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
-import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
+import { loadBioniqPens } from '@/lib/pdf/loadBioniqPens';
 import { buildPricingPageJsonLd } from '@/lib/seoPricingJsonLd';
 
 export const dynamic = 'force-dynamic';
@@ -12,16 +11,18 @@ export const revalidate = 0;
 export async function generateMetadata({ searchParams }) {
   const resolvedSearch = await searchParams;
   const lang = normalizeMetaLang(resolvedSearch);
-  const currency = String(resolvedSearch?.cur || resolvedSearch?.currency || 'USD').toUpperCase();
-  const validCurrency = ['EUR', 'USD', 'AED'].includes(currency) ? currency : 'USD';
+  const currency = String(resolvedSearch?.cur || resolvedSearch?.currency || 'EUR').toUpperCase();
+  const validCurrency = ['EUR', 'USD', 'AED'].includes(currency) ? currency : 'EUR';
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
+  const ogParams = new URLSearchParams();
+  if (validCurrency && validCurrency !== 'USD') ogParams.set('currency', validCurrency);
+  const ogPath = `/pricing/pens${ogParams.toString() ? `?${ogParams.toString()}` : ''}`;
 
   return buildBilingualMetadata({
     lang,
     topic: 'pens',
     currency: validCurrency,
-    path: '/pricing/pens',
+    path: ogPath,
     siteName: 'Atlas Health Services',
     en: {
       title: `Pre-filled Multi-Dose Peptide Pens Portfolio • Clinical Dosing & Protocols (${validCurrency})`,
@@ -37,13 +38,15 @@ export async function generateMetadata({ searchParams }) {
 export default async function AtlasPensPricingPage({ searchParams }) {
   const resolvedSearch = await searchParams;
   const lang = normalizeMetaLang(resolvedSearch);
-  const currency = String(resolvedSearch?.cur || resolvedSearch?.currency || 'USD').toUpperCase();
-  const validCurrency = ['EUR', 'USD', 'AED'].includes(currency) ? currency : 'USD';
+  const currency = String(resolvedSearch?.cur || resolvedSearch?.currency || 'EUR').toUpperCase();
+  const validCurrency = ['EUR', 'USD', 'AED'].includes(currency) ? currency : 'EUR';
 
   const isAdmin = await isAdminServerSession();
-  const sanitizedPens = Array.isArray(dnLabCatalog)
-    ? dnLabCatalog.map((p) => sanitizePublicProductForViewer(p, { isAdmin }))
-    : [];
+  const sanitizedPens = await loadBioniqPens({
+    currency: validCurrency,
+    isAdmin,
+    isEs: lang === 'es',
+  }).catch(() => []);
 
   const jsonLd = buildPricingPageJsonLd({
     path: '/pricing/pens',

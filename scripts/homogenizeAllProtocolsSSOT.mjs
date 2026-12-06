@@ -770,12 +770,20 @@ export function homogenizeProtocol(rawDoc, docId = null) {
         dosageForm: cRef?.dosageForm || 'vial',
         timing: c.timing || cRef?.timing || 'Morning on empty stomach',
         storage: c.storage || cRef?.storage || 'Store at 2°C–8°C. Protect from light.',
-        reconstitution: c.reconstitution || cRef?.reconstitution || {
-          vialStrengthMg: cRef?.reconstitution?.vialStrengthMg || 5,
-          diluentMl: 2.0,
-          unitsPerDose: 10,
-          finalConcentration: 'Standard'
-        },
+        reconstitution: (() => {
+          const base = c.reconstitution || cRef?.reconstitution || { vialStrengthMg: 5, diluentMl: 2.0 };
+          const vMg = Number(base.vialStrengthMg) || 5;
+          const dMl = Math.min(vMg >= 100 ? 10.0 : 3.0, Number(base.diluentMl) || 2.0);
+          const doseInMg = String(doseUnit || 'mg').toLowerCase().includes('mcg') ? (Number(doseAmount) || 0) / 1000 : (Number(doseAmount) || 0);
+          const conc = Number((vMg / dMl).toFixed(2));
+          const computedUnits = doseInMg > 0 && conc > 0 ? Math.round((doseInMg / conc) * 100) : 10;
+          return {
+            vialStrengthMg: vMg,
+            diluentMl: dMl,
+            unitsPerDose: computedUnits,
+            finalConcentration: `${conc} mg/mL (${doseAmount} ${doseUnit} per ${computedUnits} U)`
+          };
+        })(),
         clinicalNotes: c.clinicalNotes || cRef?.clinicalNotes || 'Verify reconstitution sterility and rotate injection sites.',
         catalogRef: c.catalogRef || cRef?.catalogRef || {
           productId: finalId,

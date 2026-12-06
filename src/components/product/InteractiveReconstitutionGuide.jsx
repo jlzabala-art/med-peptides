@@ -31,6 +31,7 @@ import { getTranslations } from '../../utils/productTranslations';
 import { getReconstitutionBaseline, parseMgFromPresentation } from '../../utils/reconstitutionBaseline';
 import { resolveClinicalCompoundDose } from '../../utils/clinicalDosingEngine';
 import { getPhaseVialStrategy } from '../../services/protocol_finder_2_0_protocols_bundle/ScientificStandards';
+import { calculateReconstitution } from './monograph/monographCalculationEngine';
 
 // ── Static preset arrays — defined outside component to avoid re-allocation ───
 const BAC_PRESETS = Object.freeze([1.0, 2.0, 2.5, 3.0, 5.0]);
@@ -263,7 +264,7 @@ export default function InteractiveReconstitutionGuide({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vialMg, bacWaterMl, product]);
 
-  // ── Precision Pharmacokinetic Calculations ─────────────────────────────────
+  // ── Precision Pharmacokinetic Calculations (Unified via monographCalculationEngine) ──
   const {
     safeVialMg,
     safeBacMl,
@@ -279,29 +280,26 @@ export default function InteractiveReconstitutionGuide({
   } = useMemo(() => {
     const vMg = Math.max(0.1, Math.min(2000, parseFloat(vialMg) || 10));
     const bMl = Math.max(0.2, Math.min(20, parseFloat(bacWaterMl) || 2.0));
-    
-    // Concentration
-    const cMgMl = vMg / bMl;
-    const cMcgMl = cMgMl * 1000;
-
-    // Dose in mg
     const dMg = doseUnit === 'mcg' ? (parseFloat(doseValue) || 0) / 1000 : (parseFloat(doseValue) || 0);
 
-    // Liquid volume needed (mL) = Dose (mg) / Concentration (mg/mL)
-    const volMl = cMgMl > 0 ? dMg / cMgMl : 0;
+    const calc = calculateReconstitution({
+      vialStrengthMg: vMg,
+      bacVolumeMl: bMl,
+      targetDoseMg: Math.max(0.01, dMg),
+      maxVialVolumeMl: product?.reconstitutionSpec?.maxVialVolumeMl || (vMg >= 100 ? 10.0 : 3.0),
+      maxSolubilityMgMl: product?.reconstitutionSpec?.maxSolubilityMgMl || 30.0,
+    });
 
-    // U-100 Insulin Syringe: 1.0 mL = 100 Units -> Units = volMl * 100
-    const units = volMl * 100;
+    const volMl = dMg > 0 ? calc.injectionVolumeMl : 0;
+    const units = dMg > 0 ? calc.syringeUnitsExact : 0;
     const fill = Math.min(100, Math.max(0, units));
-
-    // Estimated full doses per vial
     const doses = dMg > 0 ? Math.floor((vMg / dMg) * 10) / 10 : 0;
 
     return {
       safeVialMg: vMg,
       safeBacMl: bMl,
-      concentrationMgMl: cMgMl,
-      concentrationMcgMl: cMcgMl,
+      concentrationMgMl: calc.concentrationMgMl,
+      concentrationMcgMl: calc.concentrationMgMl * 1000,
       doseMg: dMg,
       liquidVolumeMl: volMl,
       syringeUnits: units,
@@ -310,7 +308,7 @@ export default function InteractiveReconstitutionGuide({
       isOverSyringe: units > 100,
       isUnderMeasured: units > 0 && units < 5
     };
-  }, [vialMg, bacWaterMl, doseUnit, doseValue]);
+  }, [vialMg, bacWaterMl, doseUnit, doseValue, product]);
 
   // ── Clinical Phase-by-Phase Vial Strategy ─────────────────────────────────
   const phaseVialAdvice = useMemo(() => {

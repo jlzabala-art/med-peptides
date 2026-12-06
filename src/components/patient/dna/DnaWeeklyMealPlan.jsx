@@ -1,14 +1,21 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Sun, Utensils, Flame, Moon, MessageSquare } from 'lucide-react';
+import { Sun, Utensils, Flame, Moon, MessageSquare, RefreshCw, RotateCcw, Plus, Check, Sparkles } from 'lucide-react';
 import { resolvePatientMarketContext, tDna } from '@/utils/genomics/dnaPortalI18n';
 import { AR_DAY_NAME_MAP, AR_DAYS_OF_WEEK } from '@/data/genomics/i18n/arClinicalCatalog';
+
+const MEAL_SLOTS = [
+  { key: 'breakfast', esKey: 'breakfastEs', arKey: 'breakfastAr', Icon: Sun, en: 'Breakfast (High Protein Ignition)', es: 'Desayuno (Proteína Limpia)', ar: 'الإفطار (بداية غنية بالبروتين)' },
+  { key: 'lunch', esKey: 'lunchEs', arKey: 'lunchAr', Icon: Utensils, en: 'Lunch (Peak Digestion & Sequencing)', es: 'Almuerzo (Orden 1-2-3)', ar: 'الغداء (ألياف ثم بروتين ثم نشويات)' },
+  { key: 'snack', esKey: 'snackEs', arKey: 'snackAr', Icon: Flame, en: 'PM Snack (Dopamine Anti-Craving)', es: 'Snack PM (Anti-Antojos)', ar: 'سناك المساء (توازن الشهية)' },
+  { key: 'dinner', esKey: 'dinnerEs', arKey: 'dinnerAr', Icon: Moon, en: 'Dinner (Light Cellular Repair)', es: 'Cena (Reparación Ligera)', ar: 'العشاء (ترميم خلوي خفيف)' },
+];
 
 /**
  * Chapter 4: 7-Day Precision Meal Plan & 24h Routine
  * GCP Console UX with auto-selected "Today" menu, EN / ES / AR + RTL logical layout,
- * 1-2-3 plate sequencing, and 1-click WhatsApp chef sharing.
+ * 1-2-3 plate sequencing, 1-click AI Meal Swap (persisted in Firestore) & grocery sync.
  */
 export default function DnaWeeklyMealPlan({
   clinicalProfile,
@@ -17,12 +24,21 @@ export default function DnaWeeklyMealPlan({
   arData = null,
   initialDay = null,
   clinic = '',
+  sampleCode = '',
+  patientName = '',
+  onAddGroceryItem,
+  isGroceryItemChecked,
 }) {
   const [selectedDay, setSelectedDay] = useState(initialDay || 1);
   const [todayDayNumber, setTodayDayNumber] = useState(null);
+  const [mealSwaps, setMealSwaps] = useState({});
+  const [swappingKey, setSwappingKey] = useState(null); // `day_${day}_${slot}`
+  const [swapOptionsByKey, setSwapOptionsByKey] = useState({}); // { [key]: [{ name, reason, ingredients }] }
+  const [swapError, setSwapError] = useState(null);
 
   const isAr = language === 'ar';
   const isEs = language === 'es';
+  const localSwapsStorageKey = `atlas_dna_meal_swaps_${sampleCode || 'default'}`;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -35,11 +51,36 @@ export default function DnaWeeklyMealPlan({
       if (!initialDay && clinicalProfile?.sevenDayMealPlan?.some((d) => d.day === mapped)) {
         setSelectedDay(mapped);
       }
+      try {
+        const cached = window.localStorage.getItem(localSwapsStorageKey);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && typeof parsed === 'object') setMealSwaps(parsed);
+        }
+      } catch { /* ignore */ }
     });
+
+    if (sampleCode) {
+      fetch(`/api/genomics/patient-state?sampleCode=${encodeURIComponent(sampleCode)}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (!active || !json?.ok || !json?.state?.mealSwaps) return;
+          const remote = json.state.mealSwaps;
+          setMealSwaps((prev) => {
+            const merged = { ...prev, ...remote };
+            try {
+              window.localStorage.setItem(localSwapsStorageKey, JSON.stringify(merged));
+            } catch { /* ignore */ }
+            return merged;
+          });
+        })
+        .catch(() => {});
+    }
+
     return () => {
       active = false;
     };
-  }, [initialDay, clinicalProfile]);
+  }, [initialDay, clinicalProfile, sampleCode, localSwapsStorageKey]);
 
   if (!clinicalProfile) return null;
 
@@ -59,7 +100,88 @@ export default function DnaWeeklyMealPlan({
 
   const getDayLabel = (d) => {
     if (isAr) return AR_DAYS_OF_WEEK[d.day]?.label || AR_DAY_NAME_MAP[d.dayName] || d.dayName;
+    if (isEs) return d.dayNameEs || d.dayName;
     return d.dayName;
+  };
+
+  const persistSwaps = (nextSwaps) => {
+    setMealSwaps(nextSwaps);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(localSwapsStorageKey, JSON.stringify(nextSwaps));
+      } catch { /* ignore */ }
+    }
+    if (sampleCode) {
+      fetch('/api/genomics/patient-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleCode, mealSwaps: nextSwaps }),
+      }).catch(() => {});
+    }
+  };
+
+  const handleRequestSwapOptions = async (dayNum, slotObj, currentMealText) => {
+    const slotKey = `day_${dayNum}_${slotObj.key}`;
+    setSwapError(null);
+    setSwappingKey(slotKey);
+    try {
+      const res = await fetch('/api/genomics/dna-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sampleCode: sampleCode || clinicalProfile?.patient?.sampleCode || '',
+          patientName: patientName || clinicalProfile?.patient?.name || 'Patient',
+          language,
+          activeChapter: 'mealplan',
+          scanMode: 'text_ingredients',
+          action: 'swap_meal',
+          message: `Suggest 2 distinct 100% GREEN replacement meals for Day ${dayNum} ${slotObj.en}. Current meal to replace: "${currentMealText}".`,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Swap failed');
+      const items = Array.isArray(json?.reply?.nutritionVerdict?.detectedItems)
+        ? json.reply.nutritionVerdict.detectedItems.slice(0, 2)
+        : [];
+      const grocery = Array.isArray(json?.reply?.suggestedGroceryItems) ? json.reply.suggestedGroceryItems.slice(0, 4) : [];
+      if (items.length === 0) {
+        throw new Error(isEs ? 'No se pudieron generar alternativas ahora' : 'Could not generate swaps right now');
+      }
+      setSwapOptionsByKey((prev) => ({
+        ...prev,
+        [slotKey]: items.map((it) => ({
+          name: it.name,
+          reason: it.reason || it.orderTip || '',
+          ingredients: grocery,
+        })),
+      }));
+    } catch (err) {
+      setSwapError(err?.message || 'Unable to swap meal right now');
+    } finally {
+      setSwappingKey(null);
+    }
+  };
+
+  const handleApplySwap = (slotKey, option) => {
+    const nextSwaps = {
+      ...mealSwaps,
+      [slotKey]: {
+        mealText: option.name,
+        swappedAt: new Date().toISOString(),
+        ingredients: option.ingredients || [],
+      },
+    };
+    persistSwaps(nextSwaps);
+    setSwapOptionsByKey((prev) => {
+      const next = { ...prev };
+      delete next[slotKey];
+      return next;
+    });
+  };
+
+  const handleUndoSwap = (slotKey) => {
+    const nextSwaps = { ...mealSwaps, [slotKey]: null };
+    persistSwaps(nextSwaps);
   };
 
   return (
@@ -103,10 +225,10 @@ export default function DnaWeeklyMealPlan({
             </h3>
             <p style={{ margin: 0, fontSize: '0.84rem', color: '#5f6368' }}>
               {isAr
-                ? `وصفات مخصصة وموزونة لمكونات (${market.regionLabel})، مصممة لاستقرار الإنسولين والشبع.`
+                ? `وصفات مخصصة لمكونات (${market.regionLabel}). اضغط "تبديل" على أي وجبة لتغييرها ببديل أخضر فوري.`
                 : isEs
-                  ? `Menús gastronómicos adaptados (${market.regionLabel}), optimizados para glucosa estable, metilación y saciedad.`
-                  : `Gastronomic recipes tailored for regional ingredients (${market.regionLabel}), optimized for insulin stabilization, methylation, and satiety.`}
+                  ? `Menús adaptados (${market.regionLabel}). Pulsa «Cambiar» en cualquier plato para sustituirlo con IA en 1 clic.`
+                  : `Tailored for regional ingredients (${market.regionLabel}). Tap "Swap" on any meal for an instant 1-click GREEN AI replacement.`}
             </p>
             {ancestry.primaryRegion && (
               <div
@@ -188,7 +310,7 @@ export default function DnaWeeklyMealPlan({
                     }}
                   >
                     <span>
-                      {isAr ? `اليوم ${d.day}` : `Day ${d.day}`}
+                      {isAr ? `اليوم ${d.day}` : isEs ? `Día ${d.day}` : `Day ${d.day}`}
                     </span>
                     <span style={{ opacity: active ? 0.9 : 0.7 }}>({getDayLabel(d)})</span>
                     {isToday && (
@@ -211,6 +333,12 @@ export default function DnaWeeklyMealPlan({
             </div>
           </div>
         </div>
+
+        {swapError && (
+          <div style={{ marginBottom: '10px', padding: '8px 12px', borderRadius: '6px', backgroundColor: '#fce8e6', color: '#c5221f', fontSize: '0.75rem' }}>
+            {swapError}
+          </div>
+        )}
 
         {/* Active Day Card */}
         {dayPlan && (
@@ -236,10 +364,10 @@ export default function DnaWeeklyMealPlan({
             >
               <div>
                 <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  {isAr ? `اليوم ${dayPlan.day}` : `Day ${dayPlan.day}`} · {getDayLabel(dayPlan)}
+                  {isAr ? `اليوم ${dayPlan.day}` : isEs ? `Día ${dayPlan.day}` : `Day ${dayPlan.day}`} · {getDayLabel(dayPlan)}
                 </span>
                 <h4 style={{ fontSize: '1.06rem', fontWeight: 600, color: '#202124', margin: '2px 0 0 0' }}>
-                  {arDayOverride?.themeAr || dayPlan.themeEn}
+                  {isAr ? (arDayOverride?.themeAr || dayPlan.themeEn) : isEs ? (dayPlan.themeEs || dayPlan.themeEn) : dayPlan.themeEn}
                 </h4>
               </div>
               <span style={{ fontSize: '0.70rem', fontWeight: 600, backgroundColor: '#e6f4ea', color: '#137333', border: '1px solid #ceead6', padding: '3px 8px', borderRadius: '4px' }}>
@@ -249,49 +377,150 @@ export default function DnaWeeklyMealPlan({
 
             <div className="gcp-odd-grid-scope">
               <div className="gcp-even-grid--4">
-                {/* Breakfast */}
-                <div style={{ backgroundColor: '#f8f9fa', padding: '14px', borderRadius: '6px', border: '1px solid #dadce0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#202124', fontWeight: 600, fontSize: '0.80rem', marginBottom: '6px' }}>
-                    <Sun size={15} color="#1a73e8" />
-                    <span>{isAr ? 'الإفطار (بداية غنية بالبروتين)' : isEs ? 'Desayuno (Proteína Limpia)' : 'Breakfast (High Protein Ignition)'}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.55 }}>
-                    {arDayOverride?.breakfastAr || dayPlan.breakfast}
-                  </p>
-                </div>
+                {MEAL_SLOTS.map((slot) => {
+                  const SlotIcon = slot.Icon;
+                  const slotKey = `day_${dayPlan.day}_${slot.key}`;
+                  const customSwap = mealSwaps[slotKey];
+                  const defaultText = isAr
+                    ? (arDayOverride?.[slot.arKey] || dayPlan[slot.key])
+                    : isEs
+                    ? (dayPlan[slot.esKey] || dayPlan[slot.key])
+                    : dayPlan[slot.key];
+                  const activeText = customSwap?.mealText || defaultText;
+                  const isSwapping = swappingKey === slotKey;
+                  const options = swapOptionsByKey[slotKey] || [];
 
-                {/* Lunch */}
-                <div style={{ backgroundColor: '#f8f9fa', padding: '14px', borderRadius: '6px', border: '1px solid #dadce0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#202124', fontWeight: 600, fontSize: '0.80rem', marginBottom: '6px' }}>
-                    <Utensils size={15} color="#1a73e8" />
-                    <span>{isAr ? 'الغداء (ألياف ثم بروتين ثم نشويات)' : isEs ? 'Almuerzo (Orden 1-2-3)' : 'Lunch (Peak Digestion & Sequencing)'}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.55 }}>
-                    {arDayOverride?.lunchAr || dayPlan.lunch}
-                  </p>
-                </div>
+                  return (
+                    <div
+                      key={slot.key}
+                      style={{
+                        backgroundColor: customSwap ? '#f0fdf4' : '#f8f9fa',
+                        padding: '14px',
+                        borderRadius: '6px',
+                        border: `1px solid ${customSwap ? '#86efac' : '#dadce0'}`,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '6px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#202124', fontWeight: 600, fontSize: '0.79rem' }}>
+                            <SlotIcon size={15} color="#1a73e8" style={{ flexShrink: 0 }} />
+                            <span>{isAr ? slot.ar : isEs ? slot.es : slot.en}</span>
+                          </div>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                            {customSwap && (
+                              <button
+                                type="button"
+                                onClick={() => handleUndoSwap(slotKey)}
+                                title={isEs ? 'Volver al original' : isAr ? 'استعادة الأصلي' : 'Restore original'}
+                                style={{ border: 'none', background: 'transparent', color: '#5f6368', cursor: 'pointer', padding: '4px', display: 'inline-flex' }}
+                              >
+                                <RotateCcw size={13} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isSwapping}
+                              onClick={() => handleRequestSwapOptions(dayPlan.day, slot, activeText)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                padding: '3px 7px',
+                                minHeight: '28px',
+                                borderRadius: '6px',
+                                border: '1px solid #d2e3fc',
+                                backgroundColor: '#ffffff',
+                                color: '#1a73e8',
+                                fontSize: '0.67rem',
+                                fontWeight: 700,
+                                cursor: isSwapping ? 'wait' : 'pointer',
+                              }}
+                            >
+                              <RefreshCw size={11} />
+                              <span>
+                                {isSwapping
+                                  ? '...'
+                                  : isEs ? 'Cambiar' : isAr ? 'تبديل' : 'Swap'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
 
-                {/* PM Snack */}
-                <div style={{ backgroundColor: '#f8f9fa', padding: '14px', borderRadius: '6px', border: '1px solid #dadce0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#202124', fontWeight: 600, fontSize: '0.80rem', marginBottom: '6px' }}>
-                    <Flame size={15} color="#1a73e8" />
-                    <span>{isAr ? 'سناك المساء (توازن الشهية)' : isEs ? 'Snack PM (Anti-Antojos)' : 'PM Snack (Dopamine Anti-Craving)'}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.55 }}>
-                    {arDayOverride?.snackAr || dayPlan.snack}
-                  </p>
-                </div>
+                        <p style={{ margin: 0, fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.55 }}>
+                          {activeText}
+                        </p>
+                      </div>
 
-                {/* Dinner */}
-                <div style={{ backgroundColor: '#f8f9fa', padding: '14px', borderRadius: '6px', border: '1px solid #dadce0' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#202124', fontWeight: 600, fontSize: '0.80rem', marginBottom: '6px' }}>
-                    <Moon size={15} color="#1a73e8" />
-                    <span>{isAr ? 'العشاء (ترميم خلوي خفيف)' : isEs ? 'Cena (Reparación Ligera)' : 'Dinner (Light Cellular Repair)'}</span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#3c4043', lineHeight: 1.55 }}>
-                    {arDayOverride?.dinnerAr || dayPlan.dinner}
-                  </p>
-                </div>
+                      {/* Saved Swap Grocery Quick-Add */}
+                      {customSwap?.ingredients?.length > 0 && onAddGroceryItem && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', paddingTop: '6px', borderTop: '1px solid #dcfce7' }}>
+                          {customSwap.ingredients.slice(0, 3).map((ing) => {
+                            const added = typeof isGroceryItemChecked === 'function' ? isGroceryItemChecked(ing) : false;
+                            return (
+                              <button
+                                key={ing}
+                                type="button"
+                                onClick={() => onAddGroceryItem(ing)}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '3px',
+                                  padding: '2px 7px',
+                                  borderRadius: '999px',
+                                  border: '1px solid',
+                                  borderColor: added ? '#86efac' : '#cbd5e1',
+                                  backgroundColor: added ? '#dcfce7' : '#ffffff',
+                                  color: added ? '#15803d' : '#334155',
+                                  fontSize: '0.66rem',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {added ? <Check size={10} /> : <Plus size={10} />}
+                                <span>{ing}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Inline 1-Tap AI Swap Picker (2 GREEN Options) */}
+                      {options.length > 0 && (
+                        <div style={{ marginTop: '4px', padding: '8px', borderRadius: '6px', backgroundColor: '#ffffff', border: '1px solid #aecbfa', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.67rem', fontWeight: 700, color: '#1a73e8' }}>
+                            <Sparkles size={11} />
+                            <span>{isEs ? 'Elige un sustituto VERDE (1 clic):' : isAr ? 'اختر بديلاً أخضر:' : 'Tap a GREEN replacement:'}</span>
+                          </div>
+                          {options.map((opt, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => handleApplySwap(slotKey, opt)}
+                              style={{
+                                textAlign: 'start',
+                                padding: '7px 9px',
+                                borderRadius: '6px',
+                                border: '1px solid #ceead6',
+                                backgroundColor: '#f8fafc',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '2px',
+                              }}
+                            >
+                              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#137333' }}>{opt.name}</span>
+                              {opt.reason && <span style={{ fontSize: '0.67rem', color: '#5f6368' }}>{opt.reason}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

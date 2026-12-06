@@ -1,44 +1,72 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Tag, Utensils, Camera, FileText } from 'lucide-react';
+import { Sparkles, Tag, Utensils, Camera, FileText, Zap, Refrigerator, Smartphone, ShieldCheck } from 'lucide-react';
 import { tDna } from '@/utils/genomics/dnaPortalI18n';
 
 /**
- * High-discoverability "Atlas AI Nutrition Scanner" Strip.
- * Shown prominently in Chapter 1 and in compact bar form in Chapters 3, 4 & 5
- * so patients immediately know they can scan product labels, restaurant menus,
- * dish photos, or pasted food text against their DNA report.
+ * High-discoverability, clutter-free "Atlas AI Nutrition Scanner" Strip.
+ * Features ONE unmistakable 1-tap primary action ("What should I eat NOW?")
+ * plus 4 clean mode shortcuts, Fridge Photo, Waiter Card & Mobile Shortcut.
  */
 export default function DnaNutritionScannerStrip({
   language = 'en',
   compact = false,
   onLaunchScanner,
+  onOpenWaiterCard,
+  onInstallShortcut,
 }) {
+  const isEs = language === 'es';
+  const isAr = language === 'ar';
+
+  const eatNowLabel = isEs
+    ? '¿Qué como AHORA?'
+    : isAr
+      ? 'ماذا آكل الآن؟'
+      : 'What should I eat NOW?';
+
+  const fridgeLabel = isEs
+    ? 'Foto de mi Nevera'
+    : isAr
+      ? 'صورة الثلاجة'
+      : 'Fridge Photo';
+
+  const waiterLabel = isEs
+    ? 'Tarjeta Camarero'
+    : isAr
+      ? 'بطاقة النادل'
+      : 'Waiter Card';
+
+  const installLabel = isEs
+    ? 'Fijar en mi Móvil'
+    : isAr
+      ? 'تثبيت على الهاتف'
+      : 'Add to Phone';
+
   const buttons = [
     {
       mode: 'product_label',
       Icon: Tag,
-      label: tDna(language, 'scanModeProduct', 'Product Label'),
-      hint: tDna(language, 'scanModeProductHint', 'Ingredients & facts'),
+      label: tDna(language, 'scanModeProduct', isEs ? 'Etiqueta / Producto' : isAr ? 'ملصق منتج' : 'Product Label'),
+      hint: isEs ? 'Foto · Barras · A vs B' : isAr ? 'صورة · باركود · A/B' : 'Photo · Barcode · A vs B',
     },
     {
       mode: 'restaurant_menu',
       Icon: Utensils,
-      label: tDna(language, 'scanModeMenu', 'Restaurant Menu'),
-      hint: tDna(language, 'scanModeMenuHint', 'Photo or screenshot'),
+      label: tDna(language, 'scanModeMenu', isEs ? 'Menú Restaurante' : isAr ? 'قائمة المطعم' : 'Restaurant Menu'),
+      hint: isEs ? '4 fotos · Enlace QR' : isAr ? '4 صور · رابط QR' : '4 photos · QR Link',
     },
     {
       mode: 'dish_photo',
       Icon: Camera,
-      label: tDna(language, 'scanModeDish', 'Dish Photo'),
-      hint: tDna(language, 'scanModeDishHint', 'Meal & 1-2-3 check'),
+      label: tDna(language, 'scanModeDish', isEs ? 'Foto de Plato' : isAr ? 'صورة طبق' : 'Dish Photo'),
+      hint: isEs ? 'Hora real · Orden 1-2-3' : isAr ? 'توقيت مباشر · 1-2-3' : 'Live clock · 1-2-3',
     },
     {
       mode: 'text_ingredients',
       Icon: FileText,
-      label: tDna(language, 'scanModeText', 'Paste Food Text'),
-      hint: tDna(language, 'scanModeTextHint', 'Recipe or delivery'),
+      label: tDna(language, 'scanModeText', isEs ? 'Texto o Voz' : isAr ? 'نص أو صوت' : 'Text or Voice'),
+      hint: isEs ? 'Pegar · Micrófono' : isAr ? 'لصق · ميكروفون' : 'Paste · Voice mic',
     },
   ];
 
@@ -57,11 +85,11 @@ export default function DnaNutritionScannerStrip({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: '10px',
+          gap: '8px',
           boxShadow: '0 1px 2px rgba(60,64,67,0.04)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '180px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '170px' }}>
           <div
             style={{
               width: '28px',
@@ -77,18 +105,22 @@ export default function DnaNutritionScannerStrip({
           >
             <Sparkles size={15} />
           </div>
-          <div>
-            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase' }}>
-              {tDna(language, 'scannerBadge', 'ATLAS AI NUTRITION SCANNER')}
-            </div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124' }}>
-              {tDna(language, 'scannerTitle', 'Check Any Food, Menu or Product Against Your DNA')}
-            </div>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#202124' }}>
+            {tDna(language, 'scannerTitle', 'Check Any Food, Menu or Product Against Your DNA')}
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', flex: '1 1 320px', justifyContent: 'flex-end' }}>
-          {buttons.map((b) => {
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            onClick={() => onLaunchScanner?.('auto', { action: 'eat_now' })}
+            className="gcp-btn-primary"
+            style={{ minHeight: '38px', padding: '6px 12px', fontSize: '0.74rem' }}
+          >
+            <Zap size={13} />
+            <span>{eatNowLabel}</span>
+          </button>
+          {buttons.slice(0, 2).map((b) => {
             const BtnIcon = b.Icon;
             return (
               <button
@@ -96,14 +128,9 @@ export default function DnaNutritionScannerStrip({
                 type="button"
                 onClick={() => onLaunchScanner?.(b.mode)}
                 className="gcp-btn-secondary"
-                style={{
-                  minHeight: '40px',
-                  padding: '6px 11px',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                }}
+                style={{ minHeight: '38px', padding: '6px 10px', fontSize: '0.73rem' }}
               >
-                <BtnIcon size={14} />
+                <BtnIcon size={13} />
                 <span>{b.label}</span>
               </button>
             );
@@ -126,26 +153,67 @@ export default function DnaNutritionScannerStrip({
         boxShadow: '0 1px 2px rgba(60,64,67,0.04)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
-        <div style={{ minWidth: 0, flex: '1 1 260px' }}>
+      {/* Top Header + Single Clear Primary CTA ("What should I eat NOW?") */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+        <div style={{ minWidth: 0, flex: '1 1 240px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.66rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
             <Sparkles size={13} />
-            <span>{tDna(language, 'scannerBadge', 'ATLAS AI NUTRITION SCANNER')}</span>
+            <span>{tDna(language, 'scannerBadge', 'ATLAS AI NUTRITION COPILOT')}</span>
           </div>
-          <div style={{ fontSize: '0.94rem', fontWeight: 700, color: '#202124', marginTop: '3px' }}>
+          <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#202124', marginTop: '2px' }}>
             {tDna(language, 'scannerTitle', 'Check Any Food, Menu or Product Against Your DNA')}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#5f6368', marginTop: '2px', lineHeight: 1.45 }}>
-            {tDna(
-              language,
-              'scannerSubtitle',
-              'Snap a supermarket label, upload a restaurant menu screenshot, photograph a dish, or paste ingredients to get an instant DNA verdict.'
-            )}
-          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => onLaunchScanner?.('auto', { action: 'eat_now' })}
+            className="gcp-btn-primary"
+            style={{ minHeight: '42px', padding: '8px 14px', fontSize: '0.78rem' }}
+          >
+            <Zap size={15} />
+            <span>{eatNowLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onLaunchScanner?.('dish_photo', { action: 'fridge_scan' })}
+            className="gcp-btn-secondary"
+            style={{ minHeight: '42px', padding: '8px 11px', fontSize: '0.75rem' }}
+          >
+            <Refrigerator size={14} />
+            <span>{fridgeLabel}</span>
+          </button>
+
+          {onOpenWaiterCard && (
+            <button
+              type="button"
+              onClick={onOpenWaiterCard}
+              className="gcp-btn-secondary"
+              style={{ minHeight: '42px', padding: '8px 11px', fontSize: '0.75rem' }}
+            >
+              <ShieldCheck size={14} />
+              <span>{waiterLabel}</span>
+            </button>
+          )}
+
+          {onInstallShortcut && (
+            <button
+              type="button"
+              onClick={onInstallShortcut}
+              className="gcp-btn-secondary"
+              style={{ minHeight: '42px', padding: '8px 10px', fontSize: '0.73rem' }}
+            >
+              <Smartphone size={14} />
+              <span>{installLabel}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+      {/* 4 Clean Scan Mode Tiles */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '8px' }}>
         {buttons.map((b) => {
           const BtnIcon = b.Icon;
           return (
@@ -155,7 +223,7 @@ export default function DnaNutritionScannerStrip({
               onClick={() => onLaunchScanner?.(b.mode)}
               className="gcp-btn-secondary"
               style={{
-                minHeight: '52px',
+                minHeight: '54px',
                 padding: '8px 12px',
                 borderRadius: '8px',
                 display: 'flex',

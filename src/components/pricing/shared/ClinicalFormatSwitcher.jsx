@@ -22,7 +22,7 @@ export default function ClinicalFormatSwitcher({
 }) {
   const workspace = usePublicWorkspace?.() || null;
   const { canSeeFormatSwitcher } = useSurfacePolicy();
-  const lang = langProp || workspace?.lang || 'en';
+  const lang = (workspace?.lang || langProp || 'en') === 'es' ? 'es' : 'en';
   const currency = currencyProp || workspace?.currency || null;
   const isEs = lang === 'es';
   const rfqCount = Array.isArray(workspace?.rfqItems) ? workspace.rfqItems.length : 0;

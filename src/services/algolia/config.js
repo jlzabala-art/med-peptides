@@ -4,29 +4,57 @@ export const algoliaConfig = {
     protocols: 'protocols',
     prescriptions: 'prescriptions',
     patients: 'atlas_patients',
+    users: 'atlas_users',
     orders: 'orders',
-    studies: 'clinical_studies'
+    suppliers: 'atlas_suppliers',
+    clinics: 'atlas_clinics',
+    physicians: 'atlas_physicians',
+    rfqs: 'atlas_rfqs',
+    leads: 'atlas_leads',
+    studies: 'clinical_studies',
+    webContent: 'atlas_web_content',
+    querySuggestions: 'products_query_suggestions',
+  },
+  replicas: {
+    productsPriceAsc: 'products_price_asc',
+    productsPriceDesc: 'products_price_desc',
+    productsPopular: 'products_popular',
   },
   defaultSearchOptions: {
     hitsPerPage: 20,
     typoTolerance: true,
-    attributesToHighlight: ['name', 'canonicalName', 'sku', 'supplier', 'category', 'goals', 'fdaStatusLabel'],
+    attributesToHighlight: ['canonicalName', 'name', 'sku', 'supplierName', 'category', 'goals', 'fdaStatusLabel', 'dosages', 'formats'],
     attributesForFaceting: [
+      'filterOnly(canonicalKey)',
+      'filterOnly(canonicalName)',
       'searchable(category)',
+      'searchable(categoryId)',
+      'searchable(searchableGoals)',
       'searchable(goals)',
+      'searchable(tags)',
+      'searchable(supplierName)',
       'searchable(supplier)',
+      'searchable(productType)',
+      'searchable(formats)',
+      'searchable(dosages)',
       'filterOnly(fdaStatus)',
       'filterOnly(isFda503aRecommended)',
       'filterOnly(isFdaApproved)',
+      'filterOnly(inStock)',
       'filterOnly(stock)',
+      'filterOnly(price)',
       'filterOnly(hasCoa)',
-      'filterOnly(hasGmp)'
+      'filterOnly(hasGmp)',
+      'filterOnly(status)',
+      'filterOnly(isActive)',
+      'filterOnly(isPublished)',
+      'filterOnly(isFeatured)',
     ]
   },
   recommendModels: {
     relatedProducts: 'related-products',
     boughtTogether: 'bought-together',
-    trendingItems: 'trending-items'
+    trendingItems: 'trending-items',
+    lookingSimilar: 'looking-similar',
   }
 };
-

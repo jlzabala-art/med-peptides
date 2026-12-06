@@ -158,17 +158,17 @@ CRITICAL: For peptide prescriptions, it is fundamental to identify the total num
 
     const contents = [{ role: "user", parts: [{ text: `Prescription Text to analyze:\n"${message}"` }] }];
 
-    // ── Call AI (Cloud Agent → Gemini fallback) ───────────────────────────────
+    // ── Call AI (Cloud Agent → Resilient Gemini waterfall fallback) ───────────
     let reply;
     try {
       reply = await timedCall("prescription_cloudAgent", () =>
-        callCloudAgent(contents, systemInstruction, "gemini-2.5-flash", "application/json")
+        callCloudAgent(contents, systemInstruction, "gemini-3.5-flash-lite", "application/json")
       );
       structuredLogger.info(`[prescriptionAiAssistant] Cloud Agent responded successfully`);
     } catch (agentErr) {
-      structuredLogger.warn(`[prescriptionAiAssistant] Cloud Agent failed, falling back to Gemini: ${agentErr.message}`);
+      structuredLogger.warn(`[prescriptionAiAssistant] Cloud Agent failed, falling back to Gemini waterfall: ${agentErr.message}`);
       reply = await timedCall("prescription_gemini_direct", () =>
-        callGemini(contents, systemInstruction, "gemini-2.5-flash", "application/json")
+        callGemini(contents, systemInstruction, "gemini-3.5-flash-lite", "application/json")
       );
     }
 

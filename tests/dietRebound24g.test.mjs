@@ -356,10 +356,16 @@ test('DNA Nutrition Scanner matcher, verdict reconciliation & discoverability gu
     path.resolve(process.cwd(), 'src/app/api/genomics/dna-ai/route.js'),
     'utf8'
   );
-  const drawerSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/patient/dna/DnaAtlasAiDrawer.jsx'),
-    'utf8'
-  );
+  const drawerSrc = [
+    'src/components/patient/dna/DnaAtlasAiDrawer.jsx',
+    'src/components/patient/dna/ai/DnaAtlasAiWorkspace.jsx',
+    'src/components/patient/dna/ai/DnaAiComposer.jsx',
+  ]
+    .map((p) => {
+      const full = path.resolve(process.cwd(), p);
+      return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '';
+    })
+    .join('\n');
   const verdictCardSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/patient/dna/DnaNutritionVerdictCard.jsx'),
     'utf8'
@@ -388,4 +394,57 @@ test('DNA Nutrition Scanner matcher, verdict reconciliation & discoverability gu
   assert.equal(clientSrc.includes('DnaNutritionScannerStrip'), true);
   assert.equal(clientSrc.includes('analyzeWithAiCta'), true);
   assert.equal(foodMatrixSrc.includes('onAnalyzeWithAi'), true);
+});
+
+test('DNA Patient Portal Native Arabic & RTL Excellence guards', () => {
+  const layoutSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/layout.jsx'),
+    'utf8'
+  );
+  const arPageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/ar/page.jsx'),
+    'utf8'
+  );
+  const loaderSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/app/patient/dna-report/dnaReportServerLoader.jsx'),
+    'utf8'
+  );
+  const sidebarCss = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/styles/gcp-sidebar.css'),
+    'utf8'
+  );
+  const todayHubSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/patient/dna/DnaLivingTodayHub.jsx'),
+    'utf8'
+  );
+  const translatorSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/genomics/translateGenomicReportAr.js'),
+    'utf8'
+  );
+
+  assert.equal(layoutSrc.includes('ibm-plex-sans-arabic'), true);
+  assert.equal(layoutSrc.includes('--font-ibm-arabic'), true);
+  assert.equal(arPageSrc.includes("forcedLanguage: 'ar'"), true);
+  assert.equal(loaderSrc.includes('initialLanguage'), true);
+  assert.equal(loaderSrc.includes('buildDeterministicArabicFallback'), true);
+  assert.equal(sidebarCss.includes('.dna-rtl-root[dir="rtl"] *'), true);
+  assert.equal(sidebarCss.includes('letter-spacing: 0 !important'), true);
+  assert.equal(todayHubSrc.includes('`${currentSlot}Ar`'), true);
+  assert.equal(todayHubSrc.includes('dna-rtl-flip'), true);
+  assert.equal(todayHubSrc.includes('<bdi dir="ltr">'), true);
+  assert.equal(translatorSrc.includes("AR_SCHEMA_VERSION = 'v2'"), true);
+  assert.equal(translatorSrc.includes('capsules:'), true);
+
+  // Guard against Arabic PDF double-reversal (fontkit vs arabic-reshaper) & width under-measurement
+  const pdfHelperSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/pdf/arabicPdfHelper.js'),
+    'utf8'
+  );
+  assert.equal(pdfHelperSrc.includes('splitRtlVisualRuns'), true);
+  assert.equal(pdfHelperSrc.includes('measureRunWidth'), true);
+  assert.equal(pdfHelperSrc.includes('arabic-reshaper'), false);
+
+  // Guard 100% Arabic translation for prefixed grocery items, categories, and pharmaceutical APIs
+  assert.equal(translateFoodNameAr('[Superfood] Wild Rocket / Arugula').includes('الجرجير'), true);
+  assert.equal(translateFoodNameAr('[Moderate] 24-Month Aged Parmigiano Reggiano').includes('باعتدال:'), true);
 });

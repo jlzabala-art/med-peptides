@@ -20,15 +20,26 @@ export default function PrecisionSyringeVisualizer({
   targetDoseMg = 1.25,
   injectionVolumeMl = 0.25,
   syringeUnitsU100 = 25,
+  maxSyringeUnits = 100,
   compact = false,
   className = ''
 }) {
-  const units = Math.min(100, Math.max(0, Number(syringeUnitsU100) || 0));
+  const safeMaxUnits = [30, 50, 100].includes(Number(maxSyringeUnits)) ? Number(maxSyringeUnits) : 100;
+  const syringeMlLabel = (safeMaxUnits / 100).toFixed(1);
+  const rawUnits = Math.max(0, Number(syringeUnitsU100) || 0);
+  const isOverflow = rawUnits > safeMaxUnits;
+  const units = Math.min(safeMaxUnits, rawUnits);
   const zeroX = 60;
   const hundredX = 400;
-  const scaleLength = hundredX - zeroX; // 340px for 100 units = 3.4px per unit
-  const fillWidth = (units / 100) * scaleLength;
+  const scaleLength = hundredX - zeroX; // 340px across full syringe capacity
+  const fillWidth = (units / safeMaxUnits) * scaleLength;
   const plungerX = zeroX + fillWidth;
+
+  // Dynamic graduation ticks matched to real physical U-100 syringes (0.3 mL / 0.5 mL / 1.0 mL)
+  const tickStep = safeMaxUnits === 30 ? 1 : safeMaxUnits === 50 ? 1 : 2;
+  const majorStep = safeMaxUnits === 30 ? 5 : 10;
+  const midStep = safeMaxUnits === 30 ? 5 : 5;
+  const tickCount = Math.floor(safeMaxUnits / tickStep) + 1;
 
   return (
     <div className={`pds-syringe-card ${className}`} style={{
@@ -67,7 +78,7 @@ export default function PrecisionSyringeVisualizer({
             fontSize: '0.70rem',
             fontWeight: 700
           }}>
-            1.0 mL = 100 Units
+            {syringeMlLabel} mL = {safeMaxUnits} Units (U-100)
           </span>
         </div>
 
@@ -84,13 +95,15 @@ export default function PrecisionSyringeVisualizer({
             display: 'flex',
             alignItems: 'baseline',
             gap: '4px',
-            background: '#0f172a',
+            background: isOverflow ? '#991b1b' : '#0f172a',
             color: '#ffffff',
             padding: '3px 10px',
             borderRadius: '6px'
           }}>
             <span style={{ fontSize: '0.72rem', opacity: 0.8, fontWeight: 600 }}>Draw:</span>
-            <strong style={{ fontSize: '0.92rem', color: '#38bdf8', fontWeight: 850 }}>{units} Units</strong>
+            <strong style={{ fontSize: '0.92rem', color: isOverflow ? '#fecaca' : '#38bdf8', fontWeight: 850 }}>
+              {rawUnits} Units{isOverflow ? ` (> ${safeMaxUnits} U max)` : ''}
+            </strong>
           </div>
         </div>
       </div>
@@ -191,11 +204,11 @@ export default function PrecisionSyringeVisualizer({
           />
 
           {/* LAYER 5: Graduation Tick Marks & High-Contrast Halo Numbers (ALWAYS ON TOP) */}
-          {Array.from({ length: 51 }).map((_, idx) => {
-            const unitVal = idx * 2;
-            const x = zeroX + (unitVal / 100) * scaleLength;
-            const isMajor = unitVal % 10 === 0;
-            const isMid = unitVal % 5 === 0 && !isMajor;
+          {Array.from({ length: tickCount }).map((_, idx) => {
+            const unitVal = idx * tickStep;
+            const x = zeroX + (unitVal / safeMaxUnits) * scaleLength;
+            const isMajor = unitVal % majorStep === 0;
+            const isMid = unitVal % midStep === 0 && !isMajor;
             const y1 = 21;
             const y2 = isMajor ? 35 : isMid ? 30 : 26;
 

@@ -42,6 +42,7 @@ export default function PriceScheduleSkuTable({
   priceFor,
   formatPrice,
   isAdmin,
+  lang = 'en',
   searchQuery = '',
   selectedBrand = 'all',
   onBrandChange,
@@ -52,6 +53,7 @@ export default function PriceScheduleSkuTable({
   onClearFilters,
   onStatsChange,
 }) {
+  const isEs = lang === 'es';
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -310,7 +312,7 @@ export default function PriceScheduleSkuTable({
     const cols = [
       {
         key: 'name',
-        label: 'Product & Presentation',
+        label: isEs ? 'Producto y Presentación' : 'Product & Presentation',
         width: showAdminWaterfall ? '38%' : '58%',
         sortable: true,
         sortValue: (row) => (row.name || row.canonicalName || row.id || '').toLowerCase(),
@@ -372,7 +374,7 @@ export default function PriceScheduleSkuTable({
       },
       {
         key: 'status',
-        label: 'Availability',
+        label: isEs ? 'Disponibilidad' : 'Availability',
         width: showAdminWaterfall ? '12%' : '16%',
         sortable: true,
         sortValue: (row) => (row.inStock ? 1 : 0),
@@ -399,7 +401,7 @@ export default function PriceScheduleSkuTable({
       cols.push(
         {
           key: 'adminCost',
-          label: 'Cost (Base)',
+          label: isEs ? 'Coste (Base)' : 'Cost (Base)',
           width: '16%',
           sortable: true,
           sortValue: (row) => {
@@ -428,7 +430,7 @@ export default function PriceScheduleSkuTable({
         },
         {
           key: 'wholesalePrice',
-          label: 'Wholeseller',
+          label: isEs ? 'Mayorista' : 'Wholeseller',
           width: '17%',
           sortable: true,
           sortValue: (row) => {
@@ -458,7 +460,7 @@ export default function PriceScheduleSkuTable({
         },
         {
           key: 'distributorPrice',
-          label: 'Distributor (+15%)',
+          label: isEs ? 'Distribuidor (+15%)' : 'Distributor (+15%)',
           width: '17%',
           sortable: true,
           sortValue: (row) => {
@@ -529,7 +531,7 @@ export default function PriceScheduleSkuTable({
 
     cols.push({
       key: 'actions',
-      label: 'Actions',
+      label: isEs ? 'Acciones' : 'Actions',
       width: '120px',
       align: 'right',
       render: (_val, row) => {
@@ -658,7 +660,7 @@ export default function PriceScheduleSkuTable({
               color: selectedBrand === 'all' ? '#fff' : '#475569',
             }}
           >
-            All Brands
+            {isEs ? 'Todas las Marcas' : 'All Brands'}
           </button>
           {availableBrands.map((b) => (
             <button
@@ -685,7 +687,7 @@ export default function PriceScheduleSkuTable({
       {/* Clinical Subcategory Filter (when available, e.g. aesthetic-injectables) */}
       {availableSubcategories.length > 1 && onSubcategoryChange && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', marginRight: 4 }}>Indication:</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', marginRight: 4 }}>{isEs ? 'Indicación:' : 'Indication:'}</span>
           <select
             value={selectedSubcategory}
             onChange={(e) => onSubcategoryChange(e.target.value)}
@@ -700,7 +702,7 @@ export default function PriceScheduleSkuTable({
               cursor: 'pointer',
             }}
           >
-            <option value="all">All Clinical Indications ({availableSubcategories.length})</option>
+            <option value="all">{isEs ? `Todas las Indicaciones (${availableSubcategories.length})` : `All Clinical Indications (${availableSubcategories.length})`}</option>
             {availableSubcategories.map((sub) => (
               <option key={sub} value={sub}>{sub}</option>
             ))}
@@ -713,18 +715,18 @@ export default function PriceScheduleSkuTable({
       ) : products.length === 0 ? (
         <EmptyState
           icon={ExternalLink}
-          title="Live catalog synced in dedicated workspace"
-          subtitle="Real-time catalog synchronization for this specialized line is active in the dedicated workspace."
+          title={isEs ? 'Catálogo en vivo en espacio dedicado' : 'Live catalog synced in dedicated workspace'}
+          subtitle={isEs ? 'La sincronización en tiempo real de esta línea especializada está activa en su vista dedicada.' : 'Real-time catalog synchronization for this specialized line is active in the dedicated workspace.'}
           action={{
-            label: 'Open Dedicated Price List',
+            label: isEs ? 'Abrir Tarifa Dedicada' : 'Open Dedicated Price List',
             onClick: () => window.open(group.route, '_blank', 'noopener,noreferrer'),
           }}
         />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title="No matching SKUs for active filters"
-          subtitle="Try clearing the search query, brand, or clinical indication filters."
-          action={onClearFilters ? { label: 'Clear Filters', onClick: onClearFilters } : undefined}
+          title={isEs ? 'Sin SKUs para los filtros activos' : 'No matching SKUs for active filters'}
+          subtitle={isEs ? 'Prueba limpiando la búsqueda, marca o indicación clínica.' : 'Try clearing the search query, brand, or clinical indication filters.'}
+          action={onClearFilters ? { label: isEs ? 'Limpiar Filtros' : 'Clear Filters', onClick: onClearFilters } : undefined}
         />
       ) : (
         <DataTable

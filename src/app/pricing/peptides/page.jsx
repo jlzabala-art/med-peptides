@@ -2,7 +2,7 @@ import React from 'react';
 import { fetchCollectionProductsAction, trackReferralVisitAction } from '@/actions/vialsCatalogActions';
 import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelper';
 import PeptidesPriceListClient from './PeptidesPriceListClient';
-import { isAdminServerSession } from '@/lib/serverAdminAuth';
+import { isAdminServerSession, getServerSessionUser } from '@/lib/serverAdminAuth';
 import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 import { buildPricingPageJsonLd } from '@/lib/seoPricingJsonLd';
 import { MEDICAL_SPECIALTIES } from '@/constants/peptideCategories';
@@ -70,7 +70,19 @@ export default async function PeptidesPricingPage({ searchParams }) {
   const initialViewMode = (rawView === 'cards' || rawView === 'catalog') ? 'cards' : 'table';
   const trackingCode = resolvedSearch?.tc || resolvedSearch?.track || resolvedSearch?.sid || null;
 
-  const isDistributor = String(rawRef || '').toLowerCase().includes('distrib') || resolvedSearch?.margin === '15';
+  const [isAdmin, sessionUser] = await Promise.all([
+    isAdminServerSession(),
+    getServerSessionUser().catch(() => null),
+  ]);
+  const sessionRole = String(sessionUser?.role || sessionUser?.priceTier || '').toLowerCase().trim();
+  const isAuthorizedDistributor =
+    Boolean(sessionUser) && (isAdmin || sessionRole === 'distributor');
+  // Security invariant: unauthenticated (no-login) sessions ALWAYS receive Wholeseller (15% + 15%)
+  const isDistributor =
+    isAuthorizedDistributor &&
+    (String(rawRef || '').toLowerCase().includes('distrib') ||
+      resolvedSearch?.margin === '15' ||
+      sessionRole === 'distributor');
   const isWholesalerExplicit = String(rawRef || '').toLowerCase().includes('whole');
   const isPartnerAlias = !rawRef || ['np-labs-international', 'nikolaos-psathas', 'nplabs', 'nplab', 'cat-rx-7482', 'nikolas', 'partner-7482', 'wholesaler'].includes(String(rawRef).toLowerCase());
   const referralCode = isDistributor ? 'DISTRIBUTOR-15' : (isWholesalerExplicit ? 'WHOLESALER-B2B' : (resolvedSearch?.code || (isPartnerAlias ? 'CAT-RX-7482' : rawRef)));
@@ -84,8 +96,7 @@ export default async function PeptidesPricingPage({ searchParams }) {
     }).catch(() => {});
   }
 
-  // Pre-fetch vials with distributor schedule (+15% margin) or standard wholesale (+15% + 15%)
-  const isAdmin = await isAdminServerSession();
+  // Pre-fetch vials with distributor schedule (+15% margin for authenticated distributor) or standard wholesale (+15% + 15%)
   const rawProducts = await fetchCollectionProductsAction('vials', referralCode);
   const initialProducts = Array.isArray(rawProducts)
     ? rawProducts.map((p) => sanitizePublicProductForViewer(p, { isAdmin }))

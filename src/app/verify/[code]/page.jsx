@@ -75,6 +75,22 @@ async function getBatchVerificationData(code) {
       'PT20': { slug: 'pt-141', dose: '20 mg', name: 'PT-141' },
       'MC40': { slug: 'mots-c', dose: '40 mg', name: 'MOTS-c' },
       'KP5': { slug: 'kisspeptin-10', dose: '5 mg', name: 'Kisspeptin-10' },
+      // GLP-1 / GIP / Triple Agonist standard lyophilized vial codes
+      'TZ5': { slug: 'tirzepatide', dose: '5 mg', name: 'Tirzepatide' },
+      'TZ10': { slug: 'tirzepatide', dose: '10 mg', name: 'Tirzepatide' },
+      'TZ15': { slug: 'tirzepatide', dose: '15 mg', name: 'Tirzepatide' },
+      'TZ20': { slug: 'tirzepatide', dose: '20 mg', name: 'Tirzepatide' },
+      'TZ30': { slug: 'tirzepatide', dose: '30 mg', name: 'Tirzepatide' },
+      'TZ50': { slug: 'tirzepatide', dose: '50 mg', name: 'Tirzepatide' },
+      'TZ60': { slug: 'tirzepatide', dose: '60 mg', name: 'Tirzepatide' },
+      'SM2': { slug: 'semaglutide', dose: '2 mg', name: 'Semaglutide' },
+      'SM5': { slug: 'semaglutide', dose: '5 mg', name: 'Semaglutide' },
+      'SM10': { slug: 'semaglutide', dose: '10 mg', name: 'Semaglutide' },
+      'RT5': { slug: 'retatrutide', dose: '5 mg', name: 'Retatrutide' },
+      'RT10': { slug: 'retatrutide', dose: '10 mg', name: 'Retatrutide' },
+      'RT15': { slug: 'retatrutide', dose: '15 mg', name: 'Retatrutide' },
+      'RT20': { slug: 'retatrutide', dose: '20 mg', name: 'Retatrutide' },
+      'RT30': { slug: 'retatrutide', dose: '30 mg', name: 'Retatrutide' },
     };
 
     let mappedEntry = null;
@@ -192,7 +208,7 @@ export default async function VerifyPage({ params }) {
     const dynamicDose = encodeURIComponent(verification.dosage || '10 mg');
     const canonicalUrl = (isDiag || isCosm)
       ? `/p/${verification.productSlug}?batch=${encodeURIComponent(code)}`
-      : `/p/${verification.productSlug}?dose=${dynamicDose}&presentation=vial&supplier=supplier-lotusland&batch=${encodeURIComponent(code)}&vialCode=${encodeURIComponent(code)}#specs-section`;
+      : `/p/${verification.productSlug}?dose=${dynamicDose}&presentation=vial&batch=${encodeURIComponent(code)}&vialCode=${encodeURIComponent(code)}#specs-section`;
     redirect(canonicalUrl);
   }
 

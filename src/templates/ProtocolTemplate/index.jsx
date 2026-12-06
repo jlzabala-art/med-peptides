@@ -7,6 +7,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProtocolTOC from '../../components/protocol/ProtocolTOC';
 import MobileTOCDrawer from '../../components/protocol/MobileTOCDrawer';
+import { deriveLiveCompoundReconstitution } from '../../utils/protocolMathGuard';
 
 
 
@@ -816,9 +817,14 @@ export default function ProtocolTemplate({
                   const key = d.name || d.product_name || 'Unknown';
                   if (seen.has(key)) return;
                   seen.add(key);
-                  const strength = d.reconstitution?.vialStrengthMg ? `${d.reconstitution.vialStrengthMg}mg` : (d.vial_strength ? `${d.vial_strength}mg` : null);
-                  const water = d.reconstitution?.diluentMl ? `${d.reconstitution.diluentMl}mL` : null;
-                  const conc = d.reconstitution?.finalConcentration || null;
+                  const liveRecon = deriveLiveCompoundReconstitution(d);
+                  const strength = liveRecon?.vialStrengthMg
+                    ? `${liveRecon.vialStrengthMg}mg`
+                    : (d.reconstitution?.vialStrengthMg ? `${d.reconstitution.vialStrengthMg}mg` : (d.vial_strength ? `${d.vial_strength}mg` : null));
+                  const water = liveRecon?.diluentMl
+                    ? `${liveRecon.diluentMl}mL`
+                    : (d.reconstitution?.diluentMl ? `${d.reconstitution.diluentMl}mL` : null);
+                  const conc = liveRecon?.finalConcentration || d.reconstitution?.finalConcentration || null;
                   const notes = d.clinicalNotes || d.storage || null;
                   const targetDose = d.dosage || d.dose || '250 mcg';
                   reconRows.push({ compound: key, strength, water, conc, notes, targetDose });

@@ -7,6 +7,12 @@ import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter
 import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import { scrubSupplierText } from '@/lib/supplierSanitizer';
+import {
+  compactConversationHistory,
+  buildMemoryInstruction,
+  COMPACTION_TRIGGER_TURNS,
+} from '@/lib/ai/atlasContextCompaction';
+import { ATLAS_WIDGET_SYSTEM_INSTRUCTION } from '@/lib/ai/atlasWidgetProtocol';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || 
   process.env.NEXT_PUBLIC_GEMINI_API_KEY || 
@@ -64,7 +70,9 @@ export async function POST(req) {
   const isPublicSandbox = (body?.scope === 'public_sandbox') && !isAuthenticated;
 
   // Extract query early for cache evaluation (Cached queries consume 0 quota)
-  const { message: rawMessage, context = {}, history = [], mode: requestedMode } = body;
+  const { message: rawMessage, context = {}, history = [], mode: requestedMode, memory: clientMemory = null } = body;
+  // Conversation-dependent answers must never be served from (or written to) the shared query cache.
+  const isContextualTurn = Boolean(clientMemory) || (Array.isArray(history) && history.length > COMPACTION_TRIGGER_TURNS);
   const message = sanitizeText(rawMessage, 2000);
   if (!message) {
     return NextResponse.json({ error: 'Valid message text is required (max 2000 chars)' }, { status: 400 });
@@ -99,7 +107,7 @@ export async function POST(req) {
   }
 
   // 2. Cache lookup: Return 0-latency reply using remaining quota from step 1
-  const cachedHit = getCachedQuery(queryCacheKey);
+  const cachedHit = isContextualTurn ? null : getCachedQuery(queryCacheKey);
   if (cachedHit) {
     return NextResponse.json({
       ...cachedHit,
@@ -203,9 +211,9 @@ export async function POST(req) {
       const [publicPlatformKnowledge, algoliaRagResult] = await Promise.all([
         getPublicPlatformKnowledgeContext(),
         Promise.race([
-          searchAlgoliaFederated(message, ['products', 'protocols'], 4),
-          new Promise((resolve) => setTimeout(() => resolve({ products: [], protocols: [] }), 1500)),
-        ]).catch(() => ({ products: [], protocols: [] })),
+          searchAlgoliaFederated(message, ['products', 'protocols', 'clinical_studies', 'atlas_web_content'], 4),
+          new Promise((resolve) => setTimeout(() => resolve({ products: [], protocols: [], studies: [], webContent: [] }), 1500)),
+        ]).catch(() => ({ products: [], protocols: [], studies: [], webContent: [] })),
       ]);
 
       const isPatientRagScope = contextAnchor?.view === 'patient' || Boolean(contextAnchor?.patientMode) || String(pathname || '').includes('view=patient');
@@ -218,6 +226,8 @@ export async function POST(req) {
           if (!slug) return;
           const title = p.canonicalName || p.name || p.title || slug;
           const href = `/p/${encodeURIComponent(slug)}`;
+          const dosageNote = Array.isArray(p.dosages) && p.dosages.length > 0 ? ` [${p.dosages.slice(0, 3).join(', ')}]` : '';
+          const fdaNote = p.fdaStatusLabel ? ` (${p.fdaStatusLabel})` : '';
           matchedEntities.push({
             type: 'product',
             objectID: String(p.objectID || slug),
@@ -226,7 +236,7 @@ export async function POST(req) {
             category: p.category || 'Product',
             href,
           });
-          ragLines.push(`- [Product] ${title} (${p.category || 'Formulation'}) → ${href}${p.subtitle ? ` — ${p.subtitle}` : ''}`);
+          ragLines.push(`- [Product] ${title}${dosageNote}${fdaNote} (${p.category || 'Formulation'}) → ${href}${p.subtitle ? ` — ${p.subtitle}` : ''}`);
         });
 
         (algoliaRagResult?.protocols || []).slice(0, 2).forEach((pr) => {
@@ -238,11 +248,21 @@ export async function POST(req) {
             type: 'protocol',
             objectID: String(pr.objectID || slug),
             title,
-            subtitle: pr.goal || 'Clinical Protocol',
+            subtitle: pr.primary_goal || pr.goal || 'Clinical Protocol',
             category: 'Protocol',
             href,
           });
-          ragLines.push(`- [Protocol] ${title} (${pr.goal || 'Clinical Protocol'}) → ${href}`);
+          ragLines.push(`- [Protocol] ${title} (${pr.primary_goal || pr.goal || 'Clinical Protocol'}) → ${href}`);
+        });
+
+        (algoliaRagResult?.studies || []).slice(0, 2).forEach((st) => {
+          if (!st?.title) return;
+          ragLines.push(`- [Clinical Study PMID:${st.pmid || st.id}] "${st.title}" (${st.journal || 'PubMed'}, ${st.year || ''}) → ${st.url || ''}`);
+        });
+
+        (algoliaRagResult?.webContent || []).slice(0, 2).forEach((wc) => {
+          if (!wc?.title || !wc?.content) return;
+          ragLines.push(`- [Atlas Guide/Monograph] "${wc.title}" (${wc.url || '/guides'}) — ${String(wc.content).slice(0, 320)}`);
         });
       }
 
@@ -961,17 +981,23 @@ GUIDELINES:
     }
 
     if (GEMINI_API_KEY) {
+      // Context compaction: fold older turns into durable session memory, keep recent turns verbatim
+      const { recentTurns, memory: conversationMemory, compacted } = await compactConversationHistory({
+        history,
+        memory: clientMemory,
+        apiKey: GEMINI_API_KEY,
+      });
+
       // Build valid alternating conversation turns
       const validHistoryTurns = [];
       let lastRole = null;
-      for (const h of history.slice(-4)) {
-        const turnRole = h.sender === 'user' ? 'user' : 'model';
-        if (turnRole !== lastRole && h.text) {
+      for (const h of recentTurns) {
+        if (h.role !== lastRole && h.text) {
           validHistoryTurns.push({
-            role: turnRole,
+            role: h.role,
             parts: [{ text: h.text }]
           });
-          lastRole = turnRole;
+          lastRole = h.role;
         }
       }
       // If the last history turn is 'user', pop it to ensure alternation before appending current message
@@ -997,9 +1023,9 @@ GUIDELINES:
           apiKey: GEMINI_API_KEY,
           contents: validHistoryTurns,
           config: {
-            systemInstruction: `${systemPrompt}${rolePolicyInstruction}`,
+            systemInstruction: `${systemPrompt}${rolePolicyInstruction}${buildMemoryInstruction(conversationMemory)}${ATLAS_WIDGET_SYSTEM_INSTRUCTION}`,
             temperature: 0.3,
-            maxOutputTokens: 900,
+            maxOutputTokens: 1400,
           }
         });
 
@@ -1007,11 +1033,13 @@ GUIDELINES:
           const safeReplyText = isAdminSession ? replyText : scrubSupplierText(replyText);
 
           // Cache verified inference result to ensure visitors never deplete quota on repeated searches
-          setCachedQuery(queryCacheKey, {
-            reply: safeReplyText,
-            sources: isPublicSandbox ? clinicalEvidenceArticles : undefined,
-            matchedEntities: matchedEntities.length > 0 ? matchedEntities : undefined,
-          });
+          if (!isContextualTurn && !compacted) {
+            setCachedQuery(queryCacheKey, {
+              reply: safeReplyText,
+              sources: isPublicSandbox ? clinicalEvidenceArticles : undefined,
+              matchedEntities: matchedEntities.length > 0 ? matchedEntities : undefined,
+            });
+          }
 
           const res = NextResponse.json({
             reply: safeReplyText,
@@ -1022,6 +1050,8 @@ GUIDELINES:
             limit: isPublicSandbox ? SANDBOX_QUERY_LIMIT : undefined,
             sources: isPublicSandbox ? clinicalEvidenceArticles : undefined,
             matchedEntities: matchedEntities.length > 0 ? matchedEntities : undefined,
+            memory: conversationMemory || undefined,
+            compacted: compacted || undefined,
           });
           return applyRateLimitHeaders(res, rateInfo);
         }

@@ -7,6 +7,7 @@ import { STANDARD_PRESENTATIONS } from './monographCalculationEngine';
 import { getFdaPeptideStatus } from '@/data/fdaPeptidesRegistry';
 import { triggerHaptic } from '@/utils/haptics';
 import { classifyProductDomain } from '@/utils/productNormalizer';
+import { getMonographStrings } from '@/utils/monographTranslations';
 
 /**
  * OverviewTab
@@ -167,6 +168,8 @@ export default function OverviewTab({
   onNavigateToProtocols
 }) {
   const currentLang = lang || (typeof window !== 'undefined' ? (new URLSearchParams(window?.location?.search || '').get('lang') || localStorage.getItem('atlas_portal_lang')) : 'en') || 'en';
+  const isEs = String(currentLang).toLowerCase().startsWith('es');
+  const tM = getMonographStrings(currentLang);
   const resolvedSlug = slug || product.slug || product.canonicalName || product.id || 'pt-141';
   const isPt141 = (product.slug || product.canonicalName || product.name || '').toLowerCase().includes('pt-141') || (product.slug || '').toLowerCase().includes('pt141');
 
@@ -204,7 +207,7 @@ export default function OverviewTab({
       ? 'Liquid Chromatography Tandem Mass Spectrometry (UHPLC-MS/MS) / Intracellular Sirtuin-Active NAD+ Pool'
       : isBloodoCortisol
         ? 'LC-MS/MS Diurnal Adrenal Cortisol & Circadian Rhythms'
-        : (product.targetSystem || product.mechanism_of_action || 
+        : ((isEs && (product.targetSystem_es || product.mechanism_of_action_es)) || product.targetSystem || product.mechanism_of_action || 
           (isDiagnostic 
             ? (product.methodology || 'High-Resolution Clinical Mass Spectrometry & Validated Immunoassay Spectrum')
             : (isPt141 ? 'Central Melanocortin MC3R / MC4R Receptors' : 'Target Receptor / Biomolecular Pathway')));
@@ -213,7 +216,7 @@ export default function OverviewTab({
     ? 'Hair tissue mineral analysis (HTMA) measures the accumulation and intracellular tissue balance of essential minerals and toxic heavy metals over the preceding 2–3 months. Accurately quantifies parts-per-million (ppm / µg/g) levels of 21 nutritional minerals, 12 environmental toxins (including lead, mercury, arsenic, and cadmium), and 10 critical physiological ratios assessing adrenal output, thyroid cellular sensitivity, and oxidative stress. Includes comprehensive analytical report with clinical interpretation across fatigue, autonomic balance, bone metabolism, and cellular detoxification.'
     : isBloodoNad
       ? 'CE-IVDR capillary dried blood spot (DBS) diagnostic test measuring total intracellular nicotinamide adenine dinucleotide (NAD+) pool in whole blood via tandem mass spectrometry (UHPLC-MS/MS) at accredited central clinical lab (LifeLab1, ISO 15189 certified). Accurately establishes biological baseline for cellular bioenergetics, sirtuin longevity activity, and clinical NAD+ supplementation titration.'
-      : (product.overview_summary || product.summary || product.description || product.desc || 
+      : ((isEs && (product.clinical_overview_es || product.description_es || product.overview_summary_es)) || product.overview_summary || product.summary || product.clinical_overview || product.description || product.desc || 
         (isDiagnostic
           ? 'Clinical laboratory diagnostic kit for comprehensive biomarker quantification and metabolic profiling under certified European ISO 15189/17025 laboratory standards.'
           : (isPt141 ? 'Synthetic cyclic heptapeptide analogue of alpha-melanocyte-stimulating hormone (α-MSH). Acts centrally across the blood-brain barrier to stimulate hypothalamic melanocortin receptors (primarily MC3R and MC4R), promoting dopamine release in the medial preoptic area to restore sexual desire and arousal without vascular dependency.' : 'Authoritative pharmaceutical technical profile and clinical reference data for therapeutic peptides.')));
@@ -236,20 +239,35 @@ export default function OverviewTab({
       : (isDiagnostic
           ? (product.primaryIndication || product.indication || 'Targeted Multi-Omic & Metabolic Biomarker Profiling')
           : isPt141
-            ? 'Hypoactive Sexual Desire Disorder (HSDD) & Non-vascular Erectile Dysfunction'
-            : (product.primaryIndication || product.indication || product.targetSystem || product.clinicalCategory || 'Targeted Physiological & Cellular Optimization'));
+            ? (isEs ? 'Trastorno del Deseo Sexual Hipoactivo (TDSH) y Disfunción Eréctil No Vascular' : 'Hypoactive Sexual Desire Disorder (HSDD) & Non-vascular Erectile Dysfunction')
+            : ((isEs && (product.objective_es || product.primaryIndication_es || product.targetSystem_es)) || product.primaryIndication || product.indication || product.objective || product.targetSystem || product.clinicalCategory || (isEs ? 'Optimización Fisiológica y Celular Dirigida' : 'Targeted Physiological & Cellular Optimization')));
 
   const defaultRoute = isTeletestHtma
     ? 'Proximal Scalp Hair (0.25 g, root cut, untreated/unbleached)'
     : (isDiagnostic
         ? (product.sampleType || 'Capillary Whole Blood / Dried Blood Spot (Whatman 903 Card)')
         : isSpray
-          ? 'Intranasal Mucosal (Metered needle-free spray, 1–2 sprays per nostril)'
+          ? (isEs ? 'Intranasal Mucosa (Spray dosificado sin aguja, 1–2 pulverizaciones/fosa)' : 'Intranasal Mucosal (Metered needle-free spray, 1–2 sprays per nostril)')
           : isSublingual
-            ? 'Sublingual (Drops held under tongue for 60–90 seconds prior to swallowing)'
+            ? (isEs ? 'Sublingual (Mantener gotas bajo la lengua 60–90 s antes de tragar)' : 'Sublingual (Drops held under tongue for 60–90 seconds prior to swallowing)')
             : isPen
-              ? 'Subcutaneous injection via calibrated multi-dose pen (lower abdomen or anterolateral thigh)'
-              : 'Subcutaneous injection (lower abdomen or anterolateral thigh)');
+              ? (isEs ? 'Inyección subcutánea con pluma multidosis calibrada (abdomen o muslo anterolateral)' : 'Subcutaneous injection via calibrated multi-dose pen (lower abdomen or anterolateral thigh)')
+              : (isEs ? 'Inyección subcutánea (abdomen a ≥ 5 cm del ombligo, muslo o brazo)' : 'Subcutaneous injection (lower abdomen or anterolateral thigh)'));
+
+  const resolvedHalfLife =
+    product.eliminationHalfLife ||
+    product.halfLife ||
+    product.pharmacokinetics?.half_life ||
+    product.molecular?.halfLife ||
+    product.scientificData?.halfLife ||
+    null;
+
+  const structuredPkParts = [];
+  if (resolvedHalfLife) structuredPkParts.push(`t½: ${resolvedHalfLife}`);
+  if (product.pharmacokinetics?.tmax) structuredPkParts.push(`Tmax: ${product.pharmacokinetics.tmax}`);
+  if (product.pharmacokinetics?.bioavailability) structuredPkParts.push(`${isEs ? 'Biodisponibilidad' : 'Bioavailability'}: ${product.pharmacokinetics.bioavailability}`);
+  if (product.pharmacokinetics?.steady_state) structuredPkParts.push(`${isEs ? 'Estado estacionario' : 'Steady-state'}: ${product.pharmacokinetics.steady_state}`);
+  const structuredPkSummary = structuredPkParts.length > 0 ? structuredPkParts.join(' · ') : null;
 
   const defaultPk = isTeletestHtma
     ? 'Analytical Precision: ICP-MS/MS (ISO 17025 Accredited) · Turnaround: 7–10 Business Days'
@@ -257,34 +275,34 @@ export default function OverviewTab({
         ? (isBloodoNad ? 'Analytical Precision: UHPLC-MS/MS (CV ≤ 6.6% CE-IVD) · Turnaround: 3–5 Business Days' : 'Analytical Precision: ISO 15189 / 17025 Accredited · Turnaround: 5–7 Business Days')
         : isPt141
           ? 'Tmax: 45–60 min • Terminal t½: ~2.7 hours • On-demand duration: 8–12 hours'
-          : (product.pharmacokineticsSummary || (product.eliminationHalfLife ? `Elimination t½: ${product.eliminationHalfLife} • Rapid target bioavailability` : 'High bioavailability across mucosal/subcutaneous administration routes')));
+          : ((isEs && product.pharmacokineticsSummary_es) || product.pharmacokineticsSummary || structuredPkSummary || (isEs ? 'Consultar monografía farmacocinética en la pestaña Referencias' : 'Refer to peer-reviewed pharmacokinetic monograph under References')));
 
   const defaultDosing = isTeletestHtma
     ? 'Collect 0.25 g proximal scalp hair (first 3 cm from scalp); avoid medicated shampoos for 48h prior'
     : (isDiagnostic
         ? 'Collect early morning fasting specimen (8–12h water only) prior to therapeutic interventions'
         : isPt141
-          ? 'Administer at least 45 minutes prior to anticipated activity (max 1 dose/24h, max 8 doses/month)'
-          : (product.clinicalDosingWindow || (isSpray ? 'Daily morning administration or split protocol as directed by physician' : 'Follow physician clinical protocol and titration guidelines')));
+          ? (isEs ? 'Administrar al menos 45 minutos antes de la actividad (máx. 1 dosis/24h, máx. 8/mes)' : 'Administer at least 45 minutes prior to anticipated activity (max 1 dose/24h, max 8 doses/month)')
+          : ((isEs && (product.clinicalDosingWindow_es || product.missedDoseRule_es)) || product.clinicalDosingWindow || product.missedDoseRule || (isSpray ? (isEs ? 'Administración matutina diaria o pauta dividida según criterio médico' : 'Daily morning administration or split protocol as directed by physician') : (isEs ? 'Seguir protocolo clínico médico y pauta de titulación' : 'Follow physician clinical protocol and titration guidelines'))));
 
   const clinicalConsiderations = [
     {
-      label: isDiagnostic ? 'Diagnostic Target / Biomarkers' : 'Primary Indication / Axis',
+      label: isDiagnostic ? 'Diagnostic Target / Biomarkers' : tM.primaryIndicationLbl,
       value: defaultIndication,
       icon: Target
     },
     {
-      label: isDiagnostic ? 'Specimen Collection Matrix' : 'Administration Route',
+      label: isDiagnostic ? 'Specimen Collection Matrix' : tM.adminRouteLbl,
       value: defaultRoute,
       icon: isDiagnostic ? Microscope : Syringe
     },
     {
-      label: isDiagnostic ? 'Analytical Methodology & Precision' : 'Pharmacokinetics',
+      label: isDiagnostic ? 'Analytical Methodology & Precision' : tM.pkLbl,
       value: defaultPk,
       icon: Clock
     },
     {
-      label: isDiagnostic ? 'Patient Preparation & Sampling' : 'Clinical Dosing Window',
+      label: isDiagnostic ? 'Patient Preparation & Sampling' : tM.dosingWindowLbl,
       value: defaultDosing,
       icon: Activity
     }
@@ -684,7 +702,7 @@ export default function OverviewTab({
             textTransform: 'uppercase',
             letterSpacing: '0.05em'
           }}>
-            A. Clinical Identity
+            {tM.secAIdentity}
           </h2>
           <span style={{
             fontSize: '0.70rem',
@@ -694,14 +712,14 @@ export default function OverviewTab({
             padding: '2px 8px',
             borderRadius: '4px'
           }}>
-            Authoritative Monograph Record
+            {tM.authoritativeRecord}
           </span>
         </div>
 
         <div className="pds-clinical-identity-grid">
           <div>
             <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-              Generic / Non-Proprietary Name
+              {tM.genericNameLbl}
             </div>
             <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
               {genericName}
@@ -710,7 +728,7 @@ export default function OverviewTab({
 
           <div>
             <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-              Target Receptor Axis
+              {tM.targetReceptorLbl}
             </div>
             <div style={{ fontSize: '0.92rem', fontWeight: 750, color: '#0284c7' }}>
               {targetReceptor}
@@ -720,7 +738,7 @@ export default function OverviewTab({
           {fdaRefProduct && (
             <div style={{ gridColumn: '1 / -1' }}>
               <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-                FDA Reference Formulation
+                {tM.fdaRefFormulationLbl}
               </div>
               <div style={{
                 fontSize: '0.82rem',
@@ -739,7 +757,7 @@ export default function OverviewTab({
 
         <div>
           <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-            Pharmacological Summary
+            {tM.pharmSummaryLbl}
           </div>
           <p style={{
             margin: 0,
@@ -785,14 +803,14 @@ export default function OverviewTab({
             }}>
               {isDiagnostic
                 ? 'B. Diagnostic Specimen Requirements & Laboratory Parameters'
-                : allAreReadyToUse ? 'B. Available Formulations & Delivery Dosimetry' : 'B. Available Presentations & Reconstitution Matrix'}
+                : allAreReadyToUse ? tM.secBReadyToUse : tM.secBPresentations}
             </h2>
             <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748b' }}>
               {isDiagnostic
                 ? 'Certified specimen matrix requirements, analytical methodology, and ISO 15189 turnaround times.'
-                : allAreReadyToUse 
-                  ? 'Pre-formulated ready-to-use clinical presentations with calibrated delivery mechanisms.'
-                  : 'Standard reconstitution parameters targeting standard 5.0 mg/mL clinical concentration.'}
+                : allAreReadyToUse
+                  ? tM.secBSubReady
+                  : tM.secBSubRecon}
             </p>
           </div>
 
@@ -1009,10 +1027,10 @@ export default function OverviewTab({
             textTransform: 'uppercase',
             letterSpacing: '0.05em'
           }}>
-            C. Key Clinical Considerations
+            {tM.secCConsiderations}
           </h2>
           <span style={{ fontSize: '0.70rem', color: '#64748b' }}>
-            Detailed pharmacopeia & literature available under References
+            {tM.detailedLitNote}
           </span>
         </div>
 
@@ -1048,6 +1066,82 @@ export default function OverviewTab({
           })}
         </div>
 
+        {/* Practical Clinical Management (Drug Interactions, Missed Dose, Labs, Adverse Events) */}
+        {!isDiagnostic && (product.missedDoseRule || (Array.isArray(product.drugInteractions) && product.drugInteractions.length > 0) || product.adverseEffects || (Array.isArray(product.recommendedLabs) && product.recommendedLabs.length > 0)) && (() => {
+          const interactionsList = (isEs && Array.isArray(product.drugInteractions_es) && product.drugInteractions_es.length > 0)
+            ? product.drugInteractions_es
+            : product.drugInteractions;
+          const adverseObj = (isEs && product.adverseEffects_es) ? product.adverseEffects_es : product.adverseEffects;
+          const labsList = (isEs && Array.isArray(product.recommendedLabs_es) && product.recommendedLabs_es.length > 0)
+            ? product.recommendedLabs_es
+            : product.recommendedLabs;
+
+          return (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '0.85rem',
+              marginTop: '1rem',
+              marginBottom: '1rem'
+            }}>
+              {Array.isArray(interactionsList) && interactionsList.length > 0 && (
+                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '0.85rem 1rem' }}>
+                  <div style={{ fontSize: '0.70rem', fontWeight: 800, textTransform: 'uppercase', color: '#92400e', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                    {tM.drugInteractionsTitle}
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.76rem', color: '#78350f', lineHeight: 1.45 }}>
+                    {interactionsList.map((inter, i) => (
+                      <li key={i} style={{ marginBottom: '4px' }}>{inter}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {adverseObj && Array.isArray(adverseObj.veryCommon) && adverseObj.veryCommon.length > 0 && (
+                <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '0.85rem 1rem' }}>
+                  <div style={{ fontSize: '0.70rem', fontWeight: 800, textTransform: 'uppercase', color: '#334155', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                    {tM.expectedEffectsTitle}
+                  </div>
+                  <p style={{ margin: '0 0 6px 0', fontSize: '0.75rem', color: '#334155', lineHeight: 1.45 }}>
+                    <strong>{tM.commonGt10}</strong> {adverseObj.veryCommon.join(', ')}.
+                  </p>
+                  {Array.isArray(adverseObj.common) && adverseObj.common.length > 0 && (
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: '#475569', lineHeight: 1.4 }}>
+                      <strong>{tM.alsoReported}</strong> {adverseObj.common.join(', ')}. {tM.mitigationTip}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {adverseObj && Array.isArray(adverseObj.seriousWarnings) && adverseObj.seriousWarnings.length > 0 && (
+                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderLeft: '4px solid #dc2626', borderRadius: '8px', padding: '0.85rem 1rem' }}>
+                  <div style={{ fontSize: '0.70rem', fontWeight: 800, textTransform: 'uppercase', color: '#991b1b', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                    {tM.redFlagsTitle}
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.75rem', color: '#991b1b', lineHeight: 1.45 }}>
+                    {adverseObj.seriousWarnings.map((warn, i) => (
+                      <li key={i} style={{ marginBottom: '3px' }}>{warn}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {Array.isArray(labsList) && labsList.length > 0 && (
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.85rem 1rem' }}>
+                  <div style={{ fontSize: '0.70rem', fontWeight: 800, textTransform: 'uppercase', color: '#003666', letterSpacing: '0.05em', marginBottom: '6px' }}>
+                    {tM.labMonitoringTitle}
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.76rem', color: '#334155', lineHeight: 1.45 }}>
+                    {labsList.map((lab, i) => (
+                      <li key={i} style={{ marginBottom: '3px' }}>{lab}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Primary Workspace Handoff CTA */}
         <div style={{
           background: 'linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%)',
@@ -1063,12 +1157,12 @@ export default function OverviewTab({
           <div>
             <div style={{ fontSize: '0.86rem', fontWeight: 850, color: '#003666', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Sparkles size={16} color="#0284c7" />
-              <span>{isDiagnostic ? 'Ready to review diagnostic protocols & interpretation guidelines?' : 'Ready to configure treatment protocols?'}</span>
+              <span>{isDiagnostic ? 'Ready to review diagnostic protocols & interpretation guidelines?' : tM.readyProtocolsTitle}</span>
             </div>
             <p style={{ margin: '3px 0 0 0', fontSize: '0.76rem', color: '#475569' }}>
               {isDiagnostic
                 ? 'Switch into the clinical protocol workspace to review specimen collection protocols, clinical cutoff ranges, and interpretation algorithms.'
-                : 'Switch into the dedicated protocol workspace to select on-demand or multi-week protocols and compute exact requirements.'}
+                : tM.readyProtocolsSub}
             </p>
           </div>
 
@@ -1091,7 +1185,7 @@ export default function OverviewTab({
               transition: 'all 0.15s ease'
             }}
           >
-            <span>{isDiagnostic ? 'Explore Diagnostic Protocols' : 'Explore Clinical Protocols'}</span>
+            <span>{isDiagnostic ? 'Explore Diagnostic Protocols' : tM.exploreProtocolsBtn}</span>
             <ArrowRight size={15} />
           </button>
         </div>

@@ -5,6 +5,13 @@ import { computeNutritionistToken } from '@/utils/genomics/nutritionistAccess';
 
 export const dynamic = 'force-dynamic';
 
+function normalizeReportLang(raw) {
+  const v = String(raw || 'en').trim().toLowerCase();
+  if (v === 'ar' || v.startsWith('ar-') || v === 'arabic' || v === 'arabe' || v === 'árabe') return 'ar';
+  if (v === 'es' || v.startsWith('es-') || v === 'spanish' || v === 'espanol' || v === 'español') return 'es';
+  return 'en';
+}
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -13,7 +20,24 @@ export async function GET(request) {
     const doctorNameParam = searchParams.get('doctor') || undefined;
     const clinicName = searchParams.get('clinic') || undefined;
     const modalityParam = searchParams.get('modality') || 'modalityB';
-    const lang = searchParams.get('lang') || 'en';
+    const lang = normalizeReportLang(searchParams.get('lang'));
+    const ageP = Number(searchParams.get('age'));
+    const heightP = Number(searchParams.get('height'));
+    const weightP = Number(searchParams.get('weight'));
+    const goalWeightP = Number(searchParams.get('goalWeight'));
+    const sexP = searchParams.get('sex') || undefined;
+    const activityP = searchParams.get('activity') || undefined;
+    const anthropometricsOverride =
+      ageP > 0 && heightP > 0 && weightP > 0
+        ? {
+            age: ageP,
+            heightCm: heightP,
+            weightKg: weightP,
+            goalWeightKg: goalWeightP > 0 ? goalWeightP : undefined,
+            sex: sexP || 'male',
+            activityLevel: activityP || 'light',
+          }
+        : null;
     const isOptionA = modalityParam === 'optionA' || modalityParam === 'modalityA';
     const audience = searchParams.get('audience') === 'nutritionist' ? 'nutritionist' : 'patient';
     const includeOriginal =
@@ -33,6 +57,7 @@ export async function GET(request) {
             isOptionA,
             audience,
             nutritionistToken,
+            anthropometricsOverride,
           })
         : await generatePatientGenomicsPdf({
             sampleId,
@@ -43,9 +68,11 @@ export async function GET(request) {
             includeOriginal,
             audience,
             nutritionistToken,
+            lang,
+            anthropometricsOverride,
           });
 
-    const langSuffix = lang === 'ar' ? '-AR' : '';
+    const langSuffix = lang === 'ar' ? '-AR' : lang === 'es' ? '-ES' : '';
     const filePrefix =
       audience === 'nutritionist'
         ? `Atlas-Nutritionist-Dossier${langSuffix}`

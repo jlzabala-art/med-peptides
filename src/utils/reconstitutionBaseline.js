@@ -11,11 +11,12 @@ export const RECONSTITUTION_LOOKUP = Object.freeze({
   2:  { bacMl: 1.0, concMgMl: 2.0,  concStr: '2.0 mg/mL',  diluentStr: '1.0 mL BAC Water' },
   5:  { bacMl: 1.0, concMgMl: 5.0,  concStr: '5.0 mg/mL',  diluentStr: '1.0 mL BAC Water' }, // 2.5 mg dose = 0.5 mL (50 UI)
   10: { bacMl: 2.0, concMgMl: 5.0,  concStr: '5.0 mg/mL',  diluentStr: '2.0 mL BAC Water' }, // 2.5 mg dose = 0.5 mL (50 UI), 4 doses
-  15: { bacMl: 2.0, concMgMl: 7.5,  concStr: '7.5 mg/mL',  diluentStr: '2.0 mL BAC Water' }, // 3.75 mg dose = 0.5 mL (50 UI)
+  15: { bacMl: 3.0, concMgMl: 5.0,  concStr: '5.0 mg/mL',  diluentStr: '3.0 mL BAC Water' }, // 2.5 mg dose = 0.5 mL (50 UI), 6 doses
   20: { bacMl: 2.0, concMgMl: 10.0, concStr: '10.0 mg/mL', diluentStr: '2.0 mL BAC Water' }, // 5.0 mg dose = 0.5 mL (50 UI), 4 doses
   30: { bacMl: 2.0, concMgMl: 15.0, concStr: '15.0 mg/mL', diluentStr: '2.0 mL BAC Water' }, // 7.5 mg dose = 0.5 mL (50 UI), 4 doses
   40: { bacMl: 2.0, concMgMl: 20.0, concStr: '20.0 mg/mL', diluentStr: '2.0 mL BAC Water' }, // 10.0 mg dose = 0.5 mL (50 UI), 4 doses
-  50:   { bacMl: 5.0,  concMgMl: 10.0,  concStr: '10.0 mg/mL',  diluentStr: '5.0 mL BAC Water' },
+  50: { bacMl: 2.5, concMgMl: 20.0, concStr: '20.0 mg/mL', diluentStr: '2.5 mL BAC Water' }, // Fits standard 3.0 mL vial
+  60: { bacMl: 2.0, concMgMl: 30.0, concStr: '30.0 mg/mL', diluentStr: '2.0 mL BAC Water' }, // 15.0 mg dose = 0.5 mL (50 UI), 4 doses (fits 3 mL vial)
   100:  { bacMl: 5.0,  concMgMl: 20.0,  concStr: '20.0 mg/mL',  diluentStr: '5.0 mL BAC Water' },
   200:  { bacMl: 5.0,  concMgMl: 40.0,  concStr: '40.0 mg/mL',  diluentStr: '5.0 mL BAC Water' },
   500:  { bacMl: 5.0,  concMgMl: 100.0, concStr: '100.0 mg/mL', diluentStr: '5.0 mL BAC Water' },
@@ -50,22 +51,19 @@ export function getReconstitutionBaseline(mgVal, isBlend = false) {
   }
 
   // 3. Mathematical calculation for non-standard or blended presentations
-  let baseBac = 2.0;
+  let baseBac;
   if (isBlend) {
     const rawVol = numMg / 10.0;
-    baseBac = Math.min(10.0, Math.max(2.0, Math.round(rawVol * 2) / 2));
-  } else if (numMg <= 2) {
+    baseBac = Math.min(3.0, Math.max(1.0, Math.round(rawVol * 2) / 2));
+  } else if (numMg <= 5) {
     baseBac = 1.0;
   } else if (numMg <= 10) {
     baseBac = 2.0;
-  } else if (numMg <= 20) {
+  } else if (numMg <= 60) {
+    // Standard 2R/3R lyophilized vials have a physical ceiling of 3.0 mL
+    baseBac = numMg === 15 ? 3.0 : 2.0;
+  } else if (numMg <= 99) {
     baseBac = 3.0;
-  } else if (numMg <= 30) {
-    baseBac = 4.0;
-  } else if (numMg <= 50) {
-    baseBac = 5.0;
-  } else if (numMg <= 250) {
-    baseBac = 5.0;
   } else if (numMg <= 500) {
     baseBac = 5.0;
   } else if (numMg <= 750) {
@@ -92,9 +90,14 @@ export function getReconstitutionBaseline(mgVal, isBlend = false) {
  */
 export function parseMgFromPresentation(str) {
   const s = String(str || '');
-  const mgMatches = [...s.matchAll(/(\d+(?:\.\d+)?)\s*mg/gi)];
+  const mgMatches = [...s.matchAll(/(\d+(?:\.\d+)?)\s*mg\b/gi)];
   if (mgMatches.length > 0) {
     return mgMatches.reduce((acc, m) => acc + parseFloat(m[1]), 0);
+  }
+  const mcgMatches = [...s.matchAll(/(\d+(?:\.\d+)?)\s*(?:mcg|µg|ug)\b/gi)];
+  if (mcgMatches.length > 0) {
+    const totalMcg = mcgMatches.reduce((acc, m) => acc + parseFloat(m[1]), 0);
+    return Number((totalMcg / 1000).toFixed(4));
   }
   if (s.includes('|') || s.includes('+') || s.includes('/')) {
     const parts = s.split(/[|+/]/);

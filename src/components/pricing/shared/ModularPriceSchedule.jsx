@@ -20,6 +20,8 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import ClinicalFormatSwitcher from './ClinicalFormatSwitcher';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import PricingScheduleShell from './PricingScheduleShell';
+import PricingHeroActions from './PricingHeroActions';
 import PricingKpiStrip from './PricingKpiStrip';
 import ActivePricingContextBadge from './ActivePricingContextBadge';
 import PricingDataTable from './PricingDataTable';
@@ -173,10 +175,7 @@ export default function ModularPriceSchedule({
         summaryTitle: `${brandRight} · ${filteredProducts.length} SKUs`,
         summarySubtitle: `${currency} · ${isGuest ? 'Public Wholeseller Schedule' : 'Authorized Partner Schedule'}`,
         atlasAiLabel: 'Ask Atlas AI',
-        primaryAction: {
-          label: 'Preview PDF',
-          onClick: () => setIsPdfPreviewOpen(true),
-        },
+        primaryAction: null,
       },
     },
     [brandLeft, brandRight, documentRef, loginRedirect, currency, isGuest, selectedCategory, documentSubtitle, filteredProducts, formatPrice]
@@ -357,7 +356,7 @@ export default function ModularPriceSchedule({
         currency={currency}
       />
 
-      <main className="atlas-page-shell">
+      <main className="atlas-page-shell" style={{ paddingBottom: '88px' }}>
         <AtlasLeftRailLayout
           title={exportBrandTitle}
           status="published"
@@ -369,14 +368,10 @@ export default function ModularPriceSchedule({
           navItems={railNavItems}
           activeNavId={selectedCategory}
           onSelectNav={(catId) => setSelectedCategory(catId)}
-          propertiesTitle={t('Schedule Context', 'Contexto de Tarifa')}
-          properties={[
-            { label: t('Currency', 'Moneda'), value: currency },
-            { label: t('Tier', 'Nivel'), value: isGuest ? 'Wholeseller' : String(effectiveRole || 'wholeseller') },
-            { label: t('Visible SKUs', 'SKUs Visibles'), value: `${filteredProducts.length} / ${processedProducts.length}` },
-            { label: t('Ref', 'Ref'), value: documentRef, copyable: true },
+          links={[
+            { label: t('3-in-1 Compendium ↗', 'Compendio 3-en-1 ↗'), href: `/pricing/compendium?lang=${String(workspace?.lang || 'en').toLowerCase() === 'es' ? 'es' : 'en'}&currency=${currency}` },
           ]}
-          mobileTriggerLabel={t('Categories & Schedule', 'Categorías y Tarifa')}
+          mobileTriggerLabel={t('Categories & Filters', 'Categorías y Filtros')}
         >
         <PageHeroCard
           brandLeft={brandLeft}
@@ -384,53 +379,34 @@ export default function ModularPriceSchedule({
           title={documentTitle}
           subtitle={documentSubtitle}
           metaItems={[
-            { label: t('DOCUMENT REF:', 'REF. DOCUMENTO:'), value: documentRef, mono: true },
-            { label: t('CURRENCY:', 'MONEDA:'), value: currency, mono: true },
+            { label: t('REF:', 'REF:'), value: documentRef, mono: true },
           ]}
           actions={
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <ActivePricingContextBadge currency={currency} lang={workspace?.lang || 'en'} forceGuest={clientPreviewMode} />
-              {rawIsAdmin && (
-                <button
-                  type="button"
-                  className="gcp-btn-secondary"
-                  onClick={() => setClientPreviewMode((prev) => !prev)}
-                  style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  title={t('Preview exact view seen by external clients / logged-out visitors', 'Previsualizar vista exacta de cliente externo / sin sesión')}
-                >
-                  {clientPreviewMode ? <EyeOff size={14} color="#5f6368" /> : <Eye size={14} color="#5f6368" />}
-                  <span>{clientPreviewMode ? t('Exit Client View', 'Salir Vista Cliente') : t('Client View', 'Vista Cliente')}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={handleCopyLink}
-                style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Share2 size={14} color="#5f6368" />
-                <span>{copied ? t('Copied', 'Copiado') : t('Share', 'Compartir')}</span>
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  className="gcp-btn-secondary"
-                  onClick={handleCopyWhatsappPitch}
-                  style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650 }}
-                  title={t('Copy clinical WhatsApp pitch without prices', 'Copiar resumen clínico para WhatsApp sin precios')}
-                >
-                  {t('WhatsApp Pitch', 'Pitch WhatsApp')}
-                </button>
-              )}
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={() => setIsExportModalOpen(true)}
-                style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <FileText size={14} />
-                <span>{t('Export PDF / Excel', 'Exportar PDF / Excel')}</span>
-              </button>
+              <PricingHeroActions
+                isEs={String(workspace?.lang || 'en').toLowerCase() === 'es'}
+                pdfLabel={t('Export PDF / Excel', 'Exportar PDF / Excel')}
+                onOpenPdf={() => setIsExportModalOpen(true)}
+                onCopyLink={handleCopyLink}
+                copiedLink={copied}
+                onCopyWhatsApp={isAdmin ? handleCopyWhatsappPitch : undefined}
+                compendiumPdfHref={`/pricing/compendium/pdf?lang=${String(workspace?.lang || 'en').toLowerCase() === 'es' ? 'es' : 'en'}&currency=${currency}`}
+                extraMenuItems={
+                  rawIsAdmin
+                    ? [
+                        {
+                          id: 'client-preview',
+                          label: clientPreviewMode ? t('Exit Client View', 'Salir Vista Cliente') : t('Preview Client View', 'Previsualizar Vista Cliente'),
+                          icon: clientPreviewMode ? EyeOff : Eye,
+                          onClick: () => setClientPreviewMode((prev) => !prev),
+                        },
+                      ]
+                    : []
+                }
+                primaryLabel={t('PDF Preview', 'Vista PDF')}
+                onPrimaryClick={() => setIsPdfPreviewOpen(true)}
+              />
             </div>
           }
         />

@@ -25,6 +25,8 @@ import {
   FileText,
   QrCode,
   Sparkles,
+  Sun,
+  Camera,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import CopyableId from '@/components/ui/CopyableId';
@@ -39,11 +41,13 @@ import {
   tDna,
 } from '@/utils/genomics/dnaPortalI18n';
 import { AR_DAY_NAME_MAP, translateFoodNameAr } from '@/data/genomics/i18n/arClinicalCatalog';
+import { evaluateNutrigenomicProfile } from '@/data/genomics/clinicalNutrigenomicEngine';
 
 // Chapter 1 & compact discoverability strip kept statically bundled for instant First Contentful Paint
 import DnaReportRoadmap from '@/components/patient/dna/DnaReportRoadmap';
 import DnaPrioritiesSection from '@/components/patient/dna/DnaPrioritiesSection';
 import DnaNutritionScannerStrip from '@/components/patient/dna/DnaNutritionScannerStrip';
+import DnaLivingTodayHub from '@/components/patient/dna/DnaLivingTodayHub';
 
 function DnaChapterSkeleton() {
   return (
@@ -99,6 +103,8 @@ const DnaQrModal = dynamic(() => import('@/components/patient/dna/DnaQrModal'), 
 const DnaLoginModal = dynamic(() => import('@/components/patient/dna/DnaLoginModal'), { ssr: false });
 const DnaHelpDrawer = dynamic(() => import('@/components/patient/dna/DnaHelpDrawer'), { ssr: false });
 const DnaAtlasAiDrawer = dynamic(() => import('@/components/patient/dna/DnaAtlasAiDrawer'), { ssr: false });
+const DnaWaiterCardModal = dynamic(() => import('@/components/patient/dna/DnaWaiterCardModal'), { ssr: false });
+const DnaMobileShortcutModal = dynamic(() => import('@/components/patient/dna/DnaMobileShortcutModal'), { ssr: false });
 
 const CHAPTERS = [
   { id: 'priorities', label: '1. DNA Priorities', icon: Dna, subtitle: 'Metabolism & 5 Nutrition Axes', patientSubtitle: 'Your 5 Body Priorities' },
@@ -107,8 +113,20 @@ const CHAPTERS = [
   { id: 'mealplan', label: '4. 7-Day Meal Plan', icon: Calendar, subtitle: 'Daily Menus & 24h Routine', patientSubtitle: 'Daily Menus & Routine' },
   { id: 'grocery', label: '5. Grocery Checklist', icon: ShoppingBag, subtitle: 'Regional Supermarket Ready', patientSubtitle: 'Supermarket Shopping List' },
   { id: 'prescription', label: '6. Supplement Plan', icon: Pill, subtitle: 'Compounded vs Local OTC', patientSubtitle: 'Daily Supplement Guide' },
-  { id: 'downloads', label: '7. PDF Dossiers', icon: FileText, subtitle: 'Nutritionist & Patient PDFs', patientSubtitle: 'Simple Patient PDF (11p)' }
+  { id: 'downloads', label: '7. PDF Dossiers', icon: FileText, subtitle: 'Nutritionist & Patient PDFs', patientSubtitle: 'Patient Precision PDF (16p)' }
 ];
+
+const PATIENT_SPACES = [
+  { id: 'today', defaultChapter: 'priorities', icon: Sun, en: 'Today', es: 'Hoy', ar: 'اليوم' },
+  { id: 'eat', defaultChapter: 'mealplan', icon: Utensils, en: 'Eat & Shop', es: 'Comer y Comprar', ar: 'الأكل والتسوق' },
+  { id: 'dna', defaultChapter: 'ancestry', icon: Dna, en: 'My DNA', es: 'Mi ADN', ar: 'تقريري الجيني' },
+];
+
+function chapterToPatientSpace(chapterId) {
+  if (chapterId === 'mealplan' || chapterId === 'foods' || chapterId === 'grocery') return 'eat';
+  if (chapterId === 'ancestry' || chapterId === 'prescription' || chapterId === 'downloads') return 'dna';
+  return 'today';
+}
 
 const TRAFFIC_COLORS = {
   GREEN: { dot: '#1e8e3e', bg: '#e6f4ea', color: '#137333', border: '#ceead6', key: 'eatFreely' },
@@ -122,12 +140,114 @@ export default function PatientDnaPortalClient({
   initialClinic,
   initialDoctor,
   initialProfile,
+  initialLanguage = 'en',
   initialCanAccessNutritionist = false,
   initialNutritionistToken = null,
   initialArabicTranslation = null,
+  initialCopilotUrl = '',
 }) {
   const sampleCode = initialSampleCode || initialProfile?.patient?.sampleCode || '24G-QA-90421';
-  const clinicalProfile = useOfflineClinicalProfile(sampleCode, initialProfile);
+  const baseClinicalProfile = useOfflineClinicalProfile(sampleCode, initialProfile);
+
+  const [anthropometrics, setAnthropometrics] = useState(
+    () => initialProfile?.nutrigenOverview24g?.anthropometrics || null
+  );
+  const [bloodLabs, setBloodLabs] = useState({});
+  const [liveRawSnps, setLiveRawSnps] = useState(null);
+
+  useEffect(() => {
+    if (!sampleCode || typeof window === 'undefined') return;
+    let cancelled = false;
+
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const savedAnthro = window.localStorage.getItem(`atlas_dna_anthro_${sampleCode}`);
+        if (savedAnthro) {
+          const parsed = JSON.parse(savedAnthro);
+          if (parsed && typeof parsed === 'object') setAnthropometrics(parsed);
+        }
+        const savedLabs = window.localStorage.getItem(`atlas_dna_bloodlabs_${sampleCode}`);
+        if (savedLabs) {
+          const parsed = JSON.parse(savedLabs);
+          if (parsed && typeof parsed === 'object') setBloodLabs(parsed);
+        }
+      } catch { /* ignore localStorage parse errors */ }
+    });
+
+    fetch(`/api/genomics/patient-state?sampleCode=${encodeURIComponent(sampleCode)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.ok || !json?.state) return;
+        if (json.state.anthropometrics) setAnthropometrics(json.state.anthropometrics);
+        if (json.state.bloodLabs && typeof json.state.bloodLabs === 'object') {
+          setBloodLabs((prev) => ({ ...prev, ...json.state.bloodLabs }));
+        }
+        if (json.state.rawGsa24Snps && typeof json.state.rawGsa24Snps === 'object') {
+          setLiveRawSnps((prev) => prev || json.state.rawGsa24Snps);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sampleCode]);
+
+  const clinicalProfile = useMemo(() => {
+    if (!liveRawSnps && !anthropometrics) return baseClinicalProfile;
+    try {
+      return evaluateNutrigenomicProfile({
+        patientName: initialPatientName || baseClinicalProfile?.patient?.name,
+        sampleCode,
+        clinic: initialClinic || baseClinicalProfile?.patient?.clinic,
+        doctor: initialDoctor || baseClinicalProfile?.patient?.doctor,
+        genotypes: baseClinicalProfile?.genotypesEvaluated,
+        nativeTraits: baseClinicalProfile?.nutrigenOverview24g?.nativeTraitsEvaluated,
+        rawGsa24Snps: liveRawSnps || undefined,
+        anthropometrics: anthropometrics || undefined,
+        ancestry: baseClinicalProfile?.ancestralMetabolicProfile,
+      });
+    } catch {
+      return baseClinicalProfile;
+    }
+  }, [baseClinicalProfile, liveRawSnps, anthropometrics, initialPatientName, sampleCode, initialClinic, initialDoctor]);
+
+  const handleSaveAnthropometrics = (nextAnthro) => {
+    setAnthropometrics(nextAnthro);
+    if (typeof window !== 'undefined' && sampleCode) {
+      try {
+        window.localStorage.setItem(`atlas_dna_anthro_${sampleCode}`, JSON.stringify(nextAnthro));
+      } catch { /* ignore */ }
+    }
+    if (sampleCode) {
+      fetch('/api/genomics/patient-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleCode, anthropometrics: nextAnthro }),
+      }).catch(() => {});
+    }
+  };
+
+  const handleSaveBloodLabs = (nextLabs) => {
+    setBloodLabs(nextLabs);
+    if (typeof window !== 'undefined' && sampleCode) {
+      try {
+        window.localStorage.setItem(`atlas_dna_bloodlabs_${sampleCode}`, JSON.stringify(nextLabs));
+      } catch { /* ignore */ }
+    }
+    if (sampleCode) {
+      fetch('/api/genomics/patient-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleCode, bloodLabs: nextLabs }),
+      }).catch(() => {});
+    }
+  };
+
+  const handleRawSnpsLoaded = (snpsMap) => {
+    setLiveRawSnps(snpsMap);
+  };
 
   const patientName = initialPatientName || clinicalProfile?.patient?.name || 'Patient';
   const clinic = initialClinic || clinicalProfile?.patient?.clinic || 'Atlas Health Services';
@@ -135,7 +255,9 @@ export default function PatientDnaPortalClient({
 
   const [activeChapter, setActiveChapter] = useState('priorities');
   const [prescriptionModality, setPrescriptionModality] = useState('modalityB');
-  const [selectedLanguage, setSelectedLanguage] = useState('en');
+  const [selectedLanguage, setSelectedLanguage] = useState(
+    SUPPORTED_DNA_LANGUAGES.includes(initialLanguage) ? initialLanguage : 'en'
+  );
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Audience Mode (Patient locked vs authorized Nutritionist)
@@ -153,6 +275,7 @@ export default function PatientDnaPortalClient({
 
   // Unified synchronized grocery list across Chapters 3 & 5 + AI Drawer
   const {
+    checkedItems: checkedGroceryMap,
     isItemChecked: isGroceryItemChecked,
     toggleItem: toggleGroceryItem,
     resetList: resetGroceryChecklist,
@@ -168,14 +291,19 @@ export default function PatientDnaPortalClient({
   // Overlay & UI states
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
+  const [isWaiterCardOpen, setIsWaiterCardOpen] = useState(false);
+  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const [aiInitialPrompt, setAiInitialPrompt] = useState('');
   const [aiScanMode, setAiScanMode] = useState('auto');
+  const [aiInitialAction, setAiInitialAction] = useState('');
   const [aiLaunchSeq, setAiLaunchSeq] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const openAtlasScanner = ({ mode = 'auto', prompt = '' } = {}) => {
+  const openAtlasScanner = ({ mode = 'auto', prompt = '', action = '' } = {}) => {
     setAiScanMode(mode);
     setAiInitialPrompt(prompt);
+    setAiInitialAction(action);
     setAiLaunchSeq((n) => n + 1);
     setIsAiDrawerOpen(true);
   };
@@ -222,10 +350,20 @@ export default function PatientDnaPortalClient({
       if (urlLang && SUPPORTED_DNA_LANGUAGES.includes(urlLang)) {
         setSelectedLanguage(urlLang);
       }
+      if (params.get('openScanner') === '1') {
+        setIsAiDrawerOpen(true);
+      }
       setUrlHydrated(true);
     });
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     return () => {
       active = false;
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     };
   }, []);
 
@@ -243,9 +381,14 @@ export default function PatientDnaPortalClient({
     }
   }, [activeChapter, prescriptionModality, selectedLanguage, urlHydrated]);
 
-  // Fetch & cache Arabic clinical translation dynamically when user switches to Arabic
+  const arUpgradeAttemptedRef = useRef(false);
+
+  // Fetch & cache Arabic v2 clinical translation dynamically when user switches to Arabic
   useEffect(() => {
-    if (selectedLanguage !== 'ar' || arData || !sampleCode) return;
+    const needsArFetch =
+      !arData || arData?.version !== 'v2' || !Array.isArray(arData?.capsules);
+    if (selectedLanguage !== 'ar' || !needsArFetch || !sampleCode || arUpgradeAttemptedRef.current) return;
+    arUpgradeAttemptedRef.current = true;
     let cancelled = false;
     Promise.resolve()
       .then(() => {
@@ -360,8 +503,33 @@ export default function PatientDnaPortalClient({
     searchResults.foods.length > 0 ||
     adminDirectoryGroups.length > 0;
 
+  const activePatientSpace = chapterToPatientSpace(activeChapter);
+
+  const scrollToSectionAnchor = (anchorId) => {
+    if (typeof window === 'undefined') return;
+    setTimeout(() => {
+      const el = document.getElementById(anchorId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 90);
+  };
+
+  const handleSelectPatientSpace = (spaceId) => {
+    const target = PATIENT_SPACES.find((s) => s.id === spaceId);
+    if (!target) return;
+    setActiveChapter(target.defaultChapter);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleSelectChapter = (chapterId) => {
     setActiveChapter(chapterId);
+    if (!isNutritionistView && (chapterId === 'foods' || chapterId === 'grocery' || chapterId === 'prescription' || chapterId === 'downloads')) {
+      scrollToSectionAnchor(`dna-sec-${chapterId}`);
+      return;
+    }
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -430,15 +598,22 @@ export default function PatientDnaPortalClient({
     };
   }, []);
 
-  // Official PDF download URLs (now include active &lang=en|es|ar)
-  const pdfDownloadUrl = `/api/reports/24genomics-patient-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&modality=${prescriptionModality}&audience=nutritionist&includeOriginal=true&lang=${selectedLanguage}`;
-  const pdfDownloadUrlLight = `/api/reports/24genomics-patient-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&modality=${prescriptionModality}&audience=patient&includeOriginal=false&full=false&lang=${selectedLanguage}`;
-  const mealPlanPdfUrl = `/api/reports/24genomics-mealplan-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&audience=nutritionist&includeOriginal=true&lang=${selectedLanguage}`;
-  const mealPlanPdfUrlLight = `/api/reports/24genomics-mealplan-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&audience=patient&includeOriginal=false&full=false&lang=${selectedLanguage}`;
+  // Official PDF download URLs (include active &lang=en|es|ar and live anthropometrics if set)
+  const anthroQs =
+    anthropometrics && anthropometrics.age && anthropometrics.heightCm && anthropometrics.weightKg
+      ? `&age=${encodeURIComponent(anthropometrics.age)}&sex=${encodeURIComponent(anthropometrics.sex || 'male')}&height=${encodeURIComponent(anthropometrics.heightCm)}&weight=${encodeURIComponent(anthropometrics.weightKg)}${anthropometrics.goalWeightKg ? `&goalWeight=${encodeURIComponent(anthropometrics.goalWeightKg)}` : ''}&activity=${encodeURIComponent(anthropometrics.activityLevel || 'light')}`
+      : '';
+  const pdfDownloadUrl = `/api/reports/24genomics-patient-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&modality=${prescriptionModality}&audience=nutritionist&includeOriginal=true&lang=${selectedLanguage}${anthroQs}`;
+  const pdfDownloadUrlLight = `/api/reports/24genomics-patient-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&modality=${prescriptionModality}&audience=patient&includeOriginal=false&full=false&lang=${selectedLanguage}${anthroQs}`;
+  const mealPlanPdfUrl = `/api/reports/24genomics-mealplan-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&audience=nutritionist&includeOriginal=true&lang=${selectedLanguage}${anthroQs}`;
+  const mealPlanPdfUrlLight = `/api/reports/24genomics-mealplan-pdf?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&clinic=${encodeURIComponent(clinic)}&doctor=${encodeURIComponent(currentDoctor)}&audience=patient&includeOriginal=false&full=false&lang=${selectedLanguage}${anthroQs}`;
 
-  // Canonical QR URLs (Patient QR omits nutritionist tokens)
+  // Canonical QR URLs (Patient QR omits nutritionist tokens; Arabic uses dedicated /ar route)
   const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://www.atlashealth-services.com';
-  const patientPortalUrl = `${baseOrigin}/patient/dna-report?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&lang=${selectedLanguage}`;
+  const patientPortalUrl =
+    selectedLanguage === 'ar'
+      ? `${baseOrigin}/patient/dna-report/ar?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}`
+      : `${baseOrigin}/patient/dna-report?patient=${encodeURIComponent(patientName)}&sample=${encodeURIComponent(sampleCode)}&lang=${selectedLanguage}`;
   const nutritionistPortalUrl =
     canAccessNutritionist && nutritionistToken
       ? `${patientPortalUrl}&view=nutritionist&nt=${encodeURIComponent(nutritionistToken)}`
@@ -752,6 +927,7 @@ export default function PatientDnaPortalClient({
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
       lang={selectedLanguage}
+      className="dna-rtl-root"
       style={{ backgroundColor: '#f8f9fa', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       {/* ── Unified 56px Google Cloud Console Top Navigation Bar ── */}
@@ -830,17 +1006,18 @@ export default function PatientDnaPortalClient({
             </div>
           </div>
 
-          {/* Center: Google Cloud Omnibox Global Search Bar (Desktop >= 900px) */}
-          <div
-            ref={searchContainerRef}
-            className="dna-desktop-search"
-            style={{
-              position: 'relative',
-              flex: '1 1 240px',
-              maxWidth: '420px',
-              minWidth: '160px',
-            }}
-          >
+          {/* Center: Google Cloud Omnibox Global Search Bar (Nutritionist / Admin Desktop >= 900px) */}
+          {isNutritionistView && (
+            <div
+              ref={searchContainerRef}
+              className="dna-desktop-search"
+              style={{
+                position: 'relative',
+                flex: '1 1 240px',
+                maxWidth: '420px',
+                minWidth: '160px',
+              }}
+            >
             <div
               style={{
                 display: 'flex',
@@ -922,7 +1099,8 @@ export default function PatientDnaPortalClient({
                 {renderSearchDropdownContent()}
               </div>
             )}
-          </div>
+            </div>
+          )}
 
           {/* Right / Inline End: Search Trigger (Mobile), Language, Audience Mode, Atlas AI, QR, Export, Account */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
@@ -1092,29 +1270,31 @@ export default function PatientDnaPortalClient({
               <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
             </button>
 
-            {/* Desktop QR Button */}
-            <button
-              type="button"
-              className="dna-hide-mobile"
-              onClick={() => setIsQrModalOpen(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '5px 9px',
-                borderRadius: '4px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #dadce0',
-                color: '#5f6368',
-                fontSize: '0.74rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-              title="View & Share Portal QR Codes"
-            >
-              <QrCode size={14} color="#5f6368" />
-              <span>QR</span>
-            </button>
+            {/* Desktop QR Button (Nutritionist / Admin only — patients keep clean TopBar) */}
+            {(isNutritionistView || canAccessNutritionist || isAdminUser) && (
+              <button
+                type="button"
+                className="dna-hide-mobile"
+                onClick={() => setIsQrModalOpen(true)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '5px 9px',
+                  borderRadius: '4px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  color: '#5f6368',
+                  fontSize: '0.74rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+                title="View & Share Portal QR Codes"
+              >
+                <QrCode size={14} color="#5f6368" />
+                <span>QR</span>
+              </button>
+            )}
 
             {/* Desktop Primary CTA: Export Dossier */}
             <div ref={exportMenuRef} className="dna-hide-mobile" style={{ position: 'relative' }}>
@@ -1480,40 +1660,79 @@ export default function PatientDnaPortalClient({
         )}
       </header>
 
-      {/* ── Mobile Horizontal Chapter Pill Carousel (Sticky Directly Below 56px Header) ── */}
+      {/* ── Mobile Horizontal Pill Bar (3 Fluid Spaces for Patients · 7 Clinical Chapters for Nutritionists) ── */}
       <div ref={mobilePillBarRef} className="dna-mobile-pill-bar">
-        {CHAPTERS.map((ch) => {
-          const isActive = activeChapter === ch.id;
-          const ChapterIcon = ch.icon;
-          return (
-            <button
-              key={ch.id}
-              type="button"
-              data-active-chapter={isActive ? 'true' : 'false'}
-              onClick={() => handleSelectChapter(ch.id)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: '6px',
-                fontSize: '0.74rem',
-                fontWeight: isActive ? 600 : 500,
-                border: '1px solid',
-                borderColor: isActive ? '#1a73e8' : '#dadce0',
-                backgroundColor: isActive ? '#e8f0fe' : '#ffffff',
-                color: isActive ? '#1a73e8' : '#3c4043',
-                whiteSpace: 'nowrap',
-                cursor: 'pointer',
-                flexShrink: 0,
-                scrollSnapAlign: 'center',
-              }}
-            >
-              <ChapterIcon size={14} />
-              <span>{tDna(selectedLanguage, `chapter_${ch.id}`, ch.label)}</span>
-            </button>
-          );
-        })}
+        {!isNutritionistView
+          ? PATIENT_SPACES.map((sp) => {
+              const isActive = activePatientSpace === sp.id;
+              const SpaceIcon = sp.icon;
+              const label = sp[selectedLanguage] || sp.en;
+              return (
+                <button
+                  key={sp.id}
+                  type="button"
+                  data-active-chapter={isActive ? 'true' : 'false'}
+                  onClick={() => handleSelectPatientSpace(sp.id)}
+                  style={{
+                    flex: 1,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '6px 10px',
+                    borderRadius: '999px',
+                    fontSize: '0.78rem',
+                    fontWeight: isActive ? 700 : 500,
+                    border: '1px solid',
+                    borderColor: isActive ? '#1a73e8' : '#e8eaed',
+                    backgroundColor: isActive ? '#e8f0fe' : '#f8f9fa',
+                    color: isActive ? '#1a73e8' : '#3c4043',
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <SpaceIcon size={14} />
+                  <span>{label}</span>
+                  {sp.id === 'eat' && groceryCheckedCount > 0 && (
+                    <span style={{ fontSize: '0.64rem', fontWeight: 800, backgroundColor: '#137333', color: '#ffffff', borderRadius: '999px', padding: '1px 5px', lineHeight: 1.2 }}>
+                      {groceryCheckedCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          : CHAPTERS.map((ch) => {
+              const isActive = activeChapter === ch.id;
+              const ChapterIcon = ch.icon;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  data-active-chapter={isActive ? 'true' : 'false'}
+                  onClick={() => handleSelectChapter(ch.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    fontSize: '0.74rem',
+                    fontWeight: isActive ? 600 : 500,
+                    border: '1px solid',
+                    borderColor: isActive ? '#1a73e8' : '#dadce0',
+                    backgroundColor: isActive ? '#e8f0fe' : '#ffffff',
+                    color: isActive ? '#1a73e8' : '#3c4043',
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    scrollSnapAlign: 'center',
+                  }}
+                >
+                  <ChapterIcon size={14} />
+                  <span>{tDna(selectedLanguage, `chapter_${ch.id}`, ch.label)}</span>
+                </button>
+              );
+            })}
       </div>
 
       {/* ── Main Master Layout (GCP Edge-to-Edge Console Rail >= 1024px) ── */}
@@ -1524,24 +1743,46 @@ export default function PatientDnaPortalClient({
           title={patientName}
           storageKey="atlas_rail_dna_portal"
           showMobilePill={false}
-          navTitle={tDna(selectedLanguage, 'reportChaptersTitle', 'Report Chapters')}
-          navItems={CHAPTERS.map((ch) => ({
-            id: ch.id,
-            label: tDna(selectedLanguage, `chapter_${ch.id}`, ch.label),
-            icon: ch.icon,
-          }))}
-          activeNavId={activeChapter}
-          onSelectNav={handleSelectChapter}
+          navTitle={
+            !isNutritionistView
+              ? selectedLanguage === 'es'
+                ? 'Tu Día ADN'
+                : isAr
+                  ? 'مساحاتك اليومية'
+                  : 'Your DNA Spaces'
+              : tDna(selectedLanguage, 'reportChaptersTitle', 'Report Chapters')
+          }
+          navItems={
+            !isNutritionistView
+              ? PATIENT_SPACES.map((sp) => ({
+                  id: sp.id,
+                  label: sp[selectedLanguage] || sp.en,
+                  icon: sp.icon,
+                }))
+              : CHAPTERS.map((ch) => ({
+                  id: ch.id,
+                  label: tDna(selectedLanguage, `chapter_${ch.id}`, ch.label),
+                  icon: ch.icon,
+                }))
+          }
+          activeNavId={!isNutritionistView ? activePatientSpace : activeChapter}
+          onSelectNav={!isNutritionistView ? handleSelectPatientSpace : handleSelectChapter}
           secondaryNavTitle={tDna(selectedLanguage, 'quickActions', 'Quick Actions')}
           secondaryNavItems={[
             {
               id: 'ask-atlas-ai',
-              label: isAr ? 'اسأل مساعد Atlas AI' : 'Ask Atlas DNA AI',
+              label: isAr ? 'اسأل مساعد Atlas AI' : selectedLanguage === 'es' ? 'Abrir Chat Atlas AI' : 'Ask Atlas DNA AI',
               icon: Sparkles,
               onClick: () => {
                 setAiInitialPrompt('');
                 setIsAiDrawerOpen(true);
               },
+            },
+            {
+              id: 'waiter-card',
+              label: isAr ? 'بطاقة النادل' : selectedLanguage === 'es' ? 'Tarjeta Camarero' : 'Waiter Card',
+              icon: ShieldCheck,
+              onClick: () => setIsWaiterCardOpen(true),
             },
             {
               id: 'share-chef',
@@ -1561,8 +1802,8 @@ export default function PatientDnaPortalClient({
               : []),
             ...(canAccessNutritionist || isAdminUser
               ? [
-                  { id: 'doctors-portal', label: 'Doctors Portal', icon: Users, href: '/dr' },
-                  { id: 'patients-portal', label: 'Patients Portal', icon: User, href: '/patient' },
+                  { id: 'doctors-portal', label: isAr ? 'بوابة الأطباء' : 'Doctors Portal', icon: Users, href: '/dr' },
+                  { id: 'patients-portal', label: isAr ? 'بوابة المرضى' : 'Patients Portal', icon: User, href: '/patient' },
                 ]
               : []),
           ]}
@@ -1570,24 +1811,24 @@ export default function PatientDnaPortalClient({
             <div style={{ margin: '10px 16px 4px', paddingTop: '10px', borderTop: '1px solid #e8eaed' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '6px' }}>
                 <span style={{ fontSize: '0.62rem', fontWeight: 700, backgroundColor: '#f1f3f4', color: '#3c4043', border: '1px solid #dadce0', padding: '1px 6px', borderRadius: '4px', letterSpacing: '0.03em' }}>
-                  CE-IVD CERTIFIED
+                  {isAr ? 'معتمد CE-IVD' : 'CE-IVD CERTIFIED'}
                 </span>
-                <StatusBadge status="active" customLabel="Active" />
+                <StatusBadge status="active" customLabel={isAr ? 'نشط' : selectedLanguage === 'es' ? 'Activo' : 'Active'} />
               </div>
               <div style={{ fontSize: '0.72rem', color: '#5f6368', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span>Specimen:</span>
-                <span className="dna-bidi-ltr">
+                <span>{isAr ? 'العينة:' : selectedLanguage === 'es' ? 'Muestra:' : 'Specimen:'}</span>
+                <bdi dir="ltr" className="dna-bidi-ltr">
                   <CopyableId value={sampleCode} displayValue={sampleCode} />
-                </span>
+                </bdi>
               </div>
               <div style={{ fontSize: '0.70rem', color: '#5f6368', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <div><strong style={{ color: '#3c4043' }}>Clinic:</strong> {clinic}</div>
-                <div><strong style={{ color: '#3c4043' }}>Specialist:</strong> {currentDoctor}</div>
+                <div><strong style={{ color: '#3c4043' }}>{isAr ? 'العيادة:' : selectedLanguage === 'es' ? 'Clínica:' : 'Clinic:'}</strong> {clinic}</div>
+                <div><strong style={{ color: '#3c4043' }}>{isAr ? 'الأخصائي:' : selectedLanguage === 'es' ? 'Especialista:' : 'Specialist:'}</strong> {currentDoctor}</div>
               </div>
             </div>
           }
-          collapseLabel="Collapse"
-          expandLabel="Expand"
+          collapseLabel={isAr ? 'طي القائمة' : selectedLanguage === 'es' ? 'Contraer' : 'Collapse'}
+          expandLabel={isAr ? 'توسيع' : selectedLanguage === 'es' ? 'Expandir' : 'Expand'}
         >
           {/* ── Main Content Canvas ── */}
           <main className="dna-console-main">
@@ -1597,7 +1838,326 @@ export default function PatientDnaPortalClient({
               </div>
             )}
 
-            {/* Today's Precision Quick Card (Immediate Action for Returning Mobile Patients) */}
+            {/* ══ PATIENT VIEW: 3 FLUID CONTINUOUS SPACES (No 7-screen maze!) ══ */}
+            {!isNutritionistView ? (
+              <>
+                {/* SPACE 1: HOY (Living Today Hero + Auto-Scan Bar + Inline Verdict + Daily Rhythm) */}
+                {activePatientSpace === 'today' && (
+                  <DnaLivingTodayHub
+                    sampleCode={sampleCode}
+                    patientName={patientName}
+                    language={selectedLanguage}
+                    todayPlan={todayPlan}
+                    todayPlanAr={todayPlanAr}
+                    arData={arData}
+                    clinicalProfile={clinicalProfile}
+                    checkedGroceryItems={Object.keys(checkedGroceryMap || {}).filter((k) => checkedGroceryMap[k])}
+                    groceryCheckedCount={groceryCheckedCount}
+                    onAddGroceryItem={toggleGroceryItem}
+                    isGroceryItemChecked={isGroceryItemChecked}
+                    onOpenFullChat={(opts) => openAtlasScanner(opts || { mode: 'auto' })}
+                    onOpenWaiterCard={() => setIsWaiterCardOpen(true)}
+                    onInstallShortcut={() => setIsShortcutModalOpen(true)}
+                    onNavigateSpace={handleSelectPatientSpace}
+                    onShareChef={handleChefWhatsAppShare}
+                  />
+                )}
+
+                {/* SPACE 2: COMER Y COMPRAR (Meal Plan + 116 Foods + Synchronized Grocery in 1 Flow) */}
+                {activePatientSpace === 'eat' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                        padding: '10px 14px',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #e8eaed',
+                        borderRadius: '12px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {[
+                          { id: 'dna-sec-mealplan', icon: Calendar, en: '7-Day Menu', es: 'Menú 7 días', ar: 'خطة 7 أيام' },
+                          { id: 'dna-sec-foods', icon: Utensils, en: '116 Foods', es: 'Alimentos (116)', ar: 'الأغذية (116)' },
+                          { id: 'dna-sec-grocery', icon: ShoppingBag, en: `Grocery (${groceryCheckedCount})`, es: `Compra (${groceryCheckedCount})`, ar: `التسوق (${groceryCheckedCount})` },
+                        ].map((anchor) => {
+                          const AnchorIcon = anchor.icon;
+                          return (
+                            <button
+                              key={anchor.id}
+                              type="button"
+                              onClick={() => scrollToSectionAnchor(anchor.id)}
+                              className="gcp-btn-secondary"
+                              style={{ minHeight: '36px', padding: '5px 11px', borderRadius: '999px', fontSize: '0.76rem' }}
+                            >
+                              <AnchorIcon size={13} />
+                              <span>{anchor[selectedLanguage] || anchor.en}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openAtlasScanner({ mode: 'auto', action: 'eat_now' })}
+                        className="gcp-btn-primary"
+                        style={{ minHeight: '36px', padding: '5px 12px', borderRadius: '999px', fontSize: '0.75rem' }}
+                      >
+                        <Sparkles size={13} />
+                        <span>{selectedLanguage === 'es' ? '¿Qué como ahora?' : isAr ? 'ماذا آكل الآن؟' : 'What to eat now?'}</span>
+                      </button>
+                    </div>
+
+                    <section id="dna-sec-mealplan" style={{ scrollMarginTop: '115px' }}>
+                      <DnaWeeklyMealPlan
+                        clinicalProfile={clinicalProfile}
+                        onShareChefWhatsApp={handleChefWhatsAppShare}
+                        language={selectedLanguage}
+                        arData={arData}
+                        clinic={clinic}
+                        sampleCode={sampleCode}
+                        patientName={patientName}
+                        onAddGroceryItem={toggleGroceryItem}
+                        isGroceryItemChecked={isGroceryItemChecked}
+                      />
+                    </section>
+
+                    <section id="dna-sec-foods" style={{ scrollMarginTop: '115px' }}>
+                      <DnaFoodMatrixSection
+                        key={`foods-patient-${externalFoodQuery || 'default'}`}
+                        clinicalProfile={clinicalProfile}
+                        initialViewMode="fagron_matrix"
+                        externalSearchQuery={externalFoodQuery}
+                        language={selectedLanguage}
+                        isGroceryItemChecked={isGroceryItemChecked}
+                        onToggleGroceryItem={toggleGroceryItem}
+                        onResetGroceryList={resetGroceryChecklist}
+                        groceryCheckedCount={groceryCheckedCount}
+                        onAnalyzeWithAi={(q) =>
+                          openAtlasScanner({
+                            mode: 'text_ingredients',
+                            prompt:
+                              selectedLanguage === 'ar'
+                                ? `هل هذا الطعام أو المنتج مناسب لتقريري الجيني: ${q}`
+                                : selectedLanguage === 'es'
+                                  ? `Analiza si puedo comer o tomar esto según mi ADN: ${q}`
+                                  : `Analyze whether "${q}" fits my DNA report and explain any triggers or swaps.`,
+                          })
+                        }
+                      />
+                    </section>
+
+                    <section id="dna-sec-grocery" style={{ scrollMarginTop: '115px' }}>
+                      <DnaGroceryChecklist
+                        supermarketGroceryList={clinicalProfile?.supermarketGroceryList || []}
+                        isItemChecked={isGroceryItemChecked}
+                        onToggleItem={toggleGroceryItem}
+                        onResetList={resetGroceryChecklist}
+                        checkedCount={groceryCheckedCount}
+                        clinic={clinic}
+                        primaryRegion={clinicalProfile?.ancestralMetabolicProfile?.primaryRegion}
+                        language={selectedLanguage}
+                      />
+                    </section>
+
+                    {groceryCheckedCount > 0 && (
+                      <div
+                        style={{
+                          position: 'sticky',
+                          bottom: '76px',
+                          display: 'flex',
+                          justifyContent: 'flex-end',
+                          pointerEvents: 'none',
+                          zIndex: 25,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => scrollToSectionAnchor('dna-sec-grocery')}
+                          style={{
+                            pointerEvents: 'auto',
+                            minHeight: '42px',
+                            padding: '8px 14px',
+                            borderRadius: '999px',
+                            border: '1px solid #a8dab5',
+                            backgroundColor: '#137333',
+                            color: '#ffffff',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '7px',
+                            boxShadow: '0 4px 14px rgba(19, 115, 51, 0.28)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <ShoppingBag size={14} />
+                          <span>
+                            {selectedLanguage === 'es'
+                              ? `Mi lista (${groceryCheckedCount})`
+                              : isAr
+                                ? `قائمتي (${groceryCheckedCount})`
+                                : `My Bag (${groceryCheckedCount})`}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* SPACE 3: MI ADN (Continuous Visual Story: Priorities -> Ancestry -> Supplements -> PDFs) */}
+                {activePatientSpace === 'dna' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '6px',
+                        padding: '10px 14px',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #e8eaed',
+                        borderRadius: '12px',
+                      }}
+                    >
+                      {[
+                        { id: 'dna-sec-priorities', icon: Dna, en: '5 Body Priorities', es: '5 Prioridades ADN', ar: 'أولوياتك الـ 5' },
+                        { id: 'dna-sec-ancestry', icon: Globe, en: 'Ancestral Origins', es: 'Orígenes', ar: 'الأصول' },
+                        { id: 'dna-sec-prescription', icon: Pill, en: 'Supplements', es: 'Suplementos', ar: 'المكملات' },
+                        { id: 'dna-sec-downloads', icon: FileText, en: 'PDF Dossiers', es: 'Descargar PDF', ar: 'ملفات PDF' },
+                      ].map((anchor) => {
+                        const AnchorIcon = anchor.icon;
+                        return (
+                          <button
+                            key={anchor.id}
+                            type="button"
+                            onClick={() => scrollToSectionAnchor(anchor.id)}
+                            className="gcp-btn-secondary"
+                            style={{ minHeight: '36px', padding: '5px 11px', borderRadius: '999px', fontSize: '0.76rem' }}
+                          >
+                            <AnchorIcon size={13} />
+                            <span>{anchor[selectedLanguage] || anchor.en}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <section id="dna-sec-priorities" style={{ scrollMarginTop: '115px' }}>
+                      <DnaPrioritiesSection
+                        clinicalProfile={clinicalProfile}
+                        patientName={patientName}
+                        sampleCode={sampleCode}
+                        audienceMode="patient"
+                        language={selectedLanguage}
+                        arData={arData}
+                        anthropometrics={anthropometrics}
+                        onSaveAnthropometrics={handleSaveAnthropometrics}
+                        bloodLabs={bloodLabs}
+                        onSaveBloodLabs={handleSaveBloodLabs}
+                        onRawSnpsLoaded={handleRawSnpsLoaded}
+                      />
+                    </section>
+
+                    <section id="dna-sec-ancestry" style={{ scrollMarginTop: '115px' }}>
+                      <DnaAncestryHeritageSection
+                        clinicalProfile={clinicalProfile}
+                        language={selectedLanguage}
+                        arData={arData}
+                      />
+                    </section>
+
+                    <section id="dna-sec-prescription" style={{ scrollMarginTop: '115px' }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                          marginBottom: '0.9rem',
+                        }}
+                      >
+                        <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#137333', backgroundColor: '#e6f4ea', border: '1px solid #ceead6', padding: '4px 10px', borderRadius: '999px' }}>
+                          {prescriptionModality === 'modalityB'
+                            ? selectedLanguage === 'es'
+                              ? 'Plan Recomendado · 3 Cápsulas Diarias'
+                              : isAr
+                                ? 'الخطة الموصى بها · 3 كبسولات يومياً'
+                                : 'Recommended Daily Plan · 3 Capsules'
+                            : selectedLanguage === 'es'
+                              ? 'Alternativa · Compra en Farmacia Local'
+                              : isAr
+                                ? 'البديل · الشراء من الصيدلية المحلية'
+                                : 'Alternative · Local Retail Pharmacy'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPrescriptionModality((prev) => (prev === 'modalityB' ? 'modalityA' : 'modalityB'))
+                          }
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: '#1a73e8',
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            textDecoration: 'underline',
+                            padding: '4px 2px',
+                          }}
+                        >
+                          {prescriptionModality === 'modalityB'
+                            ? selectedLanguage === 'es'
+                              ? '¿Prefieres comprarlo en farmacia local?'
+                              : isAr
+                                ? 'هل تفضل الشراء من صيدلية محلية؟'
+                                : 'Prefer local pharmacy OTC options?'
+                            : selectedLanguage === 'es'
+                              ? 'Volver al plan recomendado (3 cápsulas)'
+                              : isAr
+                                ? 'العودة إلى الخطة الموصى بها (3 كبسولات)'
+                                : 'Back to recommended 3-capsule plan'}
+                        </button>
+                      </div>
+
+                      {prescriptionModality === 'modalityB' ? (
+                        <DnaCompoundingPrescription
+                          clinicalProfile={clinicalProfile}
+                          threeCapsuleProtocol={clinicalProfile?.threeCapsuleProtocol}
+                          treatmentCycle={clinicalProfile?.treatmentCycle}
+                          language={selectedLanguage}
+                          arData={arData}
+                        />
+                      ) : (
+                        <DnaLocalPharmacyOptionA
+                          clinicalProfile={clinicalProfile}
+                          clinic={clinic}
+                          primaryRegion={clinicalProfile?.ancestralMetabolicProfile?.primaryRegion}
+                          language={selectedLanguage}
+                        />
+                      )}
+                    </section>
+
+                    <section id="dna-sec-downloads" style={{ scrollMarginTop: '115px' }}>
+                      <DnaDownloadsSection
+                        mealPlanPdfUrl={mealPlanPdfUrl}
+                        pdfDownloadUrl={pdfDownloadUrl}
+                        mealPlanPdfUrlLight={mealPlanPdfUrlLight}
+                        pdfDownloadUrlLight={pdfDownloadUrlLight}
+                        audienceMode="patient"
+                        language={selectedLanguage}
+                      />
+                    </section>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+            {/* ══ NUTRITIONIST CLINICAL VIEW: FULL 7-CHAPTER CONSOLE ══ */}
+            {/* Today's Precision Quick Card */}
             {activeChapter === 'priorities' && todayPlan && (
               <div
                 className="dna-section-card"
@@ -1674,7 +2234,9 @@ export default function PatientDnaPortalClient({
             {activeChapter === 'priorities' && (
               <DnaNutritionScannerStrip
                 language={selectedLanguage}
-                onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                onLaunchScanner={(mode, opts) => openAtlasScanner({ mode, action: opts?.action || '' })}
+                onOpenWaiterCard={() => setIsWaiterCardOpen(true)}
+                onInstallShortcut={() => setIsShortcutModalOpen(true)}
               />
             )}
 
@@ -1697,9 +2259,15 @@ export default function PatientDnaPortalClient({
               <DnaPrioritiesSection
                 clinicalProfile={clinicalProfile}
                 patientName={patientName}
+                sampleCode={sampleCode}
                 audienceMode={isNutritionistView ? 'nutritionist' : 'patient'}
                 language={selectedLanguage}
                 arData={arData}
+                anthropometrics={anthropometrics}
+                onSaveAnthropometrics={handleSaveAnthropometrics}
+                bloodLabs={bloodLabs}
+                onSaveBloodLabs={handleSaveBloodLabs}
+                onRawSnpsLoaded={handleRawSnpsLoaded}
               />
             )}
 
@@ -1718,7 +2286,7 @@ export default function PatientDnaPortalClient({
                 <DnaNutritionScannerStrip
                   language={selectedLanguage}
                   compact
-                  onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                  onLaunchScanner={(mode, opts) => openAtlasScanner({ mode, action: opts?.action || '' })}
                 />
                 <DnaFoodMatrixSection
                   key={`foods-${externalFoodQuery || 'default'}`}
@@ -1751,7 +2319,7 @@ export default function PatientDnaPortalClient({
                 <DnaNutritionScannerStrip
                   language={selectedLanguage}
                   compact
-                  onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                  onLaunchScanner={(mode, opts) => openAtlasScanner({ mode, action: opts?.action || '' })}
                 />
                 <DnaWeeklyMealPlan
                   clinicalProfile={clinicalProfile}
@@ -1759,6 +2327,10 @@ export default function PatientDnaPortalClient({
                   language={selectedLanguage}
                   arData={arData}
                   clinic={clinic}
+                  sampleCode={sampleCode}
+                  patientName={patientName}
+                  onAddGroceryItem={toggleGroceryItem}
+                  isGroceryItemChecked={isGroceryItemChecked}
                 />
               </>
             )}
@@ -1769,7 +2341,7 @@ export default function PatientDnaPortalClient({
                 <DnaNutritionScannerStrip
                   language={selectedLanguage}
                   compact
-                  onLaunchScanner={(mode) => openAtlasScanner({ mode })}
+                  onLaunchScanner={(mode, opts) => openAtlasScanner({ mode, action: opts?.action || '' })}
                 />
                 <DnaGroceryChecklist
                   supermarketGroceryList={clinicalProfile?.supermarketGroceryList || []}
@@ -1854,9 +2426,11 @@ export default function PatientDnaPortalClient({
 
                 {prescriptionModality === 'modalityB' ? (
                   <DnaCompoundingPrescription
+                    clinicalProfile={clinicalProfile}
                     threeCapsuleProtocol={clinicalProfile?.threeCapsuleProtocol}
                     treatmentCycle={clinicalProfile?.treatmentCycle}
                     language={selectedLanguage}
+                    arData={arData}
                   />
                 ) : (
                   <DnaLocalPharmacyOptionA
@@ -1879,6 +2453,8 @@ export default function PatientDnaPortalClient({
                 audienceMode={isNutritionistView ? 'nutritionist' : 'patient'}
                 language={selectedLanguage}
               />
+            )}
+              </>
             )}
           </main>
         </AtlasLeftRailLayout>
@@ -1918,6 +2494,7 @@ export default function PatientDnaPortalClient({
           patientName={patientName}
           sampleCode={sampleCode}
           patientPortalUrl={patientPortalUrl}
+          copilotUrl={initialCopilotUrl}
           canAccessNutritionist={canAccessNutritionist}
           nutritionistPortalUrl={nutritionistPortalUrl}
           language={selectedLanguage}
@@ -1938,82 +2515,193 @@ export default function PatientDnaPortalClient({
           onSelectChapter={handleSelectChapter}
           onAddGroceryItem={toggleGroceryItem}
           isGroceryItemChecked={isGroceryItemChecked}
+          checkedGroceryItems={Object.keys(checkedGroceryMap || {}).filter((k) => checkedGroceryMap[k])}
           initialPrompt={aiInitialPrompt}
           initialScanMode={aiScanMode}
+          initialAction={aiInitialAction}
+          shareCopilotUrl={initialCopilotUrl}
         />
       )}
 
-      {/* ── Mobile Sticky Bottom Action Bar (Scan AI · Chef · PDF with iOS Safe Area) ── */}
+      {isWaiterCardOpen && (
+        <DnaWaiterCardModal
+          isOpen={isWaiterCardOpen}
+          onClose={() => setIsWaiterCardOpen(false)}
+          initialLanguage={selectedLanguage}
+        />
+      )}
+
+      {isShortcutModalOpen && (
+        <DnaMobileShortcutModal
+          isOpen={isShortcutModalOpen}
+          onClose={() => setIsShortcutModalOpen(false)}
+          directScannerUrl={initialCopilotUrl || `${patientPortalUrl}&openScanner=1`}
+          deferredInstallPrompt={deferredInstallPrompt}
+          onTriggerNativeInstall={async () => {
+            if (!deferredInstallPrompt) return;
+            try {
+              deferredInstallPrompt.prompt();
+              await deferredInstallPrompt.userChoice;
+              setDeferredInstallPrompt(null);
+              setIsShortcutModalOpen(false);
+            } catch { /* ignore */ }
+          }}
+          language={selectedLanguage}
+        />
+      )}
+
+      {/* ── Mobile Sticky Bottom Dock (3-Button App Dock for Patients · Clinical Bar for Nutritionists, iOS Safe Area) ── */}
       <div className="dna-mobile-bottom-bar">
-        <button
-          type="button"
-          onClick={() => openAtlasScanner({ mode: 'auto' })}
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '5px',
-            padding: '10px 8px',
-            backgroundColor: '#f8f9fa',
-            color: '#1a73e8',
-            borderRadius: '4px',
-            border: '1px solid #dadce0',
-            fontWeight: 600,
-            fontSize: '0.76rem',
-            cursor: 'pointer',
-          }}
-        >
-          <Sparkles size={14} />
-          <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
-        </button>
+        {!isNutritionistView ? (
+          <>
+            <button
+              type="button"
+              onClick={() => handleSelectPatientSpace('today')}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+                padding: '9px 8px',
+                backgroundColor: activePatientSpace === 'today' ? '#e8f0fe' : '#ffffff',
+                color: activePatientSpace === 'today' ? '#1a73e8' : '#5f6368',
+                borderRadius: '999px',
+                border: activePatientSpace === 'today' ? '1px solid #c5d9f8' : '1px solid #e8eaed',
+                fontWeight: activePatientSpace === 'today' ? 700 : 600,
+                fontSize: '0.76rem',
+                cursor: 'pointer',
+              }}
+            >
+              <Sun size={15} />
+              <span>{selectedLanguage === 'es' ? 'Hoy' : isAr ? 'اليوم' : 'Today'}</span>
+            </button>
 
-        <button
-          type="button"
-          onClick={handleChefWhatsAppShare}
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '5px',
-            padding: '10px 8px',
-            backgroundColor: '#ffffff',
-            color: '#3c4043',
-            borderRadius: '4px',
-            border: '1px solid #dadce0',
-            fontWeight: 500,
-            fontSize: '0.76rem',
-            cursor: 'pointer',
-          }}
-        >
-          <MessageSquare size={14} />
-          <span>{isAr ? 'الشيف' : 'Chef'}</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => openAtlasScanner({ mode: 'auto' })}
+              style={{
+                flex: 1.25,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                padding: '10px 10px',
+                backgroundColor: '#1a73e8',
+                color: '#ffffff',
+                borderRadius: '999px',
+                border: 'none',
+                fontWeight: 700,
+                fontSize: '0.79rem',
+                boxShadow: '0 3px 10px rgba(26, 115, 232, 0.28)',
+                cursor: 'pointer',
+              }}
+            >
+              <Camera size={16} />
+              <span>{selectedLanguage === 'es' ? 'Escanear' : isAr ? 'مسح' : 'Scan'}</span>
+            </button>
 
-        <a
-          href={isNutritionistView ? mealPlanPdfUrl : mealPlanPdfUrlLight}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            flex: 1.15,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '5px',
-            padding: '10px 8px',
-            backgroundColor: '#1a73e8',
-            color: '#ffffff',
-            borderRadius: '4px',
-            fontWeight: 600,
-            fontSize: '0.76rem',
-            textDecoration: 'none',
-            textAlign: 'center',
-          }}
-        >
-          <Download size={14} />
-          <span>{isNutritionistView ? tDna(selectedLanguage, 'nutritionistPdf', 'Nutritionist PDF') : 'Patient PDF (11p)'}</span>
-        </a>
+            <button
+              type="button"
+              onClick={() => handleSelectPatientSpace('eat')}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+                padding: '9px 8px',
+                backgroundColor: activePatientSpace === 'eat' ? '#e6f4ea' : '#ffffff',
+                color: activePatientSpace === 'eat' ? '#137333' : '#5f6368',
+                borderRadius: '999px',
+                border: activePatientSpace === 'eat' ? '1px solid #ceead6' : '1px solid #e8eaed',
+                fontWeight: activePatientSpace === 'eat' ? 700 : 600,
+                fontSize: '0.76rem',
+                cursor: 'pointer',
+              }}
+            >
+              <Utensils size={15} />
+              <span>{selectedLanguage === 'es' ? 'Comer' : isAr ? 'الأكل' : 'Eat'}</span>
+              {groceryCheckedCount > 0 && (
+                <span style={{ fontSize: '0.64rem', fontWeight: 800, backgroundColor: '#137333', color: '#ffffff', borderRadius: '999px', padding: '1px 5px' }}>
+                  {groceryCheckedCount}
+                </span>
+              )}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => openAtlasScanner({ mode: 'auto' })}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+                padding: '10px 8px',
+                backgroundColor: '#f8f9fa',
+                color: '#1a73e8',
+                borderRadius: '4px',
+                border: '1px solid #dadce0',
+                fontWeight: 600,
+                fontSize: '0.76rem',
+                cursor: 'pointer',
+              }}
+            >
+              <Sparkles size={14} />
+              <span>{tDna(selectedLanguage, 'mobileScanAiLabel', 'Scan · AI')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleChefWhatsAppShare}
+              style={{
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+                padding: '10px 8px',
+                backgroundColor: '#ffffff',
+                color: '#3c4043',
+                borderRadius: '4px',
+                border: '1px solid #dadce0',
+                fontWeight: 500,
+                fontSize: '0.76rem',
+                cursor: 'pointer',
+              }}
+            >
+              <MessageSquare size={14} />
+              <span>{isAr ? 'الشيف' : 'Chef'}</span>
+            </button>
+
+            <a
+              href={isNutritionistView ? mealPlanPdfUrl : mealPlanPdfUrlLight}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                flex: 1.15,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+                padding: '10px 8px',
+                backgroundColor: '#1a73e8',
+                color: '#ffffff',
+                borderRadius: '4px',
+                fontWeight: 600,
+                fontSize: '0.76rem',
+                textDecoration: 'none',
+                textAlign: 'center',
+              }}
+            >
+              <Download size={14} />
+              <span>{isNutritionistView ? tDna(selectedLanguage, 'nutritionistPdf', 'Nutritionist PDF') : 'Patient PDF (11p)'}</span>
+            </a>
+          </>
+        )}
       </div>
 
       {/* ── Responsive & RTL CSS Rules ── */}

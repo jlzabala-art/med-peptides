@@ -7,6 +7,7 @@ import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelpe
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 import { buildPricingPageJsonLd } from '@/lib/seoPricingJsonLd';
+import { enrichAndOrderPellets } from '@/lib/pdf/hormonePelletClinicalResolver';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -21,11 +22,16 @@ export async function generateMetadata({ searchParams }) {
   const isFemaleProfile = profile === 'female';
   const isMaleProfile = profile === 'male';
 
+  const ogParams = new URLSearchParams();
+  if (profile) ogParams.set('profile', profile);
+  if (validCurrency && validCurrency !== 'USD') ogParams.set('currency', validCurrency);
+  const ogPath = `/pricing/pellets${ogParams.toString() ? `?${ogParams.toString()}` : ''}`;
+
   return buildBilingualMetadata({
     lang,
     topic: 'pellets',
     currency: validCurrency,
-    path: profile ? `/pricing/pellets?profile=${encodeURIComponent(profile)}` : '/pricing/pellets',
+    path: ogPath,
     siteName: 'Atlas Health Services',
     en: isFemaleProfile ? {
       title: `Female Bioidentical Hormone Pellets • Gynecology & Menopause Formulary (${validCurrency})`,
@@ -172,36 +178,22 @@ export default async function PelletsPricingPage({ searchParams }) {
   }
 
   const isAdmin = await isAdminServerSession();
-  const pellets = JSON.parse(JSON.stringify(mergedPellets)).map((p, idx) =>
-    sanitizePublicProductForViewer(
-      {
-        ...p,
-        itemNumber: p.itemNumber || `PL-${String(idx + 1).padStart(2, '0')}`,
-        trocarSize: p.trocarSize || (p.hormoneType === 'estrogen' ? '3.2 mm' : (p.strengthValue > 50 ? '4.5 mm' : '3.2 mm')),
-        targetSerum: p.targetSerum || p.monitoring?.targetSerumWindow || (p.hormoneType === 'estrogen' ? '40 - 110 pg/mL' : '400 - 800 ng/dL'),
-        duration: p.duration || p.galenicSpecs?.releaseDuration || '3.5 to 6 months',
-      },
-      { isAdmin }
-    )
+  const pellets = JSON.parse(JSON.stringify(mergedPellets)).map((p) =>
+    sanitizePublicProductForViewer(p, { isAdmin })
   );
 
-  const allProducts = [...pellets, ...TROCAR_KITS].map((item) => {
+  const enrichedOrdered = enrichAndOrderPellets([...pellets, ...TROCAR_KITS], { isEs: false });
+  const allProducts = enrichedOrdered.map((item) => {
     const vm = toProductViewModel(item, { tier: 'wholesale', targetCurrency: initialCurrency });
-    // Normalize hormoneType server-side so Firestore-only pellets never fall out of category counts
-    const rawType = String(vm.hormoneType || '').toLowerCase();
-    let normalizedType = rawType;
-    if (vm.category === 'Trocar Kits' || rawType === 'instrument') {
-      normalizedType = 'instrument';
-    } else if (!['estrogen', 'biest', 'androgen', 'progesterone', 'synergy'].includes(rawType)) {
-      const text = `${vm.name || ''} ${vm.canonicalName || ''} ${vm.subcategory || ''}`.toLowerCase();
-      if (text.includes('trocar')) normalizedType = 'instrument';
-      else if (text.includes('anastrozol')) normalizedType = 'synergy';
-      else if (text.includes('progesteron')) normalizedType = 'progesterone';
-      else if (text.includes('estradiol') || text.includes('biest') || text.includes('bi-est') || text.includes('estriol') || text.includes('estrogen')) normalizedType = 'estrogen';
-      else if (text.includes('testosteron') || text.includes('nandrolon') || text.includes('androgen') || text.includes('dhea')) normalizedType = 'androgen';
-      else normalizedType = 'other';
-    }
-    return { ...vm, hormoneType: normalizedType };
+    const normalizedType =
+      vm.hormoneFamily === 'gestrinone'
+        ? 'other'
+        : vm.hormoneFamily || (vm.category === 'Trocar Kits' ? 'instrument' : 'androgen');
+    return {
+      ...vm,
+      itemNumber: vm.atlasRefCode || vm.itemNumber,
+      hormoneType: normalizedType,
+    };
   });
 
   // Server-computed facet counts & global KPI stats (Golden Rule #22)

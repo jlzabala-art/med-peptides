@@ -61,12 +61,20 @@ const metaSupplierCoverage = require('./src/triggers/metaSupplierCoverage');
 exports.metaSupplierCoverageOnProduct = metaSupplierCoverage.metaSupplierCoverageOnProduct;
 exports.metaSupplierCoverageOnVariant = metaSupplierCoverage.metaSupplierCoverageOnVariant;
 
-// ── Algolia Sync Triggers ────────────────────────────────────────────────────
-exports.syncProductToAlgolia = require('./src/triggers/algoliaSync').syncProductToAlgolia;
-exports.syncProtocolToAlgolia = require('./src/triggers/algoliaSync').syncProtocolToAlgolia;
-exports.syncPatientToAlgolia = require('./src/triggers/algoliaSync').syncPatientToAlgolia;
-exports.syncClinicToAlgolia = require('./src/triggers/algoliaSync').syncClinicToAlgolia;
-exports.syncPhysicianToAlgolia = require('./src/triggers/algoliaSync').syncPhysicianToAlgolia;
+// ── Algolia Sync Triggers (Zero-Drift Real-Time) ──────────────────────────────
+const algoliaSync = require('./src/triggers/algoliaSync');
+exports.syncProductToAlgolia = algoliaSync.syncProductToAlgolia;
+exports.syncProductVariantToAlgolia = algoliaSync.syncProductVariantToAlgolia;
+exports.syncProtocolToAlgolia = algoliaSync.syncProtocolToAlgolia;
+exports.syncPrescriptionToAlgolia = algoliaSync.syncPrescriptionToAlgolia;
+exports.syncPatientToAlgolia = algoliaSync.syncPatientToAlgolia;
+exports.syncUserToAlgolia = algoliaSync.syncUserToAlgolia;
+exports.syncClinicToAlgolia = algoliaSync.syncClinicToAlgolia;
+exports.syncPhysicianToAlgolia = algoliaSync.syncPhysicianToAlgolia;
+exports.syncOrderToAlgolia = algoliaSync.syncOrderToAlgolia;
+exports.syncSupplierToAlgolia = algoliaSync.syncSupplierToAlgolia;
+exports.syncQuotationToAlgolia = algoliaSync.syncQuotationToAlgolia;
+exports.syncInquiryToAlgolia = algoliaSync.syncInquiryToAlgolia;
 
 // ── Calendar Sync Triggers ───────────────────────────────────────────────────
 const calendarSync = require("./src/triggers/calendarSync");

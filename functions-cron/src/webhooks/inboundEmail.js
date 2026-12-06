@@ -245,42 +245,39 @@ exports.enqueueManualUpload = onDocumentCreated({ document: 'inbound_emails/{doc
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function callGeminiWithRetry(ai, prompt, emailSchema, maxRetries = 3) {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+const INBOUND_GEMINI_WATERFALL = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+  'gemini-flash-lite-latest',
+  'gemini-flash-latest'
+];
+
+async function callGeminiWithRetry(ai, prompt, emailSchema) {
+  let lastError = null;
+  for (const modelName of INBOUND_GEMINI_WATERFALL) {
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: emailSchema
-        }
-      });
-      return response;
-    } catch (error) {
-      console.warn(`Gemini attempt ${attempt} failed. Error: ${error.message}`);
-      const isTransient = error.status === 503 || error.status === 429 || error.message?.includes('503') || error.message?.includes('429') || error.message?.includes('fetch failed');
-      
-      if (attempt < maxRetries && isTransient) {
-        const waitTime = Math.pow(2, attempt) * 1000;
-        console.log(`Waiting ${waitTime}ms before retry...`);
-        await sleep(waitTime);
-      } else if (attempt === maxRetries) {
-        console.log("Max retries reached on flash. Falling back to gemini-1.5-pro...");
-        const fallbackResponse = await ai.models.generateContent({
-          model: 'gemini-1.5-pro',
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: modelName,
           contents: prompt,
           config: {
             responseMimeType: "application/json",
             responseSchema: emailSchema
           }
-        });
-        return fallbackResponse;
-      } else {
-        throw error;
-      }
+        }),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`Gemini (${modelName}) timed out after 25000ms`)), 25000)
+        )
+      ]);
+      return response;
+    } catch (error) {
+      lastError = error;
+      console.warn(`[inboundEmail] Model "${modelName}" failed (${error.message}). Falling back to next model...`);
+      await sleep(500);
     }
   }
+  throw lastError || new Error('All Gemini models failed during inbound email extraction');
 }
 
 

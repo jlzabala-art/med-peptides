@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import { Lock, Mail } from '@/lib/icons';
 import GcpFilterRail from '@/components/ui/GcpFilterRail';
 
@@ -131,6 +132,9 @@ export default function GenericCollectionSidebar({
           </div>
         )}
       </GcpFilterRail>
+      <div className="gcp-sb-card" style={{ padding: '0.25rem 0.75rem 0.75rem', marginTop: '0.75rem' }}>
+        <SidebarBlogLink />
+      </div>
     </aside>
   );
 }

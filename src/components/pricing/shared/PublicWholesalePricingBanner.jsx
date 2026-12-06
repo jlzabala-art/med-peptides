@@ -55,12 +55,12 @@ export default function PublicWholesalePricingBanner({
         <Lock size={15} style={{ flexShrink: 0, color: '#1d4ed8' }} />
         <span>
           <strong>
-            {isEs ? 'Tarifa Pública Wholeseller' : 'Public Wholeseller Pricing'}
+            {isEs ? 'Tarifa Pública Mayorista' : 'Public Wholesale Pricing'}
           </strong>{' '}
           —{' '}
           {isEs
-            ? 'Los precios mostrados corresponden a nuestra tarifa estándar de mayorista (Wholeseller). Inicia sesión con la cuenta de tu empresa para ver los precios personalizados aplicables a tu perfil.'
-            : 'Displayed rates correspond to our standard public Wholeseller schedule. Sign in with your company account to view personalized pricing and contract terms for your organization.'}
+            ? 'Los precios mostrados corresponden a nuestra tarifa estándar mayorista. Inicia sesión con la cuenta de tu empresa para ver tus precios personalizados.'
+            : 'Displayed rates correspond to our standard public Wholesale schedule. Sign in with your company account to view personalized pricing and contract terms for your organization.'}
         </span>
       </div>
       <a

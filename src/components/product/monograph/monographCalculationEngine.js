@@ -11,32 +11,185 @@
  */
 
 export const STANDARD_PRESENTATIONS = Object.freeze([
-  { strengthMg: 5, format: 'Lyophilized vial', recommendedBacMl: 1.0, concentrationMgMl: 5.0, route: 'Subcutaneous' },
-  { strengthMg: 10, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 5.0, route: 'Subcutaneous' },
-  { strengthMg: 20, format: 'Lyophilized vial', recommendedBacMl: 4.0, concentrationMgMl: 5.0, route: 'Subcutaneous' },
+  { strengthMg: 5, format: 'Lyophilized vial', recommendedBacMl: 1.0, concentrationMgMl: 5.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '1.0 mL BAC Water', concText: '5.0 mg/mL' },
+  { strengthMg: 10, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 5.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '2.0 mL BAC Water', concText: '5.0 mg/mL' },
+  { strengthMg: 15, format: 'Lyophilized vial', recommendedBacMl: 3.0, concentrationMgMl: 5.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '3.0 mL BAC Water', concText: '5.0 mg/mL' },
+  { strengthMg: 20, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 10.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '2.0 mL BAC Water', concText: '10.0 mg/mL' },
+  { strengthMg: 30, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 15.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '2.0 mL BAC Water', concText: '15.0 mg/mL' },
+  { strengthMg: 40, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 20.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '2.0 mL BAC Water', concText: '20.0 mg/mL' },
+  { strengthMg: 60, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 30.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '2.0 mL BAC Water', concText: '30.0 mg/mL' },
 ]);
 
 /**
- * Calculates accurate clinical reconstitution parameters
- * @param {number} vialStrengthMg - Total API in the vial (e.g. 5, 10, 20)
- * @param {number} bacVolumeMl - Diluent volume added (e.g. 1.0, 2.0, 4.0)
- * @param {number} targetDoseMg - Clinical target dose per administration (e.g. 1.25)
+ * Recommends an ergonomic BAC Water volume (in 0.5 mL increments) that respects
+ * physical vial capacity, solubility ceiling, and syringe capacity while aiming
+ * for clean U-100 syringe graduations (multiples of 5 U inside 15–50 U).
+ */
+export function recommendOptimalBacVolume({
+  vialStrengthMg = 10,
+  targetDoseMg = 2.5,
+  maxVialVolumeMl = 3.0,
+  maxSolubilityMgMl = 30.0,
+  syringeCapacityMl = 1.0,
+} = {}) {
+  const vMg = Math.max(0.1, Number(vialStrengthMg) || 10);
+  const dMg = Math.max(0.01, Number(targetDoseMg) || 1.0);
+  const effectiveMaxVialMl = vMg >= 100 ? Math.max(5.0, maxVialVolumeMl) : maxVialVolumeMl;
+
+  const candidates = [];
+  for (let vol = 0.5; vol <= effectiveMaxVialMl + 1e-9; vol = Number((vol + 0.5).toFixed(1))) {
+    const conc = vMg / vol;
+    const drawMl = dMg / conc;
+    const units = drawMl * 100;
+    const withinSyringe = drawMl <= syringeCapacityMl + 1e-9;
+    const withinSolubility = conc <= maxSolubilityMgMl + 1e-9;
+    const isCleanMultipleOf5 = Math.abs(units - Math.round(units / 5) * 5) < 0.05;
+    const isInteger = Math.abs(units - Math.round(units)) < 0.05;
+
+    let score = 0;
+    if (withinSyringe) score += 100;
+    if (withinSolubility) score += 80;
+    if (conc <= maxSolubilityMgMl * 0.75) score += 12; // Prefer comfortable solubility margin over ceiling
+    if (units >= 25 && units <= 50) score += 65; // Sweet spot: high resolution without excessive volume
+    else if (units >= 15 && units <= 50) score += 55;
+    else if (units >= 10 && units <= 80) score += 35;
+    else if (units >= 5 && units <= 100) score += 15;
+    if (isCleanMultipleOf5) score += 25;
+    else if (isInteger) score += 10;
+    // Prefer moderate volumes (1.5–2.5 mL) to minimize overpressure in 3 mL vials
+    if (vol >= 1.5 && vol <= 2.5) score += 10;
+    else if (vol >= 1.0 && vol <= 3.0) score += 5;
+
+    candidates.push({
+      bacVolumeMl: vol,
+      concentrationMgMl: Number(conc.toFixed(2)),
+      syringeUnitsU100: Number(units.toFixed(1)),
+      score,
+    });
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0] || { bacVolumeMl: Math.min(2.0, effectiveMaxVialMl), concentrationMgMl: Number((vMg / Math.min(2.0, effectiveMaxVialMl)).toFixed(2)), syringeUnitsU100: 0, score: 0 };
+}
+
+/**
+ * Calculates accurate clinical reconstitution parameters + physical & USP <797> guardrails.
+ * @param {number} vialStrengthMg - Total API in the vial (e.g. 5, 10, 15, 20, 30, 40, 60)
+ * @param {number} bacVolumeMl - Diluent volume added (e.g. 1.0, 2.0, 3.0)
+ * @param {number} targetDoseMg - Clinical target dose per administration (e.g. 2.5)
+ * @param {number} [maxVialVolumeMl=3.0] - Physical vial capacity (3.0 mL for standard 2R/3R vials)
+ * @param {number} [maxSolubilityMgMl=30.0] - Recommended upper concentration ceiling (mg/mL)
+ * @param {number} [syringeCapacityMl=1.0] - Selected U-100 syringe capacity (0.3, 0.5, or 1.0 mL)
+ * @param {number} [dosesPerWeek=1] - Administration frequency per week (for USP <797> 28-day check)
+ * @param {number} [stabilityDays=28] - Beyond-use sterility window in days after first puncture
  */
 export function calculateReconstitution({
   vialStrengthMg = 10,
   bacVolumeMl = 2.0,
   targetDoseMg = 1.25,
+  maxVialVolumeMl = 3.0,
+  maxSolubilityMgMl = 30.0,
+  syringeCapacityMl = 1.0,
+  dosesPerWeek = 1,
+  stabilityDays = 28,
 }) {
   const safeStrength = Math.max(0.1, Number(vialStrengthMg) || 10);
   const safeBac = Math.max(0.1, Number(bacVolumeMl) || 2.0);
   const safeDose = Math.max(0.01, Number(targetDoseMg) || 1.25);
+  const effectiveMaxVialMl = safeStrength >= 100 ? Math.max(5.0, Number(maxVialVolumeMl) || 5.0) : (Number(maxVialVolumeMl) || 3.0);
+  const safeSyringeMl = Math.max(0.3, Number(syringeCapacityMl) || 1.0);
+  const maxSyringeUnits = Math.round(safeSyringeMl * 100);
 
   // Authoritative math
   const concentrationMgMl = safeStrength / safeBac;
   const injectionVolumeMl = safeDose / concentrationMgMl;
-  const syringeUnitsU100 = Math.round(injectionVolumeMl * 100 * 10) / 10;
+  const syringeUnitsExact = Number((injectionVolumeMl * 100).toFixed(1));
+  const syringeUnitsRounded = Math.round(syringeUnitsExact);
+  const showDecimalUnits = syringeUnitsExact < 20 && Math.abs(syringeUnitsExact - syringeUnitsRounded) >= 0.1;
+  const displayUnitsValue = showDecimalUnits ? syringeUnitsExact : syringeUnitsRounded;
+
   const dosesPerVial = Math.floor(safeStrength / safeDose);
   const unusedVialMg = Number((safeStrength - (dosesPerVial * safeDose)).toFixed(2));
+
+  // Clinical & Physical Guardrails
+  const guardrails = [];
+
+  if (safeDose > safeStrength) {
+    guardrails.push({
+      level: 'error',
+      code: 'DOSE_EXCEEDS_VIAL',
+      title: 'Dose exceeds vial content',
+      message: `Target dose (${safeDose} mg) exceeds total peptide in this vial (${safeStrength} mg). Select a higher-strength vial to avoid pooling multiple vials.`
+    });
+  }
+
+  if (safeBac > effectiveMaxVialMl + 1e-9) {
+    guardrails.push({
+      level: 'error',
+      code: 'VIAL_CAPACITY_EXCEEDED',
+      title: 'Exceeds standard vial volume',
+      message: `${safeBac.toFixed(1)} mL exceeds the physical capacity of a standard ${effectiveMaxVialMl.toFixed(1)} mL lyophilized vial. Reduce diluent volume to ≤ ${effectiveMaxVialMl.toFixed(1)} mL.`
+    });
+  }
+
+  if (injectionVolumeMl > safeSyringeMl + 1e-9) {
+    guardrails.push({
+      level: 'error',
+      code: 'SYRINGE_OVERFLOW',
+      title: `Exceeds ${safeSyringeMl} mL (${maxSyringeUnits} U) syringe capacity`,
+      message: `Calculated draw (${displayUnitsValue} U / ${injectionVolumeMl.toFixed(2)} mL) exceeds a ${safeSyringeMl} mL U-100 syringe. Use less BAC water, a larger syringe, or a higher-strength vial.`
+    });
+  }
+
+  if (syringeUnitsExact > 0 && syringeUnitsExact < 5) {
+    guardrails.push({
+      level: 'warning',
+      code: 'LOW_PRECISION_DRAW',
+      title: 'Very small draw volume (< 5 U)',
+      message: `Drawing ${syringeUnitsExact} U increases dosing error due to syringe dead space. Add more BAC water or use a 0.3 mL U-100 syringe (or lower-strength vial).`
+    });
+  } else if (showDecimalUnits) {
+    guardrails.push({
+      level: 'info',
+      code: 'NON_INTEGER_UNITS',
+      title: 'Fractional syringe graduation',
+      message: `Exact draw is ${syringeUnitsExact} U. Use Auto-Calibrate BAC Water to target a clean multiple of 5 U for easier visual measurement.`
+    });
+  }
+
+  if (safeStrength < 100 && concentrationMgMl > maxSolubilityMgMl + 1e-9) {
+    guardrails.push({
+      level: 'warning',
+      code: 'HIGH_CONCENTRATION',
+      title: 'High concentration / solubility risk',
+      message: `${concentrationMgMl.toFixed(1)} mg/mL exceeds the recommended ${maxSolubilityMgMl} mg/mL ceiling. Increase BAC water to reduce viscosity, foaming, or injection-site irritation.`
+    });
+  }
+
+  const maxWeeksSterile = Math.max(1, stabilityDays / 7);
+  const weeksToConsume = dosesPerWeek > 0 ? (dosesPerVial / dosesPerWeek) : 0;
+  const maxUsableDosesWithinStability = Math.floor(maxWeeksSterile * dosesPerWeek);
+  const discardedMgAfterStability = dosesPerVial > maxUsableDosesWithinStability
+    ? Number((safeStrength - (maxUsableDosesWithinStability * safeDose)).toFixed(2))
+    : 0;
+
+  if (dosesPerVial > maxUsableDosesWithinStability && dosesPerVial > 0) {
+    guardrails.push({
+      level: 'warning',
+      code: 'USP_797_EXPIRY',
+      title: `USP <797> ${stabilityDays}-day beyond-use limit`,
+      message: `At ${dosesPerWeek}×/week, this ${safeStrength} mg vial spans ~${weeksToConsume.toFixed(1)} weeks. Multi-dose vials must be discarded after ${stabilityDays} days (~${discardedMgAfterStability} mg unused). Consider a smaller vial strength.`
+    });
+  }
+
+  const hasBlockingError = guardrails.some(g => g.level === 'error');
+  const optimalRecommendation = recommendOptimalBacVolume({
+    vialStrengthMg: safeStrength,
+    targetDoseMg: safeDose,
+    maxVialVolumeMl: effectiveMaxVialMl,
+    maxSolubilityMgMl,
+    syringeCapacityMl: safeSyringeMl,
+  });
 
   return {
     vialStrengthMg: safeStrength,
@@ -46,11 +199,21 @@ export function calculateReconstitution({
     concentrationDisplay: `${Number(concentrationMgMl.toFixed(2))} mg/mL`,
     injectionVolumeMl: Number(injectionVolumeMl.toFixed(3)),
     injectionVolumeDisplay: `${Number(injectionVolumeMl.toFixed(2))} mL`,
-    syringeUnitsU100: Math.round(syringeUnitsU100),
-    syringeUnitsDisplay: `${Math.round(syringeUnitsU100)} U`,
+    syringeUnitsU100: displayUnitsValue,
+    syringeUnitsExact,
+    syringeUnitsDisplay: `${displayUnitsValue} U`,
     dosesPerVial,
+    usableDosesWithinStability: Math.min(dosesPerVial, maxUsableDosesWithinStability),
     unusedVialMg,
-    efficiencyPercent: Math.round(((dosesPerVial * safeDose) / safeStrength) * 100),
+    efficiencyPercent: Math.min(100, Math.round(((dosesPerVial * safeDose) / safeStrength) * 100)),
+    maxVialVolumeMl: effectiveMaxVialMl,
+    syringeCapacityMl: safeSyringeMl,
+    maxSyringeUnits,
+    weeksToConsume: Number(weeksToConsume.toFixed(1)),
+    discardedMgAfterStability,
+    guardrails,
+    hasBlockingError,
+    optimalRecommendation,
   };
 }
 
@@ -69,7 +232,9 @@ export function calculateProtocolProcurement({
   dosePerAdminMg = 1.25,
   preferredVialStrength = 10,
   presentation = 'vial',
-  selectedStrength = null
+  selectedStrength = null,
+  availableVialSizes = null,
+  stabilityWeeks = 4,
 }) {
   const weeks = Math.max(1, Number(durationWeeks) || 4);
   const freq = Math.max(0.5, Number(administrationsPerWeek) || 2);
@@ -189,37 +354,24 @@ export function calculateProtocolProcurement({
     };
   }
 
-  // ── STANDARD LYOPHILIZED VIAL PROCUREMENT CALCULATION ──
-  let recommendedVials;
+  // ── STANDARD LYOPHILIZED VIAL PROCUREMENT CALCULATION (USP <797> 28-Day Compliant) ──
+  const sortedCatalogSizes = Array.isArray(availableVialSizes) && availableVialSizes.length > 0
+    ? [...new Set(availableVialSizes.map(Number).filter(n => Number.isFinite(n) && n > 0))].sort((a, b) => a - b)
+    : [5, 10, 15, 20, 30, 40, 60];
 
-  if (totalApiRequiredMg <= 5) {
-    recommendedVials = [{ strength: 5, count: 1 }];
-  } else if (totalApiRequiredMg <= 10) {
-    if (preferredVialStrength === 5) {
-      recommendedVials = [{ strength: 5, count: 2 }];
-    } else {
-      recommendedVials = [{ strength: 10, count: 1 }];
-    }
-  } else if (totalApiRequiredMg <= 20) {
-    if (preferredVialStrength === 10) {
-      recommendedVials = [{ strength: 10, count: 2 }];
-    } else {
-      recommendedVials = [{ strength: 20, count: 1 }];
-    }
-  } else if (totalApiRequiredMg <= 30) {
-    recommendedVials = [
-      { strength: 20, count: 1 },
-      { strength: 10, count: 1 }
-    ];
-  } else {
-    const count20 = Math.floor(totalApiRequiredMg / 20);
-    const rem = totalApiRequiredMg % 20;
-    const count10 = rem > 10 ? 2 : rem > 0 ? 1 : 0;
-    recommendedVials = [
-      ...(count20 > 0 ? [{ strength: 20, count: count20 }] : []),
-      ...(count10 > 0 ? [{ strength: 10, count: count10 }] : [])
-    ];
-  }
+  const maxWeeksPerVial = Math.max(1, Number(stabilityWeeks) || 4);
+  const sterilityVialFloor = Math.ceil(weeks / maxWeeksPerVial);
+  const apiPerSterileWindowMg = Number((Math.min(weeks, maxWeeksPerVial) * freq * dose).toFixed(2));
+
+  // Pick the smallest catalog vial that covers one 4-week sterility window (or preferred strength if valid)
+  const chosenVialMg = sortedCatalogSizes.find(s => s >= apiPerSterileWindowMg)
+    || sortedCatalogSizes.find(s => s === Number(preferredVialStrength))
+    || sortedCatalogSizes[sortedCatalogSizes.length - 1]
+    || 10;
+
+  const vialsByApi = Math.ceil(totalApiRequiredMg / chosenVialMg);
+  const totalCount = Math.max(sterilityVialFloor, vialsByApi);
+  const recommendedVials = [{ strength: chosenVialMg, count: totalCount }];
 
   const totalProvidedApiMg = recommendedVials.reduce((acc, item) => acc + (item.strength * item.count), 0);
   const expectedUnusedMg = Number((totalProvidedApiMg - totalApiRequiredMg).toFixed(2));
@@ -242,6 +394,6 @@ export function calculateProtocolProcurement({
     totalProvidedApiMg,
     expectedUnusedMg,
     procurementSummary,
-    reasoningText: `${weeks}-week protocol at ${freq} doses/week (${totalAdministrations} total administrations × ${dose} mg) requires exactly ${totalApiRequiredMg} mg of API. Dispensed as ${procurementSummary} (${totalProvidedApiMg} mg total supply${expectedUnusedMg > 0 ? `, ${expectedUnusedMg} mg buffer` : ', zero wastage'}).`
+    reasoningText: `${weeks}-week protocol at ${freq} doses/week (${totalAdministrations} total administrations × ${dose} mg) requires ${totalApiRequiredMg} mg of API. Dispensed as ${procurementSummary} (${totalProvidedApiMg} mg total supply${expectedUnusedMg > 0 ? `, ${expectedUnusedMg} mg buffer` : ', zero wastage'}) respecting USP <797> 28-day multi-dose sterility.`
   };
 }

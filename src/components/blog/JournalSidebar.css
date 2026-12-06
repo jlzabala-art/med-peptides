@@ -1,0 +1,135 @@
+/* ─── Clinical Journal Sidebar (jrn-*) ─────────────────────────────────────── */
+
+.jrn-aside { display: flex; flex-direction: column; gap: 16px; }
+
+@media (min-width: 960px) {
+  .jrn-aside { position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; padding-right: 2px; }
+  .jrn-aside::-webkit-scrollbar { width: 4px; }
+  .jrn-aside::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+}
+
+.jrn-card {
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;
+}
+.jrn-card-title {
+  margin: 0 0 10px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; color: #5f6368; display: flex; align-items: center; justify-content: space-between;
+}
+
+/* Search */
+.jrn-search {
+  display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 38px;
+  border: 1px solid #dadce0; border-radius: 8px; background: #f8f9fa;
+}
+.jrn-search:focus-within { background: #fff; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.12); }
+.jrn-search input {
+  border: none; background: transparent; width: 100%; font-size: 0.84rem; color: #202124; outline: none;
+}
+.jrn-search-results {
+  margin-top: 8px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #f1f3f4; padding-top: 8px;
+}
+.jrn-search-item {
+  display: block; padding: 6px 8px; border-radius: 6px; font-size: 0.8rem; color: #202124; text-decoration: none;
+  line-height: 1.35;
+}
+.jrn-search-item:hover { background: #f1f3f4; color: #1a73e8; }
+
+/* TOC */
+.jrn-toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.jrn-toc-link {
+  display: block; padding: 5px 10px; border-left: 2px solid transparent; font-size: 0.8rem;
+  color: #5f6368; text-decoration: none; line-height: 1.35; border-radius: 0 6px 6px 0;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.jrn-toc-link.is-sub { padding-left: 20px; font-size: 0.76rem; }
+.jrn-toc-link:hover { color: #202124; background: #f8f9fa; }
+.jrn-toc-link.is-active { color: #1a73e8; border-left-color: #1a73e8; background: #e8f0fe; font-weight: 600; }
+
+/* Mobile sticky TOC bar */
+.jrn-mobile-toc {
+  display: none; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8f9fa;
+}
+@media (max-width: 959px) {
+  .jrn-mobile-toc { display: block; }
+  .jrn-toc-desktop { display: none; }
+}
+.jrn-mobile-toc-btn {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px; min-height: 44px; background: none; border: none; cursor: pointer;
+  font-size: 0.84rem; font-weight: 600; color: #202124;
+}
+.jrn-mobile-toc-body { padding: 0 10px 10px; }
+
+/* Category accordion */
+.jrn-cat + .jrn-cat { border-top: 1px solid #f1f3f4; margin-top: 4px; padding-top: 4px; }
+.jrn-cat-btn {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 6px; min-height: 36px; border: none; background: none; cursor: pointer;
+  font-size: 0.82rem; font-weight: 600; color: #202124; border-radius: 6px; text-align: left;
+}
+.jrn-cat-btn:hover { background: #f8f9fa; }
+.jrn-cat-btn.is-current { color: #1a73e8; }
+.jrn-cat-count {
+  font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  background: #f1f3f4; color: #5f6368; margin-left: auto;
+}
+.jrn-cat-btn.is-current .jrn-cat-count { background: #e8f0fe; color: #1a73e8; }
+
+.jrn-cat-posts { list-style: none; margin: 4px 0 6px; padding: 0 0 0 8px; display: flex; flex-direction: column; gap: 2px; }
+.jrn-post-link {
+  display: block; padding: 5px 8px; border-radius: 6px; font-size: 0.78rem; line-height: 1.35;
+  color: #475569; text-decoration: none; border-left: 2px solid transparent;
+}
+.jrn-post-link:hover { background: #f8f9fa; color: #0f172a; }
+.jrn-post-link.is-active { background: #e8f0fe; color: #1a73e8; font-weight: 600; border-left-color: #1a73e8; }
+.jrn-cat-all {
+  display: inline-block; padding: 4px 8px; font-size: 0.74rem; font-weight: 600; color: #1a73e8; text-decoration: none;
+}
+.jrn-cat-all:hover { text-decoration: underline; }
+
+/* Related compact cards */
+.jrn-rel-list { display: flex; flex-direction: column; gap: 10px; }
+.jrn-rel-item {
+  display: flex; gap: 10px; align-items: center; text-decoration: none; padding: 4px; border-radius: 8px;
+}
+.jrn-rel-item:hover { background: #f8f9fa; }
+.jrn-rel-thumb {
+  width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0; object-fit: cover;
+  background: linear-gradient(135deg, #003666, #0d9488);
+}
+.jrn-rel-title {
+  font-size: 0.8rem; font-weight: 600; color: #202124; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.jrn-rel-cat { font-size: 0.7rem; color: #5f6368; margin-top: 2px; }
+
+/* B2B CTA */
+.jrn-cta {
+  background: linear-gradient(135deg, #061121 0%, #003666 100%); color: #fff; border-radius: 12px; padding: 16px;
+}
+.jrn-cta h4 { margin: 0 0 6px; font-size: 0.92rem; font-weight: 700; color: #fff; }
+.jrn-cta p { margin: 0 0 12px; font-size: 0.78rem; color: rgba(255,255,255,.82); line-height: 1.45; }
+.jrn-cta a {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 38px;
+  border-radius: 8px; background: #fff; color: #003666; font-weight: 700; font-size: 0.82rem; text-decoration: none;
+}
+.jrn-cta a:hover { background: #e8f0fe; }
+
+/* Discreet public-sidebar blog link (sbl-*) */
+.sbl-wrap {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0;
+}
+.sbl-link {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; text-decoration: none; color: #64748b;
+  transition: background .15s, color .15s;
+}
+.sbl-link:hover { background: #f1f5f9; color: #0f172a; }
+.sbl-kicker {
+  display: flex; align-items: center; gap: 5px; font-size: 0.66rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;
+}
+.sbl-title {
+  font-size: 0.76rem; font-weight: 500; line-height: 1.35; margin-top: 2px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}

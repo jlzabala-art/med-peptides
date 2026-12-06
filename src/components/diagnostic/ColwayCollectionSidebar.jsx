@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import {
   Award,
   Sparkles,
@@ -342,6 +343,7 @@ export default function ColwayCollectionSidebar({
             <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#5f6368' }}>MoPH Reg.</span>
           </div>
         </div>
+        <SidebarBlogLink topic="Skin Recovery" hints={['collagen', 'recovery', 'longevity']} lang={lang} />
       </div>
     </aside>
   );

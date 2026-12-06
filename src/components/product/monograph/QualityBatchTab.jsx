@@ -16,29 +16,47 @@ import {
 } from '@/lib/icons';
 import DataTable from '@/components/ui/DataTable';
 import StatusBadge from '@/components/ui/StatusBadge';
+import EmptyState from '@/components/ui/EmptyState';
 import { triggerHaptic } from '@/utils/haptics';
 import { toast } from 'react-hot-toast';
 import { classifyProductDomain } from '@/utils/productNormalizer';
+import { getMonographStrings } from '@/utils/monographTranslations';
 
 export default function QualityBatchTab({
   product = {},
-  slug = 'pt-141',
-  effectiveBatch = 'AS-MED-PT05-2609',
+  slug = '',
+  lang = 'en',
+  effectiveBatch = null,
   onOpenCoaModal
 }) {
+  const tM = getMonographStrings(lang);
   const [copiedBatch, setCopiedBatch] = useState(false);
 
   const { isDiagnostic } = classifyProductDomain(product, { slug });
 
-  const batchId = effectiveBatch || product.batchNumber || (isDiagnostic ? 'AS-TEL-TL01-2610' : 'AS-MED-PT05-2609');
-  const purity = isDiagnostic ? 'CV < 4.5% (CE-IVD)' : (product.purityPercentage || '99.4%');
-  const identity = isDiagnostic ? 'GC-FID / FAME 24 Fatty Acid Spectrum' : 'LC-MS Confirmed (Single Quadrupole & ESI-TOF)';
-  const molecularMass = isDiagnostic ? 'ISO 15189:2022' : (product.molecularWeight || '1025.16 Da');
-  const molecularFormula = isDiagnostic ? 'NIST SRM 1950' : (product.molecularFormula || 'C50H68N14O10');
-  const casNumber = isDiagnostic ? 'CE-IVDR 2017/746' : (product.casNumber || product.cas || '189691-06-3');
-  const labName = product.supplierName || (isDiagnostic ? 'TeleTest Analytika S.A.' : 'Analytical Quality Control Testing Laboratory');
+  const coa = product?.coaData || null;
+  const hasVerifiedCoa = Boolean(coa?.lotNumber || coa?.purity || product?.coaUrl);
+  const batchId = effectiveBatch || coa?.lotNumber || product.batchNumber || product.lotNumber || null;
+  const purity = isDiagnostic
+    ? 'CV < 4.5% (CE-IVD)'
+    : (coa?.purity || product.purity || (product.purityPercentage ? `${product.purityPercentage}%` : '≥ 99.0% (Spec)'));
+  const identity = isDiagnostic
+    ? 'GC-FID / FAME 24 Fatty Acid Spectrum'
+    : (coa?.identityMethod || 'LC-MS Confirmed (ESI-TOF / Single Quadrupole)');
+
+  const rawMw = coa?.theoreticalMass || product.molecularWeight || product.molecular?.molecularWeight;
+  const formattedMw = rawMw ? (String(rawMw).includes('Da') ? String(rawMw) : `${rawMw} Da`) : '—';
+  const molecularMass = isDiagnostic ? 'ISO 15189:2022' : formattedMw;
+  const molecularFormula = isDiagnostic
+    ? 'NIST SRM 1950'
+    : (coa?.molecularFormula || product.molecularFormula || product.formula || product.molecular?.molecularFormula || '—');
+  const casNumber = isDiagnostic
+    ? 'CE-IVDR 2017/746'
+    : (coa?.casNumber || product.casNumber || product.cas || product.molecular?.casNumber || '—');
+  const labName = product.supplierName || (isDiagnostic ? 'TeleTest Analytika S.A.' : 'ISO/IEC 17025 Analytical Testing Laboratory');
 
   const handleCopyBatch = () => {
+    if (!batchId) return;
     triggerHaptic('light');
     navigator.clipboard?.writeText(batchId);
     setCopiedBatch(true);
@@ -46,22 +64,16 @@ export default function QualityBatchTab({
     setTimeout(() => setCopiedBatch(false), 2000);
   };
 
-  const handleDownloadCoa = () => {
-    triggerHaptic('light');
-    const coaUrl = `/api/coa/${encodeURIComponent(slug)}?batch=${encodeURIComponent(batchId)}&download=1`;
-    window.open(coaUrl, '_blank');
-    toast.success(isDiagnostic ? 'Downloading Laboratory Certificate of Analysis (CoA) PDF...' : 'Downloading Certificate of Analysis (CoA) PDF...');
-  };
-
-  const batchHistory = isDiagnostic ? [
-    { batch: 'AS-TEL-TL01-2610', date: 'October 2026', purity: 'ISO 15189 Validated', status: 'Active Release' },
-    { batch: 'AS-TEL-TL01-2607', date: 'July 2026', purity: 'ISO 15189 Validated', status: 'Archived' },
-    { batch: 'AS-TEL-TL01-2604', date: 'April 2026', purity: 'ISO 15189 Validated', status: 'Archived' }
-  ] : [
-    { batch: 'AS-MED-PT05-2609', date: 'September 2026', purity: '99.4%', status: 'Active Release' },
-    { batch: 'AS-MED-PT05-2606', date: 'June 2026', purity: '99.6%', status: 'Archived' },
-    { batch: 'AS-MED-PT05-2603', date: 'March 2026', purity: '99.3%', status: 'Archived' }
-  ];
+  const batchHistory = Array.isArray(product?.batchHistory) && product.batchHistory.length > 0
+    ? product.batchHistory
+    : (hasVerifiedCoa && batchId
+        ? [{
+            batch: batchId,
+            date: coa?.releaseDate || coa?.manufactureDate || 'Current Release',
+            purity: coa?.purity || purity,
+            status: 'Active Release'
+          }]
+        : []);
 
   const batchColumns = [
     {
@@ -128,28 +140,18 @@ export default function QualityBatchTab({
               textTransform: 'uppercase',
               letterSpacing: '0.05em'
             }}>
-              Current Verified Batch Dossier
+              {tM.currentBatchTitle}
             </h2>
             <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748b' }}>
-              Analytical quality control release data certified by independent HPLC/MS laboratory testing.
+              {tM.currentBatchSub}
             </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{
-              background: '#ecfdf5',
-              border: '1px solid #a7f3d0',
-              color: '#065f46',
-              padding: '3px 8px',
-              borderRadius: '6px',
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}>
-              <CheckCircle2 size={13} color="#059669" /> QC Released
-            </span>
+            <StatusBadge
+              status={hasVerifiedCoa || isDiagnostic ? 'active' : 'pending'}
+              customLabel={hasVerifiedCoa || isDiagnostic ? tM.qcReleased : tM.coaPendingLink}
+            />
           </div>
         </div>
 
@@ -199,7 +201,7 @@ export default function QualityBatchTab({
               </button>
             </div>
             <div style={{ fontSize: '1.05rem', fontWeight: 850, color: '#003666', marginTop: '2px', fontFamily: 'monospace' }}>
-              {batchId}
+              {batchId || 'Assigned per Lot CoA'}
             </div>
           </div>
 
@@ -347,14 +349,14 @@ export default function QualityBatchTab({
             <div style={{ borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
               <strong style={{ fontSize: '0.78rem', color: '#0f172a' }}>Electrospray Ionization MS (ESI-MS):</strong>
               <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#475569', lineHeight: 1.4 }}>
-                Positive ion mode verification matching theoretical exact mass 1025.16 Da [M+H]+ and [M+2H]2+ multiply-charged species.
+                Positive ion mode verification matching theoretical molecular mass ({molecularMass !== '—' ? molecularMass : 'per compound specification'}) across [M+H]+ and multiply-charged ion species.
               </p>
             </div>
 
             <div>
               <strong style={{ fontSize: '0.78rem', color: '#0f172a' }}>Bacterial Endotoxin Testing (LAL Assay):</strong>
               <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#475569', lineHeight: 1.4 }}>
-                Turbidimetric kinetic assay confirming bacterial endotoxin levels strictly below 0.5 EU/mg.
+                Turbidimetric kinetic assay confirming bacterial endotoxin levels strictly below {product?.apiSpecs?.endotoxins || '< 0.05 EU/mg'}.
               </p>
             </div>
           </div>
@@ -368,26 +370,34 @@ export default function QualityBatchTab({
           padding: '1.25rem',
           boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)'
         }}>
-          <h3 style={{
-            margin: '0 0 0.75rem 0',
-            fontSize: '0.86rem',
-            fontWeight: 800,
-            color: '#003666',
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em'
-          }}>
-            Batch Release History
-          </h3>
+            <h3 style={{
+              margin: '0 0 0.75rem 0',
+              fontSize: '0.86rem',
+              fontWeight: 800,
+              color: '#003666',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em'
+            }}>
+              {tM.batchReleaseHistory}
+            </h3>
 
-          <DataTable
-            columns={batchColumns}
-            data={batchHistory.map((item) => ({ ...item, id: item.batch }))}
-            keyField="id"
-            hideExpandColumn
-            initialRowsPerPage={4}
-            hideRowsPerPageSelector
-            enableAskAtlas={false}
-          />
+          {batchHistory.length > 0 ? (
+            <DataTable
+              columns={batchColumns}
+              data={batchHistory.map((item) => ({ ...item, id: item.batch }))}
+              keyField="id"
+              hideExpandColumn
+              initialRowsPerPage={4}
+              hideRowsPerPageSelector
+              enableAskAtlas={false}
+            />
+          ) : (
+            <EmptyState
+              icon={FileText}
+              title={tM.noBatchCoaTitle}
+              subtitle={tM.noBatchCoaSub}
+            />
+          )}
         </div>
       </section>
     </div>

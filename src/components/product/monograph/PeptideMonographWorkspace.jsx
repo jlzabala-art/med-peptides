@@ -146,6 +146,7 @@ export default function PeptideMonographWorkspace({
       <PeptideMonographHeader
         product={product}
         slug={slug}
+        lang={lang}
         effectiveBatch={effectiveBatch}
         supplierName={supplierName}
         activeFormat={activeFormat}
@@ -192,6 +193,7 @@ export default function PeptideMonographWorkspace({
             {activeTab === 'protocols' && (
               <ProtocolWorkspaceTab
                 product={product}
+                lang={lang}
                 associatedProtocols={associatedProtocols}
                 activeFormat={activeFormat}
                 selectedStrength={selectedStrength}
@@ -207,6 +209,7 @@ export default function PeptideMonographWorkspace({
               <PreparationTab
                 product={product}
                 slug={slug}
+                lang={lang}
                 effectiveBatch={effectiveBatch}
                 activeFormat={activeFormat}
                 selectedStrength={selectedStrength}
@@ -221,13 +224,14 @@ export default function PeptideMonographWorkspace({
               <QualityBatchTab
                 product={product}
                 slug={slug}
+                lang={lang}
                 effectiveBatch={effectiveBatch}
                 onOpenCoaModal={() => setIsCoaModalOpen(true)}
               />
             )}
 
             {activeTab === 'references' && (
-              <ReferencesTab product={product} slug={slug} />
+              <ReferencesTab product={product} slug={slug} lang={lang} />
             )}
 
             {activeTab === 'synergy' && (
@@ -246,6 +250,7 @@ export default function PeptideMonographWorkspace({
               protocolCount={associatedProtocols?.length || 3}
               product={product}
               slug={slug}
+              lang={lang}
               effectiveBatch={effectiveBatch}
               selectedStrength={selectedStrength}
               activeFormat={activeFormat}
@@ -388,6 +393,7 @@ export default function PeptideMonographWorkspace({
               <div className="pds-mobile-accordion-body">
                 <ProtocolWorkspaceTab
                   product={product}
+                  lang={lang}
                   associatedProtocols={associatedProtocols}
                   activeFormat={activeFormat}
                   selectedStrength={selectedStrength}
@@ -456,6 +462,7 @@ export default function PeptideMonographWorkspace({
                 <PreparationTab
                   product={product}
                   slug={slug}
+                  lang={lang}
                   effectiveBatch={effectiveBatch}
                   activeFormat={activeFormat}
                   selectedStrength={selectedStrength}
@@ -523,6 +530,7 @@ export default function PeptideMonographWorkspace({
                 <QualityBatchTab
                   product={product}
                   slug={slug}
+                  lang={lang}
                   effectiveBatch={effectiveBatch}
                   onOpenCoaModal={() => setIsCoaModalOpen(true)}
                 />
@@ -582,7 +590,7 @@ export default function PeptideMonographWorkspace({
 
             {activeTab === 'references' && (
               <div className="pds-mobile-accordion-body">
-                <ReferencesTab product={product} slug={slug} />
+                <ReferencesTab product={product} slug={slug} lang={lang} />
               </div>
             )}
           </div>

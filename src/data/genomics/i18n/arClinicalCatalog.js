@@ -8,8 +8,13 @@
 
 export const AR_DIET_TITLES = {
   mediterranean: 'الحمية المتوسطية الدقيقة (مع زيت الزيتون البكر)',
+  highProtein: 'حمية غنية بالبروتين لدعم الشبع والكتلة العضلية',
+  high_protein: 'حمية غنية بالبروتين لدعم الشبع والكتلة العضلية',
+  lowCarb: 'حمية منخفضة الكربوهيدرات وعالية الألياف',
   low_carb: 'حمية منخفضة الكربوهيدرات وعالية الألياف',
+  lowCalorie: 'تقييد السعرات الحرارية المتوازن',
   low_calorie: 'تقييد السعرات الحرارية المتوازن',
+  lowFat: 'حمية تقليدية منخفضة الدهون',
   low_fat: 'حمية تقليدية منخفضة الدهون',
 };
 
@@ -18,6 +23,15 @@ export const AR_TIER_LABELS = {
   'Strong Match': 'تطابق وراثي قوي',
   'Moderate Match': 'تطابق وراثي متوسط',
   'Lower Match': 'أقل فعالية وراثية',
+  'High Effectiveness': 'فعالية وراثية عالية',
+  'Moderate-High': 'فعالية متوسطة إلى عالية',
+  'Low-Moderate': 'فعالية منخفضة إلى متوسطة',
+  'Not Recommended': 'غير موصى بها وراثياً',
+  Favorable: 'مواتٍ وراثياً',
+  'Balanced / Moderate': 'متوازن / متوسط',
+  'Attention Needed': 'يحتاج عناية',
+  'High Priority': 'أولوية عالية',
+  'Pending GSA-24 RAW': 'يتطلب ملف RAW GSA-24',
   Low: 'منخفض',
   Moderate: 'متوسط',
   Elevated: 'مرتفع نسبياً',
@@ -217,11 +231,101 @@ export const AR_FOOD_NAMES = {
   'Lupini Beans / Altramuces in Brine (Savory Snack)': 'الترمس المملح الطبيعي (وجبة خفيفة صحية)',
 };
 
+const AR_FOOD_BASE_INDEX = (() => {
+  const map = new Map();
+  for (const [k, v] of Object.entries(AR_FOOD_NAMES)) {
+    const base = k.split(' (')[0].trim().toLowerCase();
+    if (base && !map.has(base)) map.set(base, v.split(' (')[0].trim());
+  }
+  return map;
+})();
+
 export function translateFoodNameAr(nameEn = '') {
   if (!nameEn) return '';
-  if (AR_FOOD_NAMES[nameEn]) return AR_FOOD_NAMES[nameEn];
-  const cleaned = String(nameEn).replace(/\\'/g, "'");
-  return AR_FOOD_NAMES[cleaned] || nameEn;
+  let raw = String(nameEn).replace(/\\'/g, "'").trim();
+
+  // Strip grocery tier prefix tags like "[Superfood] " or "[Moderate] "
+  let prefixAr = '';
+  const tagMatch = raw.match(/^\[(Superfood|Moderate|Avoid|Green|Amber|Red)\]\s*/i);
+  if (tagMatch) {
+    const tag = tagMatch[1].toLowerCase();
+    if (tag === 'moderate' || tag === 'amber') prefixAr = 'باعتدال: ';
+    else if (tag === 'avoid' || tag === 'red') prefixAr = 'تجنب: ';
+    raw = raw.slice(tagMatch[0].length).trim();
+  }
+
+  let translated = AR_FOOD_NAMES[raw];
+  if (!translated) {
+    const lowerBase = raw.split(' (')[0].trim().toLowerCase();
+    translated = AR_FOOD_BASE_INDEX.get(lowerBase);
+    if (!translated && lowerBase.length >= 6) {
+      for (const [baseKey, val] of AR_FOOD_BASE_INDEX.entries()) {
+        if (baseKey.startsWith(lowerBase) || lowerBase.startsWith(baseKey)) {
+          translated = val;
+          break;
+        }
+      }
+    }
+  }
+
+  const finalName = translated || raw;
+  return prefixAr ? `${prefixAr}${finalName}` : finalName;
+}
+
+export function translateGroceryCategoryAr(categoryEn = '') {
+  const s = String(categoryEn || '');
+  if (/CARBO/i.test(s)) return '1. الكربوهيدرات الذكية · الخضار والتوت والكينوا والعدس';
+  if (/PROTEIN/i.test(s)) return '2. البروتينات النقية · الأسماك البرية والدواجن والبيض وألبان A2';
+  if (/LIPID/i.test(s)) return '3. الدهون الصحية · زيت الزيتون والأفوكادو والسمن والتوابل';
+  if (/EXTRA/i.test(s)) return '4. الإضافات الذكية · المكسرات والبذور والكاكاو والشاي والستيفيا';
+  return s;
+}
+
+export function translateRiskLevelAr(riskLevel = '') {
+  const u = String(riskLevel || '').toUpperCase();
+  if (u.includes('SAFETY')) return 'تنبيه أمان';
+  if (u.includes('HIGH')) return 'أولوية قصوى';
+  if (u.includes('MODERATE')) return 'أولوية متوسطة';
+  if (u.includes('ACTIONABLE')) return 'قابل للتحسين';
+  if (u.includes('PROTECTIVE') || u.includes('OPTIMAL') || u.includes('LOW')) return 'مثالي';
+  return riskLevel;
+}
+
+const AR_API_RULES = [
+  [/probiotic/i, 'سلالات بروبيوتيك معتمدة (LGG + BB-12)'],
+  [/methylfolate|5-mthf|folate/i, 'فولات ميثيلي نشط (L-5-MTHF)'],
+  [/riboflavin|\bb2\b/i, 'ريبوفلافين (فيتامين B2)'],
+  [/methylcobalamin|\bb12\b/i, 'ميثيل كوبالامين (فيتامين B12 النشط)'],
+  [/pyridoxal|p-5-p|\bp5p\b|\bb6\b/i, 'بيريدوكسال-5-فوسفات (فيتامين B6 النشط)'],
+  [/vitamin\s*d3|cholecalciferol/i, 'فيتامين D3 (كوليكالسيفيرول)'],
+  [/vitamin\s*k2|mk-7/i, 'فيتامين K2 (MK-7)'],
+  [/magnesium/i, 'مغنيسيوم بيسغليسينات عالي الامتصاص'],
+  [/theanine/i, 'إل-ثيانين (L-Theanine)'],
+  [/omega-?3|epa|dha/i, 'أوميغا-3 النقي (EPA + DHA)'],
+  [/zinc/i, 'زنك بيسغليسينات'],
+  [/vitamin\s*c|ascorb/i, 'فيتامين C الطبيعي'],
+  [/coq10|ubiquinol/i, 'كوإنزيم Q10 (يوبيكوينول)'],
+  [/curcumin|turmeric/i, 'كركمين عالي التوافر الحيوي'],
+  [/berberine/i, 'بربرين نقي'],
+  [/iron/i, 'حديد لطيف على المعدة'],
+];
+
+export function translateApiNameAr(apiEn = '') {
+  const s = String(apiEn || '').trim();
+  for (const [re, ar] of AR_API_RULES) {
+    if (re.test(s)) return ar;
+  }
+  return s;
+}
+
+export function compactClinicalDoseAr(doseStr = '') {
+  const s = String(doseStr || '').trim();
+  if (!s) return '';
+  const m = s.match(/(\d[\d.,\s-]*\s*(?:Billion\s*CFU|B\s*CFU|IU|µg|mcg|mg|g))/i);
+  if (m) {
+    return m[1].replace(/Billion\s*CFU/i, 'مليار CFU').replace(/\s+/g, ' ').trim();
+  }
+  return s.split('(')[0].trim();
 }
 
 export function translateDietTitleAr(dietId, fallbackTitle) {

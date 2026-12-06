@@ -69,9 +69,10 @@ export const NAVIGATION_REGISTRY = [
     icon: ShoppingBag,
     roles: ['admin', 'ceo', 'sales', 'operations', 'finance', 'patient'],
     items: [
-      { id: 'customers',  label: 'CRM',             icon: Users2,      roles: ['admin', 'sales'] },
-      { id: 'orders',     label: 'Orders',          icon: ShoppingBag, roles: ['admin', 'sales', 'operations', 'finance', 'patient'] },
-      { id: 'quotations', label: 'Quotations',       icon: FileText,    roles: ['admin', 'sales', 'finance'] },
+      { id: 'customers',    label: 'CRM',          icon: Users2,      roles: ['admin', 'sales'] },
+      { id: 'orders',       label: 'Orders',       icon: ShoppingBag, roles: ['admin', 'sales', 'operations', 'finance', 'patient'] },
+      { id: 'quotations',   label: 'Quotations',   icon: FileText,    roles: ['admin', 'sales', 'finance'] },
+      { id: 'social-media', label: 'Social Media', icon: Share2,      roles: ['admin', 'sales'] },
     ]
   },
 
@@ -193,7 +194,6 @@ export const ROUTE_ALIASES = {
   'marketing-intelligence': 'analytics',
   'email-campaigns':        'customers',
   'newsletter':             'customers',
-  'social-media':           'customers',
   'templates':              'settings',
   'automation-campaigns':   'atlas-ai',
   'segmentation':           'customers',

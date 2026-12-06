@@ -89,11 +89,14 @@ export default function PriceScheduleRowActions({
     } else {
       workspace?.addRfqItem?.(payload.rfqPayload);
     }
-    trackConversion({
-      indexName: 'products',
-      objectIDs: [String(payload.sku || payload.key || payload.name)],
-      eventName: 'RFQ Quote Added',
-    });
+    const cleanObjectId = item?.objectID || item?.productId || item?.id || payload.key;
+    if (cleanObjectId) {
+      trackConversion({
+        indexName: 'products',
+        objectIDs: [String(cleanObjectId)],
+        eventName: 'RFQ Quote Added',
+      });
+    }
     toast.success(`Added ${payload.name} to RFQ Quote`);
   };
 

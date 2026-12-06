@@ -22,7 +22,8 @@ import {
   Pin
 } from '@/lib/icons';
 import { toast } from 'react-hot-toast';
-import { searchAlgoliaProducts } from '@/services/algoliaSearch';
+import { searchAlgoliaFederated } from '@/services/algoliaSearch';
+import { trackSearchClick } from '@/services/algoliaInsights';
 import { triggerHaptic } from '../../utils/haptics';
 import {
   getActiveContext,
@@ -112,7 +113,7 @@ export default function GCPCommandPalette({ controlledOpen, onControlledClose } 
     }
   }, [isOpen]);
 
-  // Dynamic Algolia live product search (<15ms)
+  // Dynamic multi-entity federated search (<20ms across products, protocols, prescriptions, patients, orders, suppliers)
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
@@ -125,30 +126,96 @@ export default function GCPCommandPalette({ controlledOpen, onControlledClose } 
     setIsSearching(true);
 
     const timer = setTimeout(() => {
-      searchAlgoliaProducts(trimmed, { hitsPerPage: 10 })
-        .then((hits) => {
-          if (isMounted) {
-            const formatted = (hits || []).map((hit) => ({
-              id: `algolia-${hit.objectID || hit.slug}`,
-              title: hit.name || hit.title || 'Product Datasheet',
-              subtitle: `${hit.brand || hit.supplierName || 'Atlas Pharmacopeia'}${hit.format ? ` · ${hit.format}` : ''}${hit.dosage ? ` · ${hit.dosage}` : ''}`,
-              category: 'Products',
-              url: `/p/${hit.slug || hit.objectID}`,
-              icon: FlaskConical,
-              badge: hit.brand || 'Catalog'
-            }));
-            setAlgoliaHits(formatted);
-            setIsSearching(false);
-          }
+      searchAlgoliaFederated(
+        trimmed,
+        ['products', 'protocols', 'prescriptions', 'atlas_patients', 'orders', 'atlas_suppliers'],
+        6
+      )
+        .then((res) => {
+          if (!isMounted) return;
+          const qId = res?.queryID;
+          const productItems = (res?.products || []).map((hit, idx) => ({
+            id: `algolia-prod-${hit.objectID || hit.slug}`,
+            title: hit.canonicalName || hit.name || hit.title || 'Product Monograph',
+            subtitle: `${hit.category || hit.supplierName || 'Clinical Catalog'}${Array.isArray(hit.dosages) && hit.dosages.length ? ` · ${hit.dosages.slice(0, 2).join(', ')}` : ''}`,
+            category: 'Products',
+            url: `/p/${encodeURIComponent(hit.slug || hit.objectID)}`,
+            icon: FlaskConical,
+            badge: hit.isFda503aRecommended ? '503A' : (hit.category || 'Catalog'),
+            onSelectTrack: () => hit.objectID && trackSearchClick({ indexName: 'products', objectID: hit.objectID, queryID: qId, position: idx + 1, eventName: 'Command Palette Product Selected' }),
+          }));
+
+          const protocolItems = (res?.protocols || []).slice(0, 4).map((hit) => ({
+            id: `algolia-proto-${hit.objectID || hit.id}`,
+            title: hit.title || hit.name || 'Clinical Protocol',
+            subtitle: `${hit.category || 'Protocol'}${hit.itemCount ? ` · ${hit.itemCount} items` : ''}`,
+            category: 'Protocols',
+            url: `/proto/${encodeURIComponent(hit.slug || hit.objectID)}`,
+            icon: Layers,
+            badge: 'Protocol',
+          }));
+
+          const rxItems = (res?.prescriptions || []).slice(0, 4).map((hit) => {
+            const code = hit.code || hit.prescriptionCode || hit.id;
+            return {
+              id: `algolia-rx-${hit.objectID || hit.id}`,
+              title: `${hit.patientName || 'Patient'} · #${code}`,
+              subtitle: `${hit.doctorName || 'Prescribing MD'} · ${(hit.status || 'pending').toUpperCase()}`,
+              category: 'Prescriptions',
+              url: `/rx/${encodeURIComponent(code)}`,
+              icon: Tag,
+              badge: 'Rx',
+            };
+          });
+
+          const patientItems = (res?.patients || []).slice(0, 3).map((hit) => ({
+            id: `algolia-pat-${hit.objectID || hit.id}`,
+            title: hit.name || hit.fullName || 'Patient',
+            subtitle: `${hit.physician || hit.doctorName || 'Clinical Patient'}${hit.clinicName ? ` · ${hit.clinicName}` : ''}`,
+            category: 'Patients',
+            url: `/admin?tab=patients&q=${encodeURIComponent(hit.name || '')}`,
+            icon: User,
+            badge: 'Patient',
+          }));
+
+          const orderItems = (res?.orders || []).slice(0, 3).map((hit) => ({
+            id: `algolia-ord-${hit.objectID || hit.id}`,
+            title: `Order #${hit.code || hit.orderId || hit.id} · ${hit.customerName || 'Client'}`,
+            subtitle: `${hit.currency || 'USD'} ${Number(hit.total || 0).toFixed(2)} · ${(hit.status || 'processing').toUpperCase()}`,
+            category: 'Orders',
+            url: `/admin?tab=orders&orderId=${encodeURIComponent(hit.id || hit.objectID)}`,
+            icon: Sparkles,
+            badge: 'Order',
+          }));
+
+          const supplierItems = (res?.suppliers || []).slice(0, 3).map((hit) => ({
+            id: `algolia-sup-${hit.objectID || hit.id}`,
+            title: hit.displayName || hit.name || hit.companyName || 'Supplier',
+            subtitle: `${hit.country || 'Global GMP'}${hit.productsSupplied ? ` · ${hit.productsSupplied} products` : ''}`,
+            category: 'Suppliers',
+            url: `/admin?tab=suppliers&q=${encodeURIComponent(hit.name || '')}`,
+            icon: Building,
+            badge: 'Supplier',
+          }));
+
+          setAlgoliaHits([
+            ...productItems,
+            ...protocolItems,
+            ...rxItems,
+            ...patientItems,
+            ...orderItems,
+            ...supplierItems,
+          ]);
+          setIsSearching(false);
         })
         .catch((err) => {
           if (isMounted) {
-            console.warn('[GCPCommandPalette] Algolia search error:', err);
+            console.warn('[GCPCommandPalette] Federated search error:', err);
             setAlgoliaHits([]);
             setIsSearching(false);
           }
         });
-    }, 80);
+    }, 100);
 
     return () => {
       isMounted = false;

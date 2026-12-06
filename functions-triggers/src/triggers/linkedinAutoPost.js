@@ -31,7 +31,11 @@ exports.linkedinAutoPost = onDocumentWritten("blogPosts/{docId}", async (event) 
     const summaryText = afterData.excerpt || afterData.summary || '';
 
     try {
-      const result = await linkedinService.publishPost(accessToken, urn, afterData.title, summaryText, blogUrl);
+      const result = await linkedinService.publishPost(accessToken, urn, afterData.title, summaryText, blogUrl, {
+        lang: afterData.lang || 'es',
+        linkedinPost: afterData.linkedinPost || '',
+        hashtags: afterData.tags || [],
+      });
       
       console.log("Successfully posted to LinkedIn:", result.postId);
       

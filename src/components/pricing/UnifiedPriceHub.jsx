@@ -23,13 +23,20 @@
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   Package, List, ShieldCheck, Tag, ExternalLink,
   Share2, Users, ChevronDown, Layers, X, Calculator,
-  Snowflake, Eye, DollarSign, LayoutGrid
+  Snowflake, Eye, DollarSign, LayoutGrid, FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+
+const ClinicalCompendiumModal = dynamic(
+  () => import('@/components/pricing/ClinicalCompendiumModal'),
+  { ssr: false }
+);
 
 import PageHeroCard        from '@/components/ui/PageHeroCard';
 import GlobalSearchBar     from '@/components/ui/GlobalSearchBar';
@@ -53,15 +60,26 @@ import PriceScheduleSkuTable      from './unified/PriceScheduleSkuTable';
 import ShareTrackingModal         from './unified/ShareTrackingModal';
 import PublicLinkShareModal       from './unified/PublicLinkShareModal';
 import MarginSimulatorDrawer      from './unified/MarginSimulatorDrawer';
+import PricingVisualSummary       from './unified/PricingVisualSummary';
 
 // ─── Main Unified Price Hub Component ─────────────────────────────────────────
 
 export default function UnifiedPriceHub({
   embedded = false,
   defaultGroup = null,
+  initialLang = 'en',
+  initialCurrency = 'EUR',
 }) {
+  const workspace = usePublicWorkspace?.() || null;
+  const lang = (workspace?.lang || initialLang || 'en') === 'es' ? 'es' : 'en';
+  const isEs = lang === 'es';
+  const hubCurrency = ['EUR', 'USD', 'AED'].includes(String(workspace?.currency || initialCurrency || 'EUR').toUpperCase())
+    ? String(workspace?.currency || initialCurrency || 'EUR').toUpperCase()
+    : 'EUR';
+
   const { tier, tierLabel, tierColor, isAuthenticated, isAdmin, priceFor, formatPrice } = usePriceTier();
   const { schedules } = usePriceSchedulesData();
+  const [isCompendiumOpen, setIsCompendiumOpen] = useState(false);
 
   const [isRailExpanded, setIsRailExpanded] = useState(true);
   const [activeGroupId, setActiveGroupId] = useState(defaultGroup || 'all');
@@ -69,6 +87,7 @@ export default function UnifiedPriceHub({
   const [scopeMode, setScopeMode] = useState('filtered');
   const [selectedCurrencyFilter, setSelectedCurrencyFilter] = useState('all');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('all');
+  const [selectedScheduleIds, setSelectedScheduleIds] = useState(null);
 
   // SKU-level filters (when inside a specific catalog tab)
   const [selectedBrand, setSelectedBrand] = useState('all');
@@ -126,12 +145,22 @@ export default function UnifiedPriceHub({
     hydratedFromUrlRef.current = true;
     const sp = new URLSearchParams(window.location.search);
     const groupParam = (sp.get('group') || sp.get('category') || '').toLowerCase().trim();
-    if (groupParam && MACRO_CATEGORIES.some((c) => c.id === groupParam)) {
+    const isMacroGroup = Boolean(groupParam && MACRO_CATEGORIES.some((c) => c.id === groupParam));
+    if (isMacroGroup) {
       setSelectedCategoryFilter(groupParam);
     }
-    const tab = sp.get('tab') || sp.get('group');
-    if (tab && (tab === 'all' || schedules.some((g) => g.id === tab))) {
-      setActiveGroupId(tab);
+    const schedulesParam = (sp.get('schedules') || sp.get('include') || '').trim();
+    if (schedulesParam) {
+      const normalizedIds = schedulesParam
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean)
+        .map((id) => (id === 'pens' ? 'dnlab-pens' : id));
+      if (normalizedIds.length > 0) setSelectedScheduleIds(normalizedIds);
+    }
+    const rawTab = sp.get('tab') || (!isMacroGroup ? sp.get('group') : null);
+    if (rawTab && (rawTab === 'all' || schedules.some((g) => g.id === rawTab))) {
+      setActiveGroupId(rawTab);
     }
     const q = sp.get('q');
     if (q) setSearchQuery(q);
@@ -180,11 +209,12 @@ export default function UnifiedPriceHub({
     setSearchQuery('');
     setSelectedCurrencyFilter('all');
     setSelectedCategoryFilter('all');
+    setSelectedScheduleIds(null);
     setSelectedBrand('all');
     setSelectedSubcategory('all');
     setColdChainOnly(false);
     setInStockOnly(false);
-    syncUrlParams({ q: null, brand: null, sub: null, cold: null, stock: null });
+    syncUrlParams({ q: null, brand: null, sub: null, cold: null, stock: null, group: null, schedules: null, include: null });
   }, [syncUrlParams]);
 
   const selectedGroup = useMemo(() => {
@@ -195,6 +225,9 @@ export default function UnifiedPriceHub({
   // Filtered schedules (when viewing all catalogs)
   const filteredGroups = useMemo(() => {
     let list = schedules;
+    if (Array.isArray(selectedScheduleIds) && selectedScheduleIds.length > 0) {
+      list = list.filter((g) => selectedScheduleIds.includes(g.id));
+    }
     if (selectedCurrencyFilter !== 'all') {
       list = list.filter((g) => g.currency === selectedCurrencyFilter);
     }
@@ -213,7 +246,7 @@ export default function UnifiedPriceHub({
       g.badge.toLowerCase().includes(q) ||
       g.currency.toLowerCase().includes(q)
     );
-  }, [schedules, searchQuery, selectedCurrencyFilter, selectedCategoryFilter, isAdmin]);
+  }, [schedules, searchQuery, selectedCurrencyFilter, selectedCategoryFilter, selectedScheduleIds, isAdmin]);
 
   // Contextual KPIs (Golden Rule #22)
   const kpis = useMemo(() => {
@@ -228,32 +261,36 @@ export default function UnifiedPriceHub({
 
       return [
         {
-          title: 'Active SKUs',
+          title: isEs ? 'SKUs Activos' : 'Active SKUs',
           value: shownCount,
-          subtitle: `${skuStats?.brandsCount || 1} manufacturers · ${selectedGroup.label}`,
+          subtitle: isEs
+            ? `${skuStats?.brandsCount || 1} fabricantes · ${selectedGroup.label}`
+            : `${skuStats?.brandsCount || 1} manufacturers · ${selectedGroup.label}`,
           icon: Package,
           color: '#0284c7',
         },
         {
-          title: 'Stock & Cold Chain',
+          title: isEs ? 'Stock y Cadena de Frío' : 'Stock & Cold Chain',
           value: `${skuStats?.inStockCount ?? shownCount} / ${shownCount}`,
-          subtitle: `${skuStats?.coldChainCount ?? 0} require 2°C–8°C cold chain`,
+          subtitle: isEs
+            ? `${skuStats?.coldChainCount ?? 0} requieren frío 2°C–8°C`
+            : `${skuStats?.coldChainCount ?? 0} require 2°C–8°C cold chain`,
           icon: Snowflake,
           color: '#0d9488',
         },
         {
-          title: 'Active Tier View',
+          title: isEs ? 'Tarifa Activa' : 'Active Tier View',
           value: effectiveTierLabel.split(' ')[0],
-          subtitle: viewAsTier ? `Previewing as ${effectiveTier}` : effectiveTierLabel,
+          subtitle: viewAsTier ? (isEs ? `Vista previa: ${effectiveTier}` : `Previewing as ${effectiveTier}`) : effectiveTierLabel,
           icon: ShieldCheck,
           color: (TIER_COLORS[effectiveTier] || tierColor).text,
         },
         {
-          title: `Price Range (${selectedGroup.currency})`,
+          title: isEs ? `Rango de Precios (${selectedGroup.currency})` : `Price Range (${selectedGroup.currency})`,
           value: rangeText,
           subtitle: isAdmin
-            ? (effectiveTier === 'clinic' ? 'Clinic tier (+45%)' : 'Wholesale tier (×1.3225)')
-            : (effectiveTier === 'clinic' ? 'Clinic institutional tariff' : 'Authorized wholesale tariff'),
+            ? (effectiveTier === 'clinic' ? (isEs ? 'Nivel clínica (+45%)' : 'Clinic tier (+45%)') : (isEs ? 'Nivel mayorista (×1.3225)' : 'Wholesale tier (×1.3225)'))
+            : (effectiveTier === 'clinic' ? (isEs ? 'Tarifa institucional clínica' : 'Clinic institutional tariff') : (isEs ? 'Tarifa mayorista autorizada' : 'Authorized wholesale tariff')),
           icon: DollarSign,
           color: '#7c3aed',
         },
@@ -267,18 +304,19 @@ export default function UnifiedPriceHub({
       : TOTAL_SKUS;
 
     return [
-      { title: 'Total SKUs', value: displaySkus, subtitle: `across ${displayLists} catalogs`, icon: Package, color: '#0284c7' },
-      { title: 'Price Lists', value: displayLists, subtitle: `${activeLists} active schedules`, icon: List, color: '#0d9488' },
-      { title: 'Your Tier', value: tierLabel.split(' ')[0], subtitle: tierLabel, icon: ShieldCheck, color: tierColor.text },
+      { title: isEs ? 'Total de SKUs' : 'Total SKUs', value: displaySkus, subtitle: isEs ? `en ${displayLists} catálogos` : `across ${displayLists} catalogs`, icon: Package, color: '#0284c7' },
+      { title: isEs ? 'Listas de Precios' : 'Price Lists', value: displayLists, subtitle: isEs ? `${activeLists} tarifas activas` : `${activeLists} active schedules`, icon: List, color: '#0d9488' },
+      { title: isEs ? 'Tu Nivel' : 'Your Tier', value: tierLabel.split(' ')[0], subtitle: tierLabel, icon: ShieldCheck, color: tierColor.text },
       {
-        title: isAdmin && effectiveTier === 'admin' ? 'Schedule Tier' : 'Currencies',
-        value: isAdmin && effectiveTier === 'admin' ? 'Cost + 15% + 15%' : 'EUR · USD · AED',
-        subtitle: isAdmin && effectiveTier === 'admin' ? 'Wholesale = Cost × 1.3225' : 'Authorized B2B tariff',
+        title: isAdmin && effectiveTier === 'admin' ? (isEs ? 'Nivel de Tarifa' : 'Schedule Tier') : (isEs ? 'Divisas' : 'Currencies'),
+        value: isAdmin && effectiveTier === 'admin' ? (isEs ? 'Coste + 15% + 15%' : 'Cost + 15% + 15%') : 'EUR · USD · AED',
+        subtitle: isAdmin && effectiveTier === 'admin' ? (isEs ? 'Mayorista = Coste × 1,3225' : 'Wholesale = Cost × 1.3225') : (isEs ? 'Tarifa B2B autorizada' : 'Authorized B2B tariff'),
         icon: Tag,
         color: '#7c3aed',
       },
     ];
   }, [
+    isEs,
     selectedGroup,
     skuStats,
     scopeMode,
@@ -305,38 +343,39 @@ export default function UnifiedPriceHub({
     const chips = [];
     if (selectedGroup) {
       if (selectedBrand !== 'all') {
-        chips.push({ key: 'brand', label: 'Brand', value: selectedBrand, onRemove: () => handleBrandChange('all') });
+        chips.push({ key: 'brand', label: isEs ? 'Marca' : 'Brand', value: selectedBrand, onRemove: () => handleBrandChange('all') });
       }
       if (selectedSubcategory !== 'all') {
-        chips.push({ key: 'sub', label: 'Indication', value: selectedSubcategory, onRemove: () => handleSubcategoryChange('all') });
+        chips.push({ key: 'sub', label: isEs ? 'Indicación' : 'Indication', value: selectedSubcategory, onRemove: () => handleSubcategoryChange('all') });
       }
       if (coldChainOnly) {
         chips.push({
           key: 'cold',
-          label: 'Storage',
-          value: 'Cold Chain 2–8°C',
+          label: isEs ? 'Conservación' : 'Storage',
+          value: isEs ? 'Cadena de Frío 2–8°C' : 'Cold Chain 2–8°C',
           onRemove: () => { setColdChainOnly(false); syncUrlParams({ cold: null }); },
         });
       }
       if (inStockOnly) {
         chips.push({
           key: 'stock',
-          label: 'Availability',
-          value: 'In Stock Only',
+          label: isEs ? 'Disponibilidad' : 'Availability',
+          value: isEs ? 'Solo con stock' : 'In Stock Only',
           onRemove: () => { setInStockOnly(false); syncUrlParams({ stock: null }); },
         });
       }
     } else {
       if (selectedCurrencyFilter !== 'all') {
-        chips.push({ key: 'currency', label: 'Currency', value: selectedCurrencyFilter, onRemove: () => setSelectedCurrencyFilter('all') });
+        chips.push({ key: 'currency', label: isEs ? 'Divisa' : 'Currency', value: selectedCurrencyFilter, onRemove: () => setSelectedCurrencyFilter('all') });
       }
       if (selectedCategoryFilter !== 'all') {
         const cat = MACRO_CATEGORIES.find((c) => c.id === selectedCategoryFilter);
-        chips.push({ key: 'category', label: 'Category', value: cat?.label || selectedCategoryFilter, onRemove: () => setSelectedCategoryFilter('all') });
+        chips.push({ key: 'category', label: isEs ? 'Categoría' : 'Category', value: (isEs ? cat?.labelEs : cat?.label) || selectedCategoryFilter, onRemove: () => setSelectedCategoryFilter('all') });
       }
     }
     return chips;
   }, [
+    isEs,
     selectedGroup,
     selectedBrand,
     selectedSubcategory,
@@ -390,33 +429,33 @@ export default function UnifiedPriceHub({
     {
       contextAnchor: {
         type: 'pricing-hub',
-        name: selectedGroup?.label || 'Unified B2B Price Hub',
+        name: selectedGroup?.label || (isEs ? 'Centro de Tarifas B2B' : 'Unified B2B Price Hub'),
         subtitle: selectedGroup
           ? `${selectedGroup.skuCount || ''} SKUs · ${activeCurrency}`
-          : `${schedules.length} Schedules · ${TOTAL_SKUS} SKUs`,
-        sectionTitle: selectedGroup?.label || 'Unified B2B Price Hub',
+          : `${schedules.length} ${isEs ? 'Tarifas' : 'Schedules'} · ${TOTAL_SKUS} SKUs`,
+        sectionTitle: selectedGroup?.label || (isEs ? 'Centro de Tarifas B2B' : 'Unified B2B Price Hub'),
         currency: activeCurrency,
       },
       bottomBar: {
-        summaryTitle: selectedGroup?.label || 'Institutional Price Schedules',
+        summaryTitle: selectedGroup?.label || (isEs ? 'Tarifas Institucionales B2B' : 'Institutional Price Schedules'),
         summarySubtitle: selectedGroup
           ? `${activeCurrency} · ${selectedGroup.label}`
-          : `${activeCurrency} · ${schedules.length} Schedules · ${TOTAL_SKUS} SKUs`,
-        atlasAiLabel: 'Ask Atlas AI',
+          : `${activeCurrency} · ${schedules.length} ${isEs ? 'Tarifas' : 'Schedules'} · ${TOTAL_SKUS} SKUs`,
+        atlasAiLabel: isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI',
         primaryAction: selectedGroup
           ? {
-              label: 'Download PDF',
+              label: isEs ? 'Descargar PDF' : 'Download PDF',
               onClick: () => handleGeneratePdf(selectedGroup),
             }
           : {
-              label: 'Explore Catalog',
+              label: isEs ? 'Explorar Catálogo' : 'Explore Catalog',
               onClick: () => {
                 if (typeof window !== 'undefined') window.location.href = '/catalog';
               },
             },
       },
     },
-    [selectedGroup, activeCurrency, schedules.length, handleGeneratePdf]
+    [isEs, selectedGroup, activeCurrency, schedules.length, handleGeneratePdf]
   );
 
   const hubBody = (
@@ -424,29 +463,41 @@ export default function UnifiedPriceHub({
       {/* ── Single Dynamic GCP Resource Hero (Zero Double-Header Clutter) ── */}
       {!embedded && (
         <PageHeroCard
-          brandRight={selectedGroup ? selectedGroup.badge : 'B2B PRICE HUB'}
+          brandRight={selectedGroup ? selectedGroup.badge : (isEs ? 'TARIFAS B2B' : 'B2B PRICE HUB')}
           badges={
             selectedGroup
               ? [
                   `${scopeCounts.total} SKUs`,
-                  `Currency: ${selectedGroup.currency}`,
+                  `${isEs ? 'Divisa' : 'Currency'}: ${selectedGroup.currency}`,
                   ...(isAdmin && selectedGroup.supplier ? [selectedGroup.supplier] : []),
                 ]
               : [
-                  `${schedules.length} Schedules`,
+                  `${schedules.length} ${isEs ? 'Tarifas' : 'Schedules'}`,
                   `${TOTAL_SKUS} SKUs`,
                 ]
           }
           metaItems={
             selectedGroup
-              ? [{ label: 'TIER:', value: effectiveTierLabel }]
+              ? [{ label: isEs ? 'NIVEL:' : 'TIER:', value: effectiveTierLabel }]
               : [{ label: 'REF:', value: 'ATLAS-B2B-HUB-2026', mono: true }]
           }
-          title={selectedGroup ? selectedGroup.label : 'Unified B2B Price Hub'}
+          title={
+            selectedGroup
+              ? selectedGroup.label
+              : selectedCategoryFilter === 'peptides'
+                ? (isEs ? 'Dossiers Clínicos · Péptidos, Plumas y Pellets' : 'Clinical Formularies · Peptides, Pens & Pellets')
+                : (isEs ? 'Centro Unificado de Tarifas B2B' : 'Unified B2B Price Hub')
+          }
           subtitle={
             selectedGroup
               ? selectedGroup.description
-              : `Single authoritative entry point for all ${schedules.length} clinical & commercial schedules with real-time EUR / USD / AED conversion.`
+              : selectedCategoryFilter === 'peptides'
+                ? (isEs
+                    ? `Acceso directo en ${hubCurrency} a Péptidos Liofilizados 10R, Plumas U-100 y Pellets Hormonales EU GMP, además del Compendio 3-en-1 en PDF.`
+                    : `Single access hub in ${hubCurrency} for 10R Lyophilized Peptides, U-100 Pens, EU GMP Hormone Pellets, and the 3-in-1 Compendium PDF.`)
+                : (isEs
+                    ? `Directorio unificado para los ${schedules.length} catálogos clínicos y comerciales con conversión en EUR / USD / AED.`
+                    : `Single authoritative entry point for all ${schedules.length} clinical & commercial schedules with real-time EUR / USD / AED conversion.`)
           }
           actions={
             selectedGroup ? (
@@ -457,7 +508,7 @@ export default function UnifiedPriceHub({
                   className="gcp-btn-secondary"
                   style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
-                  <span>← All {schedules.length} Schedules</span>
+                  <span>{isEs ? `← Todas (${schedules.length})` : `← All ${schedules.length} Schedules`}</span>
                 </button>
 
                 {isAdmin && (
@@ -468,7 +519,7 @@ export default function UnifiedPriceHub({
                     style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                   >
                     <Calculator size={14} color="#5f6368" />
-                    <span>Simulate Margins</span>
+                    <span>{isEs ? 'Simular Márgenes' : 'Simulate Margins'}</span>
                   </button>
                 )}
 
@@ -479,7 +530,7 @@ export default function UnifiedPriceHub({
                   style={{ height: '36px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
                   <Share2 size={14} color="#5f6368" />
-                  <span>Share Link</span>
+                  <span>{isEs ? 'Compartir Enlace' : 'Share Link'}</span>
                 </button>
 
                 {isAdmin && (
@@ -490,7 +541,7 @@ export default function UnifiedPriceHub({
                     style={{ height: '36px', padding: '0 10px', fontSize: '0.76rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                   >
                     <Users size={13} color="#5f6368" />
-                    <span>{selectedGroup.sharesCount || 0} shares</span>
+                    <span>{selectedGroup.sharesCount || 0} {isEs ? 'envíos' : 'shares'}</span>
                     <ChevronDown size={11} color="#5f6368" />
                   </button>
                 )}
@@ -498,30 +549,47 @@ export default function UnifiedPriceHub({
                 <Link
                   href={selectedGroup.route}
                   target="_blank"
-                  className="gcp-btn-primary"
-                  style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 750, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  className="gcp-btn-secondary"
+                  style={{ height: '36px', padding: '0 13px', fontSize: '0.76rem', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 >
-                  <span>Full Workspace</span>
+                  <span>{isEs ? 'Vista Completa' : 'Full Workspace'}</span>
                   <ExternalLink size={13} />
                 </Link>
               </>
             ) : (
               <>
+                <button
+                  type="button"
+                  onClick={() => setIsCompendiumOpen(true)}
+                  className="gcp-btn-secondary"
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <FileText size={14} color="#5f6368" />
+                  <span>{isEs ? 'Compendio PDF 3-en-1' : '3-in-1 Dossier PDF'}</span>
+                </button>
                 <Link
-                  href="/pricing/pens"
+                  href={`/pricing/pens?lang=${lang}&currency=${hubCurrency}`}
                   className="gcp-btn-secondary"
                   style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
                   <Calculator size={14} color="#5f6368" />
-                  <span>Pen Dosing Guide</span>
+                  <span>{isEs ? 'Plumas U-100' : 'U-100 Pens'}</span>
                 </Link>
                 <Link
-                  href="/pricing/peptides"
+                  href={`/pricing/pellets?lang=${lang}&currency=${hubCurrency}`}
+                  className="gcp-btn-secondary"
+                  style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Layers size={14} color="#5f6368" />
+                  <span>{isEs ? 'Pellets EU GMP' : 'EU GMP Pellets'}</span>
+                </Link>
+                <Link
+                  href={`/pricing/peptides?lang=${lang}&currency=${hubCurrency}`}
                   className="gcp-btn-primary"
                   style={{ height: '36px', padding: '0 13px', fontSize: '0.78rem', fontWeight: 750, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
                   <Package size={14} />
-                  <span>Peptide Vials</span>
+                  <span>{isEs ? 'Péptidos 10R' : 'Peptide Vials'}</span>
                 </Link>
               </>
             )
@@ -529,13 +597,15 @@ export default function UnifiedPriceHub({
         />
       )}
 
-      {/* ── Auth Banner (Secondary Outline CTA to respect single Primary CTA rule) ── */}
-      <PublicWholesalePricingBanner
-        isGuest={!isAuthenticated || tier === 'guest'}
-        loginRedirect="/pricing"
-        lang="en"
-        secondaryAction={true}
-      />
+      {/* ── Auth Banner (shown in overview; in detail view the tier badge + header login suffice to save vertical space) ── */}
+      {!selectedGroup && (
+        <PublicWholesalePricingBanner
+          isGuest={!isAuthenticated || tier === 'guest'}
+          loginRedirect="/pricing"
+          lang={lang}
+          secondaryAction={true}
+        />
+      )}
 
       {/* ── Single Unified Global Search Bar FIRST (Golden Rules #6, #7) ── */}
       <GlobalSearchBar
@@ -543,10 +613,10 @@ export default function UnifiedPriceHub({
         onChange={handleSearchChange}
         placeholder={
           selectedGroup
-            ? `Search ${selectedGroup.label} SKUs, brands, indications or technologies…`
+            ? (isEs ? `Buscar en ${selectedGroup.label} por SKU, marca, indicación o tecnología…` : `Search ${selectedGroup.label} SKUs, brands, indications or technologies…`)
             : isAdmin
-              ? 'Search product lines, formulations, suppliers or categories…'
-              : 'Search product lines, formulations or categories…'
+              ? (isEs ? 'Buscar líneas de producto, formulaciones, proveedores o categorías…' : 'Search product lines, formulations, suppliers or categories…')
+              : (isEs ? 'Buscar líneas de producto, formulaciones o categorías…' : 'Search product lines, formulations or categories…')
         }
         namespace={selectedGroup ? `price-schedule-${selectedGroup.id}` : 'price-schedules-hub'}
         size="lg"
@@ -581,7 +651,7 @@ export default function UnifiedPriceHub({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#0f172a', fontWeight: 700, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
               <Layers size={15} color="var(--color-primary, #003666)" />
-              <span>Catalog:</span>
+              <span>{isEs ? 'Catálogo:' : 'Catalog:'}</span>
             </div>
             <select
               value={activeGroupId}
@@ -599,9 +669,9 @@ export default function UnifiedPriceHub({
                 maxWidth: '340px',
                 width: '100%',
               }}
-              title="Select specific catalog or view all"
+              title={isEs ? 'Seleccionar un catálogo específico o ver todos' : 'Select specific catalog or view all'}
             >
-              <option value="all">All Catalogs ({schedules.length} B2B Schedules)</option>
+              <option value="all">{isEs ? `Todos los Catálogos (${schedules.length} Tarifas B2B)` : `All Catalogs (${schedules.length} B2B Schedules)`}</option>
               {schedules.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.label} ({g.badge}) — {g.currency}{isAdmin ? ` · ${g.supplier}` : ''}
@@ -612,7 +682,7 @@ export default function UnifiedPriceHub({
 
           {selectedGroup && isRailExpanded && (
             <div style={{ fontSize: '0.76rem', color: '#5f6368', fontWeight: 600 }}>
-              Showing <strong style={{ color: '#202124' }}>{scopeCounts.filtered}</strong> of {scopeCounts.total} SKUs in {selectedGroup.label}
+              {isEs ? 'Mostrando' : 'Showing'} <strong style={{ color: '#202124' }}>{scopeCounts.filtered}</strong> {isEs ? 'de' : 'of'} {scopeCounts.total} SKUs {isEs ? 'en' : 'in'} {selectedGroup.label}
             </div>
           )}
 
@@ -635,7 +705,7 @@ export default function UnifiedPriceHub({
                 }}
               >
                 <Snowflake size={12} />
-                <span>Cold Chain</span>
+                <span>{isEs ? 'Cadena de Frío' : 'Cold Chain'}</span>
               </button>
 
               <button
@@ -653,13 +723,13 @@ export default function UnifiedPriceHub({
                   color: inStockOnly ? '#15803d' : '#475569',
                 }}
               >
-                <span>In Stock Only</span>
+                <span>{isEs ? 'Solo con Stock' : 'In Stock Only'}</span>
               </button>
 
               {isAdmin && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                   <Eye size={13} color="#64748b" />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>View as:</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>{isEs ? 'Ver como:' : 'View as:'}</span>
                   <select
                     value={viewAsTier || 'admin'}
                     onChange={(e) => {
@@ -677,20 +747,20 @@ export default function UnifiedPriceHub({
                       background: '#f8fafc',
                       cursor: 'pointer',
                     }}
-                    title="Preview table as a specific commercial tier (hides internal costs)"
+                    title={isEs ? 'Previsualizar la tabla según un nivel comercial' : 'Preview table as a specific commercial tier (hides internal costs)'}
                   >
-                    <option value="admin">Admin (Full Waterfall)</option>
-                    <option value="wholesaler">Wholesaler (×1.3225)</option>
-                    <option value="clinic">Clinic / Doctor (+45%)</option>
+                    <option value="admin">{isEs ? 'Admin (Cascada Completa)' : 'Admin (Full Waterfall)'}</option>
+                    <option value="wholesaler">{isEs ? 'Mayorista (×1,3225)' : 'Wholesaler (×1.3225)'}</option>
+                    <option value="clinic">{isEs ? 'Clínica / Médico (+45%)' : 'Clinic / Doctor (+45%)'}</option>
                   </select>
                 </div>
               )}
             </div>
           ) : (
             <div className="atlas-chip-rail" style={{ maxWidth: '100%', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', flexShrink: 0 }}>Currency:</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', flexShrink: 0 }}>{isEs ? 'Divisa:' : 'Currency:'}</span>
               {[
-                { id: 'all', label: 'All' },
+                { id: 'all', label: isEs ? 'Todas' : 'All' },
                 { id: 'USD', label: 'USD ($)' },
                 { id: 'EUR', label: 'EUR (€)' },
                 { id: 'AED', label: 'AED / QAR' },
@@ -731,7 +801,7 @@ export default function UnifiedPriceHub({
             }}
           >
             <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', marginRight: '2px', flexShrink: 0 }}>
-              Category:
+              {isEs ? 'Categoría:' : 'Category:'}
             </span>
             {MACRO_CATEGORIES.map((cat) => {
               const isActive = selectedCategoryFilter === cat.id;
@@ -753,7 +823,7 @@ export default function UnifiedPriceHub({
                     color: isActive ? '#0369a1' : '#475569',
                   }}
                 >
-                  {cat.label}
+                  {isEs && cat.labelEs ? cat.labelEs : cat.label}
                 </button>
               );
             })}
@@ -780,7 +850,7 @@ export default function UnifiedPriceHub({
                 }}
               >
                 <X size={12} />
-                <span>Clear Filters</span>
+                <span>{isEs ? 'Limpiar Filtros' : 'Clear Filters'}</span>
               </button>
             )}
           </div>
@@ -793,7 +863,8 @@ export default function UnifiedPriceHub({
         onScopeModeChange={setScopeMode}
         filteredCount={scopeCounts.filtered}
         totalCount={scopeCounts.total}
-        entityLabel={selectedGroup ? 'SKUs' : 'price lists'}
+        isFiltered={Boolean(searchQuery || selectedCurrencyFilter !== 'all' || selectedCategoryFilter !== 'all' || selectedBrand !== 'all' || selectedSubcategory !== 'all' || coldChainOnly || inStockOnly)}
+        lang={lang}
         style={{ marginBottom: 8 }}
       />
 
@@ -810,6 +881,16 @@ export default function UnifiedPriceHub({
           />
         ))}
       </div>
+
+      {/* ── Compact GCP 2-Chart Visual Summary ── */}
+      <PricingVisualSummary
+        selectedGroup={selectedGroup}
+        schedules={schedules}
+        skuStats={skuStats}
+        isAdmin={isAdmin}
+        formatPrice={formatPrice}
+        lang={lang}
+      />
 
       {/* ── VIEW MODE 1: Active Group Detail + Live SKU Table ── */}
       {selectedGroup ? (
@@ -831,10 +912,10 @@ export default function UnifiedPriceHub({
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#475569' }}>
                 <Tag size={14} className="text-sky-600" />
-                <span>Commercial Formula: <strong>{selectedGroup.pricingNote}</strong></span>
+                <span>{isEs ? 'Fórmula Comercial:' : 'Commercial Formula:'} <strong>{selectedGroup.pricingNote}</strong></span>
               </div>
               <div style={{ color: '#64748b' }}>
-                Native Currency: <strong>{selectedGroup.currency}</strong>
+                {isEs ? 'Divisa Nativa:' : 'Native Currency:'} <strong>{selectedGroup.currency}</strong>
               </div>
             </div>
           )}
@@ -847,6 +928,7 @@ export default function UnifiedPriceHub({
             priceFor={priceFor}
             formatPrice={formatPrice}
             isAdmin={isAdmin}
+            lang={lang}
             searchQuery={searchQuery}
             selectedBrand={selectedBrand}
             onBrandChange={handleBrandChange}
@@ -862,6 +944,7 @@ export default function UnifiedPriceHub({
         <PriceSchedulesOverviewTable
           schedules={filteredGroups}
           isAdmin={isAdmin}
+          lang={lang}
           onSelectGroup={handleSelectGroup}
           onOpenShareModal={(group) => setShareWebModalGroup(group)}
           onOpenRecipientsModal={(group) => setSelectedShareGroup(group)}
@@ -892,6 +975,15 @@ export default function UnifiedPriceHub({
         onClose={() => setSimulatorGroup(null)}
       />
 
+      {isCompendiumOpen && (
+        <ClinicalCompendiumModal
+          isOpen={isCompendiumOpen}
+          onClose={() => setIsCompendiumOpen(false)}
+          currency={hubCurrency}
+          lang={lang}
+        />
+      )}
+
       {/* ── Tier Rules Footnote ── */}
       <div style={{
         marginTop: 28, padding: '16px 20px',
@@ -899,7 +991,7 @@ export default function UnifiedPriceHub({
         border: '1px solid #e2e8f0', fontSize: 12,
       }}>
         <div style={{ fontWeight: 700, color: '#475569', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: 10 }}>
-          Authenticated Pricing Governance
+          {isEs ? 'Gobernanza de Precios Autenticada' : 'Authenticated Pricing Governance'}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
           {Object.entries(TIER_LABELS)
@@ -922,14 +1014,27 @@ export default function UnifiedPriceHub({
         </div>
         <div style={{ color: '#64748b', lineHeight: 1.5 }}>
           {isAdmin ? (
-            <>
-              <strong>Unregistered visitors:</strong> Wholesale price (Cost × 1.15 Atlas × 1.15 Wholesaler = Cost × 1.3225).
-              Raw laboratory supplier costs and margins remain strictly restricted.
-            </>
+            isEs ? (
+              <>
+                <strong>Visitantes no registrados:</strong> Tarifa mayorista (Coste × 1,15 Atlas × 1,15 Mayorista = Coste × 1,3225).
+                Los costes netos de laboratorio y márgenes internos permanecen estrictamente restringidos.
+              </>
+            ) : (
+              <>
+                <strong>Unregistered visitors:</strong> Wholesale price (Cost × 1.15 Atlas × 1.15 Wholesaler = Cost × 1.3225).
+                Raw laboratory supplier costs and margins remain strictly restricted.
+              </>
+            )
           ) : (
-            <>
-              Published B2B wholesale tariffs apply by default. Log in with an authorized clinic or distributor account to access contracted institutional pricing.
-            </>
+            isEs ? (
+              <>
+                Se aplican por defecto las tarifas B2B mayoristas publicadas. Inicia sesión con una cuenta autorizada de clínica o distribuidor para acceder a tus tarifas institucionales contratadas.
+              </>
+            ) : (
+              <>
+                Published B2B wholesale tariffs apply by default. Log in with an authorized clinic or distributor account to access contracted institutional pricing.
+              </>
+            )
           )}
         </div>
       </div>
@@ -940,32 +1045,32 @@ export default function UnifiedPriceHub({
 
   return (
     <AtlasLeftRailLayout
-      title="Unified Price Hub"
+      title={isEs ? 'Centro de Tarifas' : 'Unified Price Hub'}
       status="published"
-      statusLabel={`${schedules.length} Schedules`}
+      statusLabel={`${schedules.length} ${isEs ? 'Tarifas' : 'Schedules'}`}
       entityId="ATLAS-B2B-HUB-2026"
       storageKey="atlas_rail_unified_price_hub"
       onRailModeChange={(mode) => setIsRailExpanded(mode === 'expanded')}
-      navTitle="B2B Schedules"
+      navTitle={isEs ? 'Tarifas B2B' : 'B2B Schedules'}
       navItems={[
-        { id: 'all', label: 'All Catalogs', icon: LayoutGrid, badge: schedules.length },
+        { id: 'all', label: isEs ? 'Todos los Catálogos' : 'All Catalogs', icon: LayoutGrid, badge: schedules.length },
         ...schedules.map((g) => ({
           id: g.id,
           label: g.label,
-          icon: Tag,
+          icon: g.icon || Tag,
           badge: g.skuCount || undefined,
         })),
       ]}
       activeNavId={activeGroupId}
       onSelectNav={handleSelectGroup}
-      propertiesTitle="Hub Context"
+      propertiesTitle={isEs ? 'Contexto del Centro' : 'Hub Context'}
       properties={[
-        { label: 'Tier', value: effectiveTierLabel },
-        { label: 'Schedules', value: String(schedules.length) },
+        { label: isEs ? 'Nivel' : 'Tier', value: effectiveTierLabel },
+        { label: isEs ? 'Tarifas' : 'Schedules', value: String(schedules.length) },
         { label: 'Total SKUs', value: String(TOTAL_SKUS) },
         { label: 'Ref', value: 'ATLAS-B2B-HUB-2026', copyable: true },
       ]}
-      mobileTriggerLabel="B2B Schedules & Context"
+      mobileTriggerLabel={isEs ? 'Tarifas B2B y Contexto' : 'B2B Schedules & Context'}
     >
       {hubBody}
     </AtlasLeftRailLayout>

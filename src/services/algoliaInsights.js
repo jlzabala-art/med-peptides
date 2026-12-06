@@ -56,16 +56,31 @@ export function setInsightsUserToken(uid) {
   _currentUserToken = `user_${String(uid).slice(0, 16)}`;
 }
 
-function getUserToken() {
-  return _currentUserToken || getAnonToken();
-}
-
 // ── HTTP Insights Endpoint ─────────────────────────────────────────────────
 const INSIGHTS_ENDPOINT = `https://insights.algolia.io/1/events`;
+
+const INDEX_ALIAS_MAP = {
+  suppliers: 'atlas_suppliers',
+  patients: 'atlas_patients',
+  users: 'atlas_users',
+  clinics: 'atlas_clinics',
+};
+
+function sanitizeObjectIds(ids = []) {
+  return Array.from(
+    new Set(
+      (Array.isArray(ids) ? ids : [ids])
+        .map((id) => String(id || '').trim())
+        .filter((id) => id && id !== 'undefined' && id !== 'null' && !/\s/.test(id) && id.length <= 128)
+    )
+  ).slice(0, 20);
+}
 
 /**
  * Send one or more events to Algolia Insights API.
  * Fire-and-forget — never blocks the UI.
+ * Sanitizes index aliases, objectIDs (max 20, non-empty), and tokens so
+ * Events Debugger maintains 0% invalid events.
  * @param {Array<Object>} events
  */
 async function sendInsights(events) {
@@ -74,14 +89,37 @@ async function sendInsights(events) {
   if (!events?.length) return;
 
   try {
-    const payload = {
-      events: events.map((e) => ({
-        ...e,
-        userToken: e.userToken || getUserToken(),
-        timestamp: e.timestamp || Date.now(),
-      })),
-    };
-    // Non-blocking fetch — navigator.sendBeacon not available for POST with JSON
+    const anonToken = getAnonToken();
+    const validEvents = events
+      .map((e) => {
+        const cleanIndex = INDEX_ALIAS_MAP[e.index] || e.index;
+        if (!cleanIndex) return null;
+
+        const next = {
+          ...e,
+          index: cleanIndex,
+          eventName: String(e.eventName || 'Clinical Interaction').slice(0, 64),
+          userToken: e.userToken || anonToken,
+          ...(_currentUserToken ? { authenticatedUserToken: _currentUserToken } : {}),
+          timestamp: e.timestamp || Date.now(),
+        };
+
+        if (next.objectIDs) {
+          const cleanIds = sanitizeObjectIds(next.objectIDs);
+          if (cleanIds.length === 0) return null;
+          next.objectIDs = cleanIds;
+          if (next.queryID && next.eventType === 'click') {
+            next.positions = cleanIds.map((_, i) => Number(next.positions?.[i] || 1));
+          } else {
+            delete next.positions;
+          }
+        }
+        return next;
+      })
+      .filter(Boolean);
+
+    if (validEvents.length === 0) return;
+
     fetch(INSIGHTS_ENDPOINT, {
       method: 'POST',
       headers: {
@@ -89,7 +127,7 @@ async function sendInsights(events) {
         'X-Algolia-Application-Id': APP_ID,
         'X-Algolia-API-Key': SEARCH_KEY,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ events: validEvents }),
       keepalive: true,
     }).catch(() => { /* suppress */ });
   } catch { /* suppress */ }

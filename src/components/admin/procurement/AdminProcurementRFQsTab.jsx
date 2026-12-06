@@ -1,20 +1,18 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, getDocs, limit } from 'firebase/firestore';
-import * as fb from '../../../firebase';
-const db = fb?.db;
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, DataTable, StatusChip, CopyableId, StandardDrawer, AppActionGroup, MetricCard, KpiScopeBar } from '../../ui';
 import PageHeader from '../../ui/PageHeader';
 import GlobalSearchBar from '../../ui/GlobalSearchBar';
 import DataTableSkeleton from '../../ui/skeletons/DataTableSkeleton';
 import { useProcurementManager } from '../../../hooks/data/useProcurementManager';
+import { loadPurchaseRfqs } from '../../../services/supplierRfqDispatchService';
 import { toast } from 'react-hot-toast';
 import notifier from '../../../services/NotificationService';
-import { FileText, Loader2, CheckCircle, X, Search, Clock, Send, Package, Download } from '@/lib/icons';
+import { FileText, Loader2, CheckCircle, X, Search, Clock, Send, Package, Download, Link, Mail } from '@/lib/icons';
 import { exportToCSV } from '../../../utils/universalExporter';
 
-export default function AdminProcurementRFQsTab() {
+export default function AdminProcurementRFQsTab({ isSubTab = false, refreshKey = 0, onNewMultiRfq = null }) {
   const [rfqs, setRfqs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -23,21 +21,34 @@ export default function AdminProcurementRFQsTab() {
   
   const { convertPurchaseRFQToPO, createPurchaseRFQ } = useProcurementManager();
 
-  const loadRfqs = async () => {
+  const loadRfqs = useCallback(async () => {
     setLoading(true);
     try {
-      const q = query(collection(db, 'purchase_rfqs'), orderBy('createdAt', 'desc'), limit(100));
-      const snap = await getDocs(q);
-      setRfqs(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      const list = await loadPurchaseRfqs(100);
+      setRfqs(list);
     } catch (err) {
       console.error("Error loading rfqs:", err);
     }
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    loadRfqs();
-  }, []);
+    let active = true;
+    loadPurchaseRfqs(100)
+      .then((list) => {
+        if (!active) return;
+        setRfqs(list);
+      })
+      .catch((err) => {
+        console.error("Error loading rfqs:", err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
 
   const handleCloneRFQ = async (rfq) => {
     try {
@@ -66,7 +77,7 @@ export default function AdminProcurementRFQsTab() {
   const handleConvertPO = async (rfq) => {
     notifier.confirmCritical("Are you sure you want to accept this quote and convert to a Purchase Order?", async () => {
       try {
-        await convertPurchaseRFQToPO(rfq.id);
+        await convertPurchaseRFQToPO({ rfqDocId: rfq.id, paymentMethod: 'wire_transfer' });
         toast.success("Successfully converted to Purchase Order!");
         setSelectedRfq(null);
         loadRfqs();
@@ -77,10 +88,29 @@ export default function AdminProcurementRFQsTab() {
     });
   };
 
-  const filteredRfqs = rfqs.filter(r => 
-    r.supplierName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    r.status?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleCopyPortalLink = async (rfq) => {
+    const token = rfq.publicToken || rfq.prfqId || rfq.id;
+    const url = `${window.location.origin}/rfq/${token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      notifier.success(`Portal link copied for ${rfq.supplierName || 'supplier'}.`);
+    } catch {
+      notifier.info(url);
+    }
+  };
+
+  const filteredRfqs = rfqs.filter((r) => {
+    const q = searchTerm.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      r.supplierName?.toLowerCase().includes(q) ||
+      r.supplierEmail?.toLowerCase().includes(q) ||
+      r.prfqId?.toLowerCase().includes(q) ||
+      r.batchGroupId?.toLowerCase().includes(q) ||
+      r.clientName?.toLowerCase().includes(q) ||
+      r.status?.toLowerCase().includes(q)
+    );
+  });
 
   const activeRfqsForKpis = kpiScope === 'global' ? rfqs : filteredRfqs;
 
@@ -119,13 +149,32 @@ export default function AdminProcurementRFQsTab() {
     {
       key: 'id',
       header: 'RFQ #',
-      render: (r) => <CopyableId value={r.id} displayValue={r.id.slice(0,8).toUpperCase()} />
+      render: (r) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <CopyableId value={r.prfqId || r.id} displayValue={r.prfqId || r.id.slice(0, 8).toUpperCase()} />
+          {r.batchGroupId && (
+            <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{r.batchGroupId}</span>
+          )}
+        </div>
+      )
     },
     {
       key: 'supplierName',
       header: 'Supplier',
       sortKey: 'supplierName',
-      render: (r) => <span style={{ fontWeight: 600 }}>{r.supplierName}</span>
+      render: (r) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span style={{ fontWeight: 600 }}>{r.supplierName}</span>
+          {(r.supplierEmail || r.emailDispatch?.to) && (
+            <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Mail size={11} /> {r.supplierEmail || r.emailDispatch?.to}
+            </span>
+          )}
+          {r.clientName && (
+            <span style={{ fontSize: '0.72rem', color: '#0369a1' }}>Client: {r.clientName}</span>
+          )}
+        </div>
+      )
     },
     {
       key: 'items',
@@ -137,7 +186,16 @@ export default function AdminProcurementRFQsTab() {
       key: 'status',
       header: 'Status',
       sortKey: 'status',
-      render: (r) => <StatusChip status={r.status} />
+      render: (r) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+          <StatusChip status={r.status} />
+          {r.emailDispatch?.status === 'sent' && (
+            <span style={{ fontSize: '0.7rem', color: '#15803d', fontWeight: 600 }}>
+              Email sent via {r.emailDispatch.from || 'jose@mediluxeme.com'}
+            </span>
+          )}
+        </div>
+      )
     },
     {
       key: 'actions',
@@ -149,6 +207,12 @@ export default function AdminProcurementRFQsTab() {
             maxVisible={3}
             actions={[
               { type: 'view', label: 'View RFQ', onClick: () => setSelectedRfq(r) },
+              {
+                type: 'custom',
+                icon: Link,
+                label: 'Copy Supplier Portal Link',
+                onClick: () => handleCopyPortalLink(r)
+              },
               {
                 type: 'clone',
                 label: 'Clone RFQ (Re-quote Items)',
@@ -168,21 +232,35 @@ export default function AdminProcurementRFQsTab() {
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', paddingBottom: '3rem' }}>
-      <PageHeader
-        title="Procurement RFQs (Sent to Suppliers)"
-        subtitle="Manage Requests for Quotation sent to suppliers to negotiate bulk pricing."
-        icon={FileText}
-        actions={
-          <button
-            className="btn btn-outline"
-            onClick={handleExportRfqs}
-            title="Export RFQs to CSV"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-          >
-            <Download size={15} /> Export
-          </button>
-        }
-      />
+      {!isSubTab && (
+        <PageHeader
+          title="Procurement RFQs (Sent to Suppliers)"
+          subtitle="Manage Requests for Quotation sent to suppliers to negotiate bulk pricing."
+          icon={FileText}
+          actions={
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                className="btn btn-outline"
+                onClick={handleExportRfqs}
+                title="Export RFQs to CSV"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+              >
+                <Download size={15} /> Export
+              </button>
+              {typeof onNewMultiRfq === 'function' && (
+                <button
+                  type="button"
+                  onClick={onNewMultiRfq}
+                  className="gcp-btn gcp-btn--primary"
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+                >
+                  <Send size={15} /> New Multi-Supplier RFQ
+                </button>
+              )}
+            </div>
+          }
+        />
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
         <KpiScopeBar
@@ -299,30 +377,50 @@ export default function AdminProcurementRFQsTab() {
                     header: 'Product',
                     render: (r) => (
                       <>
-                        <div style={{ fontWeight: 600 }}>{r.name}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{r.dosage} | SKU: {r.sku}</div>
+                        <div style={{ fontWeight: 600 }}>{r.name || r.productName}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                          {r.dosage || r.concentration || 'Standard'} {r.sku ? `| SKU: ${r.sku}` : ''}
+                        </div>
                       </>
                     )
                   },
                   {
                     key: 'qty',
                     header: 'Req. Qty',
-                    render: (r) => <div style={{ textAlign: 'right' }}>{r.quantity} {r.units}</div>
+                    render: (r) => (
+                      <div style={{ textAlign: 'right' }}>
+                        {r.quantity ?? r.amount ?? 1} {r.units || r.unit || 'Unit'}
+                      </div>
+                    )
                   },
                   {
                     key: 'target',
                     header: 'Your Target',
-                    render: (r) => <div style={{ textAlign: 'right', color: 'var(--text-muted)' }}>${parseFloat(r.targetCost).toFixed(2)}</div>
+                    render: (r) => {
+                      const val = parseFloat(r.targetCost ?? r.proposedUnitPrice ?? 0) || 0;
+                      return <div style={{ textAlign: 'right', color: 'var(--text-muted)' }}>{val > 0 ? `€${val.toFixed(2)}` : 'Quote'}</div>;
+                    }
                   },
                   {
                     key: 'offer',
                     header: 'Supplier Offer',
-                    render: (r) => <div style={{ textAlign: 'right', fontWeight: r.finalCost ? 700 : 400, color: r.finalCost ? 'var(--primary)' : 'inherit' }}>{r.finalCost ? `$${parseFloat(r.finalCost).toFixed(2)}` : 'Awaiting'}</div>
+                    render: (r) => {
+                      const offer = r.finalCost ?? r.finalUnitPrice;
+                      return (
+                        <div style={{ textAlign: 'right', fontWeight: offer ? 700 : 400, color: offer ? 'var(--primary)' : 'inherit' }}>
+                          {offer ? `€${parseFloat(offer).toFixed(2)}` : 'Awaiting'}
+                        </div>
+                      );
+                    }
                   },
                   {
                     key: 'total',
                     header: 'Total',
-                    render: (r) => <div style={{ textAlign: 'right', fontWeight: 700 }}>{r.finalCost ? `$${(parseFloat(r.finalCost) * r.quantity).toFixed(2)}` : '—'}</div>
+                    render: (r) => {
+                      const offer = r.finalCost ?? r.finalUnitPrice;
+                      const qty = r.quantity ?? r.amount ?? 1;
+                      return <div style={{ textAlign: 'right', fontWeight: 700 }}>{offer ? `€${(parseFloat(offer) * qty).toFixed(2)}` : '—'}</div>;
+                    }
                   }
                 ]}
               />

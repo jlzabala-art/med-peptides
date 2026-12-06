@@ -16,10 +16,12 @@ import {
   Sparkles
 } from '@/lib/icons';
 import UniversalQrCard from '@/components/ui/UniversalQrCard';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import { triggerHaptic } from '@/utils/haptics';
 import { toast } from 'react-hot-toast';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
 import { classifyProductDomain } from '@/utils/productNormalizer';
+import { getMonographStrings } from '@/utils/monographTranslations';
 
 /**
  * PeptideMonographSidebar
@@ -34,6 +36,7 @@ export default function PeptideMonographSidebar({
   protocolCount = 3,
   product = {},
   slug = 'retatrutide',
+  lang = 'en',
   effectiveBatch = '',
   selectedStrength = null,
   activeFormat = null,
@@ -69,42 +72,44 @@ export default function PeptideMonographSidebar({
     ? (isTeletestHtma ? 'ISO 17025 Accredited (ICP-MS/MS)' : 'ISO 15189 · CE-IVD (CV ≤ 6.6%)')
     : (product.purity || '≥99.2% (HPLC Verified)');
 
+  const tM = getMonographStrings(lang);
+
   const tabs = [
     {
       id: 'overview',
-      label: 'Overview',
-      subtitle: isDiagnostic ? 'Diagnostic identity & biomarkers' : 'Clinical identity & specifications',
+      label: tM.tabOverview,
+      subtitle: isDiagnostic ? 'Diagnostic identity & biomarkers' : tM.tabOverviewSub,
       icon: LayoutTemplate
     },
     {
       id: 'protocols',
-      label: isDiagnostic ? 'Clinical Protocols' : 'Protocols',
-      subtitle: isDiagnostic ? 'Action thresholds & guidelines' : 'Titration & clinical planning',
+      label: isDiagnostic ? 'Clinical Protocols' : tM.tabProtocols,
+      subtitle: isDiagnostic ? 'Action thresholds & guidelines' : tM.tabProtocolsSub,
       icon: FlaskConical,
       count: protocolCount
     },
     {
       id: 'preparation',
-      label: isDiagnostic ? 'Specimen Collection' : 'Preparation & Admin',
-      subtitle: isDiagnostic ? (isTeletestHtma ? 'Hair collection protocol & packaging' : 'Pre-analytical prep & packaging') : 'Reconstitution & U-100 syringe',
+      label: isDiagnostic ? 'Specimen Collection' : tM.tabPreparation,
+      subtitle: isDiagnostic ? (isTeletestHtma ? 'Hair collection protocol & packaging' : 'Pre-analytical prep & packaging') : tM.tabPreparationSub,
       icon: Droplet
     },
     {
       id: 'quality',
-      label: isDiagnostic ? 'Quality & Lab' : 'Quality & Batch',
-      subtitle: isDiagnostic ? (isTeletestHtma ? 'ICP-MS validation & ISO 17025 CoA' : 'LC-MS/MS validation & ISO 15189 CoA') : 'HPLC purity & analytical CoA',
+      label: isDiagnostic ? 'Quality & Lab' : tM.tabQuality,
+      subtitle: isDiagnostic ? (isTeletestHtma ? 'ICP-MS validation & ISO 17025 CoA' : 'LC-MS/MS validation & ISO 15189 CoA') : tM.tabQualitySub,
       icon: ShieldCheck
     },
     {
       id: 'references',
-      label: 'References',
-      subtitle: isDiagnostic ? (isTeletestHtma ? 'PubMed toxicology & mineral citations' : 'PubMed clinical laboratory citations') : 'FDA dossiers & PubMed citations',
+      label: tM.tabReferences,
+      subtitle: isDiagnostic ? (isTeletestHtma ? 'PubMed toxicology & mineral citations' : 'PubMed clinical laboratory citations') : tM.tabReferencesSub,
       icon: BookOpen
     },
     {
       id: 'synergy',
-      label: 'Atlas Recommendations',
-      subtitle: isDiagnostic ? 'Targeted companion therapies' : 'Companion therapies & pairings',
+      label: tM.tabSynergy,
+      subtitle: isDiagnostic ? 'Targeted companion therapies' : tM.tabSynergySub,
       icon: Sparkles
     }
   ];
@@ -156,7 +161,7 @@ export default function PeptideMonographSidebar({
           justifyContent: 'space-between'
         }}>
           <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Monograph Navigation
+            {tM.monographNavigation}
           </span>
           <span style={{
             fontSize: '0.68rem',
@@ -167,7 +172,7 @@ export default function PeptideMonographSidebar({
             fontWeight: 600,
             fontVariantNumeric: 'tabular-nums'
           }}>
-            5 Sections
+            5 {tM.sectionsCount}
           </span>
         </div>
 
@@ -280,7 +285,7 @@ export default function PeptideMonographSidebar({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontSize: '0.66rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#64748b' }}>
-            Active Consultation Unit
+            {tM.activeConsultationUnit}
           </span>
           <span style={{
             fontSize: '0.62rem',
@@ -508,6 +513,11 @@ export default function PeptideMonographSidebar({
         title="Digital Verification QR"
         subtitle="Scan in clinic to verify batch authenticity & posology"
         size={105}
+      />
+
+      <SidebarBlogLink
+        topic={product?.name}
+        hints={[product?.category, product?.slug, ...(Array.isArray(product?.tags) ? product.tags : [])]}
       />
     </aside>
   );

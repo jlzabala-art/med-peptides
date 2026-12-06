@@ -1,24 +1,18 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { useBlogPosts } from '../hooks/useBlogPosts';
 import BlogCard from '../components/blog/BlogCard';
+import { BLOG_CATEGORIES, normalizeBlogCategory } from '../config/blogCategories';
 import blogHeroImg from '../assets/images/blog_hero_knowledge.png';
 import '../styles/blog.css';
 import { Search } from '@/lib/icons';
 
-// Display label → actual category value in blogData
 const CATEGORIES = [
-  { label: 'All Topics',             value: 'All' },
-  { label: '⚡ Performance',         value: 'Recovery & Repair' },
-  { label: '🧠 Brain & Focus',       value: 'Cognitive & Mood' },
-  { label: '🔥 Metabolism',          value: 'Metabolic & Weight' },
-  { label: '🛡️ Immunity',            value: 'Immune Support' },
-  { label: '🌙 Sleep & Recovery',    value: 'Sleep & Circadian' },
-  { label: '⚖️ Hormonal Health',     value: 'Hormonal Optimization' },
-  { label: '✨ Cellular Renewal',    value: 'Longevity & Anti-Aging' },
+  { label: 'All Topics', value: 'All' },
+  ...BLOG_CATEGORIES.map((c) => ({ label: `${c.emoji} ${c.shortLabel}`, value: c.label })),
 ];
 
 export default function BlogPage() {
@@ -35,16 +29,28 @@ export default function BlogPage() {
   const [activeCategory, setActiveCategory] = useState('All');
   const { posts: blogPosts } = useBlogPosts();
 
+  // Deep-link support: /blog?category=Immune%20Support&q=thymosin
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const cat = sp.get('category');
+    const q = sp.get('q');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (cat) setActiveCategory(normalizeBlogCategory(cat).label);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q) setSearchQuery(q);
+  }, []);
+
   const filteredPosts = useMemo(() => {
+    const activeCat = activeCategory === 'All' ? null : normalizeBlogCategory(activeCategory).id;
     return blogPosts.filter(post => {
-      const matchesCategory = activeCategory === 'All' || post.category.toLowerCase() === activeCategory.toLowerCase();
+      const matchesCategory = !activeCat || normalizeBlogCategory(post.category).id === activeCat;
       const matchesSearch = searchQuery.trim() === '' || 
         post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        post.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+        String(post.excerpt || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (post.tags || []).some(tag => String(tag).toLowerCase().includes(searchQuery.toLowerCase()));
       return matchesCategory && matchesSearch;
     });
-  }, [searchQuery, activeCategory]);
+  }, [blogPosts, searchQuery, activeCategory]);
 
   return (
     <div className="blog-view" data-testid="blog-index">

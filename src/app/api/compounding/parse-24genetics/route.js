@@ -141,39 +141,72 @@ export async function POST(request) {
           enum: ['high', 'moderate', 'low'],
           description: 'Predisposition to fat intake and sensitivity to saturated fats'
         },
-        caffeineMetabolism: {
+        caffeineAnxiety: {
           type: Type.STRING,
-          enum: ['slow', 'fast', 'intermediate'],
-          description: 'Caffeine metabolism speed (CYP1A2 gene)'
+          enum: ['high', 'moderate', 'low'],
+          description: 'Caffeine-induced anxiety predisposition (ADORA2A gene in 24Genetics Nutrition)'
+        },
+        caffeineAddiction: {
+          type: Type.STRING,
+          enum: ['high', 'moderate', 'low'],
+          description: 'Caffeine consumption/addiction predisposition (GCKR/ABCG2/POR cluster)'
+        },
+        lipidsProfile: {
+          type: Type.OBJECT,
+          properties: {
+            hdlLevel: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            ldlLevel: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            triglyceridesLevel: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            triglyceridesMedDiet: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            omega6Level: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+          },
+          description: '24Genetics Biomarkers section (HDL, LDL, Triglycerides, TG-Med Diet, Omega-6)'
+        },
+        pathologiesAndIntolerances: {
+          type: Type.OBJECT,
+          properties: {
+            lactose: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            coeliacNonHla: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            daoHistamine: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            type2Diabetes: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            hypothyroidism: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+            saltHypertension: { type: Type.STRING, enum: ['favorable', 'average', 'unfavorable'] },
+          },
+          description: '24Genetics Pathologies & Intolerances section (MCM6, Coeliac non-HLA, AOC1 DAO, T2D, Hypothyroidism, Salt BP)'
         },
         vitaminD: {
           type: Type.STRING,
           enum: ['reduced_assimilation', 'normal'],
-          description: 'Vitamin D genetic predisposition'
+          description: 'Vitamin D genetic predisposition (GC gene in 24Genetics Nutrition)'
         },
         folateB9: {
           type: Type.STRING,
           enum: ['impaired_methylation', 'normal'],
-          description: 'Folate / Vitamin B9 genetic predisposition (MTHFR)'
+          description: 'Folate / Vitamin B9 & Homocysteine genetic predisposition (MTHFR)'
+        },
+        vitaminESupplementation: {
+          type: Type.STRING,
+          enum: ['abnormal_response', 'normal'],
+          description: 'Vitamin E response to supplementation (ZPR1 / CYP4F2)'
         },
         microbiotaAndGut: {
           type: Type.OBJECT,
           properties: {
-            lactoseIntolerance: { type: Type.STRING, description: 'Lactase MCM6/LCT status' },
-            gutMicrobiomeTendency: { type: Type.STRING, description: 'Microbiome diversity and mucosal barrier status' },
-            mucosalPermeabilityRisk: { type: Type.STRING, description: 'Intestinal permeability predisposition' }
+            lactoseIntolerance: { type: Type.STRING, description: 'Lactase MCM6 status' },
+            gutMicrobiomeTendency: { type: Type.STRING, description: 'Digestive/DAO/Lactose barrier summary' },
+            mucosalPermeabilityRisk: { type: Type.STRING, description: 'Digestive tolerance predisposition' }
           },
-          description: 'Microbiota, mucosal integrity, and digestive genetic predispositions'
+          description: 'Digestive tolerance and intolerance predispositions strictly from 24Genetics Nutrition'
         },
         concreteDietGuidelines: {
           type: Type.ARRAY,
           items: { type: Type.STRING },
-          description: 'Concrete, actionable dietary rules for the patient (plate sequencing, carb boundaries, microbiome foods)'
+          description: 'Concrete, actionable dietary rules for the patient based exclusively on 24Genetics Nutrition markers'
         },
         clinicalNutrigenomicNotes: {
           type: Type.ARRAY,
           items: { type: Type.STRING },
-          description: '3 to 5 key clinical nutrigenomic conclusions for personalized compounding design'
+          description: '3 to 5 key clinical nutrigenomic conclusions for personalized nutrition & compounding design'
         }
       },
       required: [
@@ -182,22 +215,24 @@ export async function POST(request) {
         'effectiveDietType',
         'predispositionToOverweight',
         'carbSensitivity',
-        'caffeineMetabolism',
+        'caffeineAnxiety',
         'concreteDietGuidelines',
         'clinicalNutrigenomicNotes'
       ]
     };
 
-    const prompt = `You are a medical geneticist and compounding pharmacist from the Atlas Health clinical genomics team evaluating a 24Genetics Nutrition DNA report.
-Carefully inspect the document, especially Section 2 "Summary" and the "Diet and weight", "Metabolism", "Food intolerances / Gut", and "Vitamins and minerals" sections.
+    const prompt = `You are a medical geneticist and compounding pharmacist from the Atlas Health clinical genomics team evaluating a 24Genetics Nutrition 2.0 DNA report.
+Use ONLY information actually present in the uploaded 24Genetics PDF. Do NOT invent genes that are not printed in the document (for example, do not fabricate CYP1A2 or VDR if they are absent).
+Carefully inspect Section 2 "Summary" and all 5 categories ("Diet and weight", "Pathologies and intolerances", "Vitamins and minerals", "Biomarkers", "Other").
 Extract:
 1. Patient name and sample ID.
-2. The most effective diet type (e.g. low-carb, low-fat, mediterranean, or high-protein).
-3. Predispositions regarding overweight, ease of weight loss, emotional eating, snacking, sweet tooth, and carbohydrate/fat sensitivities.
-4. Caffeine metabolism (slow vs fast, CYP1A2).
-5. Vitamin D, Folate/B9 predispositions, and Gut/Microbiota & Lactase status (MCM6, FUT2).
-6. 4-5 concrete, direct dietary instructions for the patient (e.g., plate sequencing, carb grams per meal, fermented foods, caffeine cutoff).
-7. A concise array of clinical bullet points explaining how compounding supplements and exact posology should be adjusted for this genetic profile.`;
+2. Most effective diet type (mediterranean, high_protein, low_carb, low_fat, or balanced).
+3. Weight, appetite, emotional eating, snacking, sweet tooth, carbohydrate/fat intake predispositions.
+4. Pathologies & intolerances: Lactose (MCM6), Coeliac (non-HLA polygenic), DAO histamine (AOC1), Type 2 diabetes, Hypothyroidism, Salt-sensitive hypertension (AGT/AGTR1/ADD1/SLC4A5).
+5. Biomarkers: HDL, LDL, Triglycerides, Triglycerides & Mediterranean Diet, Omega-6.
+6. Vitamins & minerals: Vitamin D (GC), Folate/Homocysteine (MTHFR), Vitamin E supplementation response (ZPR1/CYP4F2).
+7. Caffeine anxiety (ADORA2A) and Caffeine addiction/consumption (GCKR/ABCG2/POR).
+8. 4-5 concrete dietary instructions and 3-5 clinical notes strictly anchored to 24Genetics markers.`;
 
     const { text } = await generateWithResilientGemini({
       tier: AI_TIER.REASONING,
@@ -254,14 +289,16 @@ Extract:
         hypocaloricAppetite: 'high'
       },
       metabolism: {
-        caffeineMetabolism: parsed.caffeineMetabolism || 'slow',
-        saltSensitivity: 'normal'
+        caffeineAnxiety: parsed.caffeineAnxiety || 'moderate',
+        caffeineAddiction: parsed.caffeineAddiction || 'low',
+        saltSensitivity: parsed.pathologiesAndIntolerances?.saltHypertension || 'average'
       },
+      lipidsProfile: parsed.lipidsProfile || null,
+      pathologiesAndIntolerances: parsed.pathologiesAndIntolerances || null,
       vitaminDeficiencies: {
-        vitaminD: parsed.vitaminD || 'reduced_assimilation',
-        folateB9: parsed.folateB9 || 'impaired_methylation',
-        vitaminB12: 'normal',
-        antioxidantCapacity: 'low'
+        vitaminD: parsed.vitaminD || 'normal',
+        folateB9: parsed.folateB9 || 'normal',
+        vitaminESupplementation: parsed.vitaminESupplementation || 'normal',
       },
       clinicalNutrigenomicNotes: parsed.clinicalNutrigenomicNotes || []
     });

@@ -251,14 +251,26 @@ export async function syncProtocolToAlgolia(proto) {
 }
 
 /**
- * Sync a single supplier record to suppliers index
+ * Sync a single supplier record to atlas_suppliers index
  */
 export async function syncSupplierToAlgolia(supplier) {
   if (!supplier || (!supplier.id && !supplier.objectID)) return;
   return postSyncRequest({
     action: 'upsert',
-    indexName: 'suppliers',
+    indexName: 'atlas_suppliers',
     record: supplier
+  });
+}
+
+/**
+ * Sync a single order record to orders index
+ */
+export async function syncOrderToAlgolia(order) {
+  if (!order || (!order.id && !order.objectID)) return;
+  return postSyncRequest({
+    action: 'upsert',
+    indexName: 'orders',
+    record: order
   });
 }
 

@@ -62,7 +62,7 @@ const SUPPLIER_ORIGINAL_CURRENCIES = {
   'supplier-pod-poland': { code: 'EUR', symbol: '€', flag: '🇵🇱', label: 'EUR (€)' },
   'supplier-colway': { code: 'USD', symbol: '$', flag: '🇵🇱', label: 'USD ($)' },
   'colway': { code: 'USD', symbol: '$', flag: '🇵🇱', label: 'USD ($)' },
-  'supplier-bioniq': { code: 'GBP', symbol: '£', flag: '🇬🇧', label: 'GBP (£)' },
+  'supplier-bioniq': { code: 'EUR', symbol: '€', flag: '🇪🇺', label: 'EUR (€)' },
   'supplier-nplabs': { code: 'EUR', symbol: '€', flag: '🇬🇷', label: 'EUR (€)' },
   'nplabs': { code: 'EUR', symbol: '€', flag: '🇬🇷', label: 'EUR (€)' }
 };

@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { LayoutGrid, Table2 } from 'lucide-react';
 
 const UNIFIED_CATALOG_TRACKS = [
+  { id: 'compendium', labelEn: '3-in-1 Compendium', labelEs: 'Compendio 3-en-1', collectionHref: '/pricing/compendium', pricingHref: '/pricing/compendium' },
   { id: 'peptides', labelEn: 'Peptides', labelEs: 'Péptidos', collectionHref: '/pricing/peptides?view=cards', pricingHref: '/pricing/peptides' },
-  { id: 'pens', labelEn: 'U-100 Pens', labelEs: 'Plumas U-100', collectionHref: '/pricing/pens', pricingHref: '/pricing/pens' },
+  { id: 'pens', labelEn: '3 mL Pens', labelEs: 'Plumas 3 mL', collectionHref: '/pricing/pens', pricingHref: '/pricing/pens' },
   { id: 'fillers', labelEn: 'Boosters & Fillers', labelEs: 'Boosters y Fillers', collectionHref: '/pricing/fillers', pricingHref: '/pricing/fillers' },
   { id: 'pellets', labelEn: 'Pellets HRT', labelEs: 'Pellets HRT', collectionHref: '/pricing/pellets', pricingHref: '/pricing/pellets' },
   { id: '24genomics', labelEn: '24Genetics', labelEs: '24Genetics', collectionHref: '/pricing/24genetics', pricingHref: '/pricing/24genetics' },
@@ -17,6 +18,7 @@ const UNIFIED_CATALOG_TRACKS = [
 
 function normalizeTrackId(slug = '') {
   const s = String(slug || '').toLowerCase();
+  if (s.includes('compendium')) return 'compendium';
   if (s.includes('bloodo')) return 'bloodo';
   if (s.includes('pen')) return 'pens';
   if (s.includes('filler') || s.includes('injectable') || s.includes('booster')) return 'fillers';

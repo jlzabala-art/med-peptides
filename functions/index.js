@@ -35,6 +35,10 @@ exports.sendEmail                  = require("./src/http/sendEmail").sendEmail; 
 
 // ── Email / Notifications ────────────────────────────────────────────────────
 exports.sendEmail = require("./src/http/sendEmail").sendEmail;
+const supplierRfqDispatch = require("./src/http/supplier_rfq_dispatch");
+exports.parseQuickRfqItems = supplierRfqDispatch.parseQuickRfqItems;
+exports.generateSupplierRfqDrafts = supplierRfqDispatch.generateSupplierRfqDrafts;
+exports.dispatchSupplierRfqs = supplierRfqDispatch.dispatchSupplierRfqs;
 
 // ── Finance / CFO Advanced Functions ─────────────────────────────────────────
 // Moved to functions-finance
@@ -122,4 +126,19 @@ exports.syncProductsSupplied = syncProductsSupplied;
 // ── Price List Parser Function ──────────────────────────────────────────────
 const { parsePriceListImage } = require('./src/http/parse_price_list_image');
 exports.parsePriceListImage = parsePriceListImage;
+
+// ── Algolia Zero-Drift Real-Time Triggers (v2) ──────────────────────────────
+const algoliaSync = require('./src/triggers/algoliaSync');
+exports.syncProductToAlgolia = algoliaSync.syncProductToAlgolia;
+exports.syncProductVariantToAlgolia = algoliaSync.syncProductVariantToAlgolia;
+exports.syncProtocolToAlgolia = algoliaSync.syncProtocolToAlgolia;
+exports.syncPrescriptionToAlgolia = algoliaSync.syncPrescriptionToAlgolia;
+exports.syncPatientToAlgolia = algoliaSync.syncPatientToAlgolia;
+exports.syncUserToAlgolia = algoliaSync.syncUserToAlgolia;
+exports.syncClinicToAlgolia = algoliaSync.syncClinicToAlgolia;
+exports.syncPhysicianToAlgolia = algoliaSync.syncPhysicianToAlgolia;
+exports.syncOrderToAlgolia = algoliaSync.syncOrderToAlgolia;
+exports.syncSupplierToAlgolia = algoliaSync.syncSupplierToAlgolia;
+exports.syncQuotationToAlgolia = algoliaSync.syncQuotationToAlgolia;
+exports.syncInquiryToAlgolia = algoliaSync.syncInquiryToAlgolia;
 

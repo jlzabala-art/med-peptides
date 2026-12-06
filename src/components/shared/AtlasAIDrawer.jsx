@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { X, Sparkles, Send, Bot, User, RefreshCw, ArrowRight, BookOpen, ShieldCheck, Check } from '@/lib/icons';
+import { X, Sparkles, Send, Bot, User, RefreshCw, ArrowRight, BookOpen, ShieldCheck, Check, Mic, MicOff, FileText } from '@/lib/icons';
 import useGuestPreferences from '../../hooks/useGuestPreferences';
 import { useCart } from '../../context/CartProvider';
 import { useResponsive } from '../../hooks/useResponsive';
@@ -11,6 +11,9 @@ import { useWorkspaceStore } from '@/stores/useWorkspaceStore';
 import notifier from '@/services/NotificationService';
 import { getContextualAtlasChips } from '@/constants/atlasAiContextChips';
 import { usePricing } from '@/hooks/usePricing';
+import { useVoiceDictation } from '@/hooks/useVoiceDictation';
+import AtlasWidgetList from './AtlasGenerativeWidgets';
+import { extractAtlasWidgets } from '@/lib/ai/atlasWidgetProtocol';
 import '@/styles/atlasAiDrawerGcp.css';
 
 function renderFormattedMessage(text, router, onClose) {
@@ -148,14 +151,31 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
 
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [compacting, setCompacting] = useState(false);
   const [messages, setMessages] = useState([]);
+  const memoryRef = useRef(null);
   const messagesEndRef = useRef(null);
 
   const storageKey = `atlas_chat_history_${screenAI.scopeKey}`;
+  const memoryStorageKey = `atlas_chat_memory_${screenAI.scopeKey}`;
 
-  // Load screen-scoped isolated history
+  const voice = useVoiceDictation({
+    lang: 'en-US',
+    onTranscript: (chunk) => {
+      setInput((prev) => (prev ? `${prev.trimEnd()} ${chunk}` : chunk));
+    },
+  });
+
+  // Load screen-scoped isolated history & compacted session memory
   useEffect(() => {
     if (!isOpen) return;
+
+    try {
+      const savedMem = typeof window !== 'undefined' ? localStorage.getItem(memoryStorageKey) : null;
+      memoryRef.current = savedMem ? JSON.parse(savedMem) : null;
+    } catch {
+      memoryRef.current = null;
+    }
 
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
@@ -178,7 +198,7 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages([initialGreeting]);
-  }, [isOpen, screenAI.scopeKey, pathname, storageKey, screenAI.agentName, screenAI.roleLabel, screenAI.initialGreeting]);
+  }, [isOpen, screenAI.scopeKey, pathname, storageKey, memoryStorageKey, screenAI.agentName, screenAI.roleLabel, screenAI.initialGreeting]);
 
   // Persist screen-scoped history
   useEffect(() => {
@@ -227,10 +247,6 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
     return () => window.removeEventListener('open-atlas-ai', handleOpenAI);
   }, []);
 
-  useEffect(() => {
-    handleSendMessageRef.current = handleSendMessage;
-  });
-
   const handleSendMessage = async (textToSend) => {
     const text = (textToSend || input).trim();
     if (!text || loading) return;
@@ -269,12 +285,22 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
             currentUser: screenAI.currentUser || null,
             contextAnchor: screenAI.contextAnchor || null,
           },
-          history: messages.slice(-4),
+          history: messages.slice(-14),
+          memory: memoryRef.current,
         }),
       });
 
       const data = await res.json();
       const aiReply = data?.reply || 'I am ready to assist. Please refine your question or ask about specific compounds.';
+
+      if (data?.memory) {
+        memoryRef.current = data.memory;
+        try {
+          localStorage.setItem(memoryStorageKey, JSON.stringify(data.memory));
+        } catch {
+          // ignore
+        }
+      }
 
       setMessages(prev => [
         ...prev,
@@ -301,14 +327,20 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
     }
   };
 
+  useEffect(() => {
+    handleSendMessageRef.current = handleSendMessage;
+  });
+
   const handleResetChat = () => {
     try {
       if (typeof window !== 'undefined') {
         localStorage.removeItem(storageKey);
+        localStorage.removeItem(memoryStorageKey);
       }
     } catch (e) {
       console.warn('[AtlasAIDrawer] Error resetting history:', e);
     }
+    memoryRef.current = null;
     const initialGreeting = {
       id: `initial-greeting-${screenAI.scopeKey}-${Date.now()}`,
       sender: 'ai',
@@ -316,6 +348,42 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages([initialGreeting]);
+  };
+
+  const handleCompactChat = async () => {
+    if (compacting || loading || messages.length < 2) return;
+    setCompacting(true);
+    try {
+      const res = await fetch('/api/ai-chat/compact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ history: messages, memory: memoryRef.current, lang: 'en' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Compaction failed');
+      if (data.memory) {
+        memoryRef.current = data.memory;
+        try {
+          localStorage.setItem(memoryStorageKey, JSON.stringify(data.memory));
+        } catch {
+          // ignore
+        }
+      }
+      setMessages([
+        {
+          id: `compact-${Date.now()}`,
+          sender: 'ai',
+          text: data.summary,
+          isCompactedSummary: true,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      notifier.success('Session compacted into clinical brief');
+    } catch (err) {
+      notifier.error(err?.message || 'Could not compact session');
+    } finally {
+      setCompacting(false);
+    }
   };
 
   return (
@@ -406,7 +474,32 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  {messages.length >= 3 && (
+                    <button
+                      type="button"
+                      onClick={handleCompactChat}
+                      disabled={compacting || loading}
+                      title="Summarize & compact session memory"
+                      style={{
+                        background: 'var(--surface-main, #ffffff)',
+                        border: '1px solid var(--border, #cbd5e1)',
+                        color: 'var(--text-main, #334155)',
+                        cursor: compacting || loading ? 'default' : 'pointer',
+                        padding: '0.35rem 0.6rem',
+                        borderRadius: '8px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        opacity: compacting ? 0.6 : 1,
+                      }}
+                    >
+                      <FileText size={13} />
+                      <span>{compacting ? 'Compacting…' : 'Compact'}</span>
+                    </button>
+                  )}
                   <button
                     onClick={handleResetChat}
                     title="Clear conversation"
@@ -573,6 +666,7 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
             }}>
               {messages.map((m) => {
                 const isAi = m.sender === 'ai';
+                const parsed = isAi ? extractAtlasWidgets(m.text) : { text: m.text, widgets: [] };
                 return (
                   <div
                     key={m.id}
@@ -585,7 +679,7 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
                     <div style={{
                       display: 'flex',
                       gap: '0.5rem',
-                      maxWidth: '88%',
+                      maxWidth: '92%',
                       alignItems: 'flex-start',
                     }}>
                       {isAi && (
@@ -614,7 +708,12 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
                         whiteSpace: 'pre-wrap',
                         boxShadow: isAi ? '0 2px 8px rgba(0,0,0,0.03)' : '0 4px 12px rgba(37,99,235,0.2)',
                       }}>
-                        {isAi ? renderFormattedMessage(m.text, router, onClose) : m.text}
+                        {isAi ? (
+                          <>
+                            {renderFormattedMessage(parsed.text, router, onClose)}
+                            <AtlasWidgetList widgets={parsed.widgets} allowWorkspaceAction />
+                          </>
+                        ) : m.text}
                       </div>
                     </div>
                     <span style={{
@@ -683,9 +782,28 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
               borderTop: '1px solid var(--border, #e2e8f0)',
               backgroundColor: 'var(--surface-main, #ffffff)',
             }}>
+              {voice.isListening && (
+                <div style={{
+                  fontSize: '0.72rem',
+                  color: '#dc2626',
+                  fontWeight: 700,
+                  marginBottom: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}>
+                  <span>Listening…</span>
+                  {voice.interimText && (
+                    <span style={{ color: '#475569', fontWeight: 500, fontStyle: 'italic' }}>
+                      {voice.interimText}
+                    </span>
+                  )}
+                </div>
+              )}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (voice.isListening) voice.stop();
                   handleSendMessage();
                 }}
                 style={{
@@ -714,12 +832,36 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
                   }}
                   disabled={loading}
                 />
+                {voice.isSupported && (
+                  <button
+                    type="button"
+                    onClick={voice.toggle}
+                    disabled={loading}
+                    title={voice.isListening ? 'Stop voice dictation' : 'Voice dictation'}
+                    aria-label={voice.isListening ? 'Stop voice dictation' : 'Start voice dictation'}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: '8px',
+                      backgroundColor: voice.isListening ? '#fef2f2' : 'transparent',
+                      color: voice.isListening ? '#dc2626' : '#5f6368',
+                      border: `1px solid ${voice.isListening ? '#fecaca' : 'transparent'}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {voice.isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={!input.trim() || loading}
                   style={{
-                    width: 34,
-                    height: 34,
+                    width: 44,
+                    height: 44,
                     borderRadius: '8px',
                     backgroundColor: input.trim() && !loading ? '#2563eb' : 'var(--border, #cbd5e1)',
                     color: 'white',
@@ -729,6 +871,7 @@ export default function AtlasAIDrawer({ isOpen, onClose }) {
                     justifyContent: 'center',
                     cursor: input.trim() && !loading ? 'pointer' : 'default',
                     transition: 'all 0.2s',
+                    flexShrink: 0,
                   }}
                 >
                   <Send size={15} />

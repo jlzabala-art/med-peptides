@@ -20,6 +20,7 @@ import { triggerHaptic } from '@/utils/haptics';
 import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import SimilarProtocolsSidebarWidget from '@/components/product/SimilarProtocolsSidebarWidget';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import ProtocolTopicalAdjunctsSidebarWidget from '@/components/protocol/ProtocolTopicalAdjunctsSidebarWidget';
 import '@/components/product/PublicDatasheetTableOfContents.css';
 
@@ -515,6 +516,12 @@ export default function ProtocolDetailSidebar({
           <span>{copiedUrl ? (isEs ? 'Enlace Copiado ✓' : 'Link Copied ✓') : (isEs ? 'Copiar Enlace Directo' : 'Copy Direct Link')}</span>
         </button>
       </div>
+
+      <SidebarBlogLink
+        topic={protocol?.name || protocol?.title}
+        hints={[protocol?.category, protocol?.goal, slug]}
+        lang={lang}
+      />
     </div>
   );
 

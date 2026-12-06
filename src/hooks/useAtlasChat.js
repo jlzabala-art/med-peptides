@@ -1,42 +1,25 @@
 import { useState, useEffect, useRef } from 'react';
-import { getAI, getGenerativeModel } from 'firebase/ai';
-import app from '../firebase';
 import { useAuth } from '../context/AuthContext';
-import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export function useAtlasChat() {
-  const { user } = useAuth();
+  const { user, activeRole } = useAuth();
   const [messages, setMessages] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
-  const chatRef = useRef(null);
-
-  useEffect(() => {
-    if (!app) return;
-    try {
-      const ai = getAI(app);
-      const model = getGenerativeModel(ai, { 
-        model: 'gemini-1.5-flash',
-        systemInstruction: "You are Atlas, an expert clinical and operational AI assistant for a peptide wholesaler and medical platform. Provide concise, actionable insights."
-      });
-      chatRef.current = model.startChat({ history: [] });
-    } catch (err) {
-      console.error('Error initializing Vertex AI:', err);
-    }
-  }, []);
+  const memoryRef = useRef(null);
 
   // Subscribe to persistent session in Firestore
   useEffect(() => {
     if (!user?.uid) return;
-    
-    // Simplification for now: Just a single latest thread per user
+
     const messagesRef = collection(db, 'users', user.uid, 'atlas_sessions', 'latest', 'messages');
     const q = query(messagesRef, orderBy('createdAt', 'asc'));
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const msgs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         setMessages(msgs);
       },
       (error) => {
@@ -55,10 +38,8 @@ export function useAtlasChat() {
     if (!text.trim() || !user?.uid) return;
 
     setIsProcessing(true);
-    
     const messagesRef = collection(db, 'users', user.uid, 'atlas_sessions', 'latest', 'messages');
-    
-    // Save user message
+
     await addDoc(messagesRef, {
       role: 'user',
       text,
@@ -66,41 +47,37 @@ export function useAtlasChat() {
     });
 
     try {
-      // If we have context data (like a row from DataTable), we can inject it into the prompt invisibly
-      const prompt = contextData 
-        ? `Context Data: ${JSON.stringify(contextData)}\n\nUser Question: ${text}` 
-        : text;
+      const historyPayload = messages.slice(-14).map((m) => ({
+        sender: m.role === 'user' ? 'user' : 'ai',
+        text: m.text || m.content || '',
+      }));
 
-      let fullResponse = "";
-      
-      // We can use stream to show partial results if we want, but for simplicity let's generate content
-      if (chatRef.current) {
-        const result = await chatRef.current.sendMessageStream(prompt);
-        let currentText = "";
-        
-        // Add a temporary assistant message that we will update
-        const tempMsgRef = await addDoc(messagesRef, {
-          role: 'atlas',
-          text: '...',
-          createdAt: serverTimestamp()
-        });
+      const res = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: contextData
+            ? `Context Data: ${JSON.stringify(contextData)}\n\nUser Question: ${text}`
+            : text,
+          context: {
+            pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+            currentUser: { uid: user.uid, email: user.email, role: activeRole || 'doctor' },
+            contextAnchor: contextData || null,
+          },
+          history: historyPayload,
+          memory: memoryRef.current,
+        }),
+      });
 
-        for await (const chunk of result.stream) {
-          const chunkText = chunk.text();
-          currentText += chunkText;
-          // Could update Firestore or local state here for streaming effect, but local state is overridden by onSnapshot.
-        }
-        
-        // Final update to Firestore
-        await addDoc(messagesRef, {
-          role: 'atlas',
-          text: currentText,
-          createdAt: serverTimestamp()
-        });
-        
-        // Delete temp message
-        await deleteDoc(tempMsgRef);
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Atlas AI request failed');
+      if (data?.memory) memoryRef.current = data.memory;
+
+      await addDoc(messagesRef, {
+        role: 'atlas',
+        text: data?.reply || 'No response received.',
+        createdAt: serverTimestamp()
+      });
     } catch (error) {
       console.error('Atlas Chat Error:', error);
       await addDoc(messagesRef, {

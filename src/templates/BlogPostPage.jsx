@@ -1,9 +1,8 @@
 "use client";
-import { useRouter } from 'next/navigation';
 /* eslint-disable no-unused-vars */
 import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import { trackBlogView } from '../utils/analytics';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
@@ -26,6 +25,9 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { useBlogPosts } from '../hooks/useBlogPosts';
 import { useStaticData } from '../hooks/useStaticData';
 import { useProtocols } from '../hooks/shared/useProtocols';
+import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
+import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import JournalSidebar, { MobileArticleToc } from '@/components/blog/JournalSidebar';
 import '../styles/blog.css';
 import { ArrowLeft, Calendar, Clock, User, Tag, Share2, Sparkles, ChevronRight, BookOpen, ArrowRight, Check, Copy, X, Link as LinkIcon, Plus, ShoppingCart } from '@/lib/icons';
 
@@ -341,6 +343,31 @@ useEffect(() => {
     return blogPosts.filter(p => post.relatedPosts.includes(p.slug));
   }, [post, blogPosts]);
 
+  // Extract TOC headings & track active section on scroll
+  const headings = useMemo(() => {
+    if (!Array.isArray(post?.body)) return [];
+    return post.body
+      .map((s, idx) => (s?.type === 'heading' && s.content ? { id: `sec-${idx}`, text: s.content, level: s.level || 2 } : null))
+      .filter(Boolean);
+  }, [post?.body]);
+
+  const [activeHeadingId, setActiveHeadingId] = useState(null);
+  useEffect(() => {
+    if (!headings.length || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((e) => e.isIntersecting);
+        if (visible?.target?.id) setActiveHeadingId(visible.target.id);
+      },
+      { rootMargin: '-90px 0px -65% 0px' }
+    );
+    for (const h of headings) {
+      const el = document.getElementById(h.id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [headings]);
+
   // Handle page meta & structured data for SEO
   usePageMeta(
     post
@@ -456,13 +483,37 @@ useEffect(() => {
     textAlign: 'left'
   });
 
+  // B2B public chrome (Rule: public pages use PublicUnifiedHeader/Footer, never the B2C storefront Header)
+  const journalBreadcrumb = [
+    { label: 'Home', href: '/' },
+    { label: 'Clinical Journal', href: '/blog' },
+    ...(post?.category ? [{ label: post.category, href: `/blog?category=${encodeURIComponent(post.category)}` }] : []),
+  ];
+  const renderHeader = () => (
+    <PublicUnifiedHeader
+      breadcrumb={journalBreadcrumb}
+      hideCurrencySelector
+      inquiryContextType="general"
+      mobileTitle="Clinical Journal"
+      mobileSubtitle={post?.category || 'Atlas Health'}
+    />
+  );
+
   if (loading) {
-    return <div style={{ height: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading article...</div>;
+    return (
+      <div className="page-shell">
+        {renderHeader()}
+        <div style={{ height: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading article...</div>
+        <PublicUnifiedFooter />
+      </div>
+    );
   }
 
   if (!post) {
     return (
-      <div className="page-shell" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
+      <div className="page-shell">
+        {renderHeader()}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
         <div style={{ textAlign: 'center', padding: '2rem' }}>
           <h2 style={{ fontSize: '2rem', color: 'var(--primary)', marginBottom: '1rem' }}>Article Not Found</h2>
           <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>The longevity research paper you are looking for does not exist or has been moved.</p>
@@ -475,18 +526,21 @@ useEffect(() => {
             Back to Research Blog
           </button>
         </div>
+        </div>
+        <PublicUnifiedFooter />
       </div>
     );
   }
 
   return (
-    <div className="page-shell">
+    <div className="page-shell" style={{ paddingBottom: '96px' }}>
+      {renderHeader()}
       {/* Dynamic Header / Hero Area */}
       <section 
         className="blog-hero" 
         style={{ 
           background: post.heroGradient || 'linear-gradient(135deg, var(--primary), var(--secondary))',
-          padding: '6rem 0 5rem 0',
+          padding: '4rem 0 4.5rem 0',
           color: 'var(--color-bg-surface)',
           position: 'relative',
           overflow: 'hidden'
@@ -509,41 +563,41 @@ useEffect(() => {
           zIndex: 0
         }} />
         <div className="page-container" style={{ position: 'relative', zIndex: 1 }}>
-          <Link 
-            href="/blog" 
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              color: 'rgba(255,255,255,0.85)', 
-              textDecoration: 'none',
-              marginBottom: '2rem',
-              fontSize: '0.875rem',
-              fontWeight: '600',
-              transition: 'color 0.2s'
-            }}
-            onMouseOver={(e) => e.currentTarget.style.color = 'var(--color-bg-surface)'}
-            onMouseOut={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
-          >
-            <ArrowLeft size={16} style={{ marginRight: '8px' }} />
-            Research Database
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+            <Link 
+              href="/blog" 
+              style={{ 
+                display: 'inline-flex', 
+                alignItems: 'center', 
+                color: 'rgba(255,255,255,0.85)', 
+                textDecoration: 'none',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                transition: 'color 0.2s'
+              }}
+              onMouseOver={(e) => e.currentTarget.style.color = 'var(--color-bg-surface)'}
+              onMouseOut={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
+            >
+              <ArrowLeft size={16} style={{ marginRight: '6px' }} />
+              Research Database
+            </Link>
 
-          <span 
-            style={{ 
-              display: 'inline-block',
-              padding: '0.25rem 0.75rem',
-              borderRadius: '99px',
-              background: 'rgba(255,255,255,0.15)',
-              border: '1px solid rgba(255,255,255,0.25)',
-              fontSize: '0.75rem',
-              fontWeight: '700',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              marginBottom: '1rem'
-            }}
-          >
-            {post.category}
-          </span>
+            <span 
+              style={{ 
+                display: 'inline-block',
+                padding: '0.25rem 0.75rem',
+                borderRadius: '99px',
+                background: 'rgba(255,255,255,0.15)',
+                border: '1px solid rgba(255,255,255,0.25)',
+                fontSize: '0.75rem',
+                fontWeight: '700',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em'
+              }}
+            >
+              {post.category}
+            </span>
+          </div>
 
           <h1 
             style={{ 
@@ -604,6 +658,7 @@ useEffect(() => {
         <div className="grid-2-sidebar">
           {/* Article Body */}
           <article style={{ fontSize: '1.1rem', lineHeight: '1.8', color: 'var(--text-main)' }}>
+            <MobileArticleToc headings={headings} activeId={activeHeadingId} />
             {/* Featured Image with SEO metadata title & alt */}
             {post.heroImageUrl && (
               <div className="blog-post__featured-image-wrapper" style={{
@@ -633,29 +688,32 @@ useEffect(() => {
 
             {post.body.map((section, idx) => {
               switch (section.type) {
-                case 'heading':
+                case 'heading': {
                   const TagHeading = `h${section.level || 2}`;
                   return (
                     <TagHeading 
-                      key={idx} 
+                      key={idx}
+                      id={`sec-${idx}`}
                       style={{ 
                         color: 'var(--primary)', 
                         marginTop: '2.5rem', 
                         marginBottom: '1rem',
                         fontWeight: '700',
-                        fontSize: section.level === 3 ? '1.5rem' : '1.85rem'
+                        fontSize: section.level === 3 ? '1.5rem' : '1.85rem',
+                        scrollMarginTop: '96px',
                       }}
                     >
                       {section.content}
                     </TagHeading>
                   );
+                }
                 case 'paragraph':
                   return (
                     <p key={idx} style={{ marginBottom: '1.5rem', color: 'var(--text-main)' }}>
                       {renderParagraph(section.content, post?.complicatedWords)}
                     </p>
                   );
-                case 'list':
+                case 'list': {
                   const ListTag = section.ordered ? 'ol' : 'ul';
                   return (
                     <ListTag key={idx} style={{ paddingLeft: '2rem', marginBottom: '1.5rem', color: 'var(--text-main)' }}>
@@ -664,6 +722,7 @@ useEffect(() => {
                       ))}
                     </ListTag>
                   );
+                }
                 default:
                   return null;
               }
@@ -890,159 +949,70 @@ useEffect(() => {
                 {shareToast === 'copied' ? 'Link copied to clipboard' : 'Article shared!'}
               </div>
             )}
+            {/* Research Standards disclaimer (moved from sidebar to article footer) */}
+            <div
+              style={{
+                marginTop: '2.5rem',
+                padding: '1rem 1.25rem',
+                borderRadius: '10px',
+                background: 'var(--surface-light, #f8fafc)',
+                border: '1px solid var(--border)',
+                fontSize: '0.82rem',
+                color: 'var(--text-muted)',
+                lineHeight: 1.55,
+              }}
+            >
+              <strong style={{ color: 'var(--primary)' }}>Research Standards:</strong> This material is presented for informational and educational purposes for healthcare professionals. Atlas Health supports precision science and peer-reviewed biological pathways.
+            </div>
           </article>
 
-
-          {/* Sidebar */}
-          <aside style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
-            {/* Interactive ClinicAI Integration Widget */}
-            <div 
-              className="card" 
-              style={{ 
-                background: 'linear-gradient(135deg, rgba(0, 54, 102, 0.03) 0%, rgba(0, 150, 204, 0.03) 100%)', 
-                borderColor: 'rgba(0, 54, 102, 0.12)', 
-                borderRadius: '16px',
-                padding: '1.75rem',
-                borderLeft: '4px solid var(--primary)',
-                boxShadow: '0 4px 20px rgba(0, 54, 102, 0.02)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', color: 'var(--primary)' }}>
-                <Sparkles size={18} />
-                <h4 style={{ fontWeight: '700', margin: 0 }}>Consult ClinicAI</h4>
-              </div>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: '1.6', marginBottom: '1.25rem' }}>
-                Get an AI-powered summary of this article plus personalised recommendations for peptides, protocols and supplements.
-              </p>
-              <button 
-                onClick={() => {
-                  // Build a rich context query using the article's aiContent
-                  const articleContext = post.aiContent
-                    ? `\n\n---\nARTICLE KNOWLEDGE BASE:\n${post.aiContent.slice(0, 2000)}`
-                    : '';
-
-                  const relatedLinksContext = post.relatedLinks && post.relatedLinks.length > 0
-                    ? `\n\nARTICLE LINKS: ${post.relatedLinks.map(l => `${l.label} (${l.url})`).join(', ')}`
-                    : '';
-
-                  const query = `[ARTICLE_ANALYSIS] Please do the following for the article titled "${post.title}":
-
-1. **SUMMARY**: Give a concise 3-sentence summary of the key scientific findings.
-2. **RECOMMENDED PEPTIDES**: List 1-3 peptides from our catalog most relevant to this article's topic.
-3. **RECOMMENDED PROTOCOLS**: Suggest 1-2 clinical protocols that apply the science discussed.
-4. **SUPPLEMENTS**: Mention any relevant supplements that synergize with the article's subject.
-
-Use the article context below to ground your recommendations:${articleContext}${relatedLinksContext}`;
-
-                  window.dispatchEvent(
-                    new CustomEvent('open-clinical-ai', {
-                      detail: { query, autoSend: true },
-                    })
-                  );
-                }}
-                className="btn"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)',
-                  color: 'var(--color-bg-surface)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '10px 16px',
-                  borderRadius: '8px',
-                  fontWeight: '600',
-                  fontSize: '0.85rem',
-                  textAlign: 'center',
-                  width: '100%',
-                  boxShadow: '0 4px 12px rgba(0, 54, 102, 0.1)'
-                }}
-              >
-                <span>Ask ClinicAI Expert</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
-
-            {/* Scientific disclaimer widget */}
-            <div 
-              className="card" 
-              style={{ 
-                background: 'var(--surface-light)', 
-                borderColor: 'var(--border)', 
-                borderRadius: '16px',
-                padding: '1.5rem',
-                borderLeft: '4px solid var(--secondary)'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', color: 'var(--secondary)' }}>
-                <Sparkles size={18} style={{ color: 'var(--secondary)' }} />
-                <h4 style={{ fontWeight: '700', margin: 0 }}>Research Standards</h4>
-              </div>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.5', margin: 0 }}>
-                This material is presented for informational and educational purposes only. Atlas Health supports precision science and peer-reviewed biological pathways.
-              </p>
-            </div>
-
-            {/* ── Related Resources: Protocols / Peptides / Supplements / Testing ── */}
-            {post.relatedLinks && post.relatedLinks.length > 0 && (() => {
-              const protocols   = post.relatedLinks.filter(l => l.url?.startsWith('/protocol'));
-              const peptides    = post.relatedLinks.filter(l => l.url?.startsWith('/product'));
-              const supplements = post.relatedLinks.filter(l => l.url?.startsWith('/supplement') || l.url?.includes('supplement'));
-              const testing     = post.relatedLinks.filter(l => l.url?.startsWith('/test') || l.url?.includes('testing') || l.url?.includes('diagnostics'));
-
-              const SidebarSection = ({ title, icon, links, accentColor, bgColor }) => (
-                links.length > 0 && (
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.875rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border)' }}>
-                      <span style={{ fontSize: '1.1rem' }}>{icon}</span>
-                      <h3 style={{ fontSize: '1rem', fontWeight: '700', color: accentColor, margin: 0 }}>{title}</h3>
-                      <span style={{ marginLeft: 'auto', background: bgColor, color: accentColor, fontSize: '0.7rem', fontWeight: '700', padding: '2px 8px', borderRadius: '99px' }}>{links.length}</span>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                      {links.map((link, idx) => (
-                        <InteractiveResourceCard
-                          key={idx}
-                          link={link}
-                          accentColor={accentColor}
-                          bgColor={bgColor}
-                        />
-                      ))}
-                    </div>
+          {/* Categorized Clinical Journal Sidebar */}
+          <JournalSidebar
+            post={post}
+            allPosts={blogPosts}
+            headings={headings}
+            activeHeadingId={activeHeadingId}
+            onAskAi={() => {
+              const articleContext = post.aiContent ? `\n\n---\nARTICLE KNOWLEDGE BASE:\n${post.aiContent.slice(0, 2000)}` : '';
+              const relatedLinksContext = post.relatedLinks?.length
+                ? `\n\nARTICLE LINKS: ${post.relatedLinks.map((l) => `${l.label} (${l.url})`).join(', ')}`
+                : '';
+              const query = `[ARTICLE_ANALYSIS] Please do the following for "${post.title}":\n1. SUMMARY (3 sentences)\n2. RECOMMENDED PEPTIDES\n3. RECOMMENDED PROTOCOLS\n4. SUPPLEMENTS\nContext:${articleContext}${relatedLinksContext}`;
+              window.dispatchEvent(new CustomEvent('open-clinical-ai', { detail: { query, autoSend: true } }));
+            }}
+            resourcesSlot={
+              post.relatedLinks && post.relatedLinks.length > 0 ? (() => {
+                const protocols = post.relatedLinks.filter((l) => l.url?.startsWith('/protocol'));
+                const peptides = post.relatedLinks.filter((l) => l.url?.startsWith('/product'));
+                const supplements = post.relatedLinks.filter((l) => l.url?.startsWith('/supplement') || l.url?.includes('supplement'));
+                const testing = post.relatedLinks.filter((l) => l.url?.startsWith('/test') || l.url?.includes('testing') || l.url?.includes('diagnostics'));
+                const groups = [
+                  { title: 'Protocols', icon: '📋', links: protocols, accentColor: 'var(--primary)', bgColor: 'rgba(0,54,102,0.04)' },
+                  { title: 'Peptides', icon: '⚗️', links: peptides, accentColor: 'var(--secondary)', bgColor: 'rgba(0,150,204,0.04)' },
+                  { title: 'Supplements', icon: '💊', links: supplements, accentColor: '#7c3aed', bgColor: 'rgba(124,58,237,0.04)' },
+                  { title: 'Testing', icon: '🧪', links: testing, accentColor: 'var(--color-success)', bgColor: 'rgba(5,150,105,0.04)' },
+                ].filter((g) => g.links.length > 0);
+                if (!groups.length) return null;
+                return (
+                  <div className="jrn-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    {groups.map((g) => (
+                      <div key={g.title}>
+                        <div className="jrn-card-title" style={{ color: g.accentColor }}>
+                          <span>{g.icon} {g.title}</span>
+                          <span>{g.links.length}</span>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          {g.links.map((link, idx) => (
+                            <InteractiveResourceCard key={idx} link={link} accentColor={g.accentColor} bgColor={g.bgColor} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                )
-              );
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-                  <SidebarSection title="Protocols" icon="📋" links={protocols}   accentColor="var(--primary)"       bgColor="rgba(0,54,102,0.04)" />
-                  <SidebarSection title="Peptides"  icon="⚗️"  links={peptides}    accentColor="var(--secondary)"     bgColor="rgba(0,150,204,0.04)" />
-                  <SidebarSection title="Supplements" icon="💊" links={supplements} accentColor="#7c3aed"              bgColor="rgba(124,58,237,0.04)" />
-                  <SidebarSection title="Testing"   icon="🧪"  links={testing}     accentColor="var(--color-success)"              bgColor="rgba(5,150,105,0.04)" />
-                </div>
-              );
-            })()}
-
-
-            {/* Tags */}
-            {post.tags && post.tags.length > 0 && (
-              <div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: '700', color: 'var(--primary)', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
-                  Subject Areas
-                </h3>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  {post.tags.map(tag => (
-                    <span 
-                      key={tag} 
-                      className="tag-pill" 
-                      style={{ textTransform: 'capitalize', fontSize: '0.75rem', padding: '0.3rem 0.75rem' }}
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </aside>
+                );
+              })() : null
+            }
+          />
         </div>
 
         {/* Bottom Related Posts Section */}
@@ -1116,6 +1086,7 @@ Use the article context below to ground your recommendations:${articleContext}${
           </section>
         )}
       </div>
+      <PublicUnifiedFooter />
     </div>
   );
 }

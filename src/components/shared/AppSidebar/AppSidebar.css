@@ -101,20 +101,20 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: visible;
-  padding: 16px 0;
+  padding: 8px 0;
 }
 .sb-scroll::-webkit-scrollbar { width: 0px; background: transparent; }
 
 /* ── Group & Item Grid ───────────────────────────────────────────────────────── */
 .sb-group {
-  margin-bottom: 16px;
+  margin-bottom: 6px;
 }
 
 .sb-group-header {
   display: flex;
   align-items: center;
   padding: 0 var(--sb-padding-x);
-  height: 28px;
+  height: 22px;
   width: 100%;
   border: none;
   background: none;
@@ -134,7 +134,7 @@
 .sb-group-items {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   padding: 0 8px; /* 8px outer padding to allow hover bg to not touch screen edge */
 }
 
@@ -143,7 +143,7 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: 40px; /* Minimum 44px touch target effectively achievable via 40px + gap */
+  height: var(--sb-item-h, 34px); /* Compact desktop density (GCP); mobile drawer restores 44px touch targets */
   padding: 0 8px; /* 8px padding + 8px outer = 16px total left alignment */
   border: none;
   background: transparent;
@@ -210,19 +210,20 @@
 
 .sb-item.level-2 {
   padding-left: 36px;
-  height: 32px;
+  height: var(--sb-item-l2-h, 32px);
   font-size: 13px;
 }
 
 .sb-group.hierarchical {
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 
 .sb-group-toggle {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 6px var(--sb-padding-x);
+  min-height: 32px;
+  padding: 4px var(--sb-padding-x);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -249,7 +250,8 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 16px;
+  min-height: 34px;
+  padding: 6px 16px;
   background-color: var(--color-primary, #2563eb);
   color: white;
   border: none;
@@ -385,6 +387,19 @@
   gap: 4px;
 }
 
+/* ── Fit-without-scroll: height-aware density (desktop) ─────────────────────────
+ * Short laptop screens hide the duplicated "Recent" block (items are still in
+ * their groups) and tighten rows so the whole menu fits without scrolling. */
+@media (min-width: 1025px) and (max-height: 820px) {
+  .sb-recents { display: none; }
+}
+@media (min-width: 1025px) and (max-height: 720px) {
+  :root { --sb-item-h: 30px; --sb-item-l2-h: 28px; }
+  .sb-header { height: 48px; }
+  .sb-group-toggle { min-height: 28px; padding-top: 2px; padding-bottom: 2px; }
+  .sb-favorites .sb-group-items > :nth-child(n + 4) { display: none; }
+}
+
 /* ── Mobile Navigation (Hidden on Desktop) ───────────────────────────────────── */
 .mobile-bottom-nav {
   display: none;
@@ -399,6 +414,10 @@
   .app-sidebar {
     display: none !important;
   }
+
+  /* Mobile drawer keeps 44px touch targets (Rule #23) */
+  :root { --sb-item-h: 44px; --sb-item-l2-h: 44px; }
+  .sb-group-toggle { min-height: 44px; }
   
   .app-sidebar.mobile-open {
     display: flex !important;

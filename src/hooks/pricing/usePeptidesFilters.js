@@ -4,14 +4,11 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import {
   CATEGORY_MAP,
-  CATEGORY_ORDER,
   DOSAGE_STRENGTHS,
   MEDICAL_SPECIALTIES,
   SHIPPING_DESTINATIONS,
   FDA_FILTERS,
-  resolveProductFda,
-  getFdaFilterBucket,
-  parseDoseNum
+  enrichAndSortPeptideVials
 } from '@/constants/peptideCategories';
 
 /**
@@ -325,61 +322,10 @@ export function usePeptidesFilters({
     })}`;
   }, [currencySymbol, fxRate]);
 
-  const processedProducts = useMemo(() => {
-    const mapped = initialProducts.map((p) => {
-      const nameLower = (p.productName || '').toLowerCase();
-      let categoryKey = p.primaryGoal || 'general_health';
-
-      if (nameLower.includes('bac water') || nameLower.includes('bacteriostatic') || nameLower.includes('water') || nameLower.includes('diluent') || nameLower.includes('solvent') || nameLower.includes('saline')) {
-        categoryKey = 'supplies';
-      } else if (nameLower.includes('semaglutide') || nameLower.includes('tirzepatide') || nameLower.includes('retatrutide') || nameLower.includes('aod') || nameLower.includes('cagrilintide') || nameLower.includes('survodutide')) {
-        categoryKey = 'metabolic';
-      } else if (nameLower.includes('bpc') || nameLower.includes('tb-500') || nameLower.includes('kpv') || nameLower.includes('thymosin beta')) {
-        categoryKey = 'repair';
-      } else if (nameLower.includes('epithalon') || nameLower.includes('mots-c') || nameLower.includes('ss-31') || nameLower.includes('humanin') || nameLower.includes('foxo4') || nameLower.includes('nad')) {
-        categoryKey = 'longevity';
-      } else if (nameLower.includes('semax') || nameLower.includes('selank') || nameLower.includes('dihexa') || nameLower.includes('oxytocin') || nameLower.includes('pinealon')) {
-        categoryKey = 'neuro';
-      } else if (nameLower.includes('cjc') || nameLower.includes('ipamorelin') || nameLower.includes('sermorelin') || nameLower.includes('ghrp') || nameLower.includes('hexarelin') || nameLower.includes('tesamorelin')) {
-        categoryKey = 'growth_hormone';
-      } else if (nameLower.includes('ghk') || nameLower.includes('ahk') || nameLower.includes('snap-8')) {
-        categoryKey = 'cosmetic';
-      }
-
-      const fdaStatus = resolveProductFda(p);
-      const fdaBucket = getFdaFilterBucket(p);
-      const meta = CATEGORY_MAP[categoryKey] || CATEGORY_MAP.general_health;
-
-      return {
-        ...p,
-        categoryKey,
-        categoryMeta: {
-          ...meta,
-          label: isEs ? meta.labelEs : meta.labelEn
-        },
-        fdaStatus,
-        fdaBucket
-      };
-    });
-
-    const sorted = [...mapped].sort((a, b) => {
-      const catA = CATEGORY_ORDER.indexOf(a.categoryKey) !== -1 ? CATEGORY_ORDER.indexOf(a.categoryKey) : 99;
-      const catB = CATEGORY_ORDER.indexOf(b.categoryKey) !== -1 ? CATEGORY_ORDER.indexOf(b.categoryKey) : 99;
-      if (catA !== catB) return catA - catB;
-
-      const nameA = (a.productName || '').trim();
-      const nameB = (b.productName || '').trim();
-      const comp = nameA.localeCompare(nameB);
-      if (comp !== 0) return comp;
-
-      return parseDoseNum(a.dosage) - parseDoseNum(b.dosage);
-    });
-
-    return sorted.map((p, idx) => ({
-      ...p,
-      itemNumber: idx + 1
-    }));
-  }, [initialProducts, isEs]);
+  const processedProducts = useMemo(
+    () => enrichAndSortPeptideVials(initialProducts, { isEs }),
+    [initialProducts, isEs]
+  );
 
   const filteredProducts = useMemo(() => {
     return processedProducts.filter(p => {

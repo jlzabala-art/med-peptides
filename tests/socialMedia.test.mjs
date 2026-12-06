@@ -1,0 +1,139 @@
+/**
+ * socialMedia.test.mjs
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Regression guards for Admin → Social Media (LinkedIn publishing).
+ *
+ * 1. withApiHandler routes must use `body` / `searchParams` (never `request`).
+ *    Destructuring `request` caused "Cannot read properties of undefined
+ *    (reading 'json')" on Post / Save Copy / Generate / Delete.
+ * 2. fetchJson turns non-JSON (HTML 504) responses into readable errors.
+ * 3. LinkedIn copy helpers (prompt, lint, link insertion).
+ */
+
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { fetchJson } from '../src/lib/http/fetchJson.js';
+import { buildLinkedInCopyPrompt, lintLinkedInCopy, normaliseHashtags, cleanGeneratedCopy } from '../src/lib/social/linkedinCopy.js';
+import { composeFinalCommentary, linkedInStatusOf } from '../src/components/admin/social/socialHelpers.js';
+import { normalizeBlogCategory, groupPostsByCategory, findBestMatchingPost } from '../src/config/blogCategories.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else if (/route\.(js|jsx|ts)$/.test(name)) out.push(full);
+  }
+  return out;
+}
+
+test('withApiHandler routes never destructure a non-existent `request` key', () => {
+  const offenders = walk(path.join(root, 'src/app/api')).filter((file) => {
+    const src = readFileSync(file, 'utf8');
+    return src.includes('withApiHandler(') && /async\s*\(\s*\{[^}]*\brequest\b[^}]*\}\s*\)/.test(src);
+  });
+  assert.deepEqual(offenders.map((f) => path.relative(root, f)), []);
+});
+
+test('fetchJson surfaces HTML gateway timeouts as readable errors', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response('<html>504 Gateway Timeout</html>', { status: 504 });
+  try {
+    await assert.rejects(fetchJson('/x'), (err) => {
+      assert.equal(err.status, 504);
+      assert.equal(err.code, 'TIMEOUT');
+      assert.ok(!/Unexpected token/.test(err.message));
+      return true;
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('fetchJson rejects ok:false payloads with the server message', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ ok: false, code: 'LINKEDIN_TOKEN_EXPIRED', error: 'Token expired' }), { status: 400 });
+  try {
+    await assert.rejects(fetchJson('/x'), { message: 'Token expired', code: 'LINKEDIN_TOKEN_EXPIRED' });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('LinkedIn prompt embeds format, compliance and hashtags', () => {
+  const prompt = buildLinkedInCopyPrompt({ title: 'BPC-157 evidence', tags: ['Peptides', 'Longevity Medicine'] }, { tone: 'short' });
+  assert.match(prompt, /MAX 140 characters/);
+  assert.match(prompt, /No cure claims/);
+  assert.match(prompt, /#Peptides #LongevityMedicine #AtlasHealth/);
+  assert.match(prompt, /400–650/);
+});
+
+test('hashtags are normalised, unique and capped at 5', () => {
+  const tags = normaliseHashtags(['A b', 'A b', 'C', 'Dd', 'Ee', 'Ff', 'Gg']);
+  assert.ok(tags.length <= 5);
+  assert.equal(new Set(tags).size, tags.length);
+  assert.ok(tags.every((t) => /^#[A-Za-z0-9]+$/.test(t)));
+});
+
+test('link is inserted above the trailing hashtag line', () => {
+  const out = composeFinalCommentary('Hook\n\nBody?\n\n#A #B #C', 'https://x.com/blog/a');
+  const lines = out.split('\n').filter(Boolean);
+  assert.equal(lines.at(-1), '#A #B #C');
+  assert.match(lines.at(-2), /https:\/\/x\.com\/blog\/a/);
+});
+
+test('lint flags URLs and long hooks, passes a well-formed post', () => {
+  const good = `${'Short hook.'}\nWhy it matters.\n\n${'→ insight '.repeat(50)}\n\nWhat do you see in clinic?\n\n#A #B #C #D`;
+  assert.ok(lintLinkedInCopy(good).every((c) => c.ok), JSON.stringify(lintLinkedInCopy(good)));
+  const bad = lintLinkedInCopy(`${'x'.repeat(200)}\nhttps://example.com`);
+  assert.equal(bad.find((c) => c.id === 'hook').ok, false);
+  assert.equal(bad.find((c) => c.id === 'nourl').ok, false);
+});
+
+test('cleanGeneratedCopy strips fences and markdown bold', () => {
+  assert.equal(cleanGeneratedCopy('```text\n**Hook**\n\n\n\nBody\n```'), 'Hook\n\nBody');
+});
+
+test('status mapping follows the unified taxonomy', () => {
+  assert.equal(linkedInStatusOf({ id: '1', linkedInShared: true }).status, 'active');
+  assert.equal(linkedInStatusOf({ id: '1', linkedInPublishStatus: 'failed' }).status, 'failed');
+  assert.equal(linkedInStatusOf({ id: '1' }, { publishingId: '1' }).status, 'processing');
+  assert.equal(linkedInStatusOf({ id: '1' }).status, 'pending');
+});
+
+test('blog categories normalize legacy & cron categories consistently', () => {
+  assert.equal(normalizeBlogCategory('Immune Support').id, 'immune');
+  assert.equal(normalizeBlogCategory('Hormone Optimization').id, 'hormonal');
+  assert.equal(normalizeBlogCategory('Peptide Therapeutics').id, 'recovery');
+  assert.equal(normalizeBlogCategory('Clinical Operations').id, 'clinical-ops');
+});
+
+test('groupPostsByCategory excludes drafts and groups by canonical category', () => {
+  const groups = groupPostsByCategory([
+    { slug: 'a', title: 'A', category: 'Immune Support', status: 'published' },
+    { slug: 'b', title: 'B', category: 'Hormone Optimization', status: 'published' },
+    { slug: 'c', title: 'C', category: 'Immune Support', status: 'draft' },
+  ]);
+  assert.equal(groups.length, 2);
+  assert.equal(groups.find((g) => g.id === 'immune').posts.length, 1);
+});
+
+test('findBestMatchingPost prioritizes topic match and falls back to most recent', () => {
+  const posts = [
+    { slug: 'old-bpc', title: 'BPC-157 Clinical Review', category: 'Recovery & Repair', tags: ['bpc-157'], publishDate: '2026-01-01', status: 'published' },
+    { slug: 'newest', title: 'NAD+ Cellular Protocols', category: 'Longevity & Anti-Aging', tags: ['nad'], publishDate: '2026-06-01', status: 'published' },
+  ];
+  const matched = findBestMatchingPost(posts, ['BPC-157', 'peptides']);
+  assert.equal(matched.post.slug, 'old-bpc');
+  assert.equal(matched.matched, true);
+
+  const fallback = findBestMatchingPost(posts, ['unrelated-topic']);
+  assert.equal(fallback.post.slug, 'newest');
+  assert.equal(fallback.matched, false);
+});

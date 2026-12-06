@@ -37,6 +37,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import PageHeroCard from '@/components/ui/PageHeroCard';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
+import PricingHeroActions from '@/components/pricing/shared/PricingHeroActions';
 import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 import CatalogPricingBridgeBar from '@/components/shared/CatalogPricingBridgeBar';
 import { usePricingViewMode } from '@/hooks/pricing/usePricingViewMode';
@@ -339,7 +340,6 @@ export default function PelletsPriceListClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProfile, setSelectedProfile] = useState('all'); // 'all' | 'female' | 'male' | 'trocar'
-  const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [copiedPelletUrl, setCopiedPelletUrl] = useState(false);
   const [copiedPelletWhatsApp, setCopiedPelletWhatsApp] = useState(false);
   const [cartItems, setCartItems] = useState({}); // { [id]: { single: number, pack10: number } }
@@ -770,8 +770,11 @@ export default function PelletsPriceListClient({
       width: '145px',
       align: 'right',
       render: (_, row) => {
-        const eur = row.pricing?.wholesalePriceEur || row.pricing?.price_eur || row.pricing?.costPriceEur || 0;
-        const pack10Eur = row.pricing?.pack10PriceEur || (eur * 10 * 0.90); // 10% institutional discount
+        const resolved = resolveProduct(row);
+        const baseWholesale = row.pricing?.wholesalePriceEur || row.pricing?.price_eur || row.pricing?.costPriceEur || 0;
+        const eur = resolved.primaryPrice ?? baseWholesale;
+        const ratio = baseWholesale > 0 && resolved.primaryPrice ? resolved.primaryPrice / baseWholesale : 1;
+        const pack10Eur = row.pricing?.pack10PriceEur ? Number((row.pricing.pack10PriceEur * ratio).toFixed(2)) : (eur * 10 * 0.90); // 10% institutional discount
         const currentQty = cartItems[row.id]?.pack10 || 0;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
@@ -941,11 +944,11 @@ export default function PelletsPriceListClient({
           packSize: row.strength || row.trocarSize || 'EU GMP Blister',
         }}
         currency={currency}
-        unitPrice={Number(row.pricing?.wholesalePriceEur ?? row.pricing?.price_eur ?? 0)}
+        unitPrice={Number(resolveProduct(row).primaryPrice ?? row.pricing?.wholesalePriceEur ?? row.pricing?.price_eur ?? 0)}
         categoryLabel="BHRT Hormone Pellets"
       />
     </div>
-  ), [isEs, currency]);
+  ), [isEs, currency, resolveProduct]);
 
   // Contextual KPI values (server-computed for global scope; dynamic for filtered scope — Rule #22)
   const kpiProducts = scopeMode === 'all' ? initialProducts : filteredProducts;
@@ -976,12 +979,7 @@ export default function PelletsPriceListClient({
         summaryTitle: isEs ? 'Pellets Hormonales Subcutáneos' : 'Subcutaneous Hormone Pellets',
         summarySubtitle: `${currency} · ${initialProducts.length} SKUs · EU GMP`,
         atlasAiLabel: isEs ? 'Consultar a Atlas AI' : 'Ask Atlas AI',
-        primaryAction: {
-          label: isEs ? 'Guía de Trócar' : 'Trocar Guide',
-          onClick: () => {
-            if (typeof window !== 'undefined') window.location.href = '/guides/hormone-pellets-implantation';
-          },
-        },
+        primaryAction: null,
       },
     },
     [isEs, currency, initialProducts.length]
@@ -1039,34 +1037,11 @@ export default function PelletsPriceListClient({
         navItems: pelletRailNavItems,
         activeNavId: selectedCategory,
         onSelectNav: (id) => setSelectedCategory(id),
-        propertiesTitle: isEs ? 'Contexto de Tarifa' : 'Schedule Context',
-        properties: [
-          { label: isEs ? 'Moneda' : 'Currency', value: currency },
-          { label: isEs ? 'Formulaciones' : 'SKUs', value: `${filteredProducts.length} / ${initialProducts.length}` },
-          { label: isEs ? 'Pureza' : 'Standard', value: '≥99.5% USP / E-Beam' },
-          { label: 'Ref', value: 'DOC-EU-PELLET-2026', copyable: true },
-        ],
-        primaryAction: {
-          label: isEs ? 'Solicitar Presupuesto' : 'Request Quote',
-          icon: FileText,
-          onClick: () => setIsInquiryDrawerOpen(true),
-        },
-        secondaryActions: [
-          {
-            label: isEs ? 'Tarifa PDF' : 'Preview PDF',
-            icon: Download,
-            onClick: () => setIsPdfPreviewOpen(true),
-          },
-          {
-            label: isEs ? 'Compartir' : 'Share',
-            icon: Share2,
-            onClick: handleShare,
-          },
-        ],
         links: [
+          { label: isEs ? 'Compendio 3-en-1 ↗' : '3-in-1 Compendium ↗', href: `/pricing/compendium?lang=${lang}&currency=${currency}` },
           { label: isEs ? 'Guía Técnica de Trócar ↗' : 'Interactive Trocar Guide ↗', href: '/guides/hormone-pellets-implantation' },
         ],
-        mobileTriggerLabel: isEs ? 'Categorías & Tarifa' : 'Categories & Context',
+        mobileTriggerLabel: isEs ? 'Categorías' : 'Categories',
       }}
       floatingSlots={
         <>
@@ -1158,7 +1133,22 @@ export default function PelletsPriceListClient({
             <PelletPricePdfPreviewModal
               isOpen={isPdfPreviewOpen}
               onClose={() => setIsPdfPreviewOpen(false)}
-              products={initialProducts}
+              products={initialProducts.map((p) => {
+                const resolved = resolveProduct(p);
+                const baseWholesale = p.pricing?.wholesalePriceEur ?? p.pricing?.price_eur ?? 0;
+                if (!resolved?.primaryPrice || !baseWholesale || resolved.primaryPrice === baseWholesale) return p;
+                const ratio = resolved.primaryPrice / baseWholesale;
+                return {
+                  ...p,
+                  pricing: {
+                    ...(p.pricing || {}),
+                    wholesalePriceEur: resolved.primaryPrice,
+                    pack10PriceEur: p.pricing?.pack10PriceEur
+                      ? Number((p.pricing.pack10PriceEur * ratio).toFixed(2))
+                      : Number((resolved.primaryPrice * 10 * 0.9).toFixed(2)),
+                  },
+                };
+              })}
               currency={currency}
               currencySymbol={currencySymbol}
               formatPrice={formatPrice}
@@ -1172,7 +1162,6 @@ export default function PelletsPriceListClient({
     >
         {/* ── UNIFIED COMPACT GCP RESOURCE HERO (Consistent across all platform screens) ── */}
         <PageHeroCard
-          className="mobile-hide"
           brandRight="EU GMP CERTIFIED"
           badges={[
             isEs ? 'E-Beam SAL 10⁻⁶ · POM' : 'E-Beam SAL 10⁻⁶ · POM',
@@ -1192,133 +1181,39 @@ export default function PelletsPriceListClient({
               : 'Sterile bioidentical hormone pellets (≥99.5% USP/EP, 0% hepatic first-pass) & surgical trocar kits with Pack ×10 (-10%) volume pricing.'
           }
           actions={
-            <>
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={() => setIsPdfPreviewOpen(true)}
-                title={isEs ? 'Vista Previa Oficial A4 / Guardar PDF' : 'Official A4 Preview / Save PDF'}
-                style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <FileText size={13} color="#5f6368" />
-                <span>{isEs ? 'Tarifa PDF' : 'Preview PDF'}</span>
-              </button>
-
-              <div style={{ position: 'relative' }}>
-                <button
-                  type="button"
-                  className="gcp-btn-secondary"
-                  onClick={() => setShareMenuOpen((v) => !v)}
-                  title={isEs ? 'Compartir enlace o mensaje WhatsApp' : 'Share link or WhatsApp pitch'}
-                  style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <Share2 size={13} color="#5f6368" />
-                  <span>{isEs ? 'Compartir ▾' : 'Share ▾'}</span>
-                </button>
-                {shareMenuOpen && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      right: 0,
-                      top: 'calc(100% + 6px)',
-                      zIndex: 80,
-                      minWidth: '220px',
-                      background: '#ffffff',
-                      border: '1px solid #dadce0',
-                      borderRadius: '8px',
-                      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
-                      padding: '6px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '2px',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (typeof window !== 'undefined') navigator.clipboard?.writeText(window.location.href);
-                        setCopiedPelletUrl(true);
-                        setShareMenuOpen(false);
-                        setTimeout(() => setCopiedPelletUrl(false), 2000);
-                      }}
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        border: 'none',
-                        background: 'transparent',
-                        color: '#202124',
-                        fontSize: '0.76rem',
-                        fontWeight: 600,
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {copiedPelletUrl ? (isEs ? 'Enlace copiado ✓' : 'Link Copied ✓') : (isEs ? 'Copiar enlace filtrado' : 'Copy Filtered Link')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (typeof window !== 'undefined') {
-                          const profileLabel = selectedProfile === 'female'
-                            ? 'Female BHRT & Gynecology'
-                            : selectedProfile === 'male'
-                              ? 'Male TRT & Andrology'
-                              : 'Bioidentical Hormone Pellets';
-                          const pitch = `Good morning Dr. [Last Name],\n\nAs a brief clinical reference for your ${profileLabel} practice, I am sharing our pre-filtered EU GMP sterile bioidentical hormone pellet formulary:\n\n• ${profileLabel} Formulary:\n${window.location.href}\n\nZero-order sustained release kinetics, ≥99.5% USP/EP purity, and sterile trocar implantation kits are detailed on the page. Should you require Certificates of Analysis (CoAs) or prescription coordination, please let me know.\n\nKind regards,\n[Your Name]`;
-                          navigator.clipboard?.writeText(pitch);
-                        }
-                        setCopiedPelletWhatsApp(true);
-                        setShareMenuOpen(false);
-                        setTimeout(() => setCopiedPelletWhatsApp(false), 2000);
-                      }}
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        border: 'none',
-                        background: 'transparent',
-                        color: '#202124',
-                        fontSize: '0.76rem',
-                        fontWeight: 600,
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {copiedPelletWhatsApp ? (isEs ? 'Mensaje copiado ✓' : 'Pitch Copied ✓') : (isEs ? 'Copiar mensaje WhatsApp' : 'Copy WhatsApp Pitch')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShareMenuOpen(false);
-                        handleShare();
-                      }}
-                      style={{
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        border: 'none',
-                        background: 'transparent',
-                        color: '#202124',
-                        fontSize: '0.76rem',
-                        fontWeight: 600,
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {isEs ? 'Compartir en dispositivo…' : 'Share via Device…'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                onClick={() => setIsInquiryDrawerOpen(true)}
-                style={{ height: '36px', padding: '0 13px', fontSize: '0.78rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <FileText size={13} />
-                <span>{isEs ? 'Solicitar Presupuesto' : 'Request Quote'}</span>
-              </button>
-            </>
+            <PricingHeroActions
+              isEs={isEs}
+              pdfLabel={isEs ? 'Tarifa PDF' : 'PDF Schedule'}
+              onOpenPdf={() => setIsPdfPreviewOpen(true)}
+              onCopyLink={() => {
+                if (typeof window !== 'undefined') navigator.clipboard?.writeText(window.location.href);
+                setCopiedPelletUrl(true);
+                toast.success(isEs ? 'Enlace copiado ✓' : 'Link copied ✓');
+                setTimeout(() => setCopiedPelletUrl(false), 2000);
+              }}
+              copiedLink={copiedPelletUrl}
+              onCopyWhatsApp={() => {
+                if (typeof window !== 'undefined') {
+                  const profileLabel = selectedProfile === 'female'
+                    ? (isEs ? 'BHRT Femenina y Ginecología' : 'Female BHRT & Gynecology')
+                    : selectedProfile === 'male'
+                      ? (isEs ? 'TRT Masculina y Andrología' : 'Male TRT & Andrology')
+                      : (isEs ? 'Pellets Hormonales Bioidénticos EU GMP' : 'Bioidentical Hormone Pellets');
+                  const pitch = isEs
+                    ? `Hola Dr./Dra.,\n\nComparto el formulario oficial EU GMP de Pellets Hormonales Bioidénticos para ${profileLabel}:\n\n• Catálogo y Tarifas (${profileLabel}):\n${window.location.href}\n\nIncluye cinética de liberación de orden cero (3,5–6 meses), pureza ≥99.5% USP/EP, esterilización E-Beam SAL 10⁻⁶ y kits de trócar estériles. Quedo a su disposición para CoAs por lote o coordinación clínica.\n\nUn saludo cordial.`
+                    : `Good morning Dr. [Last Name],\n\nAs a brief clinical reference for your ${profileLabel} practice, I am sharing our pre-filtered EU GMP sterile bioidentical hormone pellet formulary:\n\n• ${profileLabel} Formulary:\n${window.location.href}\n\nZero-order sustained release kinetics, ≥99.5% USP/EP purity, and sterile trocar implantation kits are detailed on the page. Should you require Certificates of Analysis (CoAs) or prescription coordination, please let me know.\n\nKind regards,\n[Your Name]`;
+                  navigator.clipboard?.writeText(pitch);
+                }
+                setCopiedPelletWhatsApp(true);
+                toast.success(isEs ? 'Mensaje WhatsApp copiado ✓' : 'WhatsApp pitch copied ✓');
+                setTimeout(() => setCopiedPelletWhatsApp(false), 2000);
+              }}
+              copiedWhatsApp={copiedPelletWhatsApp}
+              onDeviceShare={handleShare}
+              compendiumPdfHref={`/pricing/compendium/pdf?lang=${lang}&currency=${currency}`}
+              primaryLabel={isEs ? 'Solicitar Presupuesto' : 'Request Quote'}
+              onPrimaryClick={() => setIsInquiryDrawerOpen(true)}
+            />
           }
         />
         <PublicWholesalePricingBanner
@@ -1327,130 +1222,7 @@ export default function PelletsPriceListClient({
           lang={lang}
         />
 
-        {/* ── 4 KPIs with Scope Switcher (Strict Golden Rule #22) ── */}
-        <div className="pellets-kpi-bar">
-          {/* Mobile compact 1-line KPI summary strip (shown instead of full grid on mobile) */}
-          <div className="pellets-kpi-mobile-strip" style={{ marginBottom: '8px' }}>
-            <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.80rem' }}>
-              {activeCount} {isEs ? 'formulaciones' : 'SKUs'}
-            </span>
-            <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>·</span>
-            <span style={{ color: '#003666', fontWeight: 700 }}>
-              {kpiPriceStats.minUnit > 0
-                ? `${formatPrice(kpiPriceStats.minUnit)}–${formatPrice(kpiPriceStats.maxUnit)}`
-                : '—'}
-            </span>
-            <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>·</span>
-            <span style={{ color: '#16a34a', fontWeight: 700 }}>-10% Pack ×10</span>
-            <button
-              type="button"
-              className="pellets-kpi-mobile-toggle"
-              onClick={() => setIsMobileKpiExpanded((v) => !v)}
-              aria-expanded={isMobileKpiExpanded}
-            >
-              {isEs ? 'KPIs' : 'KPIs'}
-              {isMobileKpiExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </button>
-          </div>
-          <div className="pellets-kpi-header">
-            <div className="pellets-kpi-title">
-              <Award size={16} color="#003666" />
-              <span>{isEs ? 'Resumen Métrico Institucional' : 'Institutional Summary & Scope'}</span>
-            </div>
-
-            {/* Currency FX + Scope Switcher */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              {currency !== 'EUR' && (
-                <span style={{
-                  fontSize: '0.70rem',
-                  fontWeight: 600,
-                  color: '#0369a1',
-                  backgroundColor: '#f0f9ff',
-                  border: '1px solid #bae6fd',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                }}>
-                  FX: 1 EUR = {FX_RATES_FROM_EUR[currency]} {currency}
-                </span>
-              )}
-              <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                {isEs ? 'Alcance:' : 'Scope:'}
-              </span>
-              <div className="gcp-segmented-switch">
-                <button
-                  type="button"
-                  className={`gcp-segmented-btn ${scopeMode === 'all' ? 'active' : ''}`}
-                  onClick={() => setScopeMode('all')}
-                >
-                  {isEs ? `Base Global (${initialProducts.length})` : `All Database (${initialProducts.length})`}
-                </button>
-                <button
-                  type="button"
-                  className={`gcp-segmented-btn ${scopeMode === 'filtered' ? 'active' : ''}`}
-                  onClick={() => setScopeMode('filtered')}
-                >
-                  {isEs ? `Filtro Activo (${filteredProducts.length})` : `Filtered (${filteredProducts.length})`}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className={`pellets-kpi-grid${isMobileKpiExpanded ? ' is-expanded' : ''}`}>
-            <div className="pellets-kpi-card">
-              <span className="pellets-kpi-card-label">
-                {isEs ? 'Formulaciones Disponibles' : 'Sterile Formulations'}
-              </span>
-              <span className="pellets-kpi-card-val">
-                {activeCount} {isEs ? 'Líneas' : 'SKUs'}
-              </span>
-              <span className="pellets-kpi-card-sub">
-                ≥99.5% USP Bioidentical Pure
-              </span>
-            </div>
-
-            <div className="pellets-kpi-card">
-              <span className="pellets-kpi-card-label">
-                {isEs ? 'Rango Tarifario B2B' : 'Wholesale Price Range'}
-              </span>
-              <span className="pellets-kpi-card-val">
-                {kpiPriceStats.minUnit > 0
-                  ? `${formatPrice(kpiPriceStats.minUnit)} – ${formatPrice(kpiPriceStats.maxUnit)}`
-                  : '—'}
-              </span>
-              <span className="pellets-kpi-card-sub">
-                {isEs ? 'Tarifa mayorista oficial' : 'Official wholesale tariff'}
-              </span>
-            </div>
-
-            <div className="pellets-kpi-card">
-              <span className="pellets-kpi-card-label">
-                {isEs ? 'Ahorro Pack ×10 Institucional' : 'Pack ×10 Tier Savings'}
-              </span>
-              <span className="pellets-kpi-card-val" style={{ color: '#16a34a' }}>
-                {isEs ? '-10% Descuento Volumen' : '-10% Volume Discount'}
-              </span>
-              <span className="pellets-kpi-card-sub">
-                {kpiPriceStats.minPack10 > 0
-                  ? (isEs ? `Desde ${formatPrice(kpiPriceStats.minPack10)} / caja ×10` : `From ${formatPrice(kpiPriceStats.minPack10)} / 10-pack box`)
-                  : '—'}
-              </span>
-            </div>
-
-            <div className="pellets-kpi-card">
-              <span className="pellets-kpi-card-label">
-                {isEs ? 'Ventana Cinética Meseta' : 'Zero-Order Release'}
-              </span>
-              <span className="pellets-kpi-card-val">
-                {isEs ? '3.5 a 6 Meses' : '3.5 to 6 Months'}
-              </span>
-              <span className="pellets-kpi-card-sub">
-                {isEs ? 'Sin picos ni valles séricos' : 'Steady state without fluctuations'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Content Layout (Left rail handled by PricingScheduleShell -> AtlasLeftRailLayout) ── */}
+        {/* ── Content Layout (Strict Rule #7: Global Search Bar FIRST, followed by KPI Strip Rule #22) ── */}
         <div style={{ minWidth: 0 }}>
           {/* Main Table Column */}
           <div style={{ minWidth: 0 }}>
@@ -1591,6 +1363,129 @@ export default function PelletsPriceListClient({
                   </button>
                 </div>
               )}
+            </div>
+
+            {/* ── 4 KPIs with Scope Switcher (Strict Golden Rule #22) ── */}
+            <div className="pellets-kpi-bar">
+              {/* Mobile compact 1-line KPI summary strip (shown instead of full grid on mobile) */}
+              <div className="pellets-kpi-mobile-strip" style={{ marginBottom: '8px' }}>
+                <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.80rem' }}>
+                  {activeCount} {isEs ? 'formulaciones' : 'SKUs'}
+                </span>
+                <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>·</span>
+                <span style={{ color: '#003666', fontWeight: 700 }}>
+                  {kpiPriceStats.minUnit > 0
+                    ? `${formatPrice(kpiPriceStats.minUnit)}–${formatPrice(kpiPriceStats.maxUnit)}`
+                    : '—'}
+                </span>
+                <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>·</span>
+                <span style={{ color: '#16a34a', fontWeight: 700 }}>-10% Pack ×10</span>
+                <button
+                  type="button"
+                  className="pellets-kpi-mobile-toggle"
+                  onClick={() => setIsMobileKpiExpanded((v) => !v)}
+                  aria-expanded={isMobileKpiExpanded}
+                >
+                  {isEs ? 'KPIs' : 'KPIs'}
+                  {isMobileKpiExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
+              </div>
+              <div className="pellets-kpi-header">
+                <div className="pellets-kpi-title">
+                  <Award size={16} color="#003666" />
+                  <span>{isEs ? 'Resumen Métrico Institucional' : 'Institutional Summary & Scope'}</span>
+                </div>
+
+                {/* Currency FX + Scope Switcher */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {currency !== 'EUR' && (
+                    <span style={{
+                      fontSize: '0.70rem',
+                      fontWeight: 600,
+                      color: '#0369a1',
+                      backgroundColor: '#f0f9ff',
+                      border: '1px solid #bae6fd',
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                    }}>
+                      FX: 1 EUR = {FX_RATES_FROM_EUR[currency]} {currency}
+                    </span>
+                  )}
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                    {isEs ? 'Alcance:' : 'Scope:'}
+                  </span>
+                  <div className="gcp-segmented-switch">
+                    <button
+                      type="button"
+                      className={`gcp-segmented-btn ${scopeMode === 'all' ? 'active' : ''}`}
+                      onClick={() => setScopeMode('all')}
+                    >
+                      {isEs ? `Base Global (${initialProducts.length})` : `All Database (${initialProducts.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      className={`gcp-segmented-btn ${scopeMode === 'filtered' ? 'active' : ''}`}
+                      onClick={() => setScopeMode('filtered')}
+                    >
+                      {isEs ? `Filtro Activo (${filteredProducts.length})` : `Filtered (${filteredProducts.length})`}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={`pellets-kpi-grid${isMobileKpiExpanded ? ' is-expanded' : ''}`}>
+                <div className="pellets-kpi-card">
+                  <span className="pellets-kpi-card-label">
+                    {isEs ? 'Formulaciones Disponibles' : 'Sterile Formulations'}
+                  </span>
+                  <span className="pellets-kpi-card-val">
+                    {activeCount} {isEs ? 'Líneas' : 'SKUs'}
+                  </span>
+                  <span className="pellets-kpi-card-sub">
+                    ≥99.5% USP Bioidentical Pure
+                  </span>
+                </div>
+
+                <div className="pellets-kpi-card">
+                  <span className="pellets-kpi-card-label">
+                    {isEs ? 'Rango Tarifario B2B' : 'Wholesale Price Range'}
+                  </span>
+                  <span className="pellets-kpi-card-val">
+                    {kpiPriceStats.minUnit > 0
+                      ? `${formatPrice(kpiPriceStats.minUnit)} – ${formatPrice(kpiPriceStats.maxUnit)}`
+                      : '—'}
+                  </span>
+                  <span className="pellets-kpi-card-sub">
+                    {isEs ? 'Tarifa mayorista oficial' : 'Official wholesale tariff'}
+                  </span>
+                </div>
+
+                <div className="pellets-kpi-card">
+                  <span className="pellets-kpi-card-label">
+                    {isEs ? 'Ahorro Pack ×10 Institucional' : 'Pack ×10 Tier Savings'}
+                  </span>
+                  <span className="pellets-kpi-card-val" style={{ color: '#16a34a' }}>
+                    {isEs ? '-10% Descuento Volumen' : '-10% Volume Discount'}
+                  </span>
+                  <span className="pellets-kpi-card-sub">
+                    {kpiPriceStats.minPack10 > 0
+                      ? (isEs ? `Desde ${formatPrice(kpiPriceStats.minPack10)} / caja ×10` : `From ${formatPrice(kpiPriceStats.minPack10)} / 10-pack box`)
+                      : '—'}
+                  </span>
+                </div>
+
+                <div className="pellets-kpi-card">
+                  <span className="pellets-kpi-card-label">
+                    {isEs ? 'Ventana Cinética Meseta' : 'Zero-Order Release'}
+                  </span>
+                  <span className="pellets-kpi-card-val">
+                    {isEs ? '3.5 a 6 Meses' : '3.5 to 6 Months'}
+                  </span>
+                  <span className="pellets-kpi-card-sub">
+                    {isEs ? 'Sin picos ni valles séricos' : 'Steady state without fluctuations'}
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* DataTable (Strict Rule #3 & Rule #4 + Symmetric Mobile Card UX) */}

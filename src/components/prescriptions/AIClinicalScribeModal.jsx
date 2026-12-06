@@ -12,9 +12,12 @@ import {
   Calendar, 
   Copy, 
   Plus, 
-  Send 
+  Send,
+  Mic,
+  MicOff
 } from '@/lib/icons';
 import notifier from '@/services/NotificationService';
+import { useVoiceDictation } from '@/hooks/useVoiceDictation';
 
 import AIContextBadge from '@/components/ui/AIContextBadge';
 import { useDoctorAiQuota } from '@/hooks/useDoctorAiQuota';
@@ -35,11 +38,18 @@ export default function AIClinicalScribeModal({
   patient = null
 }) {
   const [notes, setNotes] = useState('');
+  const [dictationLang, setDictationLang] = useState('en-US');
   const [isLoading, setIsLoading] = useState(false);
   const [parsedResult, setParsedResult] = useState(null);
   const [isQuotaModalOpen, setIsQuotaModalOpen] = useState(false);
 
   const quota = useDoctorAiQuota();
+  const voice = useVoiceDictation({
+    lang: dictationLang,
+    onTranscript: (chunk) => {
+      setNotes((prev) => (prev ? `${prev.trimEnd()} ${chunk}` : chunk));
+    },
+  });
 
   if (!isOpen) return null;
 
@@ -172,9 +182,63 @@ export default function AIClinicalScribeModal({
         <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem 1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Notes Input Area */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-              Doctor's Freeform Consultation Notes or Dictation:
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', margin: 0 }}>
+                Doctor's Freeform Consultation Notes or Dictation:
+              </label>
+              {voice.isSupported && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <select
+                    value={dictationLang}
+                    onChange={(e) => setDictationLang(e.target.value)}
+                    disabled={voice.isListening}
+                    aria-label="Dictation language"
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      padding: '4px 8px',
+                      borderRadius: '6px',
+                      border: '1px solid #cbd5e1',
+                      backgroundColor: '#f8fafc',
+                      color: '#334155',
+                    }}
+                  >
+                    <option value="en-US">EN</option>
+                    <option value="es-ES">ES</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={voice.toggle}
+                    disabled={isLoading}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '5px 10px',
+                      minHeight: '34px',
+                      borderRadius: '8px',
+                      border: `1px solid ${voice.isListening ? '#fecaca' : '#cbd5e1'}`,
+                      backgroundColor: voice.isListening ? '#fef2f2' : '#ffffff',
+                      color: voice.isListening ? '#dc2626' : '#0f172a',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {voice.isListening ? <MicOff size={14} /> : <Mic size={14} />}
+                    <span>{voice.isListening ? 'Stop Dictation' : 'Dictate Notes'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+            {voice.isListening && (
+              <div style={{ fontSize: '0.74rem', color: '#dc2626', fontWeight: 700, marginBottom: '0.4rem' }}>
+                Recording clinical dictation…{' '}
+                {voice.interimText && (
+                  <span style={{ color: '#475569', fontWeight: 500, fontStyle: 'italic' }}>{voice.interimText}</span>
+                )}
+              </div>
+            )}
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

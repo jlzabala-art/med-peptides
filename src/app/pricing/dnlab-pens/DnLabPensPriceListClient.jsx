@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   FileText,
@@ -22,6 +23,8 @@ import {
   List,
   Copy,
   MessageCircle,
+  MessageSquare,
+  Mail,
   ExternalLink,
 } from '@/lib/icons';
 import toast from 'react-hot-toast';
@@ -29,23 +32,30 @@ import DataTable from '@/components/ui/DataTable';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import CopyableId from '@/components/ui/CopyableId';
 import PageHeroCard from '@/components/ui/PageHeroCard';
-import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
-import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
+import CatalogPricingBridgeBar from '@/components/shared/CatalogPricingBridgeBar';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';
+import PricingHeroActions from '@/components/pricing/shared/PricingHeroActions';
 import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 import PriceScheduleRowActions from '@/components/pricing/shared/PriceScheduleRowActions';
-import { useAuth } from '@/context/AuthContext';
+import { usePricing } from '@/hooks/usePricing';
 import PriceScheduleExpandedActions from '@/components/pricing/shared/PriceScheduleExpandedActions';
 import PenDialVisualizer from '@/components/reconstitution/PenDialVisualizer';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import {
-  generateAtlasPensDossierPdf,
   formatAtlasPenSku,
   computePerMlRatio,
 } from '@/lib/pdf/pensDossierPdf';
+import { resolvePeptideScientificProfile } from '@/lib/pdf/peptideScientificResolver';
+import { localizePenField } from '@/lib/pdf/peptideClinicalSpanishTranslator';
+import { FX_RATES_FROM_EUR, CURRENCY_SYMBOLS } from '@/constants/fxRates';
 import './dnlab-pens.css';
+
+const PenPricePdfPreviewModal = dynamic(
+  () => import('@/components/pricing/PenPricePdfPreviewModal'),
+  { ssr: false }
+);
 
 function scaleDoseBreakdown(breakdown = '', baseClicks = 10, targetClicks = 10) {
   if (!breakdown) return `${targetClicks} units active`;
@@ -116,20 +126,29 @@ function PenEditorialCard({
   onToggleExpand,
   renderDetailPanel,
   onPrescribe,
+  unitPrice = 0,
+  currencySymbol = '€',
   isEs,
   lang,
 }) {
   const variants = Array.isArray(row.variants) && row.variants.length > 0 ? row.variants : [{}];
   const safeIdx = Math.min(activeVariantIdx, variants.length - 1);
   const variant = variants[safeIdx] || variants[0];
+  const isBundle = Boolean(variant.isBundle || row.isBundle || variant.presentation === 'Bundle');
   const accentColor = row.categoryColor || '#1d4ed8';
-  const atlasSku = formatAtlasPenSku(row.sku, displayIndex);
-  const perMlRatio = computePerMlRatio(variant.concentration, variant.volume);
+  const atlasSku = formatAtlasPenSku(variant.sku || row.sku, displayIndex);
+  const perMlRatio = isBundle
+    ? (isEs ? `Pack ${variant.penCount || 2} plumas` : `${variant.penCount || 2}-Pen Bundle`)
+    : computePerMlRatio(variant.concentration, variant.volume);
   const clicksLabel = variant.clicksRange || String(variant.clicksPerDose || 10);
   const yieldLabel =
     variant.dosesPerPenLabel ||
     `${getDosesPerPen(variant)} ${isEs ? 'dosis' : 'doses'}`;
-  const calcHref = getCalculatorUrlForPen(row, variant, lang);
+  const resolvedFeeNum = Number(unitPrice || 0);
+  const feeDisplay =
+    Number.isFinite(resolvedFeeNum) && resolvedFeeNum > 0
+      ? `${currencySymbol.trim()} ${resolvedFeeNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : (isEs ? 'Bajo consulta' : 'On request');
 
   return (
     <article
@@ -166,14 +185,33 @@ function PenEditorialCard({
                 {row.category}
               </span>
               <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 600 }}>
-                {variant.volume || '3 mL'} · {variant.totalUnits || 300} {isEs ? 'clics' : 'clicks'}
+                {isBundle
+                  ? `${variant.volume || `${variant.penCount || 2} × 3 mL`} · ${isEs ? 'Sin volumen mínimo expuesto' : 'Multi-Pen Pack'}`
+                  : `${variant.volume || '3 mL'} · ${variant.totalUnits || 300} ${isEs ? 'clics' : 'clicks'}`}
               </span>
             </div>
           </div>
         </div>
 
         <div className="atlas-pen-ec-ratio-wrap">
-          <span className="atlas-pen-ec-ratio">{perMlRatio}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <span className="atlas-pen-ec-ratio">{perMlRatio}</span>
+            <span
+              style={{
+                padding: '3px 9px',
+                borderRadius: '6px',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                color: '#003666',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {feeDisplay} EXW
+            </span>
+          </div>
           {variants.length > 1 && (
             <div className="atlas-pen-ec-variant-pills" role="group" aria-label={isEs ? 'Concentración' : 'Strength'}>
               {variants.map((v, idx) => {
@@ -212,9 +250,11 @@ function PenEditorialCard({
         </div>
 
         <div className="atlas-pen-ec-metric" style={{ '--pen-accent': accentColor }}>
-          <span className="atlas-pen-ec-metric-label">{isEs ? 'DIAL PEN (U-100)' : 'U-100 PEN DIAL'}</span>
+          <span className="atlas-pen-ec-metric-label">{isEs ? 'DIAL MECÁNICO' : 'PEN CLICK-DIAL'}</span>
           <span className="atlas-pen-ec-metric-val">
-            {clicksLabel} {isEs ? 'clics' : 'clicks'}
+            {isBundle
+              ? (isEs ? 'Por pluma (0.01 mL)' : 'Per pen (0.01 mL)')
+              : `${clicksLabel} ${isEs ? 'clics' : 'clicks'}`}
           </span>
         </div>
 
@@ -252,15 +292,27 @@ function PenEditorialCard({
 
       {/* Clinical Footnote + GCP Monochromatic Action Bar (1 Primary + 2 Monochrome Secondary = 1x3 Symmetric Row) */}
       <div className="atlas-pen-ec-footer">
-        <p className="atlas-pen-ec-footnote">
-          <strong>{isEs ? 'Momento y nota clínica:' : 'Timing & clinical note:'}</strong>{' '}
-          {row.timing && (
+        <div className="atlas-pen-ec-footnote" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <div>
+            <strong>{isEs ? 'Administración:' : 'Timing:'}</strong>{' '}
             <span style={{ color: '#0f172a', fontWeight: 700 }}>
-              {row.timing} ·{' '}
+              {localizePenField(row.timing, isEs) || (isEs ? 'Subcutánea · 2–8 °C (BUD 30 días)' : 'Subcutaneous · 2–8 °C (30d BUD)')}
             </span>
-          )}
-          <span>{row.description}</span>
-        </p>
+          </div>
+          {(() => {
+            const sciMech = resolvePeptideScientificProfile(row, { isEs })?.mechanism;
+            const noteText = (isEs && sciMech) ? sciMech : (row.description || sciMech || '');
+            if (!noteText) return null;
+            return (
+              <details style={{ fontSize: '0.73rem', color: '#475569' }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 650, color: '#003666', userSelect: 'none' }}>
+                  {isEs ? 'Ver nota farmacológica' : 'View pharmacology note'}
+                </summary>
+                <p style={{ margin: '4px 0 0 0', lineHeight: 1.4 }}>{noteText}</p>
+              </details>
+            );
+          })()}
+        </div>
 
         <div className="atlas-pen-ec-actions">
           {/* Primary Action: Protocol Builder Toggle / Stepper (Rules #40 & #57) */}
@@ -337,11 +389,38 @@ export default function DnLabPensClient({
   initialLang = 'en',
 }) {
   const workspace = usePublicWorkspace();
-  const { user } = useAuth();
   const [localLang, setLocalLang] = useState(initialLang === 'es' ? 'es' : 'en');
   const lang = workspace?.lang || localLang || 'en';
   const isEs = lang === 'es';
   const currency = workspace?.currency || initialCurrency || 'USD';
+  const { isAdmin, isGuest: isPenGuest, pricingRole, resolve: resolvePenPricing } = usePricing({ currency });
+
+  const resolvePenUnitPrice = useCallback(
+    (item, variant = null) => {
+      const target = variant || item?.variants?.[0] || item || {};
+      const eurMult = FX_RATES_FROM_EUR[currency] || 1;
+      const baseEur = Number(
+        target?.wholesalePriceEur ??
+          target?.wholesalePrice ??
+          item?.wholesalePriceEur ??
+          item?.wholesalePrice ??
+          0
+      );
+      if ((isPenGuest || pricingRole === 'guest') && baseEur > 0) {
+        return Math.round((baseEur * eurMult + Number.EPSILON) * 100) / 100;
+      }
+      const resolved = resolvePenPricing(target);
+      const raw = Number(
+        resolved?.primaryPrice ??
+          target?.clinicPrice ??
+          item?.clinicPrice ??
+          0
+      );
+      if (raw > 0) return raw;
+      return baseEur > 0 ? Math.round((baseEur * eurMult + Number.EPSILON) * 100) / 100 : 0;
+    },
+    [resolvePenPricing, isPenGuest, pricingRole, currency]
+  );
 
   const handleLangChange = useCallback(
     (nextLang) => {
@@ -360,8 +439,20 @@ export default function DnLabPensClient({
   );
 
   const [viewMode, setViewMode] = useState('cards'); // 'cards' (default editorial brochure) | 'table'
+  const [scopeMode, setScopeMode] = useState('filtered');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+
+  const handleViewModeChange = useCallback((nextMode) => {
+    const normalized = nextMode === 'table' ? 'table' : 'cards';
+    setViewMode(normalized);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (normalized === 'table') url.searchParams.set('view', 'table');
+      else url.searchParams.delete('view');
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, []);
 
   useEffect(() => {
     if (initialLang === 'es' && workspace?.setLang && workspace?.lang !== 'es') {
@@ -371,15 +462,20 @@ export default function DnLabPensClient({
       const sp = new URLSearchParams(window.location.search);
       const q = sp.get('q');
       const cat = sp.get('category') || sp.get('cat');
+      const v = sp.get('view');
       if (q) setSearchQuery(q);
       if (cat) setSelectedCategory(cat);
+      if (v === 'table') setViewMode('table');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [selectedItemForInquiry, setSelectedItemForInquiry] = useState(null);
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingPdf] = useState(false);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+  const [pdfProtocolOverride, setPdfProtocolOverride] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedPitch, setCopiedPitch] = useState(false);
 
   // Per-row interactive variant index, expanded simulator state, dial slider, & protocol selection
   const [selectedVariantIdx, setSelectedVariantIdx] = useState({});
@@ -526,48 +622,16 @@ export default function DnLabPensClient({
   }, []);
 
   const handleExportPdf = useCallback(
-    async ({ forceFullFormulary = false, customProtocolItems = null } = {}) => {
-      if (isExportingPdf) return;
-      setIsExportingPdf(true);
-      try {
-        const activeProtocolList = Array.isArray(customProtocolItems) && customProtocolItems.length > 0
+    ({ forceFullFormulary = false, customProtocolItems = null } = {}) => {
+      const activeProtocolList =
+        Array.isArray(customProtocolItems) && customProtocolItems.length > 0
           ? customProtocolItems
           : protocolItemsList;
-        const useProtocol = !forceFullFormulary && activeProtocolList.length > 0;
-        const pensCount = activeProtocolList.reduce((acc, it) => acc + (it.qty || 1), 0);
-        await generateAtlasPensDossierPdf({
-          products: filteredProducts.length > 0 ? filteredProducts : initialProducts,
-          protocolItems: useProtocol ? activeProtocolList : [],
-          selectedVariants: selectedVariantIdx,
-          lang,
-          selectedCategory,
-        });
-        toast.success(
-          useProtocol
-            ? (isEs
-                ? `Guía visual de protocolo (${pensCount} pens) lista ✓`
-                : `Personalized pen dosing guide (${pensCount} pens) ready ✓`)
-            : (isEs
-                ? 'Guía clínica visual PDF lista para previsualización ✓'
-                : 'Visual clinical pen dosing guide ready for preview ✓')
-        );
-      } catch (err) {
-        console.error('[PensPDF] Error generating PDF:', err);
-        toast.error(isEs ? 'No se pudo generar el PDF' : 'Could not generate PDF');
-      } finally {
-        setIsExportingPdf(false);
-      }
+      const useProtocol = !forceFullFormulary && activeProtocolList.length > 0;
+      setPdfProtocolOverride(useProtocol ? activeProtocolList : []);
+      setIsPdfModalOpen(true);
     },
-    [
-      isExportingPdf,
-      protocolItemsList,
-      filteredProducts,
-      initialProducts,
-      selectedVariantIdx,
-      lang,
-      selectedCategory,
-      isEs,
-    ]
+    [protocolItemsList]
   );
 
   // Bidirectional listener: allows Atlas AI Clinical Copilot to load recommended pens into Supply Summary & export PDF in 1 click
@@ -646,6 +710,22 @@ export default function DnLabPensClient({
     }
   }, [lang, currency, isEs]);
 
+  const handleCopyWhatsAppPitch = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/pricing/pens?lang=${lang}&currency=${currency}`;
+    const pitch = isEs
+      ? `Hola Dr./Dra.,\n\nTe comparto nuestra guía clínica y tarifa B2B de Plumas Multidosis 3 mL (${initialProducts.length} fórmulas · ${totalVariantsCount} presentaciones en tarifa ${currency} Ex-Works):\n\n• Catálogo y Dossier Vol. II:\n${shareUrl}\n\nCalibración de dial mecánico: 1 clic = 0,01 mL (máx. 60 clics/giro), pureza ≥99.0% HPLC y cadena de frío 2–8 °C. Dentro del enlace puedes descargar la ficha completa en PDF.\n\nUn abrazo.`
+      : `Good morning Dr. [Last Name],\n\nSharing our Pre-Filled 3 mL Multi-Dose Peptide Pens clinical schedule (${initialProducts.length} formulas · ${totalVariantsCount} presentations, EXW ${currency}):\n\n• Formulary & Vol. II Dossier:\n${shareUrl}\n\nMechanical click-dial calibration (1 click = 0.01 mL · max 60 clicks/turn), ≥99.0% HPLC purity, and cold-chain 2–8°C. You can preview and download the full scientific dossier PDF directly inside.\n\nKind regards.`;
+    try {
+      await navigator.clipboard.writeText(pitch);
+      setCopiedPitch(true);
+      toast.success(isEs ? 'Mensaje WhatsApp copiado ✓' : 'WhatsApp pitch copied ✓');
+      setTimeout(() => setCopiedPitch(false), 2400);
+    } catch {
+      toast.error(isEs ? 'No se pudo copiar el mensaje' : 'Copy failed');
+    }
+  }, [lang, currency, isEs, initialProducts.length, totalVariantsCount]);
+
   // Structured catalog inventory & active protocol selection for Atlas AI
   const atlasCatalogInventory = useMemo(() => {
     return (initialProducts || []).map((p) => ({
@@ -705,19 +785,19 @@ export default function DnLabPensClient({
         name: isEs
           ? `Guía de Bolígrafos Precargados · ${initialProducts.length} Fórmulas (${totalVariantsCount} SKUs)`
           : `Peptide Pen Dosing Guide · ${initialProducts.length} Formulas (${totalVariantsCount} SKUs)`,
-        badgeLabel: 'U-100 · 2–8°C',
+        badgeLabel: isEs ? '1 clic = 0.01 mL · 2–8°C' : '1 click = 0.01 mL · 2–8°C',
         sectionTitle: isEs
-          ? 'Guía Clínica Armonizada de Bolígrafos Precargados (Estándar U-100)'
-          : 'Atlas Health Pre-filled Multi-Dose Peptide Pens · U-100 Clinical Formulary',
+          ? 'Guía Clínica Armonizada de Plumas Multidosis 3 mL (Dial Mecánico)'
+          : 'Atlas Health Pre-Filled 3 mL Multi-Dose Peptide Pens · Clinical Formulary',
         keyActives: isEs
-          ? '20 bolígrafos multidosis estériles (38 presentaciones armonizadas en cartuchos de 2 mL, 2.4 mL y 3 mL): BPC-157/TB-500 (6/9, 7.5/7.5 y 15/22.5 mg), KPV (10 y 15 mg), CJC-1295 No DAC (3 y 30 mg), CJC-1295/Ipamorelin (3/6, 5/10 y 6/6 mg), IGF-1 LR3 (300 mcg y 3 mg), Ipamorelin (6 y 15 mg), MGF (2.4 mg), CJC/Ipamorelin/DSIP (3/6/6 mg), DSIP (2 mg), Epithalon (30 y 100 mg), Humanin (30 mg), MOTS-c (15, 30, 40 y 60 mg), NAD+ (300, 750 y 1050 mg), SS-31 Elamipretide (30 mg), GHK-Cu (30, 60 y 100 mg), GLOW Stack, KLOW Stack, hCG (5000 IU), Kisspeptin-10 (3 y 15 mg) y PT-141 (20 y 15 mg).'
-          : '20 sterile multi-dose peptide pens (38 harmonized strength SKUs across 2 mL, 2.4 mL, and 3 mL cartridges): BPC-157/TB-500 (6/9, 7.5/7.5 & 15/22.5 mg), KPV (10 & 15 mg), CJC-1295 No DAC (3 & 30 mg), CJC-1295/Ipamorelin (3/6, 5/10 & 6/6 mg), IGF-1 LR3 (300 mcg & 3 mg), Ipamorelin (6 & 15 mg), MGF (2.4 mg), CJC/Ipamorelin/DSIP (3/6/6 mg), DSIP (2 mg), Epithalon (30 & 100 mg), Humanin (30 mg), MOTS-c (15, 30, 40 & 60 mg), NAD+ (300, 750 & 1050 mg), SS-31 Elamipretide (30 mg), GHK-Cu (30, 60 & 100 mg), GLOW Stack, KLOW Stack, hCG (5000 IU), Kisspeptin-10 (3 & 15 mg), and PT-141 (20 & 15 mg).',
+          ? `${initialProducts.length} plumas multidosis estériles del Hub UE (${totalVariantsCount} presentaciones armonizadas de 3 mL): BPC-157, TB-500, Semaglutide, Tirzepatide, Retatrutide, MOTS-c, NAD+, SS-31, Epithalon, GHK-Cu, Stack TB+BPC+GHK, CJC-1295 / Ipamorelin, DSIP, Selank, Semax, hCG, Kisspeptin-10 y PT-141.`
+          : `${initialProducts.length} sterile EU Hub multi-dose peptide pens (${totalVariantsCount} 3 mL presentations): BPC-157, TB-500, Semaglutide, Tirzepatide, Retatrutide, MOTS-c, NAD+, SS-31, Epithalon, GHK-Cu, TB+BPC+GHK Stack, CJC-1295 / Ipamorelin, DSIP, Selank, Semax, hCG, Kisspeptin-10, and PT-141.`,
         mechanisms: isEs
-          ? 'Conversión mecánica U-100: 100 clics = 1 mL (1 clic = 0.01 mL). Cartuchos precargados estériles de uso individual multidosis listos para administrar (NO requieren reconstitución ni agua bacteriostática). Agujas 31G / 32G × 4 mm. Conservación en frío 2°C–8°C protegida de la luz (estabilidad 30 días tras primera punción).'
-          : 'Mechanical U-100 dial conversion: 100 clicks = 1 mL (1 click = 0.01 mL). Single-patient multi-dose sterile pre-filled cartridges requiring ZERO reconstitution or bacteriostatic water mixing. Compatible with 31G / 32G × 4 mm pen needles. Refrigerated cold-chain 2°C–8°C protected from light (30-day BUD once pierced).',
+          ? 'Calibración mecánica de dial por clics: 1 clic = 0.01 mL (máx. 60 clics/giro · 300 clics por cartucho de 3 mL). Cartuchos precargados estériles listos para administrar sin reconstitución manual. Agujas 31G / 32G × 4 mm. Conservación en frío 2°C–8°C (estabilidad 30 días tras apertura).'
+          : 'Mechanical click-dial calibration: 1 click = 0.01 mL (max 60 clicks/turn · 300 clicks per 3 mL cartridge). Pre-filled sterile cartridges requiring ZERO manual reconstitution. Compatible with 31G / 32G × 4 mm needles. Cold-chain 2°C–8°C (30-day BUD once pierced).',
         welcomeIntro: isEs
-          ? 'Consulta cálculos exactos de clics U-100 a mg/mcg, comparativas entre presentaciones (MOTS-c 15/30/40/60 mg, NAD+ 300/750/1050 mg, GHK-Cu 30/60/100 mg, SS-31 30 mg), sinergias de combinación o revisión clínica de los bolígrafos añadidos a tu protocolo.'
-          : 'Ask about exact U-100 click-to-dose math, strength comparisons across presentations (MOTS-c 15/30/40/60 mg, NAD+ 300/750/1050 mg, GHK-Cu 30/60/100 mg, SS-31 30 mg), safe multi-pen stacking, or a clinical review of the pens selected in your Supply Summary.',
+          ? 'Consulta cálculos exactos de clics a mg/mcg (1 clic = 0.01 mL), comparativas entre concentraciones o revisión clínica de las plumas añadidas a tu protocolo.'
+          : 'Ask about exact click-to-dose math (1 click = 0.01 mL), strength comparisons across cartridges, or a clinical review of the pens selected in your Supply Summary.',
         activeCategory: selectedCategory,
         searchQuery,
         filteredCount: filteredProducts.length,
@@ -725,13 +805,10 @@ export default function DnLabPensClient({
       },
       bottomBar: {
         hidden: protocolItemsList.length > 0,
-        summaryTitle: isEs ? 'Guía de Plumas Precargadas' : 'Peptide Pen Dosing Guide',
-        summarySubtitle: `${filteredProducts.length} ${isEs ? 'fórmulas' : 'formulas'} · 100 clicks = 1 mL`,
+        summaryTitle: isEs ? 'Plumas Multidosis 3 mL' : '3 mL Multi-Dose Pens',
+        summarySubtitle: `${filteredProducts.length} ${isEs ? 'fórmulas · 1 clic = 0.01 mL' : 'formulas · 1 click = 0.01 mL'}`,
         atlasAiLabel: isEs ? 'Consultar a Atlas AI' : 'Ask Atlas AI',
-        primaryAction: {
-          label: isEs ? 'Guía PDF' : 'Export PDF Guide',
-          onClick: () => handleExportPdf(),
-        },
+        primaryAction: null,
       },
     },
     [
@@ -953,7 +1030,7 @@ export default function DnLabPensClient({
                   {isEs ? 'Pauta Lista para Enviar al Paciente (Sin Salir de la Guía)' : 'Ready-to-Share Patient Instructions (Inline)'}
                 </span>
                 <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 650 }}>
-                  100 clicks = 1.00 mL · {currentVariant.volume || '3 mL'}
+                  {isEs ? '1 clic = 0.01 mL · máx. 60/giro' : '1 click = 0.01 mL · max 60/turn'} · {currentVariant.volume || '3 mL'}
                 </span>
               </div>
 
@@ -1014,7 +1091,7 @@ export default function DnLabPensClient({
               <PriceScheduleExpandedActions
                 item={row}
                 currency={currency}
-                unitPrice={Number(currentVariant?.clinicPrice ?? row.clinicPrice ?? row.price ?? 0)}
+                unitPrice={resolvePenUnitPrice(row, currentVariant)}
                 categoryLabel="Peptide Pens"
                 onPrescribe={(r) => {
                   setSelectedItemForInquiry(r);
@@ -1029,7 +1106,7 @@ export default function DnLabPensClient({
         </div>
       );
     },
-    [selectedVariantIdx, dialSettings, isEs, lang, currency, handleSelectVariantForProduct]
+    [selectedVariantIdx, dialSettings, isEs, lang, currency, handleSelectVariantForProduct, resolvePenUnitPrice]
   );
 
   // Compact Table Mode Columns (Optional toggle for physicians who prefer dense spreadsheet view)
@@ -1060,6 +1137,7 @@ export default function DnLabPensClient({
         render: (val, row) => (
           <div className="atlas-pen-variant-matrix">
             {(row.variants || []).map((v, idx) => {
+              const vBundle = Boolean(v.isBundle || row.isBundle || v.presentation === 'Bundle');
               const clicksLabel = v.clicksRange || String(v.clicksPerDose || 10);
               const durationLabel = v.dosesPerPenLabel || `${getDosesPerPen(v)} ${isEs ? 'dosis' : 'doses'}`;
               return (
@@ -1071,16 +1149,31 @@ export default function DnLabPensClient({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                     <span className="atlas-pen-strength-pill" style={{ width: 'fit-content' }}>{v.concentration}</span>
                     <span style={{ fontSize: '0.68rem', color: '#475569', fontWeight: 650 }}>
-                      {computePerMlRatio(v.concentration, v.volume)} · {v.volume || '3 mL'}
+                      {vBundle ? (v.volume || `${v.penCount || 2} × 3 mL`) : `${computePerMlRatio(v.concentration, v.volume)} · ${v.volume || '3 mL'}`}
                     </span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                     <span style={{ fontWeight: 750, color: '#0f172a', fontSize: '0.78rem' }}>
-                      <span style={{ color: '#003666' }}>{clicksLabel} {isEs ? 'clics' : 'clicks'}</span> · {v.doseBreakdown}
+                      {vBundle ? (
+                        v.doseBreakdown
+                      ) : (
+                        <>
+                          <span style={{ color: '#003666' }}>{clicksLabel} {isEs ? 'clics' : 'clicks'}</span> · {v.doseBreakdown}
+                        </>
+                      )}
                     </span>
                     <span style={{ fontSize: '0.69rem', color: '#64748b' }}>{v.frequency}</span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px' }}>
+                    {(() => {
+                      const vFee = resolvePenUnitPrice(row, v);
+                      const sym = (CURRENCY_SYMBOLS[currency] || '€').trim();
+                      return vFee > 0 ? (
+                        <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003666', fontVariantNumeric: 'tabular-nums' }}>
+                          {sym} {vFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EXW
+                        </span>
+                      ) : null;
+                    })()}
                     <span style={{ fontSize: '0.70rem', fontWeight: 750, color: '#065f46', background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '2px 7px', borderRadius: '6px' }}>
                       {durationLabel}
                     </span>
@@ -1103,7 +1196,7 @@ export default function DnLabPensClient({
           <PriceScheduleRowActions
             item={row}
             currency={currency}
-            unitPrice={Number(row.clinicPrice ?? row.price ?? 0)}
+            unitPrice={resolvePenUnitPrice(row)}
             categoryLabel="Peptide Pens"
             onPrescribe={(r) => {
               setSelectedItemForInquiry(r);
@@ -1113,7 +1206,7 @@ export default function DnLabPensClient({
         ),
       },
     ],
-    [isEs, currency]
+    [isEs, currency, resolvePenUnitPrice]
   );
 
   const breadcrumbItems = useMemo(
@@ -1141,56 +1234,41 @@ export default function DnLabPensClient({
     <PricingScheduleShell
       rootClassName="dnlab-page-root atlas-page-bg"
       mainClassName="dnlab-container"
-      activeFormat="pens"
-      switcherLang={lang}
-      switcherCurrency={currency}
       headerProps={{
+        brandHref: '/pricing',
+        loginRedirect: '/pricing/pens',
         lang,
         onLangChange: handleLangChange,
         currency,
         onCurrencyChange: handleCurrencyChange,
         hideAiButton: false,
         hideContactButton: true,
-        hideCopyButton: true,
         breadcrumb: breadcrumbItems,
       }}
+      topBridgeSlot={
+        <CatalogPricingBridgeBar
+          activeMode={viewMode === 'cards' ? 'catalog' : 'pricing'}
+          slug="pens"
+          lang={lang}
+          onViewModeChange={handleViewModeChange}
+        />
+      }
+      footerProps={{ lang }}
       railProps={{
         title: isEs ? 'Plumas de Péptidos' : 'Peptide Pens',
         status: 'published',
-        statusLabel: 'U-100',
+        statusLabel: '3 mL · EU Hub',
         entityId: 'DOC-ATL-PENS-2026',
         storageKey: 'atlas_rail_pens_formulary',
         navTitle: isEs ? 'Especialidades' : 'Specialties',
         navItems: penRailNavItems,
         activeNavId: selectedCategory,
         onSelectNav: (id) => setSelectedCategory(id),
-        propertiesTitle: isEs ? 'Resumen de Tarifa' : 'Formulary Context',
-        properties: [
-          { label: isEs ? 'Fórmulas' : 'Formulas', value: `${filteredProducts.length} / ${initialProducts.length}` },
-          { label: isEs ? 'SKUs (2–3 mL)' : 'SKUs (2–3 mL)', value: String(totalVariantsCount) },
-          { label: isEs ? 'Estándar' : 'Dial', value: '100 clicks = 1 mL' },
-          { label: 'Ref', value: 'DOC-ATL-PENS-2026', copyable: true },
+        links: [
+          { label: isEs ? 'Compendio 3-en-1 ↗' : '3-in-1 Compendium ↗', href: `/pricing/compendium?lang=${lang}&currency=${currency}` },
+          { label: isEs ? 'Calculadora de Dial ↗' : 'Click Dial Calculator ↗', href: `/calculator?format=pen${isEs ? '&lang=es' : ''}` },
         ],
-        primaryAction: {
-          label: isEs ? 'Exportar Guía PDF' : 'Export PDF Guide',
-          icon: FileText,
-          onClick: () => handleExportPdf(),
-        },
-        secondaryActions: [
-          {
-            label: isEs ? 'Calculadora U-100' : 'U-100 Calculator',
-            icon: Calculator,
-            onClick: () => {
-              if (typeof window !== 'undefined') window.location.href = `/calculator?format=pen${isEs ? '&lang=es' : ''}`;
-            },
-          },
-          {
-            label: copiedLink ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share'),
-            icon: Share2,
-            onClick: handleShare,
-          },
-        ],
-        mobileTriggerLabel: isEs ? 'Especialidades & Info' : 'Specialties & Info',
+        mobileTriggerLabel: isEs ? 'Especialidades' : 'Specialties',
       }}
       floatingSlots={
         <>
@@ -1320,112 +1398,52 @@ export default function DnLabPensClient({
         <PageHeroCard
           brandRight={isEs ? 'FORMULARIO CLÍNICO' : 'CLINICAL FORMULARY'}
           badges={[
-            'U-100: 100 clicks = 1 mL',
-            '≥99.2% HPLC · 2–8°C',
+            isEs ? 'Dial: 1 clic = 0.01 mL' : 'Dial: 1 click = 0.01 mL',
+            '≥99.0% HPLC · 2–8°C',
+            'EXW · EU Hub',
           ]}
           metaItems={[{ label: 'REF:', value: 'DOC-ATL-PENS-2026', mono: true }]}
           title={
             isEs
-              ? 'Bolígrafos Precargados de Péptidos · Guía Clínica de Dosificación'
-              : 'Pre-filled Multi-Dose Peptide Pens · Clinical Dosing Guide'
+              ? 'Plumas Multidosis de Péptidos (3 mL) · Tarifa Ex-Works'
+              : 'Multi-Dose Peptide Pens (3 mL) · Ex-Works B2B Schedule'
           }
           subtitle={
             isEs
-              ? `Formulario clínico armonizado (${initialProducts.length} fórmulas · ${totalVariantsCount} presentaciones en 2–3 mL) con dial mecánico U-100 (1 clic = 0.01 mL) y constructor de protocolo en PDF.`
-              : `Harmonized clinical formulary (${initialProducts.length} formulas · ${totalVariantsCount} strength SKUs across 2–3 mL) with U-100 click-dial dosing (1 click = 0.01 mL) and 1-page PDF Protocol Builder.`
+              ? `Formulario clínico europeo (${initialProducts.length} fórmulas · ${totalVariantsCount} presentaciones de 3 mL) con dial mecánico por clics (1 clic = 0.01 mL), tarifas Ex-Works en ${currency} y PDF oficial.`
+              : `European clinical formulary (${initialProducts.length} formulas · ${totalVariantsCount} 3 mL presentations) with mechanical click-dial dosing (1 click = 0.01 mL), EXW ${currency} schedule, and official PDF export.`
           }
           actions={
-            <>
-              <Link
-                href={`/calculator?format=pen${isEs ? '&lang=es' : ''}`}
-                className="gcp-btn-secondary"
-                style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Calculator size={14} color="#5f6368" />
-                <span>{isEs ? 'Calculadora' : 'Calculator'}</span>
-              </Link>
-
-              <button
-                type="button"
-                className="gcp-btn-secondary"
-                onClick={handleShare}
-                style={{ height: '36px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 650, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                {copiedLink ? <Check size={14} color="#16a34a" /> : <Share2 size={14} color="#5f6368" />}
-                <span>{copiedLink ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share')}</span>
-              </button>
-
-              <button
-                type="button"
-                className="gcp-btn-primary"
-                disabled={isExportingPdf}
-                onClick={() => handleExportPdf()}
-                style={{ height: '36px', padding: '0 13px', fontSize: '0.78rem', fontWeight: 750, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <FileText size={14} />
-                <span>
-                  {isExportingPdf
-                    ? (isEs ? 'Generando...' : 'Generating...')
-                    : protocolItemsList.length > 0
-                      ? (isEs ? `Protocolo PDF (${totalProtocolPens})` : `Protocol PDF (${totalProtocolPens})`)
-                      : (isEs ? 'Exportar Guía PDF' : 'Export PDF Guide')}
-                </span>
-              </button>
-            </>
+            <PricingHeroActions
+              isEs={isEs}
+              pdfLabel={
+                protocolItemsList.length > 0
+                  ? (isEs ? `Protocolo PDF (${totalProtocolPens})` : `Protocol PDF (${totalProtocolPens})`)
+                  : (isEs ? 'Tarifa PDF' : 'PDF Schedule')
+              }
+              onOpenPdf={() => handleExportPdf()}
+              isExportingPdf={isExportingPdf}
+              onCopyLink={handleShare}
+              copiedLink={copiedLink}
+              onCopyWhatsApp={handleCopyWhatsAppPitch}
+              copiedWhatsApp={copiedPitch}
+              compendiumPdfHref={`/pricing/compendium/pdf?lang=${lang}&currency=${currency}`}
+              primaryLabel={isEs ? 'Consultar' : 'Inquire'}
+              onPrimaryClick={() => {
+                setSelectedItemForInquiry(null);
+                setIsInquiryDrawerOpen(true);
+              }}
+            />
           }
         />
-        {/* ── 4 COMPACT GCP KPI SUMMARY CARDS + SCOPE INDICATOR (Rule #22) ── */}
-        <section className="atlas-pens-kpi-section" aria-label="Portfolio Summary KPIs">
-          <div className="atlas-pens-kpi-header">
-            <span className="atlas-pens-kpi-kicker">
-              {isEs ? 'RESUMEN DEL PORFOLIO Y ALCANCE' : 'PORTFOLIO SUMMARY & SCOPE'}
-            </span>
-            <span className="atlas-pens-kpi-scope-badge">
-              {selectedCategory !== 'ALL' || searchQuery.trim()
-                ? `${isEs ? 'Filtro Activo' : 'Active Filter'} (${filteredProducts.length} / ${initialProducts.length} Pens)`
-                : `${isEs ? 'Formulario Completo' : 'Entire Formulary'} (${initialProducts.length} Pens · ${totalVariantsCount} SKUs)`}
-            </span>
-          </div>
 
-          <div className="atlas-pens-kpi-grid">
-            <div className="atlas-pens-kpi-card">
-              <span className="atlas-pens-kpi-val">{filteredProducts.length}</span>
-              <span className="atlas-pens-kpi-label">
-                {isEs ? 'BOLÍGRAFOS FORMULADOS' : 'FORMULATED PENS'}
-              </span>
-            </div>
-
-            <div className="atlas-pens-kpi-card">
-              <span className="atlas-pens-kpi-val">
-                {filteredProducts.reduce((acc, p) => acc + (p.variants?.length || 1), 0)}
-              </span>
-              <span className="atlas-pens-kpi-label">
-                {isEs ? 'PRESENTACIONES (2–3 ML)' : 'STRENGTH SKUS (2–3 ML)'}
-              </span>
-            </div>
-
-            <div className="atlas-pens-kpi-card">
-              <span className="atlas-pens-kpi-val">100 clicks</span>
-              <span className="atlas-pens-kpi-label">
-                {isEs ? 'ESTÁNDAR U-100 (= 1 ML)' : 'U-100 DIAL (= 1.00 ML)'}
-              </span>
-            </div>
-
-            <div className="atlas-pens-kpi-card">
-              <span className="atlas-pens-kpi-val" style={{ color: '#059669' }}>≥ 99.2%</span>
-              <span className="atlas-pens-kpi-label">
-                {isEs ? 'PUREZA HPLC · 2°C–8°C' : 'HPLC PURITY · 2°C–8°C'}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* ── SEARCH BAR + VIEW MODE SWITCHER (Rule #7) ── */}
+        {/* ── BANNER + SEARCH BAR FIRST (Rule #7) + CATEGORY PILLS + 4 KPIs (Rule #22) ── */}
         <PublicWholesalePricingBanner
-          isGuest={!user}
-          loginRedirect="/pricing/dnlab-pens"
+          isGuest={!isAdmin && (isPenGuest || !pricingRole || pricingRole === 'guest')}
+          loginRedirect="/pricing/pens"
           lang={lang}
         />
+
         <div className="atlas-pens-toolbar-row">
           <div style={{ flex: 1, minWidth: 0 }}>
             <GlobalSearchBar
@@ -1445,22 +1463,31 @@ export default function DnLabPensClient({
             />
           </div>
 
+          <Link
+            href={`/calculator?format=pen${isEs ? '&lang=es' : ''}`}
+            className="gcp-btn-secondary"
+            style={{ height: '40px', padding: '0 12px', fontSize: '0.76rem', fontWeight: 650, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
+          >
+            <Calculator size={14} color="#5f6368" />
+            <span>{isEs ? 'Calculadora Dial' : 'Dial Calculator'}</span>
+          </Link>
+
           <div className="atlas-pens-view-switch" role="group" aria-label={isEs ? 'Modo de vista' : 'View mode'}>
             <button
               type="button"
               className={viewMode === 'cards' ? 'active' : ''}
-              onClick={() => setViewMode('cards')}
+              onClick={() => handleViewModeChange('cards')}
             >
               <LayoutGrid size={14} />
-              <span>{isEs ? 'Guía Visual' : 'Visual Guide'}</span>
+              <span>{isEs ? 'Tarjetas' : 'Cards'}</span>
             </button>
             <button
               type="button"
               className={viewMode === 'table' ? 'active' : ''}
-              onClick={() => setViewMode('table')}
+              onClick={() => handleViewModeChange('table')}
             >
               <List size={14} />
-              <span>{isEs ? 'Tabla Compacta' : 'Compact Table'}</span>
+              <span>{isEs ? 'Tarifa B2B' : 'B2B Table'}</span>
             </button>
           </div>
         </div>
@@ -1479,6 +1506,72 @@ export default function DnLabPensClient({
             </button>
           ))}
         </div>
+
+        {/* ── 4 COMPACT GCP KPI SUMMARY CARDS + INTERACTIVE SCOPE SWITCHER (Rule #22) ── */}
+        <section className="atlas-pens-kpi-section" aria-label="Portfolio Summary KPIs">
+          <div className="atlas-pens-kpi-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
+            <span className="atlas-pens-kpi-kicker">
+              {isEs ? 'RESUMEN MÉTRICO INSTITUCIONAL' : 'PORTFOLIO SUMMARY & SCOPE'}
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span className="atlas-pens-kpi-scope-badge">
+                {scopeMode === 'filtered' && (selectedCategory !== 'ALL' || searchQuery.trim())
+                  ? `${isEs ? 'Filtro Activo' : 'Active Filter'} (${filteredProducts.length} / ${initialProducts.length} ${isEs ? 'Plumas' : 'Pens'})`
+                  : `${isEs ? 'Base Global' : 'Entire Formulary'} (${initialProducts.length} ${isEs ? 'Plumas' : 'Pens'} · ${totalVariantsCount} SKUs)`}
+              </span>
+              <div className="gcp-segmented-switch">
+                <button
+                  type="button"
+                  className={`gcp-segmented-btn ${scopeMode === 'filtered' ? 'active' : ''}`}
+                  onClick={() => setScopeMode('filtered')}
+                >
+                  {isEs ? `Filtros Activos (${filteredProducts.length})` : `Active (${filteredProducts.length})`}
+                </button>
+                <button
+                  type="button"
+                  className={`gcp-segmented-btn ${scopeMode === 'all' ? 'active' : ''}`}
+                  onClick={() => setScopeMode('all')}
+                >
+                  {isEs ? `Global (${initialProducts.length})` : `All (${initialProducts.length})`}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="atlas-pens-kpi-grid">
+            <div className="atlas-pens-kpi-card">
+              <span className="atlas-pens-kpi-val">
+                {scopeMode === 'all' ? initialProducts.length : filteredProducts.length}
+              </span>
+              <span className="atlas-pens-kpi-label">
+                {isEs ? 'PLUMAS FORMULADAS' : 'FORMULATED PENS'}
+              </span>
+            </div>
+
+            <div className="atlas-pens-kpi-card">
+              <span className="atlas-pens-kpi-val">
+                {(scopeMode === 'all' ? initialProducts : filteredProducts).reduce((acc, p) => acc + (p.variants?.length || 1), 0)}
+              </span>
+              <span className="atlas-pens-kpi-label">
+                {isEs ? 'PRESENTACIONES (2–3 ML)' : 'STRENGTH SKUS (2–3 ML)'}
+              </span>
+            </div>
+
+            <div className="atlas-pens-kpi-card">
+              <span className="atlas-pens-kpi-val">0.01 mL</span>
+              <span className="atlas-pens-kpi-label">
+                {isEs ? '1 CLIC DIAL MECÁNICO' : '1 CLICK DIAL STEP'}
+              </span>
+            </div>
+
+            <div className="atlas-pens-kpi-card">
+              <span className="atlas-pens-kpi-val" style={{ color: '#059669' }}>≥ 99.0%</span>
+              <span className="atlas-pens-kpi-label">
+                {isEs ? 'PUREZA HPLC · 2°C–8°C' : 'HPLC PURITY · 2°C–8°C'}
+              </span>
+            </div>
+          </div>
+        </section>
 
         {/* ── MAIN CONTENT: VISUAL EDITORIAL CARDS (DEFAULT) OR COMPACT TABLE ── */}
         {viewMode === 'cards' ? (
@@ -1517,6 +1610,8 @@ export default function DnLabPensClient({
                           setSelectedItemForInquiry(item);
                           setIsInquiryDrawerOpen(true);
                         }}
+                        unitPrice={resolvePenUnitPrice(row, row.variants?.[activeVarIdx] || row.variants?.[0])}
+                        currencySymbol={CURRENCY_SYMBOLS[currency] || '€'}
                         isEs={isEs}
                         lang={lang}
                       />
@@ -1558,12 +1653,25 @@ export default function DnLabPensClient({
           />
         )}
 
-        {/* Executive Verification Footer Note */}
+        {/* Executive Verification & Ex-Works Shipping Footer Note */}
         <p style={{ textAlign: 'center', fontSize: '0.75rem', color: '#64748b', marginTop: '1.5rem' }}>
           {isEs
-            ? 'Verificar siempre la concentración dispensada y la calibración U-100 del dial antes de administrar. Uso exclusivo para profesionales sanitarios.'
-            : 'Verify the dispensed concentration and U-100 pen dial calibration before administration. For licensed healthcare professionals & clinics.'}
+            ? 'Tarifas Ex-Works (EXW · Hub Europeo). El coste de envío en cadena de frío (2–8 °C) varía según destino. Verificar siempre la concentración dispensada y los clics del dial antes de administrar.'
+            : 'All tariffs are Ex-Works (EXW · EU Hub). Refrigerated shipping (2–8 °C) varies by destination. Always verify dispensed cartridge concentration and mechanical click-dial calibration before administration.'}
         </p>
+
+        {/* Unified Clinical Formulary / Dossier PDF Preview Modal */}
+        <PenPricePdfPreviewModal
+          isOpen={isPdfModalOpen}
+          onClose={() => setIsPdfModalOpen(false)}
+          products={filteredProducts.length > 0 ? filteredProducts : initialProducts}
+          protocolItems={Array.isArray(pdfProtocolOverride) ? pdfProtocolOverride : []}
+          selectedVariants={selectedVariantIdx}
+          selectedCategory={selectedCategory}
+          currency={currency}
+          lang={lang}
+          resolvePrice={resolvePenUnitPrice}
+        />
     </PricingScheduleShell>
   );
 }

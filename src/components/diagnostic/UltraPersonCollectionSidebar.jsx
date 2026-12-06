@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import { Award, ShieldCheck, Zap, FlaskConical, Mail } from '@/lib/icons';
 import GcpFilterRail from '@/components/ui/GcpFilterRail';
 
@@ -98,6 +99,9 @@ export default function UltraPersonCollectionSidebar({
         steps={steps}
         actions={actions}
       />
+      <div className="gcp-sb-card" style={{ padding: '0.25rem 0.75rem 0.75rem' }}>
+        <SidebarBlogLink topic="Compounding" hints={['hormonal', 'bhrt', 'recovery']} lang={lang} />
+      </div>
     </aside>
   );
 }

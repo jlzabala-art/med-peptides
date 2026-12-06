@@ -259,6 +259,7 @@ function ScheduleOverviewMobileCard({
 export default function PriceSchedulesOverviewTable({
   schedules,
   isAdmin = false,
+  lang = 'en',
   onSelectGroup,
   onOpenShareModal,
   onOpenRecipientsModal,
@@ -267,10 +268,11 @@ export default function PriceSchedulesOverviewTable({
   onWhatsAppShare,
   onClearFilters
 }) {
+  const isEs = lang === 'es';
   const columns = useMemo(() => {
     const productCol = {
       key: 'label',
-      label: 'Product Line / Catalog',
+      label: isEs ? 'Línea de Producto / Catálogo' : 'Product Line / Catalog',
       width: isAdmin ? '25%' : '44%',
       align: 'left',
       sortable: true,
@@ -301,7 +303,7 @@ export default function PriceSchedulesOverviewTable({
 
     const referencesCol = {
       key: 'skuCount',
-      label: 'References',
+      label: isEs ? 'Referencias' : 'References',
       width: isAdmin ? '11%' : '14%',
       align: 'left',
       sortable: true,
@@ -319,7 +321,7 @@ export default function PriceSchedulesOverviewTable({
 
     const actionsCol = {
       key: 'actions',
-      label: 'Actions',
+      label: isEs ? 'Acciones' : 'Actions',
       width: '18%',
       align: 'right',
       sortable: false,
@@ -428,7 +430,7 @@ export default function PriceSchedulesOverviewTable({
         referencesCol,
         {
           key: 'currency',
-          label: 'Currency',
+          label: isEs ? 'Divisa' : 'Currency',
           width: '12%',
           align: 'left',
           sortable: true,
@@ -445,7 +447,7 @@ export default function PriceSchedulesOverviewTable({
         },
         {
           key: 'status',
-          label: 'Status',
+          label: isEs ? 'Estado' : 'Status',
           width: '12%',
           align: 'left',
           sortable: false,
@@ -459,7 +461,7 @@ export default function PriceSchedulesOverviewTable({
       productCol,
       {
         key: 'supplier',
-        label: 'Supplier / Origin',
+        label: isEs ? 'Proveedor / Origen' : 'Supplier / Origin',
         width: '15%',
         align: 'left',
         sortable: true,
@@ -479,7 +481,7 @@ export default function PriceSchedulesOverviewTable({
       referencesCol,
       {
         key: 'pricingNote',
-        label: 'Pricing Formula',
+        label: isEs ? 'Fórmula Comercial' : 'Pricing Formula',
         width: '19%',
         align: 'left',
         sortable: true,
@@ -488,14 +490,14 @@ export default function PriceSchedulesOverviewTable({
           <div style={{ fontSize: '11px', color: '#475569' }}>
             <strong style={{ color: '#0f172a' }}>{row.pricingNote}</strong>
             <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>
-              Currency: <strong style={{ color: '#0284c7' }}>{row.currency}</strong>
+              {isEs ? 'Divisa:' : 'Currency:'} <strong style={{ color: '#0284c7' }}>{row.currency}</strong>
             </div>
           </div>
         )
       },
       {
         key: 'shares',
-        label: 'Shares',
+        label: isEs ? 'Envíos' : 'Shares',
         width: '12%',
         align: 'center',
         sortable: true,
@@ -525,7 +527,7 @@ export default function PriceSchedulesOverviewTable({
               title="View recipient delivery history"
             >
               <Users size={12} />
-              <span>{count} shared</span>
+              <span>{count} {isEs ? 'envíos' : 'shared'}</span>
               <ChevronDown size={11} />
             </button>
           );
@@ -533,16 +535,16 @@ export default function PriceSchedulesOverviewTable({
       },
       actionsCol,
     ];
-  }, [isAdmin, onSelectGroup, onOpenShareModal, onOpenRecipientsModal, onOpenSimulator, onGeneratePdf]);
+  }, [isAdmin, isEs, onSelectGroup, onOpenShareModal, onOpenRecipientsModal, onOpenSimulator, onGeneratePdf]);
 
   if (!schedules || schedules.length === 0) {
     return (
       <EmptyState
         icon={Package}
-        title="No price schedules found"
-        subtitle="Try adjusting your category, currency, or search criteria."
+        title={isEs ? 'No se encontraron tarifas' : 'No price schedules found'}
+        subtitle={isEs ? 'Prueba ajustando la categoría, divisa o búsqueda.' : 'Try adjusting your category, currency, or search criteria.'}
         action={{
-          label: 'Clear Filters',
+          label: isEs ? 'Limpiar Filtros' : 'Clear Filters',
           onClick: onClearFilters
         }}
       />

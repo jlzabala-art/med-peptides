@@ -43,6 +43,15 @@ export async function POST(request) {
         ...normalized.snps,
         ...(rawBody.snps || {})
       },
+      ...(normalized.nativeTraits || rawBody.nativeTraits
+        ? { nativeTraits: { ...(normalized.nativeTraits || {}), ...(rawBody.nativeTraits || {}) } }
+        : {}),
+      ...(normalized.rawGsa24Snps || rawBody.rawGsa24Snps
+        ? { rawGsa24Snps: { ...(normalized.rawGsa24Snps || {}), ...(rawBody.rawGsa24Snps || {}) } }
+        : {}),
+      ...(normalized.anthropometrics || rawBody.anthropometrics
+        ? { anthropometrics: { ...(normalized.anthropometrics || {}), ...(rawBody.anthropometrics || {}) } }
+        : {}),
       ancestry: {
         ...normalized.ancestry,
         ...(rawBody.ancestry || {})

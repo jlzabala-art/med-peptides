@@ -6,7 +6,14 @@ import {
   AR_PLATE_STEPS,
 } from '@/data/genomics/i18n/arClinicalCatalog';
 
-const AR_SCHEMA_VERSION = 'v1';
+const AR_SCHEMA_VERSION = 'v2';
+
+function extractCapsulesArray(profile) {
+  const raw = profile?.threeCapsuleProtocol;
+  if (Array.isArray(raw) && raw.length > 0) return raw;
+  if (Array.isArray(raw?.capsules) && raw.capsules.length > 0) return raw.capsules;
+  return [];
+}
 
 /**
  * Builds deterministic fallback Arabic structure from static catalog rules so
@@ -18,6 +25,7 @@ export function buildDeterministicArabicFallback(clinicalProfile) {
   const primaryRegion = ancestry.primaryRegion || '';
   const primaryPercent = ancestry.primaryPercent ?? '';
   const maternal = ancestry.maternalHaplogroup || '';
+  const caps = extractCapsulesArray(clinicalProfile);
 
   return {
     version: AR_SCHEMA_VERSION,
@@ -49,6 +57,16 @@ export function buildDeterministicArabicFallback(clinicalProfile) {
       snackAr: day.snack,
       dinnerAr: day.dinner,
       bedtimeTeaAr: day.bedtimeTea,
+    })),
+    capsules: caps.map((c, idx) => ({
+      index: idx,
+      nameAr: idx === 0 ? 'الكبسولة 1 · استقلاب الصباح والطاقة' : idx === 1 ? 'الكبسولة 2 · التوازن الأيضي والهضم' : 'الكبسولة 3 · التهدئة المسائية والتجديد',
+      timingAr: idx === 0 ? 'مع وجبة الإفطار' : idx === 1 ? 'مع وجبة الغداء' : 'قبل النوم بـ 30–60 دقيقة',
+      roleAr: c.roleEn || c.subtitleEn || '',
+      ingredientsAr: (c.ingredients || []).map((ing) => ({
+        apiEn: ing.apiEn || '',
+        purposeAr: ing.purposeEn || '',
+      })),
     })),
   };
 }
@@ -110,6 +128,16 @@ export async function getOrTranslateArabicReport({ sampleCode, clinicalProfile, 
       time: c.time,
       phase: c.phaseEn,
       action: c.actionEn,
+    })),
+    capsules: extractCapsulesArray(clinicalProfile).map((c, idx) => ({
+      index: idx,
+      name: c.nameEn || `Formula ${idx + 1}`,
+      timing: c.timingEn || '',
+      role: c.roleEn || c.subtitleEn || '',
+      ingredients: (c.ingredients || []).map((ing) => ({
+        apiEn: ing.apiEn || '',
+        purpose: ing.purposeEn || '',
+      })),
     })),
   };
 
@@ -177,6 +205,20 @@ ${JSON.stringify(payloadToTranslate)}`;
               actionAr: c.action || '',
             }))
           : [],
+        capsules: Array.isArray(parsed.capsules)
+          ? parsed.capsules.map((c, idx) => ({
+              index: typeof c.index === 'number' ? c.index : idx,
+              nameAr: c.name || fallback.capsules?.[idx]?.nameAr || '',
+              timingAr: c.timing || fallback.capsules?.[idx]?.timingAr || '',
+              roleAr: c.role || '',
+              ingredientsAr: Array.isArray(c.ingredients)
+                ? c.ingredients.map((ing) => ({
+                    apiEn: ing.apiEn || '',
+                    purposeAr: ing.purpose || '',
+                  }))
+                : [],
+            }))
+          : fallback.capsules || [],
       };
 
       if (adminDb && sampleCode) {

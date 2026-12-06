@@ -30,6 +30,7 @@ export default function DocumentPreviewModal({
   title = 'Document Preview',
   subtitle,
   printable = false,
+  headerControls = null,
 }) {
   const iframeRef = useRef(null);
   const [blobUrl, setBlobUrl] = useState(null);
@@ -103,7 +104,7 @@ export default function DocumentPreviewModal({
       <div className="dpm-panel" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="dpm-header">
-          <div style={{ minWidth: 0 }}>
+          <div className="dpm-title-col">
             <h2 className="dpm-title">{title}</h2>
             {subtitle && <p className="dpm-subtitle">{subtitle}</p>}
           </div>
@@ -143,6 +144,13 @@ export default function DocumentPreviewModal({
           </div>
         </div>
 
+        {/* Dedicated Controls Strip (prevents squeezing the modal title/subtitle) */}
+        {headerControls && (
+          <div className="dpm-subtoolbar">
+            {headerControls}
+          </div>
+        )}
+
         {/* Viewer */}
         <div className="dpm-viewer">
           {status === 'loading' && (
@@ -178,12 +186,16 @@ export default function DocumentPreviewModal({
         .dpm-panel { background: #fff; border-radius: 14px; width: 100%; max-width: 1000px; height: 90vh;
           box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden;
           animation: dpmScaleIn 0.2s cubic-bezier(0.16,1,0.3,1); }
-        .dpm-header { display: flex; justify-content: space-between; align-items: center; gap: 12px;
-          padding: 0.85rem 1.25rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .dpm-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+          padding: 0.75rem 1.25rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .dpm-title-col { flex: 1 1 220px; min-width: 0; }
         .dpm-title { margin: 0; font-size: 1.02rem; font-weight: 650; color: #0f172a;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .dpm-subtitle { margin: 2px 0 0; font-size: 0.76rem; color: #64748b; }
+        .dpm-subtitle { margin: 2px 0 0; font-size: 0.76rem; color: #64748b;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dpm-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+        .dpm-subtoolbar { padding: 0.55rem 1.25rem; border-bottom: 1px solid #e2e8f0; background: #ffffff;
+          display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
         .dpm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
           padding: 0 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
           font-size: 0.84rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: background 0.15s ease; }

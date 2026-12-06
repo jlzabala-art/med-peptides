@@ -632,62 +632,73 @@ export async function GET(request, { params }) {
       }
     }
 
-    // Resolve target shared URL for the QR code — guaranteed to point to exact variant
+    // Resolve target shared URL for the QR code — clean public Atlas URL (no supplier leakage, no legacy domain hops)
     const explicitUrl = searchParams.get('url') || searchParams.get('shareUrl') || searchParams.get('targetUrl');
-    let targetShareUrl = explicitUrl;
-    if (targetShareUrl) {
-      if (targetShareUrl.startsWith('/')) {
-        targetShareUrl = `${BASE_URL}${targetShareUrl}`;
-      }
-      // Force canonical production domain https://www.atlashealth-services.com in ALL cases
-      targetShareUrl = targetShareUrl.replace(/https?:\/\/[a-z0-9-]+\.web\.app/gi, BASE_URL);
-      targetShareUrl = targetShareUrl.replace(/https?:\/\/[a-z0-9-]+\.firebaseapp\.com/gi, BASE_URL);
+    const reqLang = searchParams.get('lang');
+    let targetShareUrl = '';
 
-      // Force human-readable dose (10 mg instead of 10_mg)
-      targetShareUrl = targetShareUrl.replace(/dose=([0-9.]+)_mg/gi, 'dose=$1%20mg');
+    if (explicitUrl) {
+      let normalized = explicitUrl.trim();
+      if (normalized.startsWith('/')) {
+        normalized = `${BASE_URL}${normalized}`;
+      }
+      normalized = normalized
+        .replace(/https?:\/\/(?:www\.)?med-peptides\.com/gi, BASE_URL)
+        .replace(/https?:\/\/[a-z0-9-]+\.web\.app/gi, BASE_URL)
+        .replace(/https?:\/\/[a-z0-9-]+\.firebaseapp\.com/gi, BASE_URL);
 
-      // Guarantee concrete supplier is present in QR url
-      let suppVal = targetSupplier || rawSupplier || 'supplier-lotusland';
-      if (!suppVal || suppVal === 'all' || suppVal.includes('all-certified') || suppVal.includes('multi-source')) {
-        suppVal = 'supplier-lotusland';
-      }
-      targetShareUrl = targetShareUrl.replace(/supplier=(all|supplier-all[^&]*)/gi, `supplier=${suppVal}`);
-      if (!targetShareUrl.includes('supplier=')) {
-        targetShareUrl += (targetShareUrl.includes('?') ? '&' : '?') + `supplier=${encodeURIComponent(suppVal)}`;
-      }
+      try {
+        const parsed = new URL(normalized);
+        const isShortLink = /^\/d\/[a-zA-Z0-9_-]+$/.test(parsed.pathname);
+        if (isShortLink) {
+          // Keep tracked short-links (/d/ms-xxxx) clean without mutating query parameters
+          targetShareUrl = parsed.toString();
+        } else {
+          // Zero-Trust: never embed supplier/supplierId on public QR URLs (avoids double server redirect)
+          parsed.searchParams.delete('supplier');
+          parsed.searchParams.delete('supplierId');
 
-      // Guarantee presentation is present
-      if (!targetShareUrl.includes('presentation=')) {
-        targetShareUrl += (targetShareUrl.includes('?') ? '&' : '?') + `presentation=${encodeURIComponent(targetFormat || 'vial')}`;
-      }
+          const doseVal = parsed.searchParams.get('dose');
+          if (doseVal) {
+            parsed.searchParams.set('dose', doseVal.replace(/_/g, ' '));
+          } else {
+            parsed.searchParams.set('dose', String(targetDose || '10 mg').replace(/_/g, ' '));
+          }
 
-      // Sanitize any dummy SUPPL strings in the explicit URL
-      if (targetShareUrl.toLowerCase().includes('suppl')) {
-        targetShareUrl = targetShareUrl.replace(/RP-SUPPL-[^&]+/gi, batchNumber);
-      }
-      // Ensure vialCode and batch are present
-      if (!targetShareUrl.includes('vialCode=') && batchNumber) {
-        targetShareUrl += (targetShareUrl.includes('?') ? '&' : '?') + `vialCode=${encodeURIComponent(batchNumber)}`;
-      }
-      if (!targetShareUrl.includes('batch=') && batchNumber) {
-        targetShareUrl += (targetShareUrl.includes('?') ? '&' : '?') + `batch=${encodeURIComponent(batchNumber)}`;
+          if (!parsed.searchParams.get('presentation')) {
+            parsed.searchParams.set('presentation', targetFormat || 'vial');
+          }
+
+          if (batchNumber && !String(batchNumber).toLowerCase().includes('suppl')) {
+            const curBatch = parsed.searchParams.get('batch') || '';
+            if (!curBatch || /suppl/i.test(curBatch)) {
+              parsed.searchParams.set('batch', batchNumber);
+            }
+            const curVial = parsed.searchParams.get('vialCode') || '';
+            if (!curVial || /suppl/i.test(curVial)) {
+              parsed.searchParams.set('vialCode', batchNumber);
+            }
+          }
+
+          if (reqLang && reqLang !== 'en' && !parsed.searchParams.get('lang')) {
+            parsed.searchParams.set('lang', reqLang);
+          }
+
+          targetShareUrl = parsed.toString();
+        }
+      } catch {
+        targetShareUrl = `${BASE_URL}/p/${cleanSlug}`;
       }
     } else {
       const qParams = new URLSearchParams();
-      const doseStr = (targetDose || '10 mg').replace(/_/g, ' ');
+      const doseStr = String(targetDose || '10 mg').replace(/_/g, ' ');
       qParams.set('dose', doseStr);
       qParams.set('presentation', targetFormat || 'vial');
-      let concreteSupp = targetSupplier || rawSupplier || 'supplier-lotusland';
-      if (!concreteSupp || concreteSupp === 'all' || concreteSupp.includes('all-certified') || concreteSupp.includes('multi-source')) {
-        concreteSupp = 'supplier-lotusland';
-      }
-      qParams.set('supplier', concreteSupp);
       if (batchNumber) {
         qParams.set('batch', batchNumber);
         qParams.set('vialCode', batchNumber);
       }
-      const lang = searchParams.get('lang');
-      if (lang && lang !== 'en') qParams.set('lang', lang);
+      if (reqLang && reqLang !== 'en') qParams.set('lang', reqLang);
       const qs = qParams.toString();
       targetShareUrl = `${BASE_URL}/p/${cleanSlug}${qs ? `?${qs}` : ''}`;
     }

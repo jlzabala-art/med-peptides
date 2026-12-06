@@ -10,14 +10,14 @@ export const sanitizePdfText = (str = '') => {
     '🌍': '[Global]', '✨': '[*]', '⚡': '[!]', '🧠': '[Brain]',
     '≥': '>=', '≤': '<=', '•': '-', '·': '|', '—': '-', '–': '-', '≈': '~',
     'µ': 'u', '²': '2', 'º': 'o', '®': '(R)', '™': '(TM)', '€': 'EUR',
-    'é': 'e', 'á': 'a', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n',
-    'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U'
+    '→': '->', '←': '<-', '×': 'x', '✓': 'OK'
   };
   let res = str;
   for (const [k, v] of Object.entries(map)) {
     res = res.replaceAll(k, v);
   }
-  return res.replace(/[^\x20-\x7E\t\n\r]/g, '');
+  // Keep printable ASCII + WinAnsi Latin-1 accents (á é í ó ú ñ Á É Í Ó Ú Ñ ü Ü ¿ ¡)
+  return res.replace(/[^\x20-\x7E\xA1-\xFF\t\n\r]/g, '');
 };
 
 /**
@@ -66,10 +66,61 @@ export const getWrappedLines = (text, font, size, maxWidth) => {
 };
 
 /**
+ * Measures wrapped lines by real glyph width and returns `{ lines, height }`.
+ * If text exceeds `maxLines`, trims the final line cleanly at a word boundary
+ * with an ellipsis ("...") — never chopping a word in half.
+ */
+export const measureWrappedBlock = (text, { font, size, maxWidth, lineHeight = size * 1.32, maxLines = 10 }) => {
+  const allLines = getWrappedLines(text, font, size, maxWidth);
+  if (allLines.length <= maxLines) {
+    return { lines: allLines, height: allLines.length * lineHeight, truncated: false };
+  }
+  const clipped = allLines.slice(0, maxLines);
+  let last = clipped[maxLines - 1] || '';
+  const suffix = '...';
+  while (last.length > 0 && font.widthOfTextAtSize(`${last}${suffix}`, size) > maxWidth) {
+    const lastSpace = last.lastIndexOf(' ');
+    last = lastSpace > 0 ? last.slice(0, lastSpace) : last.slice(0, -1);
+  }
+  clipped[maxLines - 1] = `${last.replace(/[,;:\-–—]+$/, '')}${suffix}`;
+  return { lines: clipped, height: clipped.length * lineHeight, truncated: true };
+};
+
+/**
+ * Fits a string onto a single line strictly within `maxWidth` (in pt),
+ * trimming cleanly at a word boundary with "..." rather than mid-word.
+ */
+export const fitSingleLineByWord = (text, font, size, maxWidth) => {
+  const clean = sanitizePdfText(text || '').trim();
+  if (!clean) return '';
+  if (!font || !maxWidth || font.widthOfTextAtSize(clean, size) <= maxWidth) return clean;
+  const words = clean.split(/\s+/);
+  const suffix = '...';
+  let acc = '';
+  for (const w of words) {
+    const candidate = acc ? `${acc} ${w}` : w;
+    if (font.widthOfTextAtSize(`${candidate}${suffix}`, size) <= maxWidth) {
+      acc = candidate;
+    } else {
+      break;
+    }
+  }
+  if (!acc) {
+    // Fallback for a single ultra-long token
+    let out = clean;
+    while (out.length > 1 && font.widthOfTextAtSize(`${out}${suffix}`, size) > maxWidth) {
+      out = out.slice(0, -1);
+    }
+    return `${out}${suffix}`;
+  }
+  return `${acc.replace(/[,;:\-–—]+$/, '')}${suffix}`;
+};
+
+/**
  * Draws a wrapped text block with line height spacing and returns the bottom Y coordinate.
  */
 export const drawWrappedBlock = (targetPage, text, { x, y, size, font, color, maxWidth, lineHeight, maxLines = 10 }) => {
-  const lines = getWrappedLines(text, font, size, maxWidth).slice(0, maxLines);
+  const { lines } = measureWrappedBlock(text, { font, size, maxWidth, lineHeight, maxLines });
   let curY = y;
   for (const line of lines) {
     targetPage.drawText(line, { x, y: curY, size, font, color });
@@ -77,6 +128,128 @@ export const drawWrappedBlock = (targetPage, text, { x, y, size, font, color, ma
   }
   return curY;
 };
+
+/**
+ * Draws a crisp vector circular donut gauge in pdf-lib (clockwise from 12 o'clock).
+ */
+export function drawPdfDonutGauge(
+  page,
+  {
+    cx,
+    cy,
+    r = 16,
+    thickness = 3.5,
+    percent = 50,
+    color = rgb(26 / 255, 115 / 255, 232 / 255),
+    trackColor = rgb(226 / 255, 232 / 255, 240 / 255),
+    font = null,
+    fontSize = 6.8,
+    textColor = rgb(15 / 255, 23 / 255, 42 / 255),
+  }
+) {
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+  const totalSteps = 44;
+  const filledSteps = Math.max(1, Math.round((clamped / 100) * totalSteps));
+
+  const pt = (step) => {
+    const angle = Math.PI / 2 - (step / totalSteps) * 2 * Math.PI;
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  };
+
+  // Full background track ring
+  for (let i = 0; i < totalSteps; i += 1) {
+    const a = pt(i);
+    const b = pt(i + 1);
+    page.drawLine({ start: a, end: b, thickness, color: trackColor });
+  }
+  // Filled progress arc
+  for (let i = 0; i < filledSteps; i += 1) {
+    const a = pt(i);
+    const b = pt(i + 1);
+    page.drawLine({ start: a, end: b, thickness: thickness + 0.3, color });
+  }
+
+  if (font) {
+    const label = `${clamped}%`;
+    const lw = font.widthOfTextAtSize(label, fontSize);
+    page.drawText(label, {
+      x: cx - lw / 2,
+      y: cy - fontSize * 0.36,
+      size: fontSize,
+      font,
+      color: textColor,
+    });
+  }
+}
+
+/**
+ * Draws a crisp vector N-axis metabolic radar chart in pdf-lib.
+ */
+export function drawPdfRadarChart(
+  page,
+  {
+    cx,
+    cy,
+    radius = 54,
+    labels = [],
+    values = [],
+    vertexColors = [],
+    strokeColor = rgb(26 / 255, 115 / 255, 232 / 255),
+    gridColor = rgb(218 / 255, 220 / 255, 224 / 255),
+    font = null,
+    labelSize = 5.8,
+    labelColor = rgb(60 / 255, 64 / 255, 67 / 255),
+  }
+) {
+  const n = values.length;
+  if (n < 3) return;
+  const angleFor = (idx) => Math.PI / 2 - (idx * 2 * Math.PI) / n;
+
+  // Concentric reference rings (25%, 50%, 75%, 100%)
+  for (const pct of [0.25, 0.5, 0.75, 1.0]) {
+    const r = radius * pct;
+    for (let i = 0; i < n; i += 1) {
+      const a1 = angleFor(i);
+      const a2 = angleFor((i + 1) % n);
+      page.drawLine({
+        start: { x: cx + r * Math.cos(a1), y: cy + r * Math.sin(a1) },
+        end: { x: cx + r * Math.cos(a2), y: cy + r * Math.sin(a2) },
+        thickness: pct === 0.5 ? 0.9 : 0.55,
+        color: gridColor,
+      });
+    }
+  }
+
+  // Radial spokes + outer labels
+  const pts = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = angleFor(i);
+    const ox = cx + radius * Math.cos(a);
+    const oy = cy + radius * Math.sin(a);
+    page.drawLine({ start: { x: cx, y: cy }, end: { x: ox, y: oy }, thickness: 0.55, color: gridColor });
+
+    const v = Math.max(8, Math.min(100, Number(values[i]) || 0)) / 100;
+    pts.push({ x: cx + radius * v * Math.cos(a), y: cy + radius * v * Math.sin(a), col: vertexColors[i] || strokeColor });
+
+    if (font && labels[i]) {
+      const lbl = String(labels[i]).slice(0, 12);
+      const lw = font.widthOfTextAtSize(lbl, labelSize);
+      const lx = cx + (radius + 14) * Math.cos(a) - lw / 2;
+      const ly = cy + (radius + 11) * Math.sin(a) - labelSize * 0.35;
+      page.drawText(lbl, { x: lx, y: ly, size: labelSize, font, color: labelColor });
+    }
+  }
+
+  // Data polygon outline + vertex dots
+  for (let i = 0; i < n; i += 1) {
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    page.drawLine({ start: { x: p1.x, y: p1.y }, end: { x: p2.x, y: p2.y }, thickness: 1.6, color: strokeColor });
+  }
+  for (const p of pts) {
+    page.drawCircle({ x: p.x, y: p.y, size: 2.8, color: p.col, borderColor: rgb(1, 1, 1), borderWidth: 0.8 });
+  }
+}
 
 /**
  * Standard Clinical PDF RGB Color Palette & GCP Semantic Tokens

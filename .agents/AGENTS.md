@@ -742,3 +742,9 @@ El footer sticky del bottom sheet SIEMPRE debe tener:
 - **Ratchet Firestore-in-UI (`scripts/audit-golden-rules.mjs` + `eslint.config.js`)**: Está prohibido introducir nuevos imports directos de `firebase/firestore` en `src/components/` y `src/templates/` (límite auditado ≤ `124`, y `0` en primitivas canónicas UI/Product/Pricing). Todo acceso nuevo se realiza vía `src/repositories/` o rutas API.
 
 
+
+
+## Clinical Reconstitution & Protocol Math Invariant (Zero-Error Rule)
+- **Never hardcode derived reconstitution values (`unitsPerDose`, `finalConcentration`) in migration scripts, seeds, or UI.** Always derive them from `(vialStrengthMg, diluentMl, doseMg)` using `calculateReconstitution` / `recommendOptimalBacVolume` in `src/components/product/monograph/monographCalculationEngine.js` or `deriveLiveCompoundReconstitution` in `src/utils/protocolMathGuard.js`.
+- **All protocol writes MUST pass through `validateProtocolWrite` (`src/repositories/protocolWriteGuard.js`) or `normalizeAndValidateProtocolPayload`**, which automatically recompute phase math, deduplicate `contraindications[]`, and reject physical vial overfills (`> 3.0 mL` for standard vials `< 100 mg`) or U-100 syringe overflows (`> 100 U`).
+- **Mandatory verification after any protocol or datasheet migration:** run `npm run test:clinical-guards`, `npm run audit:protocols`, and `npm run audit:datasheets`.

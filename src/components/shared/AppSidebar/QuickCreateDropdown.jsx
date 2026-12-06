@@ -137,7 +137,7 @@ export default function QuickCreateDropdown({ onNavigate, activeRole: propRole }
   if (actions.length === 0) return null;
 
   return (
-    <div style={{ width: '100%', padding: '0 12px 16px' }}>
+    <div style={{ width: '100%', padding: '0 12px 8px' }}>
       <button 
         ref={buttonRef}
         className="sb-quick-create" 

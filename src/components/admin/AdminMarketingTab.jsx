@@ -1,369 +1,385 @@
 "use client";
 
-import Globe from "lucide-react/dist/esm/icons/globe";
-import FileText from "lucide-react/dist/esm/icons/file-text";
-import CheckCircle from "lucide-react/dist/esm/icons/check-circle";
-import AlertCircle from "lucide-react/dist/esm/icons/alert-circle";
-import Share2 from "lucide-react/dist/esm/icons/share-2";
-import Search from "lucide-react/dist/esm/icons/search";
-import Edit2 from "lucide-react/dist/esm/icons/edit-2";
-import Trash2 from "lucide-react/dist/esm/icons/trash-2";
-import React, { useState, useEffect } from 'react';
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, getDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
-
-
-
-
-
-
-
-
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Share2, FileText, Globe, Layers, AlertTriangle, Loader2 } from '@/lib/icons';
+import PageHeader from '../ui/PageHeader';
+import MetricCard from '../ui/MetricCard';
+import GlobalSearchBar from '../ui/GlobalSearchBar';
 import DataTable from '../ui/DataTable';
-import AppEntityCell from '../ui/AppEntityCell';
-import AppStatusToggle from '../ui/AppStatusToggle';
-import AppActionGroup from '../ui/AppActionGroup';
+import StatusBadge from '../ui/StatusBadge';
+import EmptyState from '../ui/EmptyState';
 import notifier from '../../services/NotificationService';
+import { fetchJson } from '@/lib/http/fetchJson';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useSocialMediaWorkspace } from './social/useSocialMediaWorkspace';
+import LinkedInComposer from './social/LinkedInComposer';
+import { linkedInStatusOf, resolvePreviewImage } from './social/socialHelpers';
+import './social/SocialMedia.css';
 
-export default function AdminMarketingTab({ isSubTab }) {
-  const [blogs, setBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filterText, setFilterText] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
-  // LinkedIn Auth Status
-  const [linkedInStatus, setLinkedInStatus] = useState({ connected: false, expiresAt: null, urn: null });
+const FN_BASE = 'https://us-central1-med-peptides-app.cloudfunctions.net';
 
-  useEffect(() => {
-    // 1. Check if we just returned from LinkedIn OAuth
-    const urlParams = new URLSearchParams(window.location.search);
-    const code = urlParams.get('code');
-    if (code) {
-      setAuthLoading(true);
-      // Clean up URL
-      window.history.replaceState({}, document.title, window.location.pathname);
-      // Send code to backend
-      fetch('https://us-central1-med-peptides-app.cloudfunctions.net/handleLinkedinAuthCallback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if(data.success) {
-          notifier.info('LinkedIn conectado correctamente!');
-        } else {
-          notifier.info('Error conectando LinkedIn: ' + data.error);
-        }
-        setAuthLoading(false);
-      })
-      .catch(e => {
-        console.error(e);
-        setAuthLoading(false);
-      });
+const STATUS_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'queued', label: 'Queued for LinkedIn' },
+  { id: 'shared', label: 'Shared on LinkedIn' },
+  { id: 'failed', label: 'Needs attention' },
+  { id: 'blog_hidden', label: 'Blog drafts' },
+];
+
+function computeNextScheduleLabel() {
+  const d = new Date();
+  for (let i = 0; i < 8; i++) {
+    const day = d.getDay(); // 2 = Tue, 4 = Thu
+    if ((day === 2 || day === 4) && (i > 0 || d.getHours() < 9)) {
+      return `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · 09:00 CET`;
     }
+    d.setDate(d.getDate() + 1);
+  }
+  return 'Tue / Thu · 09:00 CET';
+}
 
-    // 2. Load LinkedIn Status from settings
-    const unsubStatus = onSnapshot(doc(db, 'settings', 'linkedin'), (docSnap) => {
-      try {
-        if (docSnap.exists() && docSnap.data()?.accessToken) {
-          const data = docSnap.data();
-          let expiresAtDate = null;
-          let updatedAtDate = null;
-          if (data.expiresAt) {
-            expiresAtDate = typeof data.expiresAt.toDate === 'function' ? data.expiresAt.toDate() : new Date(data.expiresAt);
-          }
-          if (data.updatedAt) {
-            updatedAtDate = typeof data.updatedAt.toDate === 'function' ? data.updatedAt.toDate() : new Date(data.updatedAt);
-          }
-          setLinkedInStatus({ 
-            connected: true, 
-            expiresAt: expiresAtDate,
-            updatedAt: updatedAtDate,
-            urn: data.urn
-          });
-        } else {
-          setLinkedInStatus({ connected: false, expiresAt: null, updatedAt: null });
-        }
-      } catch (err) {
-        console.error("Error parsing LinkedIn status:", err);
-        setLinkedInStatus({ connected: false, expiresAt: null, updatedAt: null });
-      }
-    }, (error) => {
-      console.error("Error fetching LinkedIn status:", error);
-    });
+/**
+ * Admin → Content & Social Media
+ * Editorial queue (left) + LinkedIn composer with live feed preview (right).
+ * < 1100px: the composer opens inline under the selected row (Master-Detail).
+ */
+export default function AdminMarketingTab({ isSubTab = false }) {
+  const ws = useSocialMediaWorkspace();
+  const { posts, kpis, linkedInStatus, loading, drafts, saveState, generatingIds, publishingId, togglingBlogId } = ws;
 
-    // 3. Load Blogs
-    const q = query(collection(db, 'blogPosts'), orderBy('createdAt', 'desc'));
-    const unsubscribeBlogs = onSnapshot(q, (snapshot) => {
-      const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setBlogs(docs);
-      setLoading(false);
-    });
+  const isWide = useMediaQuery('(min-width: 1100px)');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [selectedId, setSelectedId] = useState(null);
 
-    return () => {
-      unsubStatus();
-      unsubscribeBlogs();
-    };
-  }, []);
+  const nextScheduleLabel = useMemo(() => computeNextScheduleLabel(), []);
+  const nextQueuedId = useMemo(() => posts.find((p) => !p.linkedInShared)?.id || null, [posts]);
 
-  const handleConnectLinkedIn = async () => {
+  // ── LinkedIn OAuth (connect / callback) ─────────────────────────────────────
+  const handleConnectLinkedIn = useCallback(async () => {
     setAuthLoading(true);
     try {
-      const res = await fetch('https://us-central1-med-peptides-app.cloudfunctions.net/generateLinkedinAuthUrl');
-      const data = await res.json();
+      const redirectUri = `${window.location.origin}${window.location.pathname}`;
+      const data = await fetchJson(`${FN_BASE}/generateLinkedinAuthUrl?redirectUri=${encodeURIComponent(redirectUri)}`);
       if (data.url) {
         window.location.href = data.url;
-      } else {
-        notifier.info('Error: No URL received');
-        setAuthLoading(false);
+        return;
       }
+      notifier.error('No LinkedIn authorization URL received');
     } catch (e) {
-      console.error(e);
-      notifier.info('Error contactando con el servidor');
-      setAuthLoading(false);
+      notifier.error(e.message || 'Error reaching the LinkedIn OAuth service');
     }
-  };
+    setAuthLoading(false);
+  }, []);
 
-  const handleDelete = async (id) => {
-    notifier.confirmCritical('Are you sure you want to delete this blog post?', async () => {
-      await deleteDoc(doc(db, 'blogPosts', id));
-    });
-  };
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const oauthError = params.get('error_description') || params.get('error');
+    if (!code && !oauthError) return;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    if (oauthError) {
+      notifier.error(`LinkedIn authorization cancelled: ${oauthError}`);
+      return;
+    }
+    setAuthLoading(true);
+    fetchJson(`${FN_BASE}/handleLinkedinAuthCallback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, redirectUri: `${window.location.origin}${window.location.pathname}` }),
+    })
+      .then((data) => {
+        if (data.success) notifier.success(data.memberName ? `LinkedIn connected as ${data.memberName}` : 'LinkedIn connected');
+        else notifier.error(`LinkedIn connection failed: ${data.error || 'Unknown error'}`);
+      })
+      .catch((e) => notifier.error(e.message || 'Failed to complete the LinkedIn connection'))
+      .finally(() => {
+        setAuthLoading(false);
+        ws.loadData({ silent: true });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const handleToggleStatus = async (id, willBeActive) => {
-    await updateDoc(doc(db, 'blogPosts', id), {
-      status: willBeActive ? 'published' : 'draft'
-    });
-  };
-
-  const filteredBlogs = blogs.filter(b => 
-    (b.title || '').toLowerCase().includes(filterText.toLowerCase()) ||
-    (b.author || '').toLowerCase().includes(filterText.toLowerCase())
+  // ── Filtering ───────────────────────────────────────────────────────────────
+  const filterCounts = useMemo(
+    () => ({
+      all: posts.length,
+      queued: posts.filter((p) => !p.linkedInShared).length,
+      shared: posts.filter((p) => p.linkedInShared).length,
+      failed: posts.filter((p) => p.linkedInPublishStatus === 'failed').length,
+      blog_hidden: posts.filter((p) => !p.publishToBlog).length,
+    }),
+    [posts]
   );
 
+  const filteredPosts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return posts.filter((p) => {
+      if (activeFilter === 'queued' && p.linkedInShared) return false;
+      if (activeFilter === 'shared' && !p.linkedInShared) return false;
+      if (activeFilter === 'failed' && p.linkedInPublishStatus !== 'failed') return false;
+      if (activeFilter === 'blog_hidden' && p.publishToBlog) return false;
+      if (!q) return true;
+      return (
+        p.title.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        (p.tags || []).some((t) => String(t).toLowerCase().includes(q))
+      );
+    });
+  }, [posts, searchQuery, activeFilter]);
+
+  const activeFilterChips = useMemo(() => {
+    if (activeFilter === 'all') return [];
+    const found = STATUS_FILTERS.find((f) => f.id === activeFilter);
+    return found ? [{ key: 'channel', label: 'Status', value: found.label, onRemove: () => setActiveFilter('all') }] : [];
+  }, [activeFilter]);
+
+  // Default selection: the article that will be posted next (or the first visible).
+  useEffect(() => {
+    if (loading) return;
+    if (selectedId && filteredPosts.some((p) => p.id === selectedId)) return;
+    const fallback = filteredPosts.find((p) => p.id === nextQueuedId) || filteredPosts[0];
+    setSelectedId(isWide ? fallback?.id || null : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, filteredPosts, nextQueuedId, isWide]);
+
+  const selectedPost = useMemo(() => posts.find((p) => p.id === selectedId) || null, [posts, selectedId]);
+
+  // Opening an article guarantees it has ready-to-publish copy.
+  useEffect(() => {
+    if (selectedPost) ws.ensureCopy(selectedPost);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPost?.id]);
+
+  const selectPost = useCallback(
+    (post) => {
+      if (selectedId && selectedId !== post.id) ws.flushDraft(selectedId);
+      setSelectedId(post.id);
+    },
+    [selectedId, ws]
+  );
+
+  // ── Table (queue) ───────────────────────────────────────────────────────────
   const columns = [
     {
-      key: 'blog',
-      header: 'Blog Article',
-      sortKey: 'blog',
-      sortValue: (b) => (b.title || '').toLowerCase(),
-      render: (b) => (
-        <AppEntityCell
-          title={b.title || 'Untitled'}
-          subtitle={
-            <div style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center' }}>
-              <span>By {b.author || 'Admin'}</span>
-              <span>• {new Date(b.createdAt?.seconds ? b.createdAt.seconds * 1000 : b.createdAt).toLocaleDateString()}</span>
+      key: 'title',
+      header: 'Article',
+      render: (post) => {
+        const img = resolvePreviewImage(post);
+        const hasCopy = Boolean(String(drafts[post.id] ?? post.linkedinPost ?? '').trim());
+        return (
+          <div className="smx-row">
+            {img ? <img className="smx-thumb" src={img} alt="" loading="lazy" /> : <div className="smx-thumb" aria-hidden="true" />}
+            <div style={{ minWidth: 0 }}>
+              <div className="smx-row-title">{post.title}</div>
+              <div className="smx-row-meta">
+                <span>{post.category}</span>
+                <span>·</span>
+                <span>{post.publishDate || (post.createdAt ? new Date(post.createdAt).toLocaleDateString() : '—')}</span>
+                {!post.linkedInShared && post.id === nextQueuedId && <span className="smx-tag smx-tag--next">#1 Next</span>}
+                {!post.linkedInShared &&
+                  (generatingIds.has(post.id) ? (
+                    <span className="smx-tag smx-tag--drafting">Drafting…</span>
+                  ) : hasCopy ? (
+                    <span className="smx-tag smx-tag--ready">Copy ready</span>
+                  ) : null)}
+              </div>
             </div>
-          }
-        />
-      ),
-    },
-    {
-      key: 'channels',
-      header: 'Publication Channels',
-      width: '280px',
-      render: (b) => (
-        <div style={{ display: 'inline-flex', gap: '1rem', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Blog</span>
-            <AppStatusToggle
-              isActive={b.status === 'published' || b.publishToBlog}
-              onToggle={(willBeActive) => {
-                updateDoc(doc(db, 'blogPosts', b.id), {
-                  status: willBeActive ? 'published' : 'draft',
-                  publishToBlog: willBeActive
-                });
-              }}
-            />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>LinkedIn</span>
-            <AppStatusToggle
-              isActive={b.publishToLinkedIn || b.linkedInShared}
-              onToggle={(willBeActive) => {
-                updateDoc(doc(db, 'blogPosts', b.id), {
-                  publishToLinkedIn: willBeActive
-                });
-              }}
-            />
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      align: 'right',
-      width: '120px',
-      render: (b) => {
-        const actions = [
-          { type: 'view', onClick: () => window.open(`/blog/${b.slug}`, '_blank') },
-          { type: 'delete', onClick: () => handleDelete(b.id) },
-        ];
-        return <AppActionGroup actions={actions} />;
+        );
       },
-    }
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '150px',
+      render: (post) => {
+        const li = linkedInStatusOf(post, { publishingId });
+        return (
+          <div className="smx-status-stack">
+            <StatusBadge status={li.status} customLabel={`LinkedIn · ${li.label}`} />
+            <StatusBadge status={post.publishToBlog ? 'published' : 'draft'} customLabel={post.publishToBlog ? 'Blog live' : 'Blog draft'} />
+          </div>
+        );
+      },
+    },
   ];
 
-  const renderExpandedRow = (b) => {
-    return (
-      <div style={{
-        padding: '1.5rem',
-        backgroundColor: 'var(--color-bg-subtle, #f8fafc)',
-        borderRadius: '8px',
-        border: '1px solid var(--border)',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '1rem',
-        margin: '0.5rem 0'
-      }}>
-        <div>
-          <h5 style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>SEO Details</h5>
-          <div style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}><strong>Slug:</strong> /{b.slug}</div>
-          <div style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}><strong>Views:</strong> {b.views || 0}</div>
-        </div>
-        <div>
-          <h5 style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Future Channels</h5>
-          <div style={{ fontSize: '0.85rem', marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8' }}>
-            <span>Facebook (Coming Soon)</span>
-          </div>
-          <div style={{ fontSize: '0.85rem', marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#94a3b8' }}>
-            <span>Instagram (Coming Soon)</span>
-          </div>
-        </div>
-        <div>
-          <h5 style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Tags / Category</h5>
-          <div style={{ display: 'flex', gap: '0.25rem', marginTop: '0.25rem', flexWrap: 'wrap' }}>
-            {(b.tags || ['Health', 'Peptides']).map(t => (
-              <span key={t} style={{ fontSize: '0.7rem', padding: '2px 6px', backgroundColor: '#e2e8f0', borderRadius: '4px' }}>{t}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const renderComposer = (post) => (
+    <LinkedInComposer
+      key={post.id}
+      post={post}
+      draft={drafts[post.id] ?? post.linkedinPost ?? ''}
+      saveState={saveState[post.id]}
+      generating={generatingIds.has(post.id)}
+      publishing={publishingId === post.id || post.linkedInPublishStatus === 'publishing'}
+      togglingBlog={togglingBlogId === post.id}
+      linkedInStatus={linkedInStatus}
+      isNextInQueue={post.id === nextQueuedId}
+      nextScheduleLabel={nextScheduleLabel}
+      onChangeDraft={ws.updateDraft}
+      onGenerate={ws.generateCopy}
+      onPublish={ws.publish}
+      onToggleBlog={ws.toggleBlog}
+      onDelete={(p) => ws.deletePost(p, () => setSelectedId(null))}
+      onConnect={handleConnectLinkedIn}
+    />
+  );
 
-  const getDaysUntilExpiry = () => {
-    if (!linkedInStatus.expiresAt) return 0;
-    const diffTime = Math.abs(linkedInStatus.expiresAt - new Date());
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  };
+  // ── Header status cluster ───────────────────────────────────────────────────
+  const chipClass = !linkedInStatus.connected ? 'is-off' : linkedInStatus.isExpiringSoon ? 'is-warn' : '';
+  const headerActions = (
+    <div className="smx-header-actions">
+      <span className={`smx-li-chip ${chipClass}`} title={linkedInStatus.expiresAt ? `Token expires ${new Date(linkedInStatus.expiresAt).toLocaleDateString()}` : undefined}>
+        <span className="dot" />
+        {linkedInStatus.connected ? (
+          <>
+            LinkedIn{linkedInStatus.memberName ? ` · ${linkedInStatus.memberName}` : ''}
+            <small>{linkedInStatus.daysRemaining != null ? `${linkedInStatus.daysRemaining}d` : ''}</small>
+          </>
+        ) : (
+          <>LinkedIn {linkedInStatus.isExpired ? 'expired' : 'not connected'}</>
+        )}
+      </span>
+      <button
+        type="button"
+        className="smx-switch"
+        role="switch"
+        aria-checked={linkedInStatus.autopilot}
+        disabled={ws.savingSettings}
+        onClick={ws.toggleAutopilot}
+        title="Automatically publish the #1 queued article every Tue & Thu at 09:00 CET"
+      >
+        <span className="smx-switch-track" />
+        Autopilot <small>{linkedInStatus.autopilot ? nextScheduleLabel : 'paused'}</small>
+      </button>
+      {(!linkedInStatus.connected || linkedInStatus.isExpiringSoon) && (
+        <button type="button" className="gcp-btn-primary" disabled={authLoading} onClick={handleConnectLinkedIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {authLoading ? <Loader2 size={14} className="smx-spin" /> : <Share2 size={14} />}
+          {authLoading ? 'Connecting…' : linkedInStatus.hasAccessToken ? 'Reconnect LinkedIn' : 'Connect LinkedIn'}
+        </button>
+      )}
+    </div>
+  );
+
+  const scopeLabel =
+    activeFilter === 'all' && !searchQuery
+      ? `Entire Database (${kpis.total ?? 0} items)`
+      : `Matching Active Filters (${filteredPosts.length} of ${kpis.total ?? 0})`;
 
   return (
-    <div style={{ padding: '1.5rem' }}>
-      {!isSubTab && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem' }}>
-          <div>
-            <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Globe size={24} color="var(--color-primary)" /> Content & Marketing
-            </h2>
-            <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-              Manage blog articles and social media automation parameters.
-            </p>
-          </div>
-          {/* LinkedIn Connection Widget */}
-          <div style={{ 
-            padding: '1.25rem', 
-            backgroundColor: '#eff6ff', 
-            border: '1px solid #bfdbfe', 
-            borderRadius: '12px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-end',
-            gap: '0.5rem',
-            minWidth: '250px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, color: '#1e40af', width: '100%', justifyContent: 'space-between' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Share2 size={16} /> LinkedIn Auto-Poster</span>
-            </div>
-            {linkedInStatus.connected ? (
-               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-start' }}>
-                  <div style={{ fontSize: '0.85rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <CheckCircle size={14} /> Connected & Verified
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span><strong>Last verification:</strong> {linkedInStatus.updatedAt ? linkedInStatus.updatedAt.toLocaleString() : 'Recent'}</span>
-                    <span><strong>Token Status:</strong> Valid ({getDaysUntilExpiry()} days remaining)</span>
-                    <span><strong>Auto-renewal:</strong> Active (1st & 15th)</span>
-                  </div>
-                  {getDaysUntilExpiry() < 5 && (
-                    <button 
-                      onClick={handleConnectLinkedIn}
-                      disabled={authLoading}
-                      style={{
-                        padding: '4px 8px',
-                        backgroundColor: '#f59e0b',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: '4px',
-                        fontSize: '0.7rem',
-                        cursor: 'pointer',
-                        marginTop: '4px'
-                      }}
-                    >
-                      Manually Renew Token
-                    </button>
-                  )}
-               </div>
-            ) : (
-               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-start' }}>
-                 <p style={{ fontSize: '0.8rem', color: '#475569', margin: 0 }}>
-                   Connect LinkedIn to automatically publish articles when they change to "Published" status.
-                 </p>
-                 <button 
-                   onClick={handleConnectLinkedIn}
-                   disabled={authLoading}
-                   style={{
-                     padding: '8px 16px',
-                     backgroundColor: '#0a66c2', // LinkedIn blue
-                     color: '#fff',
-                     border: 'none',
-                     borderRadius: '6px',
-                     fontSize: '0.85rem',
-                     fontWeight: 600,
-                     cursor: authLoading ? 'not-allowed' : 'pointer',
-                     opacity: authLoading ? 0.7 : 1,
-                     alignSelf: 'stretch'
-                   }}
-                 >
-                   {authLoading ? 'Connecting...' : 'Connect with LinkedIn'}
-                 </button>
-               </div>
-            )}
-          </div>
-        </div>
+    <div className="smx-page">
+      {!isSubTab ? (
+        <PageHeader
+          title="Content & Social Media"
+          subtitle="Review, polish and publish your clinical articles on LinkedIn"
+          panel="admin"
+          actions={headerActions}
+        />
+      ) : (
+        headerActions
       )}
 
-      <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Blog Articles</h3>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: '#94a3b8' }} />
-            <input 
-              type="text" 
-              placeholder="Search blogs..." 
-              value={filterText}
-              onChange={e => setFilterText(e.target.value)}
-              style={{
-                padding: '8px 12px 8px 30px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.85rem',
-                outline: 'none',
-                width: '250px'
-              }}
-            />
+      <div className="smx-body" style={{ padding: isSubTab ? 0 : '0 24px' }}>
+        {/* Alerts only when action is required */}
+        {!loading && !linkedInStatus.connected && (
+          <div className={`smx-alert ${linkedInStatus.isExpired ? 'smx-alert--error' : 'smx-alert--info'} smx-alert-row`} role="alert">
+            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <AlertTriangle size={16} />
+              <div>
+                <strong>{linkedInStatus.isExpired ? 'LinkedIn token expired.' : 'LinkedIn is not connected.'}</strong> Publishing and
+                Autopilot are paused. Your drafts keep being prepared so you can publish as soon as you reconnect.
+              </div>
+            </div>
+          </div>
+        )}
+        {!loading && linkedInStatus.connected && linkedInStatus.isExpiringSoon && (
+          <div className="smx-alert smx-alert--warn">
+            <AlertTriangle size={16} />
+            <div>
+              <strong>LinkedIn token expires in {linkedInStatus.daysRemaining} days.</strong> Reconnect now to avoid interrupting Autopilot.
+            </div>
+          </div>
+        )}
+
+        {/* KPIs (Rule #22) */}
+        <div className="smx-kpis">
+          <MetricCard title="Total Articles" value={kpis.total} subtitle="Entire blogPosts collection" icon={FileText} color="#003666" loading={loading} onClick={() => setActiveFilter('all')} />
+          <MetricCard title="Queued for LinkedIn" value={kpis.readyInQueue} subtitle={`${kpis.copyReady ?? 0} with copy ready`} icon={Layers} color="#d97706" loading={loading} onClick={() => setActiveFilter('queued')} />
+          <MetricCard title="Shared on LinkedIn" value={kpis.sharedLinkedIn} subtitle="Live on personal profile" icon={Share2} color="#0a66c2" loading={loading} onClick={() => setActiveFilter('shared')} />
+          <MetricCard title="Published on Blog" value={kpis.publishedBlog} subtitle="Publicly accessible URLs" icon={Globe} color="#0d9488" loading={loading} onClick={() => setActiveFilter('all')} />
+        </div>
+
+        {/* Search + filters (Rules #7, #24) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <GlobalSearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search articles by title, category, slug or tag…"
+            resultCount={filteredPosts.length}
+            isLoading={loading}
+            namespace="admin-social-media"
+            size="lg"
+            filters={activeFilterChips}
+          />
+          <div className="smx-filter-row">
+            {STATUS_FILTERS.filter((f) => f.id !== 'failed' || filterCounts.failed > 0).map((f) => (
+              <button key={f.id} type="button" className={`smx-pill ${activeFilter === f.id ? 'is-active' : ''}`} onClick={() => setActiveFilter(f.id)}>
+                {f.label}
+                <span className="count">{filterCounts[f.id]}</span>
+              </button>
+            ))}
+            <span className="smx-scope">{scopeLabel}</span>
           </div>
         </div>
-        {loading ? (
-          <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading blogs...</div>
+
+        {/* Workspace: queue + composer */}
+        {!loading && filteredPosts.length === 0 ? (
+          <div className="smx-list">
+            <EmptyState
+              icon={FileText}
+              title="No matching articles"
+              subtitle="Clear your search or status filter to see every article."
+              action={
+                activeFilter !== 'all' || searchQuery
+                  ? { label: 'Reset filters', onClick: () => { setActiveFilter('all'); setSearchQuery(''); } }
+                  : undefined
+              }
+            />
+          </div>
         ) : (
-          <DataTable 
-            data={filteredBlogs}
-            columns={columns}
-            expandableRender={renderExpandedRow}
-          />
+          <div className="smx-workspace">
+            <div className="smx-list">
+              <DataTable
+                columns={columns}
+                data={filteredPosts}
+                isLoading={loading}
+                initialRowsPerPage={25}
+                onRowClick={(row, toggleExpand) => {
+                  selectPost(row);
+                  if (!isWide) toggleExpand?.();
+                }}
+                expandableRender={isWide ? undefined : renderComposer}
+                hideExpandColumn={isWide}
+                getRowProps={(row) => (isWide && row.id === selectedId ? { className: 'smx-row-selected' } : {})}
+                emptyMessage="No blog articles found."
+              />
+            </div>
+
+            {isWide && (
+              <div className="smx-detail">
+                {selectedPost ? (
+                  renderComposer(selectedPost)
+                ) : (
+                  <div className="smx-detail-empty">
+                    <EmptyState icon={Share2} title="Select an article" subtitle="Pick an article from the queue to review and publish its LinkedIn post." />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

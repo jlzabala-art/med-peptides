@@ -29,6 +29,7 @@ import { triggerHaptic } from '@/utils/haptics';
 import { toast } from 'react-hot-toast';
 import PrecisionSyringeVisualizer from './PrecisionSyringeVisualizer';
 import { calculateReconstitution, STANDARD_PRESENTATIONS } from './monographCalculationEngine';
+import { getMonographStrings } from '@/utils/monographTranslations';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 
 function parseNumber(val, fallback = 10) {
@@ -45,6 +46,7 @@ function parseNumber(val, fallback = 10) {
 export default function PreparationTab({
   product = {},
   slug = 'pt-141',
+  lang = 'en',
   effectiveBatch = 'AS-MED-PT05-2609',
   activeFormat,
   selectedStrength,
@@ -143,11 +145,37 @@ export default function PreparationTab({
 
   const defaultInitialDose = isTirzepatide ? 2.5 : isSemaglutide ? 0.25 : isRetatrutide ? 2.0 : 1.25;
 
+  const tM = getMonographStrings(lang);
+  const isEs = String(lang || 'en').toLowerCase().startsWith('es');
+
+  const getDoseRoleLabel = (doseVal, idx, total) => {
+    if (isTirzepatide) {
+      if (doseVal <= 2.5) return tM.doseRoleStart;
+      if (doseVal <= 10.0) return tM.doseRoleTitration;
+      return doseVal >= 15.0 ? tM.doseRoleMax : tM.doseRoleMaintenance;
+    }
+    if (isSemaglutide) {
+      if (doseVal <= 0.25) return tM.doseRoleStart;
+      if (doseVal <= 1.0) return tM.doseRoleTitration;
+      return doseVal >= 2.4 ? tM.doseRoleMax : tM.doseRoleTarget;
+    }
+    if (isRetatrutide) {
+      if (doseVal <= 2.0) return tM.doseRoleStart;
+      if (doseVal <= 8.0) return tM.doseRoleTitration;
+      return tM.doseRoleMax;
+    }
+    if (idx === 0) return tM.doseRoleStart;
+    if (idx === total - 1) return tM.doseRoleMax;
+    return tM.doseRoleStandard;
+  };
+
   // ── States for Vial Reconstitution ──
   const [selectedVialStrength, setSelectedVialStrength] = useState(initialStrengthMg);
   const [selectedBacVolume, setSelectedBacVolume] = useState(2.0);
+  const [syringeCapacityMl, setSyringeCapacityMl] = useState(1.0); // 0.3 | 0.5 | 1.0 mL U-100
   const [targetDoseMg, setTargetDoseMg] = useState(defaultInitialDose);
   const [customDose, setCustomDose] = useState('');
+  const [showCustomDose, setShowCustomDose] = useState(false);
 
   // ── States for Nasal Spray ──
   const [selectedSprayStrength, setSelectedSprayStrength] = useState(initialStrengthMg);
@@ -168,6 +196,29 @@ export default function PreparationTab({
   // ── Stepper Accordion State ──
   const [expandedSteps, setExpandedSteps] = useState({ 1: true, 2: false, 3: false, 4: false, 5: false, 6: false });
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedReconSummary, setCopiedReconSummary] = useState(false);
+
+  const stabilityDays = product?.reconstitutionSpec?.stabilityDaysReconstituted || 28;
+  const beyondUseDateStr = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + stabilityDays);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }, [stabilityDays]);
+
+  const handleCopyReconSummary = () => {
+    triggerHaptic('light');
+    const pName = product?.canonicalName || product?.name || slug || 'Peptide';
+    const summaryText = [
+      `${pName} (${selectedVialStrength} mg vial)`,
+      `Diluent: Add ${selectedBacVolume.toFixed(1)} mL BAC Water -> ${recon.concentrationDisplay}`,
+      `Target Dose: ${targetDoseMg} mg = Draw ${recon.syringeUnitsDisplay} (${recon.injectionVolumeDisplay}) on U-100 syringe`,
+      `Storage: Refrigerate 2–8°C · Discard after ${stabilityDays} days (if mixed today: ${beyondUseDateStr})`,
+    ].join('\n');
+    navigator.clipboard?.writeText(summaryText);
+    setCopiedReconSummary(true);
+    toast.success('Reconstitution summary copied for patient / vial label ✓');
+    setTimeout(() => setCopiedReconSummary(false), 2200);
+  };
 
   // Synchronize initial strength selection when product or active strength changes
   React.useEffect(() => {
@@ -183,14 +234,27 @@ export default function PreparationTab({
     }
   }, [selectedStrength]);
 
-  // Calculations for Vial Reconstitution
+  // Infer typical weekly cadence for USP <797> 28-day beyond-use calculation
+  const inferredDosesPerWeek = useMemo(() => {
+    if (isTirzepatide || isSemaglutide || isRetatrutide || slugStr.includes('cagrilintide')) return 1;
+    if (slugStr.includes('tb-500') || slugStr.includes('tb500') || slugStr.includes('thymosin')) return 2;
+    if (slugStr.includes('mots') || slugStr.includes('nad')) return 3;
+    return 7;
+  }, [isTirzepatide, isSemaglutide, isRetatrutide, slugStr]);
+
+  // Calculations for Vial Reconstitution (with physical vial, solubility, syringe & USP <797> guardrails)
   const recon = useMemo(() => {
     return calculateReconstitution({
       vialStrengthMg: selectedVialStrength,
       bacVolumeMl: selectedBacVolume,
-      targetDoseMg
+      targetDoseMg,
+      maxVialVolumeMl: product?.reconstitutionSpec?.maxVialVolumeMl || (selectedVialStrength >= 100 ? 10.0 : 3.0),
+      maxSolubilityMgMl: product?.reconstitutionSpec?.maxSolubilityMgMl || 30.0,
+      syringeCapacityMl,
+      dosesPerWeek: inferredDosesPerWeek,
+      stabilityDays: product?.reconstitutionSpec?.stabilityDaysReconstituted || 28,
     });
-  }, [selectedVialStrength, selectedBacVolume, targetDoseMg]);
+  }, [selectedVialStrength, selectedBacVolume, targetDoseMg, product, syringeCapacityMl, inferredDosesPerWeek]);
 
   // Calculations for Nasal Spray (0.1 mL per spray, bottle 10 mL or 4 mL)
   const sprayCalc = useMemo(() => {
@@ -1077,25 +1141,55 @@ export default function PreparationTab({
           </div>
         )}
 
-        {/* ── E. STANDARD VIAL RECONSTITUTION CONFIGURATION ── */}
+        {/* ── E. STANDARD VIAL RECONSTITUTION CONFIGURATION (Google Cloud 2-Row Card Architecture) ── */}
         {isVial && (
           <div>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '1rem',
-              marginBottom: '1.25rem'
-            }}>
-              {/* Vial Strength Selector */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-                <label style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>
-                  1. Vial Presentation Strength
+            <style>{`
+              .gcp-recon-top-row {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.85rem;
+                align-items: stretch;
+                margin-bottom: 0.85rem;
+              }
+              .gcp-dose-preset-grid {
+                display: grid;
+                grid-template-columns: repeat(${clinicalDosePresets.length <= 4 ? clinicalDosePresets.length : 6}, minmax(0, 1fr));
+                gap: 8px;
+              }
+              .gcp-dose-secondary-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-top: 12px;
+                padding-top: 10px;
+                border-top: 1px solid #e2e8f0;
+              }
+              @media (max-width: 767px) {
+                .gcp-recon-top-row {
+                  grid-template-columns: 1fr;
+                }
+                .gcp-dose-preset-grid {
+                  grid-template-columns: repeat(${clinicalDosePresets.length <= 4 ? 2 : 3}, minmax(0, 1fr));
+                  gap: 8px;
+                }
+              }
+            `}</style>
+
+            {/* Row 1: Vial Strength (50%) + BAC Water Diluent (50%) on Laptop; Stacked on Mobile */}
+            <div className="gcp-recon-top-row">
+              {/* Card 1: Vial Strength Selector */}
+              <div style={{ background: '#f8f9fa', border: '1px solid #dadce0', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <label style={{ fontSize: '0.70rem', fontWeight: 750, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5f6368' }}>
+                  {isEs ? '1. Presentación del Vial' : '1. Vial Presentation Strength'}
                 </label>
                 <div style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(72px, 1fr))',
                   gap: '6px',
-                  marginTop: '6px'
+                  marginTop: '10px'
                 }}>
                   {dynamicStrengths.map(s => (
                     <button
@@ -1104,19 +1198,22 @@ export default function PreparationTab({
                       onClick={() => {
                         triggerHaptic('selection');
                         setSelectedVialStrength(s.mg);
-                        setSelectedBacVolume(s.mg <= 5 ? 1.0 : s.mg <= 10 ? 2.0 : 4.0);
+                        setSelectedBacVolume(s.mg <= 5 ? 1.0 : s.mg === 15 ? 3.0 : 2.0);
                       }}
                       style={{
                         width: '100%',
-                        padding: '8px 2px',
+                        minHeight: '44px',
+                        padding: '6px 8px',
                         borderRadius: '6px',
-                        border: selectedVialStrength === s.mg ? '1.5px solid #003666' : '1px solid #cbd5e1',
+                        border: selectedVialStrength === s.mg ? '1.5px solid #003666' : '1px solid #dadce0',
                         background: selectedVialStrength === s.mg ? '#003666' : '#ffffff',
-                        color: selectedVialStrength === s.mg ? '#ffffff' : '#334155',
-                        fontSize: '0.80rem',
-                        fontWeight: selectedVialStrength === s.mg ? 800 : 600,
+                        color: selectedVialStrength === s.mg ? '#ffffff' : '#202124',
+                        fontSize: '0.82rem',
+                        fontWeight: selectedVialStrength === s.mg ? 750 : 600,
                         cursor: 'pointer',
-                        textAlign: 'center'
+                        textAlign: 'center',
+                        whiteSpace: 'nowrap',
+                        touchAction: 'manipulation'
                       }}
                     >
                       {s.name}
@@ -1125,230 +1222,340 @@ export default function PreparationTab({
                 </div>
               </div>
 
-              {/* Diluent BAC Volume Selector */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-                <label style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>
-                  2. Diluent (BAC Water 0.9%)
-                </label>
-                <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
-                  {[1.0, 2.0, 4.0].map(v => (
+              {/* Card 2: Diluent BAC Volume Selector */}
+              <div style={{ background: '#f8f9fa', border: '1px solid #dadce0', borderRadius: '8px', padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: '0.70rem', fontWeight: 750, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5f6368' }}>
+                    {tM.diluentStepLbl} {recon.maxVialVolumeMl.toFixed(1)} mL
+                  </label>
+                  {recon.optimalRecommendation && recon.optimalRecommendation.bacVolumeMl !== selectedBacVolume && (
                     <button
-                      key={v}
                       type="button"
                       onClick={() => {
                         triggerHaptic('selection');
-                        setSelectedBacVolume(v);
+                        setSelectedBacVolume(recon.optimalRecommendation.bacVolumeMl);
+                        toast.success(`${isEs ? 'Auto-calibrado a' : 'Auto-calibrated to'} ${recon.optimalRecommendation.bacVolumeMl.toFixed(1)} mL BAC`);
                       }}
                       style={{
-                        flex: 1,
-                        padding: '8px',
-                        borderRadius: '6px',
-                        border: selectedBacVolume === v ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
-                        background: selectedBacVolume === v ? '#0284c7' : '#ffffff',
-                        color: selectedBacVolume === v ? '#ffffff' : '#334155',
-                        fontSize: '0.82rem',
-                        fontWeight: selectedBacVolume === v ? 800 : 600,
+                        background: '#e8f0fe',
+                        border: '1px solid #d2e3fc',
+                        color: '#1967d2',
+                        borderRadius: '4px',
+                        padding: '3px 8px',
+                        fontSize: '0.70rem',
+                        fontWeight: 700,
                         cursor: 'pointer'
                       }}
+                      title="Automatically choose BAC water volume for clean U-100 syringe graduations"
                     >
-                      {v.toFixed(1)} mL
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Target Clinical Dose Selector (GCP Multi-Device Standard) */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-                <style>{`
-                  .gcp-dose-preset-grid {
-                    display: grid;
-                    grid-template-columns: repeat(${clinicalDosePresets.length <= 4 ? clinicalDosePresets.length : 3}, 1fr);
-                    gap: 6px;
-                    margin-bottom: 8px;
-                  }
-                  @media (min-width: 640px) {
-                    .gcp-dose-preset-grid {
-                      grid-template-columns: repeat(${clinicalDosePresets.length}, 1fr);
-                    }
-                  }
-                `}</style>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <label style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', letterSpacing: '0.04em' }}>
-                    3. Target Clinical Dose
-                  </label>
-                  <span style={{
-                    fontSize: '0.72rem',
-                    color: customDose ? '#0284c7' : '#16a34a',
-                    fontWeight: 800,
-                    background: customDose ? '#f0f9ff' : '#ecfdf5',
-                    border: `1px solid ${customDose ? '#bae6fd' : '#bbf7d0'}`,
-                    padding: '2px 8px',
-                    borderRadius: '12px'
-                  }}>
-                    {targetDoseMg} mg {customDose ? '• Custom' : ''}
-                  </span>
-                </div>
-
-                {/* Symmetrical Presets Grid: 6-in-a-row on Laptop, 3x2 on Mobile (Zero orphans) */}
-                <div className="gcp-dose-preset-grid">
-                  {clinicalDosePresets.map(d => {
-                    const isSelected = targetDoseMg === d && !customDose;
-                    return (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('selection');
-                          setTargetDoseMg(d);
-                          setCustomDose('');
-                        }}
-                        style={{
-                          width: '100%',
-                          minHeight: '36px',
-                          padding: '6px 2px',
-                          borderRadius: '6px',
-                          border: isSelected ? '1.5px solid #16a34a' : '1px solid #cbd5e1',
-                          background: isSelected ? '#16a34a' : '#ffffff',
-                          color: isSelected ? '#ffffff' : '#334155',
-                          fontSize: '0.78rem',
-                          fontWeight: isSelected ? 800 : 600,
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          boxShadow: isSelected ? '0 1px 3px rgba(22,163,74,0.25)' : 'none',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        {d} mg
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* GCP Integrated Stepper & Custom Input */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: '#ffffff',
-                  border: customDose ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
-                  borderRadius: '6px',
-                  padding: '3px 6px'
-                }}>
-                  <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', paddingLeft: '4px' }}>
-                    Custom:
-                  </span>
-
-                  {/* Decrement Stepper Button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      const step = targetDoseMg <= 2.5 ? 0.25 : 0.5;
-                      const next = Math.max(0.1, Math.round((targetDoseMg - step) * 100) / 100);
-                      setTargetDoseMg(next);
-                      setCustomDose(String(next));
-                    }}
-                    style={{
-                      background: '#f1f5f9',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '4px',
-                      width: '26px',
-                      height: '26px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
-                      color: '#334155',
-                      cursor: 'pointer'
-                    }}
-                    title="Decrease 0.5 mg"
-                  >
-                    −
-                  </button>
-
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="0.05"
-                    max="100"
-                    placeholder="Enter mg..."
-                    value={customDose}
-                    onChange={(e) => {
-                      const valStr = e.target.value;
-                      setCustomDose(valStr);
-                      const num = parseFloat(valStr);
-                      if (!isNaN(num) && num > 0) {
-                        setTargetDoseMg(num);
-                      }
-                    }}
-                    style={{
-                      flex: 1,
-                      border: 'none',
-                      outline: 'none',
-                      fontSize: '0.80rem',
-                      fontWeight: 700,
-                      color: '#0f172a',
-                      textAlign: 'center',
-                      background: 'transparent'
-                    }}
-                  />
-                  <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, paddingRight: '2px' }}>mg</span>
-
-                  {/* Increment Stepper Button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('selection');
-                      const step = targetDoseMg < 2.5 ? 0.25 : 0.5;
-                      const next = Math.round((targetDoseMg + step) * 100) / 100;
-                      setTargetDoseMg(next);
-                      setCustomDose(String(next));
-                    }}
-                    style={{
-                      background: '#f1f5f9',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '4px',
-                      width: '26px',
-                      height: '26px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
-                      color: '#334155',
-                      cursor: 'pointer'
-                    }}
-                    title="Increase 0.5 mg"
-                  >
-                    +
-                  </button>
-
-                  {/* Reset to Default Preset if custom active */}
-                  {customDose && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('selection');
-                        setCustomDose('');
-                        setTargetDoseMg(defaultInitialDose);
-                      }}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#94a3b8',
-                        cursor: 'pointer',
-                        fontSize: '0.80rem',
-                        fontWeight: 700,
-                        padding: '0 4px'
-                      }}
-                      title="Reset to default preset"
-                    >
-                      ×
+                      Auto: {recon.optimalRecommendation.bacVolumeMl.toFixed(1)} mL
                     </button>
                   )}
                 </div>
+                {(() => {
+                  const bacOpts = selectedVialStrength >= 100 ? [2.0, 5.0, 7.5, 10.0] : [1.0, 1.5, 2.0, 2.5, 3.0];
+                  return (
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${bacOpts.length}, minmax(0, 1fr))`,
+                      gap: '6px',
+                      marginTop: '10px'
+                    }}>
+                      {bacOpts.map(v => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic('selection');
+                            setSelectedBacVolume(v);
+                          }}
+                          style={{
+                            width: '100%',
+                            minHeight: '44px',
+                            padding: '6px 2px',
+                            borderRadius: '6px',
+                            border: selectedBacVolume === v ? '1.5px solid #1a73e8' : '1px solid #dadce0',
+                            background: selectedBacVolume === v ? '#1a73e8' : '#ffffff',
+                            color: selectedBacVolume === v ? '#ffffff' : '#202124',
+                            fontSize: '0.78rem',
+                            fontWeight: selectedBacVolume === v ? 750 : 600,
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            whiteSpace: 'nowrap',
+                            touchAction: 'manipulation'
+                          }}
+                        >
+                          {v.toFixed(1)} mL
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Row 2: Full-Width Card 3 — Target Clinical Dose + Syringe Selector + Progressive Custom Dose */}
+            <div style={{ background: '#f8f9fa', border: '1px solid #dadce0', borderRadius: '8px', padding: '14px 16px', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: '0.70rem', fontWeight: 750, textTransform: 'uppercase', color: '#5f6368', letterSpacing: '0.04em' }}>
+                    {tM.targetDoseStepLbl}
+                  </label>
+                  <span style={{
+                    fontSize: '0.72rem',
+                    color: customDose ? '#1967d2' : '#137333',
+                    fontWeight: 750,
+                    background: customDose ? '#e8f0fe' : '#e6f4ea',
+                    border: `1px solid ${customDose ? '#d2e3fc' : '#ceead6'}`,
+                    padding: '2px 10px',
+                    borderRadius: '12px',
+                    whiteSpace: 'nowrap'
+                  }}>
+                    {targetDoseMg} mg · {(() => {
+                      const idx = clinicalDosePresets.indexOf(targetDoseMg);
+                      if (customDose || idx === -1) return isEs ? 'Personalizada' : 'Custom';
+                      return getDoseRoleLabel(targetDoseMg, idx, clinicalDosePresets.length);
+                    })()}
+                  </span>
+                </div>
+
+                {/* Progressive Disclosure Toggle for Custom Dose */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setShowCustomDose(prev => !prev);
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#1967d2',
+                    fontSize: '0.74rem',
+                    fontWeight: 650,
+                    cursor: 'pointer',
+                    padding: '4px 6px',
+                    borderRadius: '4px'
+                  }}
+                >
+                  {showCustomDose || customDose
+                    ? (isEs ? 'Ocultar dosis personalizada' : 'Hide custom dose')
+                    : (isEs ? '+ Dosis personalizada' : '+ Custom dose')}
+                </button>
+              </div>
+
+              {/* Wide 6-col on Laptop (~135px/btn) | Clean 3x2 44px Touch Grid on Mobile */}
+              <div className="gcp-dose-preset-grid">
+                {clinicalDosePresets.map((d, idx) => {
+                  const isSelected = targetDoseMg === d && !customDose;
+                  const roleTag = getDoseRoleLabel(d, idx, clinicalDosePresets.length);
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        setTargetDoseMg(d);
+                        setCustomDose('');
+                      }}
+                      style={{
+                        width: '100%',
+                        minWidth: 0,
+                        minHeight: '48px',
+                        padding: '6px 8px',
+                        borderRadius: '6px',
+                        border: isSelected ? '1.5px solid #188038' : '1px solid #dadce0',
+                        background: isSelected ? '#188038' : '#ffffff',
+                        color: isSelected ? '#ffffff' : '#202124',
+                        fontSize: '0.84rem',
+                        fontWeight: isSelected ? 750 : 600,
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '2px',
+                        boxShadow: isSelected ? '0 1px 2px rgba(24,128,56,0.2)' : 'none',
+                        transition: 'all 0.15s ease',
+                        touchAction: 'manipulation'
+                      }}
+                    >
+                      <span style={{ whiteSpace: 'nowrap' }}>{d} mg</span>
+                      <span style={{
+                        maxWidth: '100%',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        fontSize: '0.62rem',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        opacity: isSelected ? 0.92 : 0.62
+                      }}>
+                        {roleTag}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Secondary Control Strip: Syringe Capacity (always cleanly laid out) + Optional Custom Stepper */}
+              <div className="gcp-dose-secondary-bar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.70rem', fontWeight: 750, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                    {tM.syringeLbl}
+                  </span>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    {[0.3, 0.5, 1.0].map(cap => (
+                      <button
+                        key={cap}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('selection');
+                          setSyringeCapacityMl(cap);
+                        }}
+                        style={{
+                          minHeight: '34px',
+                          padding: '4px 10px',
+                          borderRadius: '6px',
+                          border: syringeCapacityMl === cap ? '1.5px solid #003666' : '1px solid #dadce0',
+                          background: syringeCapacityMl === cap ? '#003666' : '#ffffff',
+                          color: syringeCapacityMl === cap ? '#ffffff' : '#3c4043',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          touchAction: 'manipulation'
+                        }}
+                      >
+                        {cap} mL ({Math.round(cap * 100)} U)
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Progressive Disclosure: Custom Stepper only shown when toggled or active */}
+                {(showCustomDose || customDose) && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#ffffff',
+                    border: customDose ? '1.5px solid #1a73e8' : '1px solid #dadce0',
+                    borderRadius: '6px',
+                    padding: '4px 8px',
+                    minWidth: '210px',
+                    flex: '0 1 260px'
+                  }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        const step = targetDoseMg <= 2.5 ? 0.25 : 0.5;
+                        const next = Math.max(0.1, Math.round((targetDoseMg - step) * 100) / 100);
+                        setTargetDoseMg(next);
+                        setCustomDose(String(next));
+                      }}
+                      style={{
+                        background: '#f1f3f4',
+                        border: '1px solid #dadce0',
+                        borderRadius: '4px',
+                        width: '32px',
+                        height: '32px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: '0.95rem',
+                        color: '#202124',
+                        cursor: 'pointer'
+                      }}
+                      title="Decrease dose"
+                    >
+                      −
+                    </button>
+
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.05"
+                      max="100"
+                      placeholder={isEs ? 'Dosis mg...' : 'Enter mg...'}
+                      value={customDose}
+                      onChange={(e) => {
+                        const valStr = e.target.value;
+                        setCustomDose(valStr);
+                        const num = parseFloat(valStr);
+                        if (!isNaN(num) && num > 0) {
+                          setTargetDoseMg(num);
+                        }
+                      }}
+                      style={{
+                        flex: 1,
+                        minWidth: '64px',
+                        border: 'none',
+                        outline: 'none',
+                        fontSize: '16px', /* Prevents iOS Safari auto-zoom */
+                        fontWeight: 700,
+                        color: '#202124',
+                        textAlign: 'center',
+                        background: 'transparent'
+                      }}
+                    />
+                    <span style={{ fontSize: '0.74rem', color: '#5f6368', fontWeight: 700 }}>mg</span>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        const step = targetDoseMg < 2.5 ? 0.25 : 0.5;
+                        const next = Math.round((targetDoseMg + step) * 100) / 100;
+                        setTargetDoseMg(next);
+                        setCustomDose(String(next));
+                      }}
+                      style={{
+                        background: '#f1f3f4',
+                        border: '1px solid #dadce0',
+                        borderRadius: '4px',
+                        width: '32px',
+                        height: '32px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: '0.95rem',
+                        color: '#202124',
+                        cursor: 'pointer'
+                      }}
+                      title="Increase dose"
+                    >
+                      +
+                    </button>
+
+                    {customDose && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('selection');
+                          setCustomDose('');
+                          setTargetDoseMg(defaultInitialDose);
+                        }}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#5f6368',
+                          cursor: 'pointer',
+                          fontSize: '0.95rem',
+                          fontWeight: 700,
+                          padding: '0 4px'
+                        }}
+                        title="Reset to default preset"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1364,39 +1571,152 @@ export default function PreparationTab({
               marginBottom: '1rem'
             }}>
               <div>
-                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Concentration</span>
+                <span style={{ fontSize: '0.68rem', color: '#5f6368', fontWeight: 700, textTransform: 'uppercase' }}>{tM.concentrationLbl}</span>
                 <div style={{ fontSize: '1.05rem', fontWeight: 850, color: '#166534', fontFamily: 'monospace' }}>
                   {recon.concentrationDisplay}
                 </div>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Draw Volume</span>
+                <span style={{ fontSize: '0.68rem', color: '#5f6368', fontWeight: 700, textTransform: 'uppercase' }}>{tM.drawVolumeLbl}</span>
                 <div style={{ fontSize: '1.05rem', fontWeight: 850, color: '#003666', fontFamily: 'monospace' }}>
                   {recon.injectionVolumeDisplay}
                 </div>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>U-100 Syringe Units</span>
-                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0284c7', fontFamily: 'monospace' }}>
+                <span style={{ fontSize: '0.68rem', color: '#5f6368', fontWeight: 700, textTransform: 'uppercase' }}>{tM.syringeUnitsLbl}</span>
+                <div style={{ fontSize: '1.15rem', fontWeight: 900, color: '#1a73e8', fontFamily: 'monospace' }}>
                   {recon.syringeUnitsDisplay}
                 </div>
               </div>
 
               <div>
-                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Doses per Vial</span>
-                <div style={{ fontSize: '1.05rem', fontWeight: 850, color: '#334155', fontFamily: 'monospace' }}>
-                  {recon.dosesPerVial} administrations
+                <span style={{ fontSize: '0.68rem', color: '#5f6368', fontWeight: 700, textTransform: 'uppercase' }}>
+                  {recon.usableDosesWithinStability < recon.dosesPerVial ? `${tM.usableDosesLbl} (${stabilityDays}d)` : tM.dosesPerVialLbl}
+                </span>
+                <div style={{ fontSize: '1.02rem', fontWeight: 850, color: '#334155', fontFamily: 'monospace' }}>
+                  {recon.usableDosesWithinStability < recon.dosesPerVial
+                    ? tM.usableOfTotal(recon.usableDosesWithinStability, recon.dosesPerVial)
+                    : `${recon.dosesPerVial} ${tM.administrationsUnit}`}
                 </div>
+                <span style={{ fontSize: '0.64rem', color: '#5f6368', display: 'block', marginTop: '2px' }}>
+                  {tM.lowDeadSpaceNote}
+                </span>
               </div>
             </div>
+
+            {/* Beyond-Use Date (+28d) + 1-Click Copy Summary Strip */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '8px',
+              background: '#ffffff',
+              border: '1px solid #dadce0',
+              borderRadius: '6px',
+              padding: '8px 12px',
+              marginBottom: '1rem',
+              fontSize: '0.75rem',
+              color: '#334155'
+            }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={14} color="#1a73e8" />
+                <span>
+                  {tM.discardTodayPrefix(stabilityDays)} <strong style={{ color: '#003666' }}>{beyondUseDateStr}</strong>
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyReconSummary}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '4px 10px',
+                  borderRadius: '5px',
+                  border: copiedReconSummary ? '1px solid #86efac' : '1px solid #cbd5e1',
+                  background: copiedReconSummary ? '#f0fdf4' : '#f8fafc',
+                  color: copiedReconSummary ? '#15803d' : '#003666',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+                title="Copy patient-ready reconstitution instructions & beyond-use date"
+              >
+                {copiedReconSummary ? <Check size={13} /> : <Copy size={13} />}
+                <span>{copiedReconSummary ? tM.copiedBtn : tM.copySummaryBtn}</span>
+              </button>
+            </div>
+
+            {/* Clinical & Physical Guardrails Banner */}
+            {Array.isArray(recon.guardrails) && recon.guardrails.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
+                {recon.guardrails.map((g) => {
+                  const isErr = g.level === 'error';
+                  const isWarn = g.level === 'warning';
+                  const bg = isErr ? '#fef2f2' : isWarn ? '#fffbeb' : '#eff6ff';
+                  const border = isErr ? '#fecaca' : isWarn ? '#fde68a' : '#bfdbfe';
+                  const color = isErr ? '#991b1b' : isWarn ? '#92400e' : '#1e40af';
+                  return (
+                    <div
+                      key={g.code}
+                      style={{
+                        background: bg,
+                        border: `1px solid ${border}`,
+                        borderLeft: `4px solid ${color}`,
+                        borderRadius: '6px',
+                        padding: '8px 12px',
+                        fontSize: '0.76rem',
+                        color,
+                        lineHeight: 1.45,
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '8px'
+                      }}
+                    >
+                      <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '0.77rem' }}>{g.title}</strong>
+                        <span>{g.message}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Plain-Language Action Sentence directly above Syringe */}
+            {!recon.hasBlockingError && (
+              <div style={{
+                background: '#f0f9ff',
+                border: '1px solid #bae6fd',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                marginBottom: '0.85rem',
+                fontSize: '0.82rem',
+                color: '#0c4a6e',
+                lineHeight: 1.45,
+                fontWeight: 500
+              }}>
+                {tM.plainActionLine(
+                  selectedBacVolume.toFixed(1),
+                  selectedVialStrength,
+                  targetDoseMg,
+                  syringeCapacityMl,
+                  recon.syringeUnitsU100,
+                  recon.injectionVolumeDisplay
+                )}
+              </div>
+            )}
 
             {/* Subordinate Precision Syringe Visualizer */}
             <PrecisionSyringeVisualizer
               targetDoseMg={targetDoseMg}
               injectionVolumeMl={recon.injectionVolumeMl}
               syringeUnitsU100={recon.syringeUnitsU100}
+              maxSyringeUnits={recon.maxSyringeUnits}
             />
           </div>
         )}
@@ -1633,7 +1953,7 @@ export default function PreparationTab({
               { step: 2, title: 'Attach Sterile Needle', summary: 'Screw fresh 31G/32G 4mm pen needle firmly onto pen', detail: 'Peel paper tab, screw needle straight onto the pen thread, and remove outer and inner protective shields.' },
               { step: 3, title: 'Air Shot Safety Check', summary: 'Dial 1–2 test clicks and press button upright', detail: 'Tap cartridge lightly so bubbles rise to top. Depress button until a drop appears at needle tip to confirm zero air blockage.' },
               { step: 4, title: 'Dial Prescribed Dose', summary: `Turn click selector to align with ${penClicks} clicks`, detail: 'Align the exact prescribed dose in the display window. If you dial past your dose, turn the dial backwards to correct.' },
-              { step: 5, title: 'SubQ Injection (90° Angle)', summary: 'Insert needle at 90° into abdomen or thigh', detail: 'Disinfect skin with 70% IPA. Push button completely down until it clicks to 0, then hold needle in place for 6–10 seconds before withdrawal.' },
+              { step: 5, title: 'SubQ Injection (90° Angle)', summary: 'Insert needle at 90° into abdomen, thigh, or upper arm', detail: 'Disinfect skin with 70% IPA. Inject into abdomen (≥ 5 cm from navel), anterolateral thigh, or back of upper arm; rotate site every dose to prevent lipodystrophy or irritation. Hold button 6–10s before withdrawing.' },
               { step: 6, title: 'Discard Needle Safely', summary: 'Unscrew needle into sharps bin; replace pen cap', detail: 'Never leave the needle attached to the pen between doses to prevent air ingress and liquid evaporation.' },
             ] : isSublingual ? [
               { step: 1, title: 'Inspect & Agitate', summary: `Confirm seal integrity; verify lot ${effectiveBatch}`, detail: 'Gently invert bottle 3–5 times. Ensure uniform distribution of active peptide throughout the sublingual suspension vehicle.' },
@@ -1653,8 +1973,8 @@ export default function PreparationTab({
               { step: 2, title: 'Reconstitute', summary: `Add ${selectedBacVolume.toFixed(1)} mL Bacteriostatic Water`, detail: 'Direct stream gently against inside vial wall.' },
               { step: 3, title: 'Dissolve gently', summary: 'Swirl smoothly — never shake', detail: 'Avoid foam or bubble formation.' },
               { step: 4, title: 'Draw dose', summary: `Draw ${recon.syringeUnitsU100} U (${recon.injectionVolumeMl} mL) in U-100 syringe`, detail: 'Invert vial vertically, confirm volume alignment.' },
-              { step: 5, title: 'Administer', summary: 'SubQ injection at 45–90°', detail: 'Rotate abdomen/thigh sites.' },
-              { step: 6, title: 'Store', summary: 'Refrigerate (2°C–8°C)', detail: 'Discard after 28 days of reconstitution.' },
+              { step: 5, title: 'Administer & Rotate Site', summary: 'SubQ injection at 45–90° · Rotate site every dose', detail: 'Inject into abdomen (≥ 5 cm from navel), anterolateral thigh, or back of upper arm. Rotate injection site each administration to prevent lipodystrophy or local irritation.' },
+              { step: 6, title: 'Store', summary: 'Refrigerate (2°C–8°C)', detail: `Keep protected from light. Never refreeze. Discard ${stabilityDays} days after reconstitution (if mixed today: ${beyondUseDateStr}).` },
             ]).map((item, idx, arr) => {
               const isExp = expandedSteps[item.step];
               const isLast = idx === arr.length - 1;
@@ -2116,6 +2436,7 @@ export default function PreparationTab({
                   const doseLabel = selectedStrength?.name || selectedStrength?.dosage || '';
                   if (doseLabel) qs.set('dose', doseLabel);
                   if (effectiveBatch) qs.set('batch', effectiveBatch);
+                  if (lang && lang !== 'en') qs.set('lang', lang);
                   const base = `/api/vial-label/${encodeURIComponent(slug)}?${qs.toString()}`;
                   return (
                     <button

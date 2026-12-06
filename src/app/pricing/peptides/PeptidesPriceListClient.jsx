@@ -286,10 +286,7 @@ export default function PeptidesPriceListClient({
             setIsSidebarOpen((prev) => !prev);
           }
         },
-        primaryAction: {
-          label: isEs ? 'Tarifa PDF' : 'PDF Schedule',
-          onClick: () => setIsPdfPreviewOpen(true),
-        },
+        primaryAction: null,
       },
     },
     [isEs, totalCartCount, currency, shippingDest, isDistributor, selectedCategory, selectedFdaStatus, filteredProducts.length]
@@ -682,35 +679,9 @@ export default function PeptidesPriceListClient({
         navItems: peptideRailNavItems,
         activeNavId: selectedCategory,
         onSelectNav: (catKey) => setSelectedCategory(catKey),
-        propertiesTitle: isEs ? 'Tarifa & Corredor' : 'Schedule Context',
-        properties: [
-          { label: isEs ? 'Moneda' : 'Currency', value: currency },
-          { label: isEs ? 'Corredor' : 'Corridor', value: shippingDest },
-          { label: isEs ? 'Formulaciones' : 'Visible SKUs', value: `${filteredProducts.length} / ${processedProducts.length}` },
-          {
-            label: isEs ? 'Estatus FDA' : 'FDA Filter',
-            value: (() => {
-              const fdaMatch = FDA_FILTERS.find((f) => f.id === selectedFdaStatus);
-              return isEs ? (fdaMatch?.labelEs || selectedFdaStatus) : (fdaMatch?.labelEn || selectedFdaStatus);
-            })(),
-          },
-        ],
-        primaryAction: {
-          label: isEs ? 'Ver Pedido / Proforma' : 'Request Quote',
-          icon: FileText,
-          onClick: () => setIsInquiryDrawerOpen(true),
-        },
-        secondaryActions: [
-          {
-            label: isEs ? 'Tarifa Oficial PDF' : 'Preview PDF',
-            icon: Eye,
-            onClick: () => setIsPdfPreviewOpen(true),
-          },
-          {
-            label: copied ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share'),
-            icon: Share2,
-            onClick: handleShareSchedule,
-          },
+        links: [
+          { label: isEs ? 'Compendio 3-en-1 ↗' : '3-in-1 Compendium ↗', href: `/pricing/compendium?lang=${lang}&currency=${currency}` },
+          { label: isEs ? 'Calculadora Reconstitución ↗' : 'Reconstitution Calc ↗', href: `/calculator?lang=${lang}` },
         ],
         extraRailContent: (
           <div style={{ padding: '0.5rem 0.875rem', borderTop: '1px solid var(--gcp-sb-divider, #e8eaed)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -824,11 +795,21 @@ export default function PeptidesPriceListClient({
             <PeptidePricePdfPreviewModal
               isOpen={isPdfPreviewOpen}
               onClose={() => setIsPdfPreviewOpen(false)}
-              products={filteredProducts}
+              products={filteredProducts.map((row) => {
+                const resolved = resolveProduct ? resolveProduct(row) : null;
+                if (!resolved?.primaryPrice || resolved.primaryPrice === row.unitPrice) return row;
+                const ratio = row.unitPrice > 0 ? resolved.primaryPrice / row.unitPrice : 1;
+                return {
+                  ...row,
+                  unitPrice: resolved.primaryPrice,
+                  pack10Price: Number(((row.pack10Price || row.unitPrice * 10 * 0.85) * ratio).toFixed(2)),
+                  tier10UnitPrice: Number(((row.tier10UnitPrice || row.unitPrice * 0.85) * ratio).toFixed(2)),
+                };
+              })}
               currency={currency}
               currencySymbol={currencySymbol}
               formatPrice={formatPrice}
-              isDistributor={isDistributor}
+              isDistributor={pricingRole === 'distributor' || isDistributor}
               lang={lang}
             />
           )}

@@ -54,19 +54,20 @@ export function computeDynamicVialReconstitution(peptideKey, dosageStr = '', pro
     return null;
   }
 
-  let bacMl = spec.bac(vialMg);
+  const maxPhysicalBac = vialMg >= 100 ? 5.0 : 3.0;
+  let bacMl = Math.min(maxPhysicalBac, spec.bac(vialMg));
   let concMgPerMl = vialMg / bacMl;
   let drawMl = spec.targetMg / concMgPerMl;
   let drawIu = drawMl * 100;
 
-  // Keep U-100 syringe draw inside an ergonomic, accurate range (2–100 IU)
+  // Keep U-100 syringe draw inside an ergonomic, accurate range (5–100 IU) without exceeding vial volume
   if (drawIu > 100 && bacMl > 1.0) {
     bacMl = Math.max(0.5, Number((bacMl / 2).toFixed(2)));
     concMgPerMl = vialMg / bacMl;
     drawMl = spec.targetMg / concMgPerMl;
     drawIu = drawMl * 100;
-  } else if (drawIu < 2 && bacMl < 5.0) {
-    bacMl = Math.min(5.0, Number((bacMl * 2).toFixed(2)));
+  } else if (drawIu < 5 && bacMl < maxPhysicalBac) {
+    bacMl = Math.min(maxPhysicalBac, Number((bacMl * 2).toFixed(2)));
     concMgPerMl = vialMg / bacMl;
     drawMl = spec.targetMg / concMgPerMl;
     drawIu = drawMl * 100;

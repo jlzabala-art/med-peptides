@@ -10,6 +10,38 @@ export const runtime = 'nodejs';
  */
 
 const TOPIC_CONFIG = {
+  compendium: {
+    accent: '#0d9488',
+    accentSoft: '#2dd4bf',
+    en: {
+      badge: 'ATLAS HEALTH · CLINICAL COMPENDIUM 2026',
+      title1: 'Master Clinical Formulary',
+      title2: 'Peptides · 3 mL Pens · Pellets',
+      subtitle: '≥99% RP-HPLC · 31 Pens & Bundles · EU GMP Pellets · Batch COA',
+      pills: ['Vol. I · 10R Vials', 'Vol. II · 3 mL Pens (31)', 'Vol. III · EU GMP Pellets', '21-Page B2B PDF'],
+      cardTitle: '3-in-1 Executive Dossier',
+      cardLines: [
+        { k: 'Vol. I', v: 'Sterile 10R Peptides (≥99% RP-HPLC)' },
+        { k: 'Vol. II', v: '25 Multi-Dose 3 mL Pens + 6 Bundles' },
+        { k: 'Vol. III', v: 'EU GMP Zero-Order Hormone Pellets' },
+        { k: 'Schedule', v: 'Official 3-in-1 PDF · Ex-Works Fee' },
+      ],
+    },
+    es: {
+      badge: 'ATLAS HEALTH · VADEMÉCUM CLÍNICO 2026',
+      title1: 'Compendio Maestro de Terapias',
+      title2: 'Péptidos · Plumas 3 mL · Pellets',
+      subtitle: '≥99% RP-HPLC · 31 Plumas y Bundles · Pellets EU GMP · COA por Lote',
+      pills: ['Vol. I · Viales 10R', 'Vol. II · Plumas 3 mL', 'Vol. III · Pellets GMP', 'PDF 21 Págs'],
+      cardTitle: 'Dossier Ejecutivo 3-en-1',
+      cardLines: [
+        { k: 'Vol. I', v: 'Péptidos Estériles 10R (≥99% RP-HPLC)' },
+        { k: 'Vol. II', v: '25 Plumas 3 mL + 6 Bundles Terapéuticos' },
+        { k: 'Vol. III', v: 'Pellets Hormonales EU GMP (Orden Cero)' },
+        { k: 'Tarifa', v: 'PDF Oficial 3-en-1 · Tarifa Ex-Works' },
+      ],
+    },
+  },
   pellets: {
     accent: '#0d9488',
     accentSoft: '#14b8a6',
@@ -594,20 +626,31 @@ export async function GET(request) {
   const lang = (searchParams.get('lang') || 'en').toLowerCase() === 'es' ? 'es' : 'en';
   const cur = (searchParams.get('cur') || searchParams.get('currency') || 'EUR').toUpperCase();
   const partner = (searchParams.get('partner') || '').trim().slice(0, 32);
+  const recipient = (searchParams.get('to') || '').trim().slice(0, 40);
   const validCur = ['EUR', 'USD', 'AED'].includes(cur) ? cur : 'EUR';
   const showCurrency = !topic.endsWith('-guide') && topic !== 'brand' && topic !== 'rx';
 
   const cfg = TOPIC_CONFIG[topic] || TOPIC_CONFIG.pricing;
   const baseCopy = cfg[lang] || cfg.en;
-  const copy = topic === 'brand' && partner
-    ? {
-        ...baseCopy,
-        title1: `${partner} × Atlas Health`,
-        badge: lang === 'es'
-          ? `CO-BRANDING OFICIAL · ${partner.toUpperCase()}`
-          : `OFFICIAL CO-BRANDING · ${partner.toUpperCase()}`,
-      }
-    : baseCopy;
+  const copy =
+    topic === 'brand' && partner
+      ? {
+          ...baseCopy,
+          title1: `${partner} × Atlas Health`,
+          badge:
+            lang === 'es'
+              ? `CO-BRANDING OFICIAL · ${partner.toUpperCase()}`
+              : `OFFICIAL CO-BRANDING · ${partner.toUpperCase()}`,
+        }
+      : topic === 'compendium' && recipient
+        ? {
+            ...baseCopy,
+            badge:
+              lang === 'es'
+                ? `EDICIÓN PRIVADA · PARA ${recipient.toUpperCase()}`
+                : `PREPARED FOR · ${recipient.toUpperCase()}`,
+          }
+        : baseCopy;
   const accent = cfg.accent || '#003666';
   const accentSoft = cfg.accentSoft || '#38bdf8';
 
@@ -861,9 +904,15 @@ export async function GET(request) {
               border: `1px solid ${accent}`,
             }}
           >
-            <span style={{ fontSize: '13px', fontWeight: 700, color: accentSoft }}>
-              {lang === 'es' ? '✓ Verificado Clínico B2B' : '✓ Verified B2B Clinical'}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="8" cy="8" r="7" fill={accent} />
+                <path d="M5 8.2L7 10.2L11.2 6" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: accentSoft }}>
+                {lang === 'es' ? 'Verificado Clínico B2B' : 'Verified B2B Clinical'}
+              </span>
+            </div>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1' }}>
               {showCurrency ? validCur : '2026'}
             </span>

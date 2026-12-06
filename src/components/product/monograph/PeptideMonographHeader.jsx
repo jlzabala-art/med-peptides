@@ -7,6 +7,9 @@ import { triggerHaptic } from '@/utils/haptics';
 import { toast } from 'react-hot-toast';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
 import { classifyProductDomain } from '@/utils/productNormalizer';
+import { getFdaPeptideStatus } from '@/data/fdaPeptidesRegistry';
+import { getMonographStrings } from '@/utils/monographTranslations';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 /**
  * PeptideMonographHeader
@@ -17,8 +20,9 @@ import { classifyProductDomain } from '@/utils/productNormalizer';
  */
 export default function PeptideMonographHeader({
   product = {},
-  slug = 'pt-141',
-  effectiveBatch = 'AS-MED-PT05-2609',
+  slug = '',
+  lang = 'en',
+  effectiveBatch = null,
   supplierName = '',
   activeFormat = null,
   availableFormats = [],
@@ -60,10 +64,13 @@ export default function PeptideMonographHeader({
   // Canonical domain classification
   const { isDiagnostic } = classifyProductDomain(product, { slug, activeFormat });
 
-  // FDA reference formulation details (Vyleesi)
-  const hasFdaRef = isPt141 || product.hasFdaReference;
-  const fdaRefBrand = product.referenceBrand || 'Vyleesi® (bremelanotide)';
-  const fdaRefYear = product.referenceApprovalYear || '2019';
+  const tM = getMonographStrings(lang);
+
+  // FDA reference formulation details (authoritative registry + Firestore flags)
+  const fdaInfo = getFdaPeptideStatus(slug || product.slug || product.canonicalName || product.name || '');
+  const hasFdaRef = Boolean(fdaInfo?.hasFdaReference || product.hasFdaReference || product.isFdaApproved || isPt141);
+  const fdaRefBrand = fdaInfo?.referenceBrand || product.referenceBrand || (isPt141 ? 'Vyleesi® (bremelanotide)' : '');
+  const fdaRefYear = fdaInfo?.referenceApprovalYear || product.referenceApprovalYear || (isPt141 ? '2019' : '');
 
   // Dynamic Strengths Resolution (strictly filtered for active format to prevent cross-format contamination)
   const formatKey = String(activeFormat?.id || activeFormat?.name || '').toLowerCase();
@@ -129,21 +136,39 @@ export default function PeptideMonographHeader({
       ? 'Diagnostic Specimen Collection Kit (Proximal Scalp Hair)'
       : (product.sampleType ? `Specimen Matrix: ${product.sampleType}` : 'Diagnostic Specimen Collection Kit'))
     : isNasalSpray
-      ? 'Nasal Spray (Intranasal)'
+      ? tM.nasalSpray
       : isSublingual
-        ? 'Sublingual Dropper'
+        ? tM.sublingualDropper
         : isPen
-          ? 'Multi-Dose Pen (SubQ)'
+          ? tM.multiDosePen
           : isOral
-            ? 'Oral Capsules'
-            : (product.presentationFormat || product.presentation || 'Lyophilized sterile vial');
+            ? tM.oralCapsules
+            : (product.presentationFormat || product.presentation || tM.lyophilizedVial);
 
   const verifiedPurity = isDiagnostic
     ? (isTeletestHtma ? 'ISO 17025 Accredited · ICP-MS/MS' : 'ISO 15189 · CE-IVD (CV ≤ 6.6%)')
-    : (product.purity || '≥99% (99.4% HPLC verified)');
+    : (product.purity || '≥ 99.0% (RP-HPLC Spec)');
   const rawSupplier = supplierName || product.supplierName || product.supplier || (product.variants?.[0]?.supplierName) || (product.variants?.[0]?.supplier) || (isDiagnostic ? (isTeletestHtma ? 'TeleTest Analytika' : 'Bloodo') : 'Clinical Laboratory');
   const supplier = formatCommercialSupplierName(rawSupplier);
-  const batchCode = effectiveBatch || (product.testCode ? `TEST-TL01-${product.testCode}` : (product.batchNumber || (isDiagnostic ? 'AS-TEL-TL01-2610' : 'AS-MED-PT05-2609')));
+  const batchCode = effectiveBatch || (product.testCode ? `TEST-TL01-${product.testCode}` : (product.batchNumber || (isDiagnostic ? 'ISO 15189 Lot' : 'Assigned per Lot CoA')));
+
+  // Clinical Evidence Level Badge (FDA/EMA Approved vs. Phase II-III Trials vs. Preclinical/Research)
+  const evidenceBadge = (() => {
+    if (isDiagnostic) return { status: 'active', label: tM.evidenceDiagnostic };
+    const slugLower = String(slug || product.slug || product.canonicalName || product.name || '').toLowerCase();
+    const isFdaApproved = Boolean(
+      fdaInfo?.status === 'fda_approved' ||
+      product.isFdaApproved ||
+      /tirzepatide|semaglutide|tesamorelin|liraglutide|pt-141|bremelanotide/.test(slugLower)
+    );
+    if (isFdaApproved) {
+      return { status: 'active', label: tM.evidenceFdaApproved };
+    }
+    if (/retatrutide|cagrilintide|ss-31|elamipretide|thymosin-alpha-1|ta1|nad|sermorelin|aod-9604|kisspeptin|gonadorelin/.test(slugLower)) {
+      return { status: 'synced', label: tM.evidenceClinicalTrials };
+    }
+    return { status: 'pending', label: tM.evidencePreclinical };
+  })();
 
   const handleCopySpec = () => {
     triggerHaptic('light');
@@ -191,16 +216,18 @@ export default function PeptideMonographHeader({
             <div style={{
               display: 'flex',
               alignItems: 'center',
+              flexWrap: 'wrap',
               gap: '0.5rem',
               fontSize: '0.72rem',
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.08em',
               color: '#64748b',
-              marginBottom: '0.2rem'
+              marginBottom: '0.25rem'
             }}>
               {isDiagnostic ? <Microscope size={13} color="#003666" /> : <FlaskConical size={13} color="#003666" />}
-              <span>{isDiagnostic ? 'Diagnostic Test • Laboratory Monograph' : 'Peptide • Clinical Monograph'}</span>
+              <span>{isDiagnostic ? tM.diagnosticMonograph : tM.peptideMonograph}</span>
+              <StatusBadge status={evidenceBadge.status} customLabel={evidenceBadge.label} />
             </div>
 
             <h1 style={{
@@ -223,7 +250,7 @@ export default function PeptideMonographHeader({
                 alignItems: 'center',
                 gap: '6px'
               }}>
-                <span style={{ textTransform: 'uppercase', fontSize: '0.68rem', fontWeight: 750, color: '#94a3b8', letterSpacing: '0.05em' }}>Generic:</span>
+                <span style={{ textTransform: 'uppercase', fontSize: '0.68rem', fontWeight: 750, color: '#94a3b8', letterSpacing: '0.05em' }}>{tM.genericLabel}</span>
                 <span style={{ color: '#334155' }}>{cleanScientific}</span>
               </div>
             )}
@@ -256,7 +283,7 @@ export default function PeptideMonographHeader({
               title="Click to inspect digital monograph integrity & QR code"
             >
               <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#16a34a' }} />
-              <span>Verified Batch</span>
+              <span>{tM.verifiedBatch}</span>
               <QrCode size={12} color="#166534" style={{ marginLeft: '2px', opacity: 0.8 }} />
             </button>
 
@@ -290,7 +317,7 @@ export default function PeptideMonographHeader({
                 title="Print or export PDF monograph"
               >
                 <Printer size={13} color="#5f6368" />
-                <span>PDF Monograph</span>
+                <span>{tM.pdfMonograph}</span>
               </button>
             )}
 
@@ -324,7 +351,7 @@ export default function PeptideMonographHeader({
                 title="Share link & QR code"
               >
                 <Share2 size={13} color="#5f6368" />
-                <span>Share</span>
+                <span>{tM.share}</span>
               </button>
             )}
           </div>
@@ -335,7 +362,7 @@ export default function PeptideMonographHeader({
           <div className="pds-summary-panel-grid">
             {/* Field 1: Presentation (Interactive Segmented Switcher if multi-format, strictly finished products) */}
             <div className="pds-summary-cell">
-              <span className="pds-summary-label">Presentation</span>
+              <span className="pds-summary-label">{tM.presentationLabel}</span>
               {(() => {
                 const sanitizedFormats = (availableFormats || []).filter(fmt => {
                   const fid = (fmt.id || fmt.name || '').toLowerCase();
@@ -407,7 +434,7 @@ export default function PeptideMonographHeader({
             {/* Field 2: Strengths / Diagnostic Analytical Scope */}
             <div className="pds-summary-cell">
               <span className="pds-summary-label">
-                {isDiagnostic ? 'Analytical Profile / Scope' : 'Available Strengths'}
+                {isDiagnostic ? 'Analytical Profile / Scope' : tM.availableStrengthsLabel}
               </span>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '4px' }}>
                 {strengthsArray.map((str, sIdx) => {

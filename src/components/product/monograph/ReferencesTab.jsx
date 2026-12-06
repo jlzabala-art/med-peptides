@@ -17,7 +17,8 @@ import { triggerHaptic } from '@/utils/haptics';
 import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
 import { getCuratedClinicalEvidence } from '@/data/peptideClinicalEvidence';
 
-export default function ReferencesTab({ product = {}, slug = 'tirzepatide' }) {
+export default function ReferencesTab({ product = {}, slug = 'tirzepatide', lang = 'en' }) {
+  const isEs = String(lang || 'en').toLowerCase().startsWith('es');
   const [activeRefCategory, setActiveRefCategory] = useState('regulatory'); // 'regulatory' | 'pharmacology' | 'literature' | 'safety'
 
   const activeData = getPeptideReferenceDossier(product?.slug || product?.canonicalName || product?.name || slug);
@@ -38,10 +39,10 @@ export default function ReferencesTab({ product = {}, slug = 'tirzepatide' }) {
       {/* ── Sub-navigation Filter Bar ── */}
       <div className="pds-ref-filter-bar">
         {[
-          { id: 'regulatory', label: '1. Regulatory & Pharmacopoeia' },
-          { id: 'pharmacology', label: '2. Receptor Pharmacology & MOA' },
-          { id: 'literature', label: '3. Clinical Literature & PubMed' },
-          { id: 'safety', label: '4. Contraindications & Precautions' }
+          { id: 'regulatory', label: isEs ? '1. Regulatorio y Farmacopea' : '1. Regulatory & Pharmacopoeia' },
+          { id: 'pharmacology', label: isEs ? '2. Farmacología y Mecanismo' : '2. Receptor Pharmacology & MOA' },
+          { id: 'literature', label: isEs ? '3. Literatura Clínica y PubMed' : '3. Clinical Literature & PubMed' },
+          { id: 'safety', label: isEs ? '4. Contraindicaciones y Precauciones' : '4. Contraindications & Precautions' }
         ].map(cat => (
           <button
             key={cat.id}

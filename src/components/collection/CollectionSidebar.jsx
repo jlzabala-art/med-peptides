@@ -1,14 +1,18 @@
 import React from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 
 /**
  * Shared sidebar for filtering navigation in public collections.
  * Uses unified Google Cloud Console rail styles (src/styles/gcp-sidebar.css).
  */
-export default function CollectionSidebar({ children, className = '' }) {
+export default function CollectionSidebar({ children, className = '', topic = '', hints = [] }) {
   return (
     <aside className={`gcp-sb-rail ${className}`.trim()}>
       <div className="gcp-sb-card">
-        <div className="gcp-sb-card-body">{children}</div>
+        <div className="gcp-sb-card-body">
+          {children}
+          <SidebarBlogLink topic={topic} hints={hints} />
+        </div>
       </div>
     </aside>
   );

@@ -1,3 +1,4 @@
+import { normalizeAndValidateProtocolPayload } from '../utils/protocolMathGuard';
 import {
   collection,
   doc,
@@ -193,7 +194,11 @@ export async function updateOrderWorkflowFields(orderId, fields = {}) {
 
 export async function createCustomProtocolRecord(customProtocol = {}) {
   if (!db) throw new Error('Database not initialized');
-  const ref = await addDoc(collection(db, 'protocols'), customProtocol);
+  const { valid, errors, normalizedProtocol } = normalizeAndValidateProtocolPayload(customProtocol, { autoFixDiluent: true });
+  if (!valid) {
+    throw new Error(`Custom protocol math validation failed: ${errors.join('; ')}`);
+  }
+  const ref = await addDoc(collection(db, 'protocols'), normalizedProtocol);
   return ref.id;
 }
 

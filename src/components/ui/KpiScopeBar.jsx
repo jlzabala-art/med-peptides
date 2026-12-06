@@ -9,15 +9,25 @@ import React from 'react';
  * Displays transparency between Applied Filters View and Global Database View.
  */
 export default function KpiScopeBar({
-  scope = 'filtered',
-  onScopeChange,
+  scope: scopeProp,
+  scopeMode,
+  onScopeChange: onScopeChangeProp,
+  onScopeModeChange,
   scopeLabel = '',
   isFiltered = false,
   filteredCount = null,
-  globalCount = null,
-  filteredLabel = 'Applied Filters View',
-  globalLabel = 'Global Database View'
+  globalCount: globalCountProp = null,
+  totalCount = null,
+  filteredLabel = null,
+  globalLabel = null,
+  lang = 'en',
 }) {
+  const scope = scopeProp ?? scopeMode ?? 'filtered';
+  const onScopeChange = onScopeChangeProp ?? onScopeModeChange;
+  const globalCount = globalCountProp ?? totalCount;
+  const isEs = lang === 'es';
+  const resolvedFilteredLabel = filteredLabel || (isEs ? 'Vista Filtrada' : 'Applied Filters View');
+  const resolvedGlobalLabel = globalLabel || (isEs ? 'Base de Datos Global' : 'Global Database View');
   return (
     <>
       <style>{`
@@ -77,7 +87,7 @@ export default function KpiScopeBar({
       <div className="kpi-scope-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <span className="kpi-scope-label-mobile-hide" style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--color-text-secondary, #64748b)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Metrics Scope:
+            {isEs ? 'Alcance Métricas:' : 'Metrics Scope:'}
           </span>
           <span style={{ 
             fontSize: '0.72rem', 
@@ -88,7 +98,7 @@ export default function KpiScopeBar({
             color: isFiltered ? '#2563eb' : '#475569',
             border: `1px solid ${isFiltered ? '#bfdbfe' : '#e2e8f0'}`
           }}>
-            {scopeLabel || (isFiltered ? 'Matching Active Filters' : 'Entire Database (Unfiltered)')}
+            {scopeLabel || (isFiltered ? (isEs ? 'Coincide con filtros activos' : 'Matching Active Filters') : (isEs ? 'Toda la base de datos (sin filtros)' : 'Entire Database (Unfiltered)'))}
           </span>
         </div>
 
@@ -111,10 +121,10 @@ export default function KpiScopeBar({
               }}
             >
               <span className="kpi-scope-btn-text-desktop">
-                {filteredLabel} {isFiltered && filteredCount != null && `(${filteredCount})`}
+                {resolvedFilteredLabel} {isFiltered && filteredCount != null && `(${filteredCount})`}
               </span>
               <span className="kpi-scope-btn-text-mobile">
-                Filtered {isFiltered && filteredCount != null ? `(${filteredCount})` : ''}
+                {isEs ? 'Filtrado' : 'Filtered'} {isFiltered && filteredCount != null ? `(${filteredCount})` : ''}
               </span>
             </button>
             <button
@@ -134,10 +144,10 @@ export default function KpiScopeBar({
               }}
             >
               <span className="kpi-scope-btn-text-desktop">
-                {globalLabel} {globalCount != null && `(${globalCount})`}
+                {resolvedGlobalLabel} {globalCount != null && `(${globalCount})`}
               </span>
               <span className="kpi-scope-btn-text-mobile">
-                All {globalCount != null ? `(${globalCount})` : ''}
+                {isEs ? 'Todos' : 'All'} {globalCount != null ? `(${globalCount})` : ''}
               </span>
             </button>
           </div>

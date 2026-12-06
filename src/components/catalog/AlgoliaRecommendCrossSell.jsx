@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Sparkles, Plus, Check, Droplets, Syringe } from 'lucide-react';
 import { getFrequentlyPrescribedTogether } from '@/services/algoliaRecommendService';
+import { trackAddToCart } from '@/services/algoliaInsights';
 
 export default function AlgoliaRecommendCrossSell({
   cartItems = [],
@@ -132,6 +133,9 @@ export default function AlgoliaRecommendCrossSell({
       onAddProduct(item.product, item.variant, qty);
     } else if (onAddToCart) {
       onAddToCart(item.variant, item.product, qty);
+    }
+    if (item?.product?.id) {
+      trackAddToCart({ objectID: item.product.id, indexName: 'products' });
     }
     setAddedIds(prev => new Set(prev).add(`${item.variant.id}_${qty}`));
   };

@@ -326,3 +326,159 @@ export function parseDoseNum(str = '') {
   const match = String(str).match(/(\d+(?:\.\d+)?)/);
   return match ? parseFloat(match[1]) : 0;
 }
+
+/**
+ * Resolves therapeutic category metadata, FDA status badges, and stable
+ * therapeutic sorting for lyophilized peptide vials (shared by /pricing/peptides
+ * and /api/public/clinical-compendium-data so all PDFs & UI tables match 1:1).
+ */
+export function enrichAndSortPeptideVials(items = [], { isEs = false } = {}) {
+  const mapped = (items || []).map((p) => {
+    const nameLower = String(p.productName || p.name || '').toLowerCase();
+    let categoryKey = p.primaryGoal && CATEGORY_MAP[p.primaryGoal] ? p.primaryGoal : 'general_health';
+
+    if (
+      nameLower.includes('bac water') ||
+      nameLower.includes('bacteriostatic') ||
+      nameLower.includes('diluent') ||
+      nameLower.includes('solvent') ||
+      nameLower.includes('saline') ||
+      /\bwater\b/.test(nameLower)
+    ) {
+      categoryKey = 'supplies';
+    } else if (
+      nameLower.includes('semaglutide') ||
+      nameLower.includes('tirzepatide') ||
+      nameLower.includes('retatrutide') ||
+      nameLower.includes('liraglutide') ||
+      nameLower.includes('dulaglutide') ||
+      nameLower.includes('aod') ||
+      nameLower.includes('cagrilintide') ||
+      nameLower.includes('cagrisema') ||
+      nameLower.includes('survodutide') ||
+      nameLower.includes('mazdutide') ||
+      nameLower.includes('5-amino') ||
+      nameLower.includes('slu-pp') ||
+      nameLower.includes('aicar') ||
+      nameLower.includes('bam-15') ||
+      nameLower.includes('adipotide') ||
+      nameLower.includes('lipo')
+    ) {
+      categoryKey = 'metabolic';
+    } else if (
+      nameLower.includes('bpc') ||
+      nameLower.includes('tb-500') ||
+      nameLower.includes('tb 500') ||
+      nameLower.includes('tb-4') ||
+      nameLower.includes('kpv') ||
+      nameLower.includes('ara-290') ||
+      nameLower.includes('ara 290') ||
+      nameLower.includes('larazotide') ||
+      nameLower.includes('ll-37') ||
+      nameLower.includes('thymosin') ||
+      nameLower.includes('thymulin') ||
+      nameLower.includes('thymagen') ||
+      nameLower.includes('cartalax') ||
+      nameLower.includes('b7-33') ||
+      nameLower.includes('glow') ||
+      nameLower.includes('klow')
+    ) {
+      categoryKey = 'repair';
+    } else if (
+      nameLower.includes('epithalon') ||
+      nameLower.includes('epitalon') ||
+      nameLower.includes('mots-c') ||
+      nameLower.includes('mot-c') ||
+      nameLower.includes('ss-31') ||
+      nameLower.includes('humanin') ||
+      nameLower.includes('foxo4') ||
+      nameLower.includes('glutathione') ||
+      /\bnad\b|\bnad\+/.test(nameLower) ||
+      nameLower.includes('cardiogen') ||
+      nameLower.includes('vesugen') ||
+      nameLower.includes('livagen') ||
+      nameLower.includes('ovagen') ||
+      nameLower.includes('pancragen') ||
+      nameLower.includes('bronchogen') ||
+      nameLower.includes('chonluten') ||
+      nameLower.includes('crystagen') ||
+      nameLower.includes('vilon') ||
+      nameLower.includes('vesilute') ||
+      nameLower.includes('prostamax')
+    ) {
+      categoryKey = 'longevity';
+    } else if (
+      nameLower.includes('semax') ||
+      nameLower.includes('selank') ||
+      nameLower.includes('adamax') ||
+      nameLower.includes('dihexa') ||
+      nameLower.includes('cerebrolysin') ||
+      nameLower.includes('dsip') ||
+      nameLower.includes('oxytocin') ||
+      nameLower.includes('pinealon') ||
+      nameLower.includes('cortagen') ||
+      nameLower.includes('pe-22-28')
+    ) {
+      categoryKey = 'neuro';
+    } else if (
+      nameLower.includes('cjc') ||
+      nameLower.includes('ipamorelin') ||
+      nameLower.includes('sermorelin') ||
+      nameLower.includes('ghrp') ||
+      nameLower.includes('hexarelin') ||
+      nameLower.includes('tesamorelin') ||
+      nameLower.includes('igf-1') ||
+      nameLower.includes('mgf') ||
+      nameLower.includes('follistatin') ||
+      nameLower.includes('ace-031') ||
+      nameLower.includes('gonadorelin') ||
+      nameLower.includes('triptorelin') ||
+      nameLower.includes('kisspeptin') ||
+      nameLower.includes('testagen') ||
+      /\bhcg\b|\bhmg\b/.test(nameLower)
+    ) {
+      categoryKey = 'growth_hormone';
+    } else if (
+      nameLower.includes('ghk') ||
+      nameLower.includes('ahk') ||
+      nameLower.includes('snap-8') ||
+      nameLower.includes('melanotan') ||
+      nameLower.includes('pt-141')
+    ) {
+      categoryKey = 'cosmetic';
+    }
+
+    const fdaStatus = p.fdaStatus || resolveProductFda(p);
+    const fdaBucket = p.fdaBucket || getFdaFilterBucket(p);
+    const meta = CATEGORY_MAP[categoryKey] || CATEGORY_MAP.general_health;
+
+    return {
+      ...p,
+      categoryKey,
+      categoryMeta: {
+        ...meta,
+        label: isEs ? meta.labelEs : meta.labelEn,
+      },
+      fdaStatus,
+      fdaBucket,
+    };
+  });
+
+  const sorted = [...mapped].sort((a, b) => {
+    const catA = CATEGORY_ORDER.indexOf(a.categoryKey) !== -1 ? CATEGORY_ORDER.indexOf(a.categoryKey) : 99;
+    const catB = CATEGORY_ORDER.indexOf(b.categoryKey) !== -1 ? CATEGORY_ORDER.indexOf(b.categoryKey) : 99;
+    if (catA !== catB) return catA - catB;
+
+    const nameA = String(a.productName || a.name || '').trim();
+    const nameB = String(b.productName || b.name || '').trim();
+    const comp = nameA.localeCompare(nameB);
+    if (comp !== 0) return comp;
+
+    return parseDoseNum(a.dosage) - parseDoseNum(b.dosage);
+  });
+
+  return sorted.map((p, idx) => ({
+    ...p,
+    itemNumber: idx + 1,
+  }));
+}

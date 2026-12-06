@@ -24,6 +24,7 @@ import CollectionSiblingsWidget from './widgets/CollectionSiblingsWidget';
 import FdaApprovedPeptidesNetworkWidget from './FdaApprovedPeptidesNetworkWidget';
 import { isFdaApprovedPeptide } from '@/data/fdaPeptidesRegistry';
 import UniversalQrCard from '@/components/ui/UniversalQrCard';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import './PublicDatasheetTableOfContents.css';
 
 /**
@@ -447,6 +448,11 @@ export default function ProductDetailSidebar({
       )}
 
 
+      <SidebarBlogLink
+        topic={product?.name}
+        hints={[product?.category, product?.slug, ...(Array.isArray(product?.tags) ? product.tags : [])]}
+        lang={lang}
+      />
     </div>
   );
 

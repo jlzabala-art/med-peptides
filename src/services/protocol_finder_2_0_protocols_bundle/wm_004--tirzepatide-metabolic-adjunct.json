@@ -8,21 +8,23 @@
   "protocol_slug": "personalized-metabolic-weight-loss-12w",
   "shortCode": "WM-004",
   "short_code": "WM-004",
-  "category": "Regenerative",
-  "therapeutic_category": "Regenerative",
-  "categoryId": "Regenerative",
+  "category": "Weight Management & Metabolic",
+  "therapeutic_category": "Weight Management & Metabolic",
+  "categoryId": "weight_management",
   "status": "approved",
   "durationWeeks": 12,
   "duration_weeks": 12,
   "duration": "12 Weeks",
-  "primaryGoal": "Therapeutic Cellular Optimization",
-  "primary_goal": "Therapeutic Cellular Optimization",
+  "primaryGoal": "Weight Management & Metabolic Recomposition",
+  "primary_goal": "Weight Management & Metabolic Recomposition",
   "goals": [
-    "regenerative"
+    "weight_management",
+    "metabolic_health",
+    "insulin_sensitivity"
   ],
-  "description": "Clinical peptide protocol designed for cellular regeneration and systemic optimization.",
-  "clinicalRationale": "Engineered according to clinical peptide consensus and pharmacokinetic half-life parameters.",
-  "clinical_rationale": "Engineered according to clinical peptide consensus and pharmacokinetic half-life parameters.",
+  "description": "Structured 12-week metabolic recomposition protocol anchored by once-weekly Tirzepatide (dual GIP/GLP-1 receptor agonist) with mitochondrial and lipolytic adjuncts (MOTS-c, AOD-9604) to support fat loss, glycemic control, and lean mass preservation.",
+  "clinicalRationale": "Combines FDA-approved dual GIP/GLP-1 incretin titration (SURMOUNT/SURPASS schedule) with adjunctive AMPK and lipolytic signaling under physician supervision.",
+  "clinical_rationale": "Combines FDA-approved dual GIP/GLP-1 incretin titration (SURMOUNT/SURPASS schedule) with adjunctive AMPK and lipolytic signaling under physician supervision.",
   "evidenceLevel": "Tier 2 - Clinical Trial / Cohort",
   "evidence_level": "Tier 2 - Clinical Trial / Cohort",
   "evidenceGrade": "B",
@@ -54,8 +56,13 @@
     }
   ],
   "contraindications": [
-    "Active malignancy or uninvestigated neoplastic lesions",
+    "Personal or family history of medullary thyroid carcinoma (MTC)",
+    "Multiple Endocrine Neoplasia syndrome type 2 (MEN2)",
+    "Active or history of severe acute pancreatitis",
     "Pregnancy, planned conception, or lactation",
+    "Severe gastrointestinal disease including severe gastroparesis",
+    "Type 1 diabetes mellitus or diabetic ketoacidosis",
+    "Active malignancy or uninvestigated neoplastic lesions",
     "Severe hepatic impairment (Child-Pugh Class C) or end-stage renal disease"
   ],
   "relativeCautions": [

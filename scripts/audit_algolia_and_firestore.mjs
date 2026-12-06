@@ -7,7 +7,11 @@ const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 
 const APP_ID = process.env.NEXT_PUBLIC_ALGOLIA_APP_ID || 'G722EVODUJ';
-const ADMIN_KEY = process.env.ALGOLIA_ADMIN_KEY || 'b3a78c3cf33841e6676a0da714800e0f';
+const ADMIN_KEY = process.env.ALGOLIA_ADMIN_KEY;
+if (!ADMIN_KEY) {
+  console.error('Missing ALGOLIA_ADMIN_KEY in environment');
+  process.exit(1);
+}
 
 if (!getApps().length) {
   const sa = JSON.parse(readFileSync('./serviceAccount-target.json', 'utf8'));

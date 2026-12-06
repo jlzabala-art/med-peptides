@@ -30,7 +30,7 @@ export default function PricingScheduleShell({
   children,
 }) {
   const mainBody = (
-    <main className={mainClassName}>
+    <main className={mainClassName} style={{ paddingBottom: '88px' }}>
       {railProps ? (
         <AtlasLeftRailLayout {...railProps}>
           {children}

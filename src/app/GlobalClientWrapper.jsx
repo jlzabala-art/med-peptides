@@ -69,7 +69,9 @@ const PORTAL_PREFIXES = [
   '/calculator',
   '/vials',
   '/guides',
-  '/eterna'
+  '/blog',
+  '/eterna',
+  '/dna-ai'
 ];
 
 function StorefrontShell({ children }) {
@@ -169,6 +171,20 @@ export default function GlobalClientWrapper({ children }) {
   const pathname = usePathname();
   const { isAdmin, activeRole } = useAuth();
   const isSuperUser = Boolean(isAdmin || activeRole === 'admin');
+
+  const isStandaloneAppRoute =
+    pathname === '/dna-ai' || pathname?.startsWith('/dna-ai/');
+
+  // Standalone isolated micro-apps (e.g. /dna-ai) must render zero global chrome,
+  // zero floating storefront docks, and zero external command palettes.
+  if (isStandaloneAppRoute) {
+    return (
+      <AppErrorBoundary>
+        <Toaster containerStyle={{ zIndex: 99999 }} />
+        {children}
+      </AppErrorBoundary>
+    );
+  }
 
   const isPortalRoute = PORTAL_PREFIXES.some((prefix) => 
     pathname === prefix || pathname?.startsWith(`${prefix}/`)

@@ -6,8 +6,35 @@ import { Search, X, Clock, Compass, ChevronRight, FileText, FlaskConical, Sparkl
 import { useAtlasContext } from '@/context/AtlasContextProvider';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { filterAdminDirectoryGroups } from '@/constants/publicAdminDirectory';
-import { searchAlgoliaFederated } from '@/services/algoliaSearch';
+import { searchAlgoliaFederated, searchQuerySuggestions } from '@/services/algoliaSearch';
 import { trackSearchClick } from '@/services/algoliaInsights';
+import ClinicalTrendingStrip from './ClinicalTrendingStrip';
+
+function renderSafeHighlight(highlightedStr, fallback = '') {
+  const raw = highlightedStr || fallback || '';
+  if (!raw || typeof raw !== 'string' || !raw.includes('<em>')) return raw;
+  const parts = raw.split(/(<em>.*?<\/em>)/gi);
+  return parts.map((part, idx) => {
+    const match = part.match(/^<em>(.*)<\/em>$/i);
+    if (match) {
+      return (
+        <mark
+          key={idx}
+          style={{
+            background: '#fef08a',
+            color: '#0f172a',
+            padding: '0 2px',
+            borderRadius: '3px',
+            fontWeight: 700,
+          }}
+        >
+          {match[1]}
+        </mark>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 /**
  * GlobalPublicCommandPalette
@@ -36,6 +63,8 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
   const [algoliaProducts, setAlgoliaProducts] = useState([]);
   const [algoliaProtocols, setAlgoliaProtocols] = useState([]);
   const [algoliaQueryId, setAlgoliaQueryId] = useState(null);
+  const [intentBanner, setIntentBanner] = useState(null);
+  const [querySuggestions, setQuerySuggestions] = useState([]);
   const [loadingAlgolia, setLoadingAlgolia] = useState(false);
   const router = useRouter();
   const pathname = usePathname() || '/';
@@ -121,6 +150,18 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
     return () => { active = false; };
   }, [isOpen, isAdminUser, searchScope, query, recentRxList.length]);
 
+  // Load predictive Query Suggestions when opened with empty or 1-char query
+  useEffect(() => {
+    if (!isOpen || query.trim().length >= 2) return;
+    let active = true;
+    searchQuerySuggestions(query.trim(), 6)
+      .then((hits) => {
+        if (active && Array.isArray(hits)) setQuerySuggestions(hits);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isOpen, query]);
+
   // Live federated Algolia (+ Admin-only prescription search) when query >= 2 chars
   useEffect(() => {
     const trimmed = query.trim();
@@ -129,6 +170,7 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
       setAlgoliaProducts([]);
       setAlgoliaProtocols([]);
       setAlgoliaQueryId(null);
+      setIntentBanner(null);
       return;
     }
     const controller = new AbortController();
@@ -161,6 +203,7 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
           setAlgoliaProducts(Array.isArray(fedRes.value.products) ? fedRes.value.products : []);
           setAlgoliaProtocols(Array.isArray(fedRes.value.protocols) ? fedRes.value.protocols : []);
           setAlgoliaQueryId(fedRes.value.queryID || null);
+          setIntentBanner(fedRes.value.intentBanner || null);
         }
       } catch {
         // ignore abort
@@ -407,6 +450,46 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
             </div>
           )}
 
+          {/* Contextual Clinical Merchandising Banner (from Rules / Intent Match) */}
+          {query.trim().length >= 2 && intentBanner && (
+            <div
+              style={{
+                marginBottom: '10px',
+                padding: '10px 12px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)',
+                border: '1px solid #bfdbfe',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ minWidth: 0, flex: '1 1 220px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#003666' }}>{intentBanner.title}</div>
+                <div style={{ fontSize: '0.71rem', color: '#475569', marginTop: '2px' }}>{intentBanner.subtitle}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateTo(intentBanner.ctaHref)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '7px',
+                  border: 'none',
+                  background: '#003666',
+                  color: '#ffffff',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {intentBanner.ctaLabel} →
+              </button>
+            </div>
+          )}
+
           {query.trim().length >= 2 && (algoliaProducts.length > 0 || loadingAlgolia) && (
             <div style={{ marginBottom: '8px' }}>
               <div style={{ padding: '4px 10px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
@@ -417,6 +500,7 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
               {algoliaProducts.map((prod, idx) => {
                 const slug = prod.slug || prod.objectID || prod.id;
                 const label = prod.canonicalName || prod.name || prod.title || slug;
+                const highlightedLabel = prod._highlightResult?.canonicalName?.value || prod._highlightResult?.name?.value;
                 return (
                   <button
                     key={prod.objectID || slug}
@@ -450,7 +534,9 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
                       textAlign: 'left',
                     }}
                   >
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {renderSafeHighlight(highlightedLabel, label)}
+                    </span>
                     <span style={{ fontSize: '0.7rem', color: '#1a73e8', fontFamily: 'monospace', flexShrink: 0 }}>
                       {prod.category || 'Monograph'}
                     </span>
@@ -639,11 +725,92 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
             </div>
           )}
 
+          {/* Zero-Results Rescue UX: Trending Formulations + Ask Atlas AI */}
+          {query.trim().length >= 2 &&
+            !loadingAlgolia &&
+            !loadingRx &&
+            algoliaProducts.length === 0 &&
+            algoliaProtocols.length === 0 &&
+            rxMatches.length === 0 &&
+            filteredDirectoryGroups.length === 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '8px 4px' }}>
+                <div style={{ textAlign: 'center', padding: '10px 8px', background: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a' }}>
+                    {isEs ? `No encontramos resultados exactos para "${query.trim()}"` : `No exact matches for "${query.trim()}"`}
+                  </div>
+                  <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: '3px', marginBottom: '8px' }}>
+                    {isEs ? 'Explora las formulaciones más solicitadas o consulta directamente a Atlas AI.' : 'Explore top prescribed formulations below or ask Atlas AI directly.'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = query.trim();
+                      setIsOpen(false);
+                      window.dispatchEvent(new CustomEvent('open-atlas-ai-drawer', { detail: { initialQuery: q } }));
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#003666',
+                      color: '#ffffff',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Sparkles size={13} />
+                    <span>{isEs ? `Preguntar a Atlas AI sobre "${query.trim()}"` : `Ask Atlas AI about "${query.trim()}"`}</span>
+                  </button>
+                </div>
+                <ClinicalTrendingStrip
+                  compact
+                  maxItems={4}
+                  lang={isEs ? 'es' : 'en'}
+                  onSelectItem={(href) => navigateTo(href)}
+                />
+              </div>
+            )}
+
           {!isAdminUser && query.trim().length < 2 && (
-            <div style={{ padding: '20px 14px', textAlign: 'center', fontSize: '0.8rem', color: '#5f6368' }}>
-              {pathname.startsWith('/proto')
-                ? (isEs ? 'Escribe el nombre de un protocolo, péptido o indicación para buscar en esta vista.' : 'Type a protocol name, peptide, or goal to search within this view.')
-                : (isEs ? 'Escribe el nombre de una formulación o producto para buscar en esta vista.' : 'Type a formulation or product name to search within this view.')}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '6px 4px' }}>
+              {querySuggestions.length > 0 && (
+                <div>
+                  <div style={{ padding: '2px 6px 6px', fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
+                    {isEs ? 'Búsquedas sugeridas' : 'Popular Clinical Searches'}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', padding: '0 4px' }}>
+                    {querySuggestions.map((s) => (
+                      <button
+                        key={s.objectID || s.query}
+                        type="button"
+                        onClick={() => setQuery(s.query)}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: '999px',
+                          border: '1px solid #cbd5e1',
+                          background: '#ffffff',
+                          color: '#334155',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {s.query}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <ClinicalTrendingStrip
+                compact
+                maxItems={4}
+                lang={isEs ? 'es' : 'en'}
+                onSelectItem={(href) => navigateTo(href)}
+              />
             </div>
           )}
         </div>

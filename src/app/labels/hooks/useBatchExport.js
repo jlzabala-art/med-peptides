@@ -151,11 +151,11 @@ export function useBatchExport({
       await recordPrintAudit('a4');
 
       try {
-        const printedCodes = Array.from(new Set(patientQueue.map((q) => String(q.code || '').trim()).filter(Boolean)));
-        if (printedCodes.length > 0) {
+        const printedIds = Array.from(new Set(patientQueue.map((q) => String(q.id || q.objectID || '').trim()).filter(Boolean)));
+        if (printedIds.length > 0) {
           trackConversion({
             indexName: 'prescriptions',
-            objectIDs: printedCodes,
+            objectIDs: printedIds.slice(0, 20),
             eventName: 'Batch A4 Labels Printed'
           });
         }

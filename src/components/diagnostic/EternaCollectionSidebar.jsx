@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import { Award, ShieldCheck, Activity } from '@/lib/icons';
 import GcpFilterRail from '@/components/ui/GcpFilterRail';
 
@@ -82,6 +83,9 @@ export default function EternaCollectionSidebar({ lang = 'en', onOpenInquiry = n
         steps={steps}
         actions={actions}
       />
+      <div className="gcp-sb-card" style={{ padding: '0.25rem 0.75rem 0.75rem' }}>
+        <SidebarBlogLink topic="Genomics Longevity" hints={['longevity', 'epigenetics', 'dna']} lang={lang} />
+      </div>
     </aside>
   );
 }

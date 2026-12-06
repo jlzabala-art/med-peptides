@@ -13,7 +13,7 @@
   background-color: #f8fafc;
   min-height: 100vh;
   color: #0f172a;
-  padding-bottom: 6.5rem; /* Protection against bottom floating action bars */
+  padding-bottom: 7.5rem; /* Protection against bottom floating action dock */
   box-sizing: border-box;
 }
 

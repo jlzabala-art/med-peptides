@@ -67,7 +67,7 @@ export default function PeptideAnalyticalSpecsCard({
       return 'Tyr-{Aib}-Glu-Gly-Thr-Phe-Thr-Ser-Asp-Val-Ser-Ser-Tyr-Leu-Glu-Gly-Gln-Ala-Ala-{Aib}-Glu-Phe-Ile-Ala-Trp-Leu-Val-Arg-Gly-Gly-Pro-Ser-Ser-Gly-Ala-Pro-Pro-Pro-Ser';
     }
     if (name.includes('tirzepatide')) {
-      return 'Tyr-{Aib}-Glu-Gly-Thr-Phe-Thr-Ser-Asp-Tyr-Ser-Ile-{Aib}-Leu-Asp-Lys-Ile-Ala-Gln-{diacid}-Phe-Val-Gln-Trp-Leu-Ile-Ala-Gly-Gly-Pro-Ser-Ser-Gly-Ala-Pro-Pro-Pro-Ser';
+      return 'Tyr-{Aib}-Glu-Gly-Thr-Phe-Thr-Ser-Asp-Tyr-Ser-Ile-{Aib}-Leu-Asp-Lys-Ile-Ala-Gln-Lys(C20-diacid)-Ala-Phe-Val-Gln-Trp-Leu-Ile-Ala-Gly-Gly-Pro-Ser-Ser-Gly-Ala-Pro-Pro-Pro-Ser-NH2';
     }
     if (name.includes('bpc-157') || name.includes('bpc 157')) {
       return 'Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val';
@@ -84,10 +84,11 @@ export default function PeptideAnalyticalSpecsCard({
     return product?.formula || 'Synthetic Bioactive Polypeptide Chain';
   }, [product]);
 
-  // Analytical mass estimation
+  // Analytical mass (theoretical reference only; never fabricate an observed LC-MS value)
   const theoreticalMass = useMemo(() => {
-    if (product?.molecularWeight) {
-      const match = String(product.molecularWeight).match(/(\d+(?:\.\d+)?)/);
+    const rawMw = activeCoaData?.theoreticalMass || product?.molecularWeight || product?.molecular?.molecularWeight;
+    if (rawMw) {
+      const match = String(rawMw).match(/(\d+(?:\.\d+)?)/);
       if (match) return parseFloat(match[1]);
     }
     const name = String(product?.canonicalName || product?.name || '').toLowerCase();
@@ -96,12 +97,11 @@ export default function PeptideAnalyticalSpecsCard({
     if (name.includes('bpc')) return 1419.53;
     if (name.includes('semaglutide')) return 4113.58;
     if (name.includes('epithalon')) return 390.35;
-    return 3540.20;
-  }, [product]);
+    return null;
+  }, [activeCoaData, product]);
 
-  const observedMass = useMemo(() => {
-    return (theoreticalMass - 0.02).toFixed(2);
-  }, [theoreticalMass]);
+  const hasVerifiedCoa = Boolean(activeCoaData && (activeCoaData.purity || activeCoaData.observedMass || activeCoaData.lotNumber));
+  const displayLotNumber = activeCoaData?.lotNumber || selectedStrength?.lotNumber || selectedStrength?.batchNumber || product?.lotNumber || product?.batchNumber || null;
 
   const copySequence = () => {
     if (!sequence) return;
@@ -178,28 +178,34 @@ export default function PeptideAnalyticalSpecsCard({
             <span className="badge-tag tag-spec">LC-MS ESI+ Positive Ion</span>
           </div>
           <span className="panel-batch-id">
-            Batch Lot: <strong>#{activeCoaData?.lotNumber || selectedStrength?.lotNumber || selectedStrength?.batchNumber || product?.lotNumber || product?.batchNumber || 'RP-2026-B9'}</strong>
+            Batch Lot: <strong>{displayLotNumber ? `#${displayLotNumber}` : (lang === 'es' ? 'Asignado en CoA del lote' : 'Assigned per Lot CoA')}</strong>
           </span>
         </div>
 
         <div className="hplc-metric-grid-full">
           <div className="hplc-metric-item">
             <span className="metric-lbl">{lang === 'es' ? 'Pureza / Potencia' : 'Peak Purity / Potency'}</span>
-            <span className="metric-val text-emerald">{activeCoaData?.purity || '≥ 99.4%'}</span>
+            <span className="metric-val text-emerald">
+              {activeCoaData?.purity || product?.purity || (lang === 'es' ? '≥ 99.0% (Spec)' : '≥ 99.0% (Spec)')}
+            </span>
             <span className="metric-sub">
               {activeCoaData?.tests?.find(t => /purity|potency/i.test(t.parameter))?.specification
                 ? `Spec: ${activeCoaData.tests.find(t => /purity|potency/i.test(t.parameter)).specification}`
-                : (lang === 'es' ? 'Umbral Estándar: ≥ 99.0%' : 'Specification: ≥ 99.0% Area')}
+                : (hasVerifiedCoa
+                  ? (lang === 'es' ? 'Verificado por RP-HPLC' : 'Verified via RP-HPLC')
+                  : (lang === 'es' ? 'Especificación de liberación (ver CoA del lote)' : 'Release specification (see lot CoA)'))}
             </span>
           </div>
 
           <div className="hplc-metric-item">
-            <span className="metric-lbl">{lang === 'es' ? 'Masa / Ensayo Medido' : 'Observed Mass / Assay'}</span>
-            <span className="metric-val">{activeCoaData?.observedMass || `${observedMass} Da`}</span>
+            <span className="metric-lbl">{lang === 'es' ? 'Masa / Ensayo LC-MS' : 'Observed Mass / Assay'}</span>
+            <span className="metric-val">
+              {activeCoaData?.observedMass || (theoreticalMass ? `${theoreticalMass} Da (Ref.)` : (lang === 'es' ? 'Pendiente CoA' : 'Per Lot CoA'))}
+            </span>
             <span className="metric-sub">
-              {activeCoaData?.theoreticalMass
-                ? (lang === 'es' ? `Referencia: ${activeCoaData.theoreticalMass}` : `Reference: ${activeCoaData.theoreticalMass}`)
-                : (lang === 'es' ? `Teórica: ${theoreticalMass} Da (Δ < 0.01%)` : `Theoretical: ${theoreticalMass} Da (Δ < 0.01%)`)}
+              {activeCoaData?.observedMass && theoreticalMass
+                ? (lang === 'es' ? `Teórica: ${theoreticalMass} Da` : `Theoretical: ${theoreticalMass} Da`)
+                : (lang === 'es' ? 'Masa teórica de referencia (LC-MS en CoA)' : 'Theoretical reference mass (LC-MS per lot CoA)')}
             </span>
           </div>
 
@@ -207,19 +213,19 @@ export default function PeptideAnalyticalSpecsCard({
             <span className="metric-lbl">
               {activeCoaData?.peptideContent || activeCoaData?.waterContent
                 ? (lang === 'es' ? 'Contenido Peptídico / Agua' : 'Peptide & Water Content')
-                : (lang === 'es' ? 'Tiempo de Retención (tR)' : 'Retention Time (tR)')}
+                : (lang === 'es' ? 'Forma de Sal / Contra-ión' : 'Salt Form / Counter-ion')}
             </span>
             <span className="metric-val">
               {activeCoaData?.peptideContent
-                ? `${activeCoaData.peptideContent} (${activeCoaData.waterContent || '3.9%'} H₂O)`
+                ? `${activeCoaData.peptideContent}${activeCoaData.waterContent ? ` (${activeCoaData.waterContent} H₂O)` : ''}`
                 : activeCoaData?.waterContent
-                  ? `${activeCoaData.waterContent} H₂O (pH 6.6)`
-                  : '14.28 min'}
+                  ? `${activeCoaData.waterContent} H₂O`
+                  : (product?.reconstitutionSpec?.saltForm || product?.apiSpecs?.counterIon || (lang === 'es' ? 'Acetato / Sódica (TFA-free)' : 'Acetate / Sodium (TFA-free)'))}
             </span>
             <span className="metric-sub">
               {activeCoaData?.manufactureDate
                 ? `Mfg: ${activeCoaData.manufactureDate} · Retest: ${activeCoaData.retestDate}`
-                : 'C18 Column · 0.1% TFA Acetonitrile'}
+                : (lang === 'es' ? 'Endotoxinas < 0.05 EU/mg · C18 RP-HPLC' : 'Endotoxins < 0.05 EU/mg · C18 RP-HPLC')}
             </span>
           </div>
 
@@ -281,15 +287,19 @@ export default function PeptideAnalyticalSpecsCard({
         <div className="sequence-meta-row">
           <div className="meta-pill">
             <span className="meta-pill-lbl">CAS:</span>
-            <strong className="meta-pill-val">{activeCoaData?.casNumber || product?.cas || product?.casNumber || '2381089-83-2'}</strong>
+            <strong className="meta-pill-val">{activeCoaData?.casNumber || product?.cas || product?.casNumber || product?.molecular?.casNumber || '—'}</strong>
           </div>
           <div className="meta-pill">
             <span className="meta-pill-lbl">{lang === 'es' ? 'Fórmula Molecular:' : 'Formula:'}</span>
-            <strong className="meta-pill-val">{activeCoaData?.molecularFormula || product?.molecularFormula || 'C221H342N46O68'}</strong>
+            <strong className="meta-pill-val">{activeCoaData?.molecularFormula || product?.molecularFormula || product?.formula || product?.molecular?.molecularFormula || '—'}</strong>
           </div>
           <div className="meta-pill">
             <span className="meta-pill-lbl">{lang === 'es' ? 'Solubilidad BAC:' : 'Solubility:'}</span>
-            <strong className="meta-pill-val">{lang === 'es' ? 'Agua BAC (10–30 mg/mL)' : 'BAC Water (10–30 mg/mL)'}</strong>
+            <strong className="meta-pill-val">
+              {product?.reconstitutionSpec?.maxSolubilityMgMl
+                ? (lang === 'es' ? `Agua BAC (≤ ${product.reconstitutionSpec.maxSolubilityMgMl} mg/mL)` : `BAC Water (≤ ${product.reconstitutionSpec.maxSolubilityMgMl} mg/mL)`)
+                : (lang === 'es' ? 'Agua BAC (0.9% alcohol bencílico)' : 'BAC Water (0.9% benzyl alcohol)')}
+            </strong>
           </div>
           <div className="meta-pill">
             <span className="meta-pill-lbl">{lang === 'es' ? 'Filtración:' : 'Filtration:'}</span>

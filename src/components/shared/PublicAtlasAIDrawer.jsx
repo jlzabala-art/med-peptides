@@ -28,10 +28,15 @@ import {
   Mail,
   ArrowUpRight,
   Bot,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'react-hot-toast';
 import { triggerHaptic } from '@/utils/haptics';
+import { useVoiceDictation } from '@/hooks/useVoiceDictation';
+import AtlasWidgetList from './AtlasGenerativeWidgets';
+import { extractAtlasWidgets } from '@/lib/ai/atlasWidgetProtocol';
 import {
   getSuggestedInquiriesForProduct,
   getContextualAndPopularSuggestions,
@@ -164,6 +169,8 @@ export default function PublicAtlasAIDrawer({
 
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([]);
+  const memoryRef = useRef(null);
+  const [isCompacting, setIsCompacting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [remaining, setRemaining] = useState(isAuthenticated ? 999 : 5);
   const [limit, setLimit] = useState(isAuthenticated ? 999 : 5);
@@ -176,9 +183,23 @@ export default function PublicAtlasAIDrawer({
   const messagesEndRef = useRef(null);
 
   const sessionKey = `atlas_ai_public_${storageKey}`;
+  const memorySessionKey = `${sessionKey}_memory`;
 
-  // 1. Load isolated session chat history & check bonus
+  const voice = useVoiceDictation({
+    lang: lang === 'es' ? 'es-ES' : 'en-US',
+    onTranscript: (chunk) => {
+      setMessage((prev) => (prev ? `${prev.trimEnd()} ${chunk}` : chunk));
+    },
+  });
+
+  // 1. Load isolated session chat history, compacted memory & check bonus
   useEffect(() => {
+    try {
+      const savedMem = sessionStorage.getItem(memorySessionKey);
+      memoryRef.current = savedMem ? JSON.parse(savedMem) : null;
+    } catch {
+      memoryRef.current = null;
+    }
     try {
       const saved = sessionStorage.getItem(sessionKey);
       if (saved) {
@@ -199,7 +220,7 @@ export default function PublicAtlasAIDrawer({
     } catch {
       setMessages([]);
     }
-  }, [sessionKey]);
+  }, [sessionKey, memorySessionKey]);
 
   const handleUnlockBonus = async (e) => {
     e.preventDefault();
@@ -498,6 +519,40 @@ export default function PublicAtlasAIDrawer({
     }
   };
 
+  const handleCompactChat = async () => {
+    if (isCompacting || isLoading || messages.length < 3) return;
+    setIsCompacting(true);
+    try {
+      const res = await fetch('/api/ai-chat/compact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ history: messages, memory: memoryRef.current, lang: lang === 'es' ? 'es' : 'en' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Compaction failed');
+      if (data.memory) {
+        memoryRef.current = data.memory;
+        try {
+          sessionStorage.setItem(memorySessionKey, JSON.stringify(data.memory));
+        } catch {
+          // ignore
+        }
+      }
+      saveMessages([
+        {
+          sender: 'bot',
+          text: data.summary,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+      toast.success(lang === 'es' ? 'Conversación compactada' : 'Conversation compacted');
+    } catch {
+      toast.error(lang === 'es' ? 'No se pudo compactar la conversación' : 'Could not compact conversation');
+    } finally {
+      setIsCompacting(false);
+    }
+  };
+
   const handleSendMessage = async (textToSend) => {
     const query = (textToSend || message).trim();
     if (!query || isLoading || isBlocked) return;
@@ -522,7 +577,8 @@ export default function PublicAtlasAIDrawer({
             catalogInventory,
             currentUser: isAuthenticated ? { uid: user.uid, email: user.email, role: activeRole } : null,
           },
-          history: newMsgList.slice(-6),
+          history: newMsgList.slice(-14),
+          memory: memoryRef.current,
         }),
       });
 
@@ -575,6 +631,15 @@ export default function PublicAtlasAIDrawer({
         setClinicalSources(prev => (prev.length > 0 ? prev : data.sources));
       }
 
+      if (data.memory) {
+        memoryRef.current = data.memory;
+        try {
+          sessionStorage.setItem(memorySessionKey, JSON.stringify(data.memory));
+        } catch {
+          // ignore
+        }
+      }
+
       const botReply = data.reply || 'Analytical specification confirmed. All compounding parameters must follow standard institutional guidelines.';
       saveMessages([
         ...newMsgList,
@@ -586,12 +651,12 @@ export default function PublicAtlasAIDrawer({
           timestamp: new Date().toISOString(),
         },
       ]);
-    } catch (err) {
+    } catch {
       saveMessages([
         ...newMsgList,
         {
           sender: 'bot',
-          text: isEs
+          text: lang === 'es'
             ? 'No hemos podido conectar con Atlas AI en este momento. Por favor, vuelve a intentarlo en unos segundos.'
             : 'We could not reach Atlas AI right now. Please try your question again in a few seconds.',
           timestamp: new Date().toISOString(),
@@ -1360,6 +1425,32 @@ export default function PublicAtlasAIDrawer({
                     </div>
                   )}
                 </div>
+                {messages.length >= 4 && (
+                  <button
+                    type="button"
+                    onClick={handleCompactChat}
+                    disabled={isCompacting || isLoading}
+                    title={lang === 'es' ? 'Compactar conversación en resumen clínico' : 'Compact conversation into clinical brief'}
+                    style={{
+                      background: 'rgba(255,255,255,0.08)',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      color: '#e2e8f0',
+                      cursor: isCompacting || isLoading ? 'default' : 'pointer',
+                      padding: '4px 8px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      borderRadius: '6px',
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      opacity: isCompacting ? 0.6 : 1,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <FileText size={12} />
+                    <span>{isCompacting ? (lang === 'es' ? 'Resumiendo…' : 'Compacting…') : (lang === 'es' ? 'Resumir' : 'Compact')}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleClose}
@@ -1894,6 +1985,7 @@ export default function PublicAtlasAIDrawer({
                     }
 
                     const { cleanText, highlights, predictedSteps } = parseAiResponseParts(m.text);
+                    const { text: textWithoutWidgets, widgets } = extractAtlasWidgets(cleanText);
 
                     return (
                       <React.Fragment key={idx}>
@@ -1950,7 +2042,10 @@ export default function PublicAtlasAIDrawer({
                           )}
 
                           {/* ── Main Analytical Body with High-Fidelity Highlights ── */}
-                          {renderSafeBotText(cleanText)}
+                          {renderSafeBotText(textWithoutWidgets)}
+
+                          {/* ── Generative UI Interactive Widgets ── */}
+                          <AtlasWidgetList widgets={widgets} lang={lang} />
 
                           {/* ── Bidirectional Clinical Action Bar for Pre-filled Pens (1-Click Load to Page & 1-Page PDF) ── */}
                           {isPensFormulary && (() => {
@@ -2605,9 +2700,19 @@ export default function PublicAtlasAIDrawer({
                 </div>
               )}
 
+              {voice.isListening && (
+                <div style={{ fontSize: '0.70rem', color: '#dc2626', fontWeight: 700, marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span>{lang === 'es' ? 'Escuchando dictado…' : 'Listening…'}</span>
+                  {voice.interimText && (
+                    <span style={{ color: '#475569', fontWeight: 500, fontStyle: 'italic' }}>{voice.interimText}</span>
+                  )}
+                </div>
+              )}
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (voice.isListening) voice.stop();
                   handleSendMessage();
                 }}
                 style={{ display: 'flex', gap: '8px', alignItems: 'flex-end' }}
@@ -2620,6 +2725,7 @@ export default function PublicAtlasAIDrawer({
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
                       if (message.trim() && !isLoading && !isBlocked) {
+                        if (voice.isListening) voice.stop();
                         handleSendMessage();
                       }
                     }
@@ -2652,6 +2758,31 @@ export default function PublicAtlasAIDrawer({
                     color: isBlocked ? '#94a3b8' : '#0f172a',
                   }}
                 />
+                {voice.isSupported && !isBlocked && (
+                  <button
+                    type="button"
+                    onClick={voice.toggle}
+                    disabled={isLoading}
+                    className="atlas-touch-target-44"
+                    title={voice.isListening ? (lang === 'es' ? 'Detener dictado' : 'Stop dictation') : (lang === 'es' ? 'Dictar consulta por voz' : 'Voice dictation')}
+                    aria-label={voice.isListening ? 'Stop voice dictation' : 'Start voice dictation'}
+                    style={{
+                      width: '44px',
+                      height: '44px',
+                      backgroundColor: voice.isListening ? '#fef2f2' : '#f8fafc',
+                      color: voice.isListening ? '#dc2626' : '#5f6368',
+                      border: `1px solid ${voice.isListening ? '#fecaca' : '#cbd5e1'}`,
+                      borderRadius: '8px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: isLoading ? 'default' : 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {voice.isListening ? <MicOff size={16} /> : <Mic size={16} />}
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={isLoading || isBlocked || !message.trim()}

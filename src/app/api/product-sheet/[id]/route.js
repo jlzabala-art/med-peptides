@@ -4,6 +4,7 @@ import { adminDb } from '../../../../lib/firebaseAdmin';
 import { getPeptideScientificData } from '../../../../utils/knownPeptideData';
 import { processProductVariants } from '../../../../utils/productVariantProcessing';
 import { getLotuslandPeptideBySlug } from '../../../../data/lotuslandPeptidesRegistry';
+import { getReconstitutionBaseline, parseMgFromPresentation } from '../../../../utils/reconstitutionBaseline';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
 const BRAND_NAME = 'Atlas Solutions';
@@ -44,7 +45,10 @@ const PUBLIC_FIELDS = [
   'status', 'isActive', 'version', 'updatedAt',
   'usage_steps', 'warnings', 'ingredients', 'technical_specs', 'application_protocol',
   'formulation_type', 'clinical_indications', 'clinical_rationale', 'active_complexes',
-  'brand', 'supplier', 'target_pathway', 'standard'
+  'brand', 'supplier', 'target_pathway', 'standard',
+  'halfLife', 'eliminationHalfLife', 'pharmacokineticsSummary', 'pharmacokinetics',
+  'clinicalDosingWindow', 'missedDoseRule', 'drugInteractions', 'reconstitutionSpec',
+  'recommendedLabs', 'contraindications', 'reconstitution_guide'
 ];
 
 // Note: supplier identifiers are used ONLY server-side to build the format × strength
@@ -602,6 +606,24 @@ export async function GET(request, context) {
         y -= 6;
       }
 
+      // Structured Pharmacokinetics & Clinical Window strip (when available in Firestore)
+      const pkLine = product.pharmacokineticsSummary
+        || (product.halfLife ? `Elimination half-life: ${product.halfLife}` : null);
+      if (pkLine) {
+        for (const pl of wrapText(`Pharmacokinetics: ${pkLine}`, 92).slice(0, 2)) {
+          page.drawText(pl, { x: MRG, y, size: 8, font: fontB, color: BRAND_COLOR });
+          y -= 11;
+        }
+        y -= 3;
+      }
+      if (product.missedDoseRule) {
+        for (const md of wrapText(`Missed Dose Guidance: ${product.missedDoseRule}`, 92).slice(0, 2)) {
+          page.drawText(md, { x: MRG, y, size: 7.8, font, color: rgb(0.2, 0.25, 0.3) });
+          y -= 11;
+        }
+        y -= 4;
+      }
+
       // ── Clinical Preparation, Reconstitution & Delivery Directives (Multi-Format Support) ──
       const productVariants = variants || [];
       const prodHasNasal = /spray|nasal/i.test(catRaw) || /spray|nasal/i.test(nameRaw) || /spray|nasal/i.test(presRaw) ||
@@ -709,7 +731,7 @@ export async function GET(request, context) {
             'Aseptic Septum Preparation: Clean vial rubber septum with 70% isopropyl alcohol wipe and allow to air dry completely.',
             'Diluent Introduction: Aseptically draw 1.0mL - 2.0mL of sterile 0.9% Bacteriostatic Water. Direct needle slowly down inside glass wall.',
             'Gentle Dissolution: Swirl vial gently in circular motion until crystal clear. Do not shake or vortex violently to prevent protein shearing.',
-            'Subcutaneous Administration: Administer calculated dose using sterile 30G/31G subcutaneous insulin syringe into lower abdomen or thigh.'
+            'Subcutaneous Administration & Site Rotation: Administer calculated dose using sterile 30G/31G U-100 insulin syringe into abdomen (>= 5 cm from navel), anterolateral thigh, or back of upper arm. Rotate injection site every dose to prevent lipodystrophy or local irritation.'
           ];
           for (const line of vLines) {
             for (const wl of wrapText(`-  ${line}`, 92)) {
@@ -791,8 +813,16 @@ export async function GET(request, context) {
           reconText = 'Delivery Hardware (No diluent)';
         } else if (vPresLower.includes('capsule') || vPresLower.includes('tablet') || vPresLower.includes('oral')) {
           reconText = 'Oral Formulation (No diluent)';
+        } else if (vPresLower.includes('bulk') || vPresLower.includes('api')) {
+          reconText = 'Bulk API (Compounding Only)';
         } else {
-          reconText = reconText || '1.0 - 2.0 mL Bacteriostatic Water';
+          const mgVal = parseMgFromPresentation(vDose);
+          if (mgVal && Number.isFinite(mgVal) && mgVal > 0 && !vDose.toLowerCase().includes('g (')) {
+            const base = getReconstitutionBaseline(mgVal, false);
+            reconText = reconText || `${base.baseBac.toFixed(1)} mL BAC -> ${base.conc}`;
+          } else {
+            reconText = reconText || '1.0 - 3.0 mL BAC Water (<= 3 mL)';
+          }
         }
         const vRecon = cleanPdfText(reconText);
         const vPurity = cleanPdfText(isCosmetic ? 'EU Reg. 1223/2009 (CPNP)' : (v.purity || v.grade || '>= 99.0% (RP-HPLC Verified)'));

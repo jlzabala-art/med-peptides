@@ -1,4 +1,5 @@
 import { BaseGenomicAdapter } from './BaseGenomicAdapter.js';
+import { normalizeRawGsa24Snps } from '../../../lib/genomics/rawGsa24Parser.js';
 
 /**
  * TwentyFourGeneticsAdapter
@@ -53,13 +54,23 @@ export class TwentyFourGeneticsAdapter extends BaseGenomicAdapter {
           ]
     };
 
+    const rawGsa24Snps = normalizeRawGsa24Snps(
+      payload.rawGsa24Snps || payload.rawDataText || payload.gsa24RawText
+    );
+    const nativeTraits =
+      payload.nativeTraits && typeof payload.nativeTraits === 'object' ? payload.nativeTraits : null;
+    const anthropometrics =
+      payload.anthropometrics && typeof payload.anthropometrics === 'object' ? payload.anthropometrics : null;
+
     const sampleCode = payload.sampleCode || payload.sampleId || payload.code || `24G-${Date.now()}`;
 
     return {
       sampleId: sampleCode,
       sampleCode: sampleCode,
       provider: '24Genetics',
-      platform: 'Illumina Infinium GSA-24 BeadChip (700k+ SNPs)',
+      platform: Object.keys(rawGsa24Snps).length > 0
+        ? 'Illumina Infinium GSA-24 BeadChip (PDF + RAW Enhanced)'
+        : 'Illumina Infinium GSA-24 BeadChip (700k+ SNPs)',
       testType: payload.testType || '24Genetics Nutrition 2.0 (CE-IVD)',
       specimen: payload.specimen || 'Saliva CE-IVD (2.0 mL)',
       patientName: payload.patientName || payload.patient?.name || 'Patient',
@@ -69,6 +80,9 @@ export class TwentyFourGeneticsAdapter extends BaseGenomicAdapter {
       age: payload.age || 38,
       analysisDate: payload.analysisDate || new Date().toISOString().slice(0, 10),
       snps: normalizedSnps,
+      ...(nativeTraits ? { nativeTraits } : {}),
+      ...(Object.keys(rawGsa24Snps).length > 0 ? { rawGsa24Snps } : {}),
+      ...(anthropometrics ? { anthropometrics } : {}),
       ancestry: normalizedAncestry,
       status: 'verified',
       regulatoryCertification: 'CE-IVD / ISO 15189 Accredited'

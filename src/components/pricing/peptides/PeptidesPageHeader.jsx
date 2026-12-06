@@ -1,20 +1,13 @@
 'use client';
 
 import React from 'react';
-import {
-  Mail,
-  FileText,
-  Check,
-  Share2,
-  QrCode,
-  MessageSquare,
-} from 'lucide-react';
 import PageHeroCard from '@/components/ui/PageHeroCard';
+import PricingHeroActions from '@/components/pricing/shared/PricingHeroActions';
 
 /**
  * PeptidesPageHeader
  * Canonical Compact GCP PageHeroCard wrapper with HPLC purity badges, hero title,
- * and inline right-aligned action toolbar (≤ 84px on Laptop · ≤ 112px on Mobile).
+ * and inline right-aligned action toolbar unified with Compendium & Annexes II–III.
  */
 export default function PeptidesPageHeader({
   isDistributor = false,
@@ -51,66 +44,22 @@ export default function PeptidesPageHeader({
         { label: 'REF:', value: 'DOC-PEP-B2B-2026', mono: true },
       ]}
       actions={
-        <>
-          <button
-            type="button"
-            onClick={() => setIsPdfPreviewOpen && setIsPdfPreviewOpen(true)}
-            className="gcp-btn-secondary peptides-hero-btn"
-            title={isEs ? 'Ver y descargar tarifa oficial PDF (A4)' : 'View and download official A4 PDF schedule'}
-          >
-            <FileText size={14} color="#5f6368" />
-            <span>{isEs ? 'Tarifa PDF' : 'PDF Schedule'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleShareSchedule}
-            className="gcp-btn-secondary peptides-hero-btn"
-            style={copied ? { borderColor: '#1a73e8', background: '#e8f0fe', color: '#1a73e8' } : undefined}
-            title={isEs ? 'Copiar enlace verificado de tarifa' : 'Copy verified price list link'}
-          >
-            {copied ? <Check size={14} color="#1a73e8" /> : <Share2 size={14} color="#5f6368" />}
-            <span>{copied ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share')}</span>
-          </button>
-
-          {handleCopyWhatsAppPitch && (
-            <button
-              type="button"
-              onClick={handleCopyWhatsAppPitch}
-              className="gcp-btn-secondary peptides-hero-btn"
-              style={copiedPitch ? { borderColor: '#1a73e8', background: '#e8f0fe', color: '#1a73e8' } : undefined}
-              title={isEs ? 'Copiar mensaje listo para WhatsApp a médicos' : 'Copy ready-to-send WhatsApp physician pitch'}
-            >
-              {copiedPitch ? <Check size={14} color="#1a73e8" /> : <MessageSquare size={14} color="#5f6368" />}
-              <span>{copiedPitch ? (isEs ? 'Pitch Copiado' : 'Pitch Copied') : (isEs ? 'Pitch WA' : 'WA Pitch')}</span>
-            </button>
-          )}
-
-          {handleOpenPatientQr && (
-            <button
-              type="button"
-              onClick={handleOpenPatientQr}
-              className="gcp-btn-secondary peptides-hero-btn"
-              title={isEs ? 'QR de guía para pacientes (sin precios B2B)' : 'Shareable patient reconstitution guide QR (no B2B pricing)'}
-            >
-              <QrCode size={14} color="#5f6368" />
-              <span>{isEs ? 'QR Paciente' : 'Patient QR'}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              if (setInquiryProductContext) setInquiryProductContext(null);
-              if (setIsInquiryDrawerOpen) setIsInquiryDrawerOpen(true);
-            }}
-            className="gcp-btn-primary peptides-hero-btn peptides-hero-btn-primary"
-            title={isEs ? 'Consultar información técnica o solicitud B2B' : 'Institutional Inquiry & Support'}
-          >
-            <Mail size={14} color="#ffffff" />
-            <span>{isEs ? 'Consultar' : 'Inquire'}</span>
-          </button>
-        </>
+        <PricingHeroActions
+          isEs={isEs}
+          pdfLabel={isEs ? 'Tarifa PDF' : 'PDF Schedule'}
+          onOpenPdf={() => setIsPdfPreviewOpen && setIsPdfPreviewOpen(true)}
+          onCopyLink={handleShareSchedule}
+          copiedLink={copied}
+          onCopyWhatsApp={handleCopyWhatsAppPitch}
+          copiedWhatsApp={copiedPitch}
+          onOpenPatientQr={handleOpenPatientQr}
+          compendiumPdfHref={`/pricing/compendium/pdf?lang=${isEs ? 'es' : 'en'}`}
+          primaryLabel={isEs ? 'Consultar' : 'Inquire'}
+          onPrimaryClick={() => {
+            if (setInquiryProductContext) setInquiryProductContext(null);
+            if (setIsInquiryDrawerOpen) setIsInquiryDrawerOpen(true);
+          }}
+        />
       }
     />
   );

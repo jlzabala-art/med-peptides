@@ -28,27 +28,34 @@ export async function generateMetadata({ searchParams }) {
   });
 }
 
-export default function PricingDirectoryPage() {
+export default async function PricingDirectoryPage({ searchParams }) {
+  const resolvedSearch = await searchParams;
+  const lang = normalizeMetaLang(resolvedSearch);
+  const rawCur = String(resolvedSearch?.cur || resolvedSearch?.currency || 'EUR').toUpperCase();
+  const currency = ['EUR', 'USD', 'AED'].includes(rawCur) ? rawCur : 'EUR';
+
   return (
     <div className="colway-price-root atlas-page-bg">
       <PublicUnifiedHeader
         brandHref="/"
         loginRedirect="/pricing"
+        lang={lang}
+        currency={currency}
         hideCurrencySelector={true}
         hideAccountManager={true}
         breadcrumb={[
-          { label: 'B2B Portal', href: '/' },
-          { label: 'Unified Price Hub' },
+          { label: lang === 'es' ? 'Portal B2B' : 'B2B Portal', href: '/' },
+          { label: lang === 'es' ? 'Centro de Tarifas B2B' : 'Unified Price Hub' },
         ]}
       />
 
-      <ClinicalFormatSwitcher activeFormat="directory" />
+      <ClinicalFormatSwitcher activeFormat="directory" lang={lang} currency={currency} />
 
       <main className="atlas-page-shell">
-        <UnifiedPriceHub />
+        <UnifiedPriceHub initialLang={lang} initialCurrency={currency} />
       </main>
 
-      <PublicUnifiedFooter />
+      <PublicUnifiedFooter lang={lang} />
     </div>
   );
 }

@@ -15,6 +15,10 @@ import {
 import { getGenomicReport } from '@/services/genomicsRepository';
 import {
   patchPdfDoc,
+  fitSingleLineByWord,
+  drawWrappedBlock,
+  drawPdfDonutGauge,
+  drawPdfRadarChart,
   pdfColors
 } from '@/lib/pdf/clinicalPdfKit';
 
@@ -26,8 +30,11 @@ export async function generatePatientGenomicsPdf({
   isOptionA,
   includeOriginal = false,
   audience = 'patient',
-  nutritionistToken = null
+  nutritionistToken = null,
+  lang = 'en',
+  anthropometricsOverride = null
 }) {
+    const isEs = lang === 'es';
     const isNutritionist = audience === 'nutritionist';
     const effectiveIncludeOriginal = isNutritionist && includeOriginal;
     // Canonical repository lookup (Firestore & 4-tier cache cascade)
@@ -45,15 +52,18 @@ export async function generatePatientGenomicsPdf({
       clinic: resolvedClinic,
       doctor: resolvedDoctor,
       genotypes: resolvedSnps,
+      nativeTraits: storedReport?.nativeTraits,
+      rawGsa24Snps: storedReport?.rawGsa24Snps,
+      anthropometrics: anthropometricsOverride || storedReport?.anthropometrics,
       ancestry: resolvedAncestry
     });
     const gEval = gProfile.genotypesEvaluated;
     const isMthfrRisk = gEval.MTHFR === 'TT' || gEval.MTHFR === 'CT';
     const isMthfrSevere = gEval.MTHFR === 'TT';
-    const isVdrRisk = gEval.VDR === 'CT' || gEval.VDR === 'TT';
+    const isGcVitDRisk = gEval.GC === 'CC' || gEval.GC === 'CG';
     const _isVitERisk = gEval.ZPR1 === 'CG' || gEval.ZPR1 === 'GG' || gEval.CYP4F2 === 'TC' || gEval.CYP4F2 === 'CC';
     const isLactoseIntolerant = gEval.MCM6 === 'AG' || gEval.MCM6 === 'GG';
-    const doctorName = gProfile.patient.doctor || resolvedDoctor || 'Lead Nutrigenomics Specialist';
+    const doctorName = gProfile.patient.doctor || resolvedDoctor || (isEs ? 'Especialista en Nutrigenómica' : 'Lead Nutrigenomics Specialist');
 
     const pdfDoc = await PDFDocument.create();
     const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -314,21 +324,29 @@ export async function generatePatientGenomicsPdf({
           : 'Maintains balanced homocysteine and normal cellular vitality through whole-food nutrition.'
       },
       {
-        circadianSlot: '10:30 PM · EVENING BEDTIME',
+        circadianSlot: isEs ? '22:30 · NOCHE ANTES DE DORMIR' : '10:30 PM · EVENING BEDTIME',
         circadianBg: rgb(243 / 255, 232 / 255, 255 / 255), // Soft Purple
-        pillarTag: `VITAMIN D, BONES & DEEP SLEEP (Genes ${isVdrRisk ? 'VDR ' + gEval.VDR : 'GC ' + (gEval.GC || 'TT')} / ADORA2A ${gEval.ADORA2A})`,
-        title: isVdrRisk ? 'Vitamin D Absorption & Restorative Night Sleep' : 'Circadian Rhythm & Neuro-Sleep Architecture',
-        status: isVdrRisk ? 'VITAMIN D & SLEEP' : 'SLEEP & ADENOSINE SUPPORT',
+        pillarTag: `VITAMIN D, BONES & DEEP SLEEP (24G · GC ${gEval.GC || 'TC'} / ADORA2A ${gEval.ADORA2A})`,
+        title: isEs
+          ? (isGcVitDRisk ? 'Transporte de Vitamina D y Sueño Reparador' : 'Ritmo Circadiano, Vitamina D y Descanso Nocturno')
+          : (isGcVitDRisk ? 'Vitamin D Transport & Restorative Night Sleep' : 'Circadian Rhythm & Neuro-Sleep Architecture'),
+        status: isEs
+          ? (isGcVitDRisk ? 'VITAMINA D Y SUEÑO' : 'SUEÑO Y ADENOSINA')
+          : (isGcVitDRisk ? 'VITAMIN D & SLEEP' : 'SLEEP & ADENOSINE SUPPORT'),
         statusColor: purpleDark,
         statusBg: purpleBg,
-        baselinePct: isVdrRisk ? 0.35 : 0.85,
-        why: isVdrRisk
-          ? 'Your Vitamin D receptors need steady daily D3 + K2 with food, while gentle evening magnesium helps calm your nervous system.'
-          : 'Your Vitamin D utilization is within normal range. Gentle evening magnesium & L-Theanine support restorative deep sleep and balance caffeine sensitivity.',
-        assignedFormulation: isVdrRisk
-          ? 'Breakfast Capsule (D3 2,000 IU + K2 100µg) & Evening Capsules (Gentle Magnesium 150mg + L-Theanine 200mg)'
-          : 'Evening Capsules (Gentle Magnesium 150mg + L-Theanine 200mg) for neuro-calm and deep sleep recovery.',
-        clinicalGoal: 'Supports strong bones and immunity by day, and deep, uninterrupted muscle and mental relaxation at night.'
+        baselinePct: isGcVitDRisk ? 0.35 : 0.85,
+        why: isEs
+          ? 'Tu proteína transportadora de Vitamina D (GC) y sensibilidad a adenosina (ADORA2A) se benefician de D3 + K2 con desayuno y magnesio suave por la noche.'
+          : (isGcVitDRisk
+              ? 'Your Vitamin D binding protein (GC) benefits from steady daily D3 + K2 with healthy fats, while gentle evening magnesium calms your nervous system.'
+              : 'Your Vitamin D binding protein (GC) baseline is favorable. Gentle evening magnesium & L-Theanine support restorative deep sleep and balance caffeine sensitivity.'),
+        assignedFormulation: isEs
+          ? 'Cápsula Desayuno (D3 2.000 UI + K2 100µg) y Cápsulas Noche (Magnesio Bisglicinato 150mg + L-Teanina 200mg)'
+          : 'Breakfast Capsule (D3 2,000 IU + K2 100µg) & Evening Capsules (Gentle Magnesium 150mg + L-Theanine 200mg)',
+        clinicalGoal: isEs
+          ? 'Apoya huesos e inmunidad de día y relajación muscular y mental profunda durante la noche.'
+          : 'Supports strong bones and immunity by day, and deep, uninterrupted muscle and mental relaxation at night.'
       }
     ];
 
@@ -647,8 +665,10 @@ export async function generatePatientGenomicsPdf({
       },
       {
         num: '4',
-        title: 'Caffeine Cut-Off (Before 12 PM):',
-        text: 'Slow CYP1A2 gene: Stop coffee, tea, and stimulants by 12:00 noon to safeguard deep sleep.'
+        title: isEs ? 'Corte de Cafeína (Antes de las 12:00):' : 'Caffeine Cut-Off (Before 12 PM):',
+        text: isEs
+          ? `Sensibilidad ADORA2A (${gEval.ADORA2A}): Limita café, té y estimulantes antes del mediodía para proteger el sueño profundo.`
+          : `ADORA2A (${gEval.ADORA2A}) caffeine sensitivity: Stop coffee, tea, and stimulants by 12:00 noon to safeguard deep sleep.`
       }
     ];
 
@@ -906,46 +926,46 @@ export async function generatePatientGenomicsPdf({
       lineHeight: 9.5
     });
 
-    // Standardized Titles, Priorities & Gene Targets (Human-Friendly Benefit First)
+    // Standardized Titles, Priorities & Gene Targets (100% 24Genomics — Human-Friendly Benefit First)
     const STANDARDIZED_CARD_TITLES = [
       {
-        title: '[1] IMMUNITY · VITAMIN D3 + K2',
-        priorityBadge: isVdrRisk ? 'PRIORITY 1 · ESSENTIAL' : 'PRIORITY 2 · RECOMMENDED',
-        priorityColor: isVdrRisk ? alertRed : blueDark,
-        priorityBg: isVdrRisk ? badgeRedBg : blueBg,
-        shortGene: isVdrRisk ? `VDR FokI (${gEval.VDR})` : `GC (${gEval.GC || 'TT'}) · NORMAL`,
-        dose: isVdrRisk ? '4,000 IU + 100 mcg' : '2,000 IU + 75 mcg'
+        title: isEs ? '[1] INMUNIDAD · VITAMINA D3 + K2' : '[1] IMMUNITY · VITAMIN D3 + K2',
+        priorityBadge: isGcVitDRisk ? (isEs ? 'PRIORIDAD 1 · ESENCIAL' : 'PRIORITY 1 · ESSENTIAL') : (isEs ? 'PRIORIDAD 2 · RECOMENDADO' : 'PRIORITY 2 · RECOMMENDED'),
+        priorityColor: isGcVitDRisk ? alertRed : blueDark,
+        priorityBg: isGcVitDRisk ? badgeRedBg : blueBg,
+        shortGene: `24G · GC (${gEval.GC || 'TC'})`,
+        dose: isGcVitDRisk ? '4,000 IU + 100 mcg' : '2,000 IU + 75 mcg'
       },
       {
-        title: '[2] ENERGY · ACTIVE FOLATE (B9)',
-        priorityBadge: isMthfrRisk ? 'PRIORITY 1 · ESSENTIAL' : 'PRIORITY 3 · DIETARY',
+        title: isEs ? '[2] ENERGÍA · FOLATO ACTIVO (B9)' : '[2] ENERGY · ACTIVE FOLATE (B9)',
+        priorityBadge: isMthfrRisk ? (isEs ? 'PRIORIDAD 1 · ESENCIAL' : 'PRIORITY 1 · ESSENTIAL') : (isEs ? 'PRIORIDAD 3 · DIETÉTICO' : 'PRIORITY 3 · DIETARY'),
         priorityColor: isMthfrRisk ? alertRed : emeraldDark,
         priorityBg: isMthfrRisk ? badgeRedBg : emeraldBg,
         shortGene: isMthfrRisk ? `MTHFR C677T (${gEval.MTHFR})` : `MTHFR (${gEval.MTHFR}) · OPTIMAL`,
-        dose: isMthfrRisk ? '800 mcg' : 'Dietary Greens'
+        dose: isMthfrRisk ? '800 mcg' : (isEs ? 'Hojas Verdes' : 'Dietary Greens')
       },
       {
-        title: '[3] SLEEP · CHELATED MAGNESIUM',
-        priorityBadge: 'PRIORITY 2 · RECOMMENDED',
+        title: isEs ? '[3] SUEÑO · MAGNESIO QUELADO' : '[3] SLEEP · CHELATED MAGNESIUM',
+        priorityBadge: isEs ? 'PRIORIDAD 2 · RECOMENDADO' : 'PRIORITY 2 · RECOMMENDED',
         priorityColor: blueDark,
         priorityBg: blueBg,
-        shortGene: `ADORA2A (${gEval.ADORA2A}) / TRPM6`,
+        shortGene: `ADORA2A (${gEval.ADORA2A}) / SHROOM3`,
         dose: '300–400 mg'
       },
       {
-        title: '[4] VITALITY · B-COMPLEX (B12+B6)',
-        priorityBadge: 'PRIORITY 2 · RECOMMENDED',
+        title: isEs ? '[4] VITALIDAD · COMPLEJO B (B12+B6)' : '[4] VITALITY · B-COMPLEX (B12+B6)',
+        priorityBadge: isEs ? 'PRIORIDAD 2 · RECOMENDADO' : 'PRIORITY 2 · RECOMMENDED',
         priorityColor: blueDark,
         priorityBg: blueBg,
-        shortGene: 'MTRR / TCN2',
+        shortGene: `MTHFR (${gEval.MTHFR}) / NBPF3`,
         dose: 'B12 1,000mcg · B6 25mg'
       },
       {
-        title: '[5] GUT SHIELD · PROBIOTICS',
-        priorityBadge: isLactoseIntolerant ? 'PRIORITY 1 · HIGH BENEFIT' : 'PRIORITY 3 · OPTIONAL',
+        title: isEs ? '[5] DIGESTIVO · PROBIÓTICOS' : '[5] GUT SHIELD · PROBIOTICS',
+        priorityBadge: isLactoseIntolerant ? (isEs ? 'PRIORIDAD 1 · ALTO BENEFICIO' : 'PRIORITY 1 · HIGH BENEFIT') : (isEs ? 'PRIORIDAD 3 · OPCIONAL' : 'PRIORITY 3 · OPTIONAL'),
         priorityColor: isLactoseIntolerant ? alertRed : amberDark,
         priorityBg: isLactoseIntolerant ? badgeRedBg : amberBg,
-        shortGene: `MCM6 (${gEval.MCM6}) · ${isLactoseIntolerant ? 'HYPOLACTASIA' : 'TOLERANT'}`,
+        shortGene: `MCM6 (${gEval.MCM6}) / AOC1`,
         dose: '15 Billion CFU'
       }
     ];
@@ -1124,7 +1144,9 @@ export async function generatePatientGenomicsPdf({
       font: helveticaBold,
       color: tealAccent
     });
-    const comparisonNotice = '• Minimum Essential Core (Priority 1 only · 2 bottles): Focuses on MTHFR & VDR genetic blocks. Covers 80% of critical health risk.\n• Metabolic & Sleep Reset (Priorities 1 & 2 · 4 bottles): Adds Chelated Magnesium & Methyl-B12 for stress, daytime energy & restorative sleep.\n• Complete Optimization (Priorities 1, 2 & 3 · 5 bottles): Adds Enteric Probiotics. Can be omitted if you maintain a strict 100% dairy-free diet.';
+    const comparisonNotice = isEs
+      ? '• Núcleo Esencial (Prioridad 1 · 2 frascos): Actúa sobre las vías MTHFR y GC (Vitamina D). Cubre el 80% de la necesidad base.\n• Reset Metabólico y Sueño (Prioridades 1 y 2 · 4 frascos): Añade Magnesio Quelado y Complejo B Activo para energía y descanso.\n• Optimización Completa (Prioridades 1, 2 y 3 · 5 frascos): Añade Probióticos Gastrorresistentes para confort digestivo y lactosa.'
+      : '• Minimum Essential Core (Priority 1 only · 2 bottles): Focuses on MTHFR & GC Vitamin D genetic pathways. Covers 80% of critical baseline needs.\n• Metabolic & Sleep Reset (Priorities 1 & 2 · 4 bottles): Adds Chelated Magnesium & Active B-Complex for stress, daytime energy & restorative sleep.\n• Complete Optimization (Priorities 1, 2 & 3 · 5 bottles): Adds Enteric Probiotics. Can be omitted if you maintain a strict 100% dairy-free diet.';
     page2.drawText(comparisonNotice, {
       x: 46,
       y: y2 + 30,
@@ -1300,7 +1322,12 @@ export async function generatePatientGenomicsPdf({
       page3.drawText('X', { x: 45.8, y: y3 + 16.2, size: 6.0, font: helveticaBold, color: white });
     }
     page3.drawText('OPTION A · CORE 2-CAPSULE REGIMEN (CAPSULES B + C · 2 CAPS/DAY)', { x: 56, y: y3 + 16, size: 6.0, font: helveticaBold, color: navyPrimary });
-    page3.drawText('Resolves MTHFR, VDR & Neuro-Sleep. Lowers cost ~30% for patients without active gut dysbiosis.', { x: 305, y: y3 + 16, size: 5.4, font: helvetica, color: mutedSlate, maxWidth: 215 });
+    page3.drawText(
+      isEs
+        ? 'Actúa sobre MTHFR, GC (Vit D) y Sueño. Reduce el coste ~30% si no hay sensibilidad digestiva activa.'
+        : 'Resolves MTHFR, GC Vitamin D & Neuro-Sleep. Lowers cost ~30% for patients without active gut dysbiosis.',
+      { x: 305, y: y3 + 16, size: 5.4, font: helvetica, color: mutedSlate, maxWidth: 215 }
+    );
 
     // Checkbox 2: Option B (Full 3-Capsule)
     const isOptionB = !isOptionA;
@@ -1382,17 +1409,17 @@ export async function generatePatientGenomicsPdf({
           },
           {
             name: 'Pyridoxal-5-Phosphate (Active B6 / P-5-P)',
-            spec: 'Active Enzymatic B6 (Ph. Eur.) · Daytime transsulfuration & CBS cofactor (Safe below EFSA 12mg UL)',
+            spec: 'Active Enzymatic B6 (Ph. Eur.) · Daytime homocysteine & NBPF3 cofactor (Safe below EFSA 12mg UL)',
             dose: '5.0 mg',
             batch60: '300.00 mg',
-            purpose: 'Transsulfuration'
+            purpose: 'NBPF3 / B6 Support'
           },
           {
             name: 'Vitamin D3 (Cholecalciferol)',
             spec: 'Dry Beadlet USP/Ph. Eur. · 2,000 IU default (4,000 IU if 25(OH)D <20 ng/mL; re-test at 8-12 wks)',
             dose: '2,000 IU',
             batch60: '120,000 IU',
-            purpose: 'VDR Receptor Support'
+            purpose: 'GC Vitamin D Carrier'
           },
           {
             name: 'Vitamin K2 (all-trans Menaquinone-7)',
@@ -1413,9 +1440,9 @@ export async function generatePatientGenomicsPdf({
       {
         id: 'cap_c',
         num: '3',
-        title: 'FORMULATION 3: CAPSULE C · EVENING REST & NEUROMUSCULAR ARCHITECTURE  [PRIORITY 2 · REST & COMT]',
+        title: 'FORMULATION 3: CAPSULE C · EVENING REST & NEUROMUSCULAR ARCHITECTURE  [PRIORITY 2 · ADORA2A & SLEEP]',
         qty: '120 Capsules (60-Day Supply · 2 Caps/Day)',
-        dnaTarget: 'DNA Target: Pillar 4 (Cellular Immunity, COMT Moderation & Sleep Architecture)',
+        dnaTarget: 'DNA Target: Pillar 4 (Cellular Magnesium SHROOM3/MUC1, ADORA2A Calm & Sleep Architecture)',
         vehicle: 'Vehicle: 2 × Size 00 Vegetable HPMC Capsules · Excipient: MCC PH-102 · Non-buffered pure chelate',
         timing: 'Posology: Take 2 capsules with water 30–60 minutes before bedtime (delivers true 150 mg elemental magnesium).',
         headerColor: rgb(30 / 255, 58 / 255, 138 / 255),
@@ -1425,7 +1452,7 @@ export async function generatePatientGenomicsPdf({
             spec: 'Pure Non-Buffered TRAACS® Glycinate · 150 mg elemental Mg across 2 caps (reduce to 100mg if eGFR <60)',
             dose: '150 mg elemental Mg',
             batch60: '18.00 g (9.0g elem)',
-            purpose: 'COMT / GABA Support'
+            purpose: 'SHROOM3 / GABA Calm'
           },
           {
             name: 'L-Theanine (Suntheanine® Grade)',
@@ -1821,10 +1848,10 @@ export async function generatePatientGenomicsPdf({
         ay -= 24;
 
         const matrix = [
-          [`${anc.primaryRegion || 'MENA'} (${anc.primaryPercent ?? 80.6}%)`, isNutritionist ? 'LCT / MCM6' : 'Dairy', anc.dairyAdaptation?.status || 'A2 fermented tolerance', 'Goat/sheep labneh & feta A2'],
-          ['Nile / Med Heritage', isNutritionist ? 'TCF7L2 / FTO' : 'Glycemia', anc.carbohydrateAdaptation?.status || 'Refined carb sensitivity', '1-2-3 plate order + whole grains'],
-          [`mtDNA ${anc.maternalHaplogroup || 'H13a'}`, isNutritionist ? 'SOD2 / MTHFR' : 'Vitality', 'Oxidative & folate demand', 'EVOO polyphenols + L-5-MTHF'],
-          ['Solar Heritage', isNutritionist ? 'VDR / GC' : 'Vitamin D', 'Higher indoor D3 need', 'Targeted D3 + K2 (MK-7)'],
+          [`${anc.primaryRegion || 'Ancestral'} (${anc.primaryPercent ?? 80}%)`, isNutritionist ? 'MCM6 / AOC1' : (isEs ? 'Lácteos' : 'Dairy'), anc.dairyAdaptation?.status || 'A2 fermented tolerance', 'Goat/sheep labneh & feta A2'],
+          [isEs ? 'Herencia Carbohidratos' : 'Dietary Heritage', isNutritionist ? 'TCF7L2 / FTO' : (isEs ? 'Glucemia' : 'Glycemia'), anc.carbohydrateAdaptation?.status || 'Refined carb sensitivity', '1-2-3 plate order + whole grains'],
+          [`mtDNA ${anc.maternalHaplogroup || 'Lineage'}`, isNutritionist ? 'MTHFR / ZPR1' : (isEs ? 'Vitalidad' : 'Vitality'), 'Folate & antioxidant balance', 'EVOO polyphenols + L-5-MTHF'],
+          [isEs ? 'Latitud Solar' : 'Solar Heritage', isNutritionist ? 'GC / ADORA2A' : 'Vitamin D', 'Indoor D3 & circadian care', 'Targeted D3 + K2 (MK-7)'],
         ];
         matrix.forEach((row, idx) => {
           ancPage.drawRectangle({
@@ -1844,13 +1871,398 @@ export async function generatePatientGenomicsPdf({
         });
       }
 
-      ancPage.drawText('Page 4 of 4 · Evolutionary Nutrigenomics & Ancestry Fusion Engine', {
-        x: 36,
-        y: 18,
-        size: 7,
-        font: helvetica,
-        color: mutedSlate,
+      ancPage.drawText(
+        isEs
+          ? 'Motor de Nutrigenómica Evolutiva y Síntesis Ancestral · Atlas Health Services'
+          : 'Evolutionary Nutrigenomics & Ancestry Fusion Engine · Atlas Health Services',
+        { x: 36, y: 18, size: 7, font: helvetica, color: mutedSlate }
+      );
+    }
+
+    // =========================================================================
+    // DEDICATED PAGE: 24GENOMICS 9-DOMAIN OVERVIEW + 5 DIETS & WEIGHT REBOUND
+    // =========================================================================
+    const ov24g = gProfile.nutrigenOverview24g;
+    const diets24g = gProfile.dietEffectivenessProfile;
+    const rebound24g = gProfile.weightReboundProfile;
+    if (ov24g && Array.isArray(ov24g.domains)) {
+      const ovPage = pdfDoc.addPage([595.28, 841.89]);
+      const { width: oW, height: oH } = ovPage.getSize();
+      ovPage.drawRectangle({ x: 0, y: oH - 8, width: oW, height: 8, color: tealAccent });
+
+      let oy = oH - 28;
+      ovPage.drawText(
+        isEs ? 'ATLAS HEALTH SERVICES · RESUMEN METABÓLICO 24GENOMICS' : 'ATLAS HEALTH SERVICES · 24GENOMICS METABOLIC OVERVIEW',
+        { x: 36, y: oy, size: 8.5, font: helveticaBold, color: navyPrimary }
+      );
+      const ovBadge = isEs ? '9 DOMINIOS · 5 DIETAS · REBOTE' : '9 DOMAINS · 5 DIETS · REBOUND';
+      const ovBadgeW = helveticaBold.widthOfTextAtSize(ovBadge, 6.8) + 14;
+      ovPage.drawRectangle({
+        x: oW - 36 - ovBadgeW, y: oy - 3, width: ovBadgeW, height: 15,
+        color: rgb(240 / 255, 253 / 255, 250 / 255), borderColor: tealAccent, borderWidth: 0.9
       });
+      ovPage.drawText(ovBadge, {
+        x: oW - 36 - ovBadgeW + 7, y: oy + 1.5, size: 6.8, font: helveticaBold, color: tealAccent
+      });
+
+      oy -= 18;
+      ovPage.drawText(
+        isEs ? 'RESUMEN DE 9 DOMINIOS GENÉTICOS, 5 DIETAS Y EFECTO REBOTE (24GENOMICS)' : '24GENOMICS 9-DOMAIN OVERVIEW, 5-DIET EFFICACY & WEIGHT REBOUND',
+        { x: 36, y: oy, size: 11.5, font: helveticaBold, color: darkSlate }
+      );
+      oy -= 12;
+      ovPage.drawText(
+        `${isEs ? 'Paciente' : 'Patient'}: ${resolvedPatient}  |  ${isEs ? 'Muestra' : 'Specimen'}: ${sampleId}  |  ${isEs ? (ov24g.dataSourceLabelEs || '24Genomics Nutrition 2.0') : (ov24g.dataSourceLabel || '24Genomics Nutrition 2.0')}`,
+        { x: 36, y: oy, size: 7.5, font: helveticaBold, color: tealAccent }
+      );
+      oy -= 8;
+      ovPage.drawLine({ start: { x: 36, y: oy }, end: { x: oW - 36, y: oy }, thickness: 0.8, color: cardBorder });
+
+      // 8 Domain Compact Grid (2 cols x 4 rows)
+      oy -= 14;
+      ovPage.drawText(
+        isEs ? '1. PANEL METABÓLICO DE 8 DOMINIOS (PESO, GRASAS, LÍPIDOS, CARBOS, GLUCOSA, EJERCICIO, ANTIOXIDANTES E INTOLERANCIAS)' : '1. 8-DOMAIN METABOLIC PANEL (WEIGHT, FATS, LIPIDS, CARBS, GLUCOSE, EXERCISE, ANTIOXIDANTS & INTOLERANCES)',
+        { x: 36, y: oy, size: 7.4, font: helveticaBold, color: navyPrimary }
+      );
+      oy -= 10;
+
+      const dColW = (oW - 72 - 10) / 2;
+      const dCardH = 74;
+      const tierCol = (tier) => {
+        if (tier === 'positive' || tier === 'low') return { fg: emeraldDark, bg: emeraldBg };
+        if (tier === 'medium_positive' || tier === 'medium_low') return { fg: tealAccent, bg: rgb(240 / 255, 253 / 255, 250 / 255) };
+        if (tier === 'medium_negative' || tier === 'medium_high') return { fg: amberDark, bg: amberBg };
+        return { fg: alertRed, bg: badgeRedBg };
+      };
+
+      const ovDomainsList = (ov24g.overviewDomains || ov24g.domains || []).slice(0, 8);
+      ovDomainsList.forEach((dom, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cx = 36 + col * (dColW + 10);
+        const cy = oy - row * (dCardH + 7) - dCardH;
+        const tc = tierCol(dom.tier);
+        ovPage.drawRectangle({ x: cx, y: cy, width: dColW, height: dCardH, color: white, borderColor: cardBorder, borderWidth: 0.8 });
+        ovPage.drawRectangle({ x: cx, y: cy, width: 3.5, height: dCardH, color: tc.fg });
+
+        const domTitle = `${dom.number}. ${(isEs ? dom.titleEs : dom.title) || dom.title || ''}`;
+        const scTxt = `${dom.scorePercent}% · ${((isEs ? dom.tierLabelEs : dom.tierLabel) || dom.tierLabel || '').toUpperCase()}`;
+        const scW = Math.min(92, helveticaBold.widthOfTextAtSize(scTxt, 5.6) + 8);
+        ovPage.drawText(fitSingleLineByWord(domTitle, helveticaBold, 7.5, dColW - scW - 22), { x: cx + 9, y: cy + dCardH - 13, size: 7.5, font: helveticaBold, color: navyPrimary });
+
+        ovPage.drawRectangle({ x: cx + dColW - 8 - scW, y: cy + dCardH - 16, width: scW, height: 11, color: tc.bg, borderColor: tc.fg, borderWidth: 0.6 });
+        ovPage.drawText(fitSingleLineByWord(scTxt, helveticaBold, 5.6, scW - 6), { x: cx + dColW - 8 - scW + 4, y: cy + dCardH - 12.5, size: 5.6, font: helveticaBold, color: tc.fg });
+
+        const domSummary = (isEs
+          ? (isNutritionist ? (dom.summaryClinicalEs || dom.summaryPatientEs) : dom.summaryPatientEs)
+          : (isNutritionist ? dom.summaryClinical : dom.summaryPatient)) || '';
+        drawWrappedBlock(ovPage, domSummary, {
+          x: cx + 9, y: cy + dCardH - 27, size: 6.3, font: helvetica, color: darkSlate, maxWidth: dColW - 18, lineHeight: 8.4, maxLines: 3
+        });
+
+        const topTags = (dom.subTraits || [])
+          .filter((st) => isNutritionist || !st.notTested)
+          .slice(0, 2)
+          .map((st) => `${(isEs ? (st.labelEs || st.label) : st.label)}${st.notTested ? '' : ` (${st.scorePercent}%)`}`)
+          .join(' · ');
+        if (topTags) {
+          ovPage.drawText(fitSingleLineByWord(topTags, helveticaBold, 5.7, dColW - 18), { x: cx + 9, y: cy + 7, size: 5.7, font: helveticaBold, color: mutedSlate });
+        }
+      });
+
+      oy -= (4 * (dCardH + 7) + 14);
+
+      // Section 2: 5 Diets Row (Domain 9)
+      ovPage.drawText(
+        isEs ? '2. DOMINIO 9 · EFICACIA DE 5 DIETAS (%) — 100% 24GENOMICS' : '2. DOMAIN 9 · 5-DIET EFFECTIVENESS (%) — 100% 24GENOMICS',
+        { x: 36, y: oy, size: 8.0, font: helveticaBold, color: navyPrimary }
+      );
+      oy -= 10;
+
+      const dietList = diets24g?.diets || [];
+      const d5W = (oW - 72 - 8 * 4) / Math.max(1, dietList.length);
+      const d5H = 74;
+      dietList.forEach((d, idx) => {
+        const dx = 36 + idx * (d5W + 8);
+        const dc = tierCol(d.tier);
+        ovPage.drawRectangle({ x: dx, y: oy - d5H, width: d5W, height: d5H, color: lightBg, borderColor: cardBorder, borderWidth: 0.8 });
+        ovPage.drawRectangle({ x: dx, y: oy - 3.5, width: d5W, height: 3.5, color: dc.fg });
+        ovPage.drawText(fitSingleLineByWord(String((isEs ? d.shortTitleEs : d.shortTitle) || d.shortTitle || ''), helveticaBold, 6.8, d5W - 12), { x: dx + 6, y: oy - 16, size: 6.8, font: helveticaBold, color: navyPrimary });
+        ovPage.drawText(`${d.scorePercent}%`, { x: dx + 6, y: oy - 34, size: 13.0, font: helveticaBold, color: dc.fg });
+        ovPage.drawText(fitSingleLineByWord(String((isEs ? d.tierLabelEs : d.tierLabel) || d.tierLabel || '').toUpperCase(), helveticaBold, 5.7, d5W - 12), { x: dx + 6, y: oy - 47, size: 5.7, font: helveticaBold, color: dc.fg });
+        drawWrappedBlock(ovPage, String((isEs ? d.patientSummaryEs : d.patientSummary) || ''), {
+          x: dx + 6, y: oy - 57, size: 5.4, font: helvetica, color: mutedSlate, maxWidth: d5W - 12, lineHeight: 7.0, maxLines: 2
+        });
+      });
+
+      oy -= (d5H + 16);
+
+      // Section 3: Weight Rebound Risk & 4-Step Anti-Rebound Protocol
+      const rc = tierCol(rebound24g?.tier || 'medium_high');
+      const rbH = 148;
+      ovPage.drawRectangle({ x: 36, y: oy - rbH, width: oW - 72, height: rbH, color: white, borderColor: cardBorder, borderWidth: 0.9 });
+      ovPage.drawRectangle({ x: 36, y: oy - rbH, width: 4, height: rbH, color: rc.fg });
+
+      ovPage.drawText(
+        isEs
+          ? `3. RIESGO DE EFECTO REBOTE POST-DIETA: ${rebound24g?.riskPercent ?? 50}% (${(rebound24g?.tierLabelEs || rebound24g?.tierLabel || '').toUpperCase()})`
+          : `3. POST-DIET WEIGHT REBOUND RISK: ${rebound24g?.riskPercent ?? 50}% (${(rebound24g?.tierLabel || '').toUpperCase()})`,
+        { x: 48, y: oy - 16, size: 8.6, font: helveticaBold, color: rc.fg }
+      );
+      drawWrappedBlock(
+        ovPage,
+        String(isEs ? (rebound24g?.summaryPatientEs || rebound24g?.summaryPatient || '') : (rebound24g?.summaryPatient || '')),
+        { x: 48, y: oy - 30, size: 7.1, font: helvetica, color: darkSlate, maxWidth: oW - 96, lineHeight: 9.4, maxLines: 3 }
+      );
+
+      let py = oy - 62;
+      (rebound24g?.antiReboundProtocol || []).slice(0, 4).forEach((st, sIdx) => {
+        const sTitle = (isEs && st.titleEs) ? st.titleEs : st.title;
+        const sDet = (isEs && st.detailEs) ? st.detailEs : st.detail;
+        drawWrappedBlock(ovPage, `${sIdx + 1}. ${sTitle}: ${sDet}`, {
+          x: 48, y: py, size: 6.5, font: helvetica, color: darkSlate, maxWidth: oW - 96, lineHeight: 8.2, maxLines: 2
+        });
+        py -= 19;
+      });
+
+      ovPage.drawText(
+        isEs
+          ? '100% derivado de genotipos 24Genomics Nutrition 2.0 (preparado para auto-ampliación con RAW Illumina GSA-24) · Atlas Health Services'
+          : '100% derived from 24Genomics Nutrition 2.0 genotypes (Illumina GSA-24 RAW auto-upgrade ready) · Atlas Health Services',
+        { x: 36, y: 18, size: 6.8, font: helvetica, color: mutedSlate }
+      );
+
+      // =========================================================================
+      // DEDICATED VISUAL PAGE: RADAR + TOP 3 + 10 VITAMINS/MINERALS + PHASES + EXERCISE
+      // =========================================================================
+      const visP = pdfDoc.addPage([595.28, 841.89]);
+      const { width: vw, height: vh } = visP.getSize();
+      visP.drawRectangle({ x: 0, y: vh - 8, width: vw, height: 8, color: blueDark });
+      let vy = vh - 26;
+      visP.drawText(
+        isEs ? 'ATLAS HEALTH SERVICES · PANEL VISUAL 24GENOMICS' : 'ATLAS HEALTH SERVICES · 24GENOMICS VISUAL INTELLIGENCE',
+        { x: 36, y: vy, size: 8.5, font: helveticaBold, color: navyPrimary }
+      );
+      vy -= 17;
+      visP.drawText(
+        isEs ? 'RADAR METABÓLICO, 10 MICRONUTRIENTES, FASES DE SUPLEMENTACIÓN Y EJERCICIO' : 'METABOLIC RADAR, 10 MICRONUTRIENTS, 3-PHASE SUPPLEMENTS & EXERCISE',
+        { x: 36, y: vy, size: 11.0, font: helveticaBold, color: darkSlate }
+      );
+      vy -= 10;
+      visP.drawLine({ start: { x: 36, y: vy }, end: { x: vw - 36, y: vy }, thickness: 0.8, color: cardBorder });
+      vy -= 12;
+
+      // Row 1: Radar + Top 3 Strengths / Top 3 Priorities
+      const r1H = 166;
+      const rW = 195;
+      visP.drawRectangle({ x: 36, y: vy - r1H, width: rW, height: r1H, color: lightBg, borderColor: cardBorder, borderWidth: 0.8 });
+      drawPdfRadarChart(visP, {
+        cx: 36 + rW / 2,
+        cy: vy - r1H / 2 - 2,
+        radius: 50,
+        labels: ovDomainsList.map((d) => String((isEs ? d.titleEs : d.title) || '').split(' ')[0]),
+        values: ovDomainsList.map((d) => d.scorePercent),
+        vertexColors: ovDomainsList.map((d) => tierCol(d.tier).fg),
+        strokeColor: blueDark,
+        gridColor: cardBorder,
+        font: helveticaBold,
+        labelSize: 5.4,
+        labelColor: darkSlate,
+      });
+
+      const hlX = 36 + rW + 10;
+      const hlW = vw - 72 - rW - 10;
+      const hl24 = ov24g.executiveHighlights24g || {};
+      const halfH = (r1H - 6) / 2;
+      visP.drawRectangle({ x: hlX, y: vy - halfH, width: hlW, height: halfH, color: emeraldBg, borderColor: emeraldDark, borderWidth: 0.7 });
+      visP.drawText(isEs ? 'TOP 3 VENTAJAS GENÉTICAS' : 'TOP 3 GENETIC ADVANTAGES', { x: hlX + 8, y: vy - 13, size: 7.2, font: helveticaBold, color: emeraldDark });
+      (hl24.topStrengths || []).slice(0, 3).forEach((s, i) => {
+        visP.drawText(
+          fitSingleLineByWord(`${i + 1}. ${String((isEs ? s.titleEs : s.title) || '')} (${s.scorePercent}%)`, helveticaBold, 6.9, hlW - 16),
+          { x: hlX + 8, y: vy - 28 - i * 16, size: 6.9, font: helveticaBold, color: darkSlate }
+        );
+      });
+
+      const prY = vy - halfH - 6;
+      visP.drawRectangle({ x: hlX, y: prY - halfH, width: hlW, height: halfH, color: amberBg, borderColor: amberDark, borderWidth: 0.7 });
+      visP.drawText(isEs ? 'TOP 3 PRIORIDADES DE ACCIÓN' : 'TOP 3 ACTION PRIORITIES', { x: hlX + 8, y: prY - 13, size: 7.2, font: helveticaBold, color: amberDark });
+      (hl24.topPriorities || []).slice(0, 3).forEach((p, i) => {
+        visP.drawText(
+          fitSingleLineByWord(`${i + 1}. ${String((isEs ? p.titleEs : p.title) || '')} (${p.scorePercent}%)`, helveticaBold, 6.9, hlW - 16),
+          { x: hlX + 8, y: prY - 28 - i * 16, size: 6.9, font: helveticaBold, color: darkSlate }
+        );
+      });
+      vy -= (r1H + 12);
+
+      // Row 2: 10 Micronutrients Visual Board (5x2)
+      visP.drawText(
+        isEs ? 'TABLERO DE 10 VITAMINAS Y MINERALES 24GENOMICS (A, B6, B9, D, E, K, Ca, Fe, Mg, Zn)' : '10 NATIVE 24GENOMICS VITAMINS & MINERALS (A, B6, B9, D, E, K, Ca, Fe, Mg, Zn)',
+        { x: 36, y: vy, size: 7.8, font: helveticaBold, color: navyPrimary }
+      );
+      vy -= 9;
+      const mW = (vw - 72 - 6 * 4) / 5;
+      const mH = 56;
+      (ov24g.micronutrientBoard24g || []).slice(0, 10).forEach((mc, idx) => {
+        const col = idx % 5;
+        const row = Math.floor(idx / 5);
+        const mx = 36 + col * (mW + 6);
+        const my = vy - row * (mH + 6) - mH;
+        const mcCol = tierCol(mc.tier);
+        visP.drawRectangle({ x: mx, y: my, width: mW, height: mH, color: white, borderColor: mc.isAlert ? alertRed : cardBorder, borderWidth: mc.isAlert ? 1.0 : 0.7 });
+        drawPdfDonutGauge(visP, {
+          cx: mx + 17, cy: my + mH - 18, r: 10, thickness: 2.3, percent: mc.scorePercent, color: mcCol.fg, trackColor: cardBorder, font: helveticaBold, fontSize: 5.5, textColor: darkSlate
+        });
+        visP.drawText(mc.symbol, { x: mx + 32, y: my + mH - 15, size: 8.2, font: helveticaBold, color: mcCol.fg });
+        visP.drawText(fitSingleLineByWord(String((isEs ? mc.nameEs : mc.name) || ''), helveticaBold, 5.9, mW - 36), { x: mx + 32, y: my + mH - 25, size: 5.9, font: helveticaBold, color: darkSlate });
+        visP.drawText(fitSingleLineByWord(String((isEs ? mc.foodSourcesEs : mc.foodSources) || ''), helvetica, 5.2, mW - 12), { x: mx + 6, y: my + 7, size: 5.2, font: helvetica, color: mutedSlate });
+      });
+      vy -= (2 * (mH + 6) + 12);
+
+      // Row 3: 3-Phase Dynamic Supplement Roadmap (#5)
+      visP.drawText(
+        isEs ? 'HOJA DE RUTA DE SUPLEMENTACIÓN EN 3 FASES (60 DÍAS) · QUÉ NECESITAS Y QUÉ NO' : '3-PHASE DNA SUPPLEMENT ROADMAP (60 DAYS) · REQUIRED VS. NOT REQUIRED',
+        { x: 36, y: vy, size: 7.8, font: helveticaBold, color: navyPrimary }
+      );
+      vy -= 9;
+      const phW = (vw - 72 - 16) / 3;
+      const phH = 68;
+      (ov24g.supplementPhases24g || []).slice(0, 3).forEach((ph, idx) => {
+        const px = 36 + idx * (phW + 8);
+        const pc = ph.status === 'required' ? emeraldDark : ph.status === 'optional' ? blueDark : mutedSlate;
+        const pbg = ph.status === 'required' ? emeraldBg : ph.status === 'optional' ? blueBg : lightBg;
+        visP.drawRectangle({ x: px, y: vy - phH, width: phW, height: phH, color: pbg, borderColor: pc, borderWidth: 0.8 });
+        visP.drawText(String(isEs ? ph.badgeEs : ph.badge), { x: px + 7, y: vy - 13, size: 5.8, font: helveticaBold, color: pc });
+        visP.drawText(fitSingleLineByWord(String((isEs ? ph.titleEs : ph.title) || ''), helveticaBold, 6.6, phW - 14), { x: px + 7, y: vy - 25, size: 6.6, font: helveticaBold, color: darkSlate });
+        visP.drawText(fitSingleLineByWord(String((isEs ? ph.nutrientsEs : ph.nutrients) || ''), helveticaBold, 5.9, phW - 14), { x: px + 7, y: vy - 38, size: 5.9, font: helveticaBold, color: navyPrimary });
+        drawWrappedBlock(visP, String((isEs ? ph.rationaleEs : ph.rationale) || ''), {
+          x: px + 7, y: vy - 49, size: 5.4, font: helvetica, color: darkSlate, maxWidth: phW - 14, lineHeight: 7.2, maxLines: 2
+        });
+      });
+      vy -= (phH + 14);
+
+      // Row 4: Anthropometrics (Left) + Weekly Exercise Blueprint (Right)
+      const b4H = 148;
+      const l4W = (vw - 72 - 10) * 0.44;
+      const r4W = (vw - 72 - 10) * 0.56;
+      const r4X = 36 + l4W + 10;
+
+      visP.drawRectangle({ x: 36, y: vy - b4H, width: l4W, height: b4H, color: lightBg, borderColor: cardBorder, borderWidth: 0.8 });
+      visP.drawText(isEs ? 'PERFIL ANTROPOMÉTRICO Y MACROS' : 'ANTHROPOMETRIC & MACRO TARGETS', { x: 44, y: vy - 15, size: 7.4, font: helveticaBold, color: navyPrimary });
+      const anP = ov24g.anthropometrics;
+      if (anP) {
+        visP.drawText(`${isEs ? 'IMC' : 'BMI'}: ${anP.bmi} (${isEs ? anP.bmiCategoryEs : anP.bmiCategory}) · ${anP.weightKg}kg`, { x: 44, y: vy - 32, size: 7.2, font: helveticaBold, color: darkSlate });
+        visP.drawText(`BMR ${anP.bmr} | TDEE ${anP.dee} | ${isEs ? 'Objetivo' : 'Target'} ${anP.targetKcal} kcal`, { x: 44, y: vy - 48, size: 7.0, font: helveticaBold, color: emeraldDark });
+        visP.drawText(`${isEs ? 'Proteína' : 'Protein'}: ${anP.macros.proteinG}g (${anP.macros.proteinPct}%)`, { x: 44, y: vy - 70, size: 7.0, font: helvetica, color: darkSlate });
+        visP.drawText(`${isEs ? 'Carbohidratos' : 'Carbs'}: ${anP.macros.carbsG}g (${anP.macros.carbsPct}%)`, { x: 44, y: vy - 86, size: 7.0, font: helvetica, color: darkSlate });
+        visP.drawText(`${isEs ? 'Grasas' : 'Healthy Fats'}: ${anP.macros.fatsG}g (${anP.macros.fatsPct}%) · ${isEs ? 'Fibra' : 'Fiber'} ${anP.macros.fiberG}g`, { x: 44, y: vy - 102, size: 7.0, font: helvetica, color: darkSlate });
+      } else {
+        visP.drawText(
+          isEs
+            ? 'Introduce edad, peso y altura en tu Portal Digital para ver tus gramos exactos de Proteína, Carbos y Grasas.'
+            : 'Enter age, weight & height in your Digital Portal to calculate exact daily kcal & Protein/Carb/Fat gram targets.',
+          { x: 44, y: vy - 36, size: 7.0, font: helvetica, color: darkSlate, maxWidth: l4W - 16, lineHeight: 10.0 }
+        );
+      }
+
+      const exP = ov24g.exerciseBlueprint24g || {};
+      visP.drawRectangle({ x: r4X, y: vy - b4H, width: r4W, height: b4H, color: white, borderColor: cardBorder, borderWidth: 0.8 });
+      visP.drawText(`${isEs ? 'PLAN SEMANAL DE EJERCICIO' : 'WEEKLY DNA EXERCISE PLAN'} (${exP.efficacyScore ?? 72}%)`, { x: r4X + 8, y: vy - 15, size: 7.4, font: helveticaBold, color: tealAccent });
+      (exP.pillars || []).slice(0, 3).forEach((pl, i) => {
+        visP.drawText(`${i + 1}. ${String((isEs ? pl.titleEs : pl.title) || '').slice(0, 48)}`, { x: r4X + 8, y: vy - 34 - i * 26, size: 6.8, font: helveticaBold, color: darkSlate });
+        visP.drawText(String((isEs ? pl.detailEs : pl.detail) || '').slice(0, 68), { x: r4X + 14, y: vy - 44 - i * 26, size: 6.0, font: helvetica, color: mutedSlate });
+      });
+      const wkStr = (exP.weeklySchedule || []).map((w) => `${isEs ? w.dayEs : w.day}:${isEs ? w.focusEs : w.focus}`).join(' | ');
+      visP.drawText(wkStr.slice(0, 74), { x: r4X + 8, y: vy - b4H + 14, size: 6.0, font: helveticaBold, color: navyPrimary });
+
+      visP.drawText(
+        isEs
+          ? 'Panel Visual 24Genomics (Radar, 10 Micronutrientes, Fases y Ejercicio) · Atlas Health Services'
+          : '24Genomics Visual Intelligence (Radar, 10 Micronutrients, Supplement Phases & Exercise) · Atlas Health Services',
+        { x: 36, y: 18, size: 6.8, font: helvetica, color: mutedSlate }
+      );
+
+      // =========================================================================
+      // DEDICATED PAGE 7: DNA × BLOOD LABS · HABIT IMPACT · 24H DAY · DINING · RED LINES
+      // =========================================================================
+      const prP = pdfDoc.addPage([595.28, 841.89]);
+      const { width: pw, height: ph } = prP.getSize();
+      prP.drawRectangle({ x: 0, y: ph - 8, width: pw, height: 8, color: navyPrimary });
+      let py7 = ph - 26;
+      prP.drawText(
+        isEs ? 'ATLAS HEALTH SERVICES · PRECISIÓN CLÍNICA 24GENOMICS' : 'ATLAS HEALTH SERVICES · 24GENOMICS CLINICAL PRECISION',
+        { x: 36, y: py7, size: 8.5, font: helveticaBold, color: navyPrimary }
+      );
+      py7 -= 17;
+      prP.drawText(
+        isEs ? 'ANALÍTICA RECOMENDADA, IMPACTO DE HÁBITOS, DÍA 24H, RESTAURANTES Y LÍNEAS ROJAS' : 'DNA × BLOOD LABS, HABIT IMPACT, 24H MASTER DAY, DINING OUT & SAFETY RED LINES',
+        { x: 36, y: py7, size: 10.4, font: helveticaBold, color: darkSlate }
+      );
+      py7 -= 9;
+      prP.drawLine({ start: { x: 36, y: py7 }, end: { x: pw - 36, y: py7 }, thickness: 0.8, color: cardBorder });
+      py7 -= 12;
+
+      const tW = pw - 72;
+      prP.drawText(
+        isEs ? '1. ANALÍTICA DE SANGRE RECOMENDADA POR TU ADN 24GENOMICS' : '1. RECOMMENDED BLOOD BIOMARKER PANEL BY YOUR 24GENOMICS DNA',
+        { x: 36, y: py7, size: 7.6, font: helveticaBold, color: navyPrimary }
+      );
+      py7 -= 10;
+      (ov24g.recommendedBloodTests24g || []).slice(0, 5).forEach((lt, idx) => {
+        const rh = 24;
+        prP.drawRectangle({ x: 36, y: py7 - rh, width: tW, height: rh, color: idx % 2 === 0 ? lightBg : white, borderColor: cardBorder, borderWidth: 0.6 });
+        prP.drawText(String((isEs ? lt.nameEs : lt.name) || '').slice(0, 26), { x: 42, y: py7 - 14, size: 6.8, font: helveticaBold, color: darkSlate });
+        prP.drawText(String(lt.optimalRange || ''), { x: 175, y: py7 - 14, size: 6.6, font: helveticaBold, color: emeraldDark });
+        prP.drawText(String((isEs ? lt.whyEs : lt.why) || '').slice(0, 68), { x: 252, y: py7 - 14, size: 6.2, font: helvetica, color: darkSlate });
+        py7 -= rh;
+      });
+      py7 -= 12;
+
+      // 2. Habit Risk Reduction Bars
+      const hm = ov24g.habitRiskReductionModel24g || {};
+      const bR = hm.geneticBaselineRiskPct ?? 65;
+      const eR = hm.fullProtocolEffectiveRiskPct ?? 26;
+      prP.drawRectangle({ x: 36, y: py7 - 52, width: tW, height: 52, color: emeraldBg, borderColor: emeraldDark, borderWidth: 0.7 });
+      prP.drawText(
+        isEs ? `2. IMPACTO DE HÁBITOS: RIESGO SOLO ADN (${bR}%) -> CON TU PROTOCOLO ACTIVO (~${eR}%)` : `2. HABIT IMPACT: DNA ALONE (${bR}%) -> WITH ACTIVE 4-HABIT PROTOCOL (~${eR}%)`,
+        { x: 44, y: py7 - 14, size: 7.4, font: helveticaBold, color: emeraldDark }
+      );
+      prP.drawRectangle({ x: 44, y: py7 - 28, width: Math.max(12, ((tW - 100) * bR) / 100), height: 7, color: alertRed });
+      prP.drawRectangle({ x: 44, y: py7 - 42, width: Math.max(12, ((tW - 100) * eR) / 100), height: 7, color: emeraldDark });
+      py7 -= 64;
+
+      // 3. 24h Integrated Day
+      prP.drawText(isEs ? '3. UN DÍA REAL EN TU VIDA (TIMELINE 24H INTEGRADO)' : '3. ONE REAL DAY IN YOUR LIFE (INTEGRATED 24H TIMELINE)', { x: 36, y: py7, size: 7.6, font: helveticaBold, color: navyPrimary });
+      py7 -= 10;
+      (ov24g.dailyMasterTimeline24g || []).slice(0, 7).forEach((sl, idx) => {
+        const rh = 20;
+        prP.drawRectangle({ x: 36, y: py7 - rh, width: tW, height: rh, color: idx % 2 === 0 ? lightBg : white, borderColor: cardBorder, borderWidth: 0.5 });
+        prP.drawText(sl.timeLabel, { x: 42, y: py7 - 12.5, size: 6.6, font: helveticaBold, color: tealAccent });
+        prP.drawText(`${String((isEs ? sl.titleEs : sl.title) || '').slice(0, 34)} — ${String((isEs ? sl.detailEs : sl.detail) || '').slice(0, 62)}`, { x: 82, y: py7 - 12.5, size: 6.2, font: helvetica, color: darkSlate });
+        py7 -= rh;
+      });
+      py7 -= 12;
+
+      // 4 & 5: Dining Out (Left) + Clinical Safety Red Lines (Right)
+      const hW = (tW - 10) / 2;
+      const bH = 212;
+      prP.drawRectangle({ x: 36, y: py7 - bH, width: hW, height: bH, color: white, borderColor: cardBorder, borderWidth: 0.8 });
+      prP.drawText(isEs ? '4. GUÍA DE RESTAURANTES Y VIAJES' : '4. RESTAURANT & TRAVEL GUIDE', { x: 44, y: py7 - 15, size: 7.4, font: helveticaBold, color: tealAccent });
+      (ov24g.diningOutGuide24g?.waiterRules || []).slice(0, 4).forEach((w, i) => {
+        prP.drawText(`${i + 1}. [${w.tag}] ${String((isEs ? w.ruleEs : w.rule) || '').slice(0, 62)}`, { x: 44, y: py7 - 34 - i * 32, size: 6.2, font: helvetica, color: darkSlate, maxWidth: hW - 16, lineHeight: 8.6 });
+      });
+
+      const rX = 36 + hW + 10;
+      prP.drawRectangle({ x: rX, y: py7 - bH, width: hW, height: bH, color: badgeRedBg, borderColor: alertRed, borderWidth: 0.8 });
+      prP.drawText(isEs ? '5. LÍNEAS ROJAS DE SEGURIDAD' : '5. CLINICAL SAFETY RED LINES', { x: rX + 8, y: py7 - 15, size: 7.4, font: helveticaBold, color: alertRed });
+      (ov24g.clinicalSafetyRedLines24g || []).slice(0, 4).forEach((rl, i) => {
+        prP.drawText(`${i + 1}. ${String((isEs ? rl.titleEs : rl.title) || '').slice(0, 46)}`, { x: rX + 8, y: py7 - 32 - i * 42, size: 6.5, font: helveticaBold, color: alertRed });
+        prP.drawText(String((isEs ? rl.detailEs : rl.detail) || '').slice(0, 92), { x: rX + 12, y: py7 - 42 - i * 42, size: 6.0, font: helvetica, color: darkSlate, maxWidth: hW - 22, lineHeight: 8.2 });
+      });
+
+      prP.drawText(
+        isEs ? 'Precisión Clínica 24Genomics (Analítica, Día 24h, Restaurantes y Seguridad) · Atlas Health Services' : '24Genomics Clinical Precision (Blood Labs, 24h Day, Dining Out & Red Lines) · Atlas Health Services',
+        { x: 36, y: 18, size: 6.8, font: helvetica, color: mutedSlate }
+      );
     }
 
     // =========================================================================
@@ -1858,8 +2270,9 @@ export async function generatePatientGenomicsPdf({
     // =========================================================================
     if (effectiveIncludeOriginal) {
       let originalBytes = null;
-      const originalPdfPath = path.join(process.cwd(), 'public/reports/24genetics/G000943554_Nutrition.pdf');
-      if (fs.existsSync(originalPdfPath)) {
+      const candidateOriginalPath = path.join(process.cwd(), `public/reports/24genetics/${sampleId}_Nutrition.pdf`);
+      const originalPdfPath = fs.existsSync(candidateOriginalPath) ? candidateOriginalPath : null;
+      if (originalPdfPath) {
         try {
           originalBytes = fs.readFileSync(originalPdfPath);
         } catch (e) {
@@ -1868,7 +2281,7 @@ export async function generatePatientGenomicsPdf({
       }
 
       // In production Cloud Functions / Serverless, public/ files live on the CDN
-      if (!originalBytes) {
+      if (!originalBytes && (sampleId === 'G000943554' || sampleId === '24G-QA-90421')) {
         const candidateCdnUrls = [
           'https://www.atlashealth-services.com/reports/24genetics/G000943554_Nutrition.pdf',
           'https://med-peptides-app-27a3a.web.app/reports/24genetics/G000943554_Nutrition.pdf'
@@ -1974,8 +2387,8 @@ export async function generatePatientGenomicsPdf({
         });
 
         // Metadata grid
-        dividerPage.drawText(`Patient: ${patientName}`, { x: 76, y: boxTop + 148, size: 9.5, font: helveticaBold, color: darkSlate });
-        dividerPage.drawText(`Specimen ID: G000943554 / ${sampleId}`, { x: 76, y: boxTop + 132, size: 9, font: helvetica, color: mutedSlate });
+        dividerPage.drawText(`${isEs ? 'Paciente' : 'Patient'}: ${resolvedPatient}`, { x: 76, y: boxTop + 148, size: 9.5, font: helveticaBold, color: darkSlate });
+        dividerPage.drawText(`${isEs ? 'ID de Muestra' : 'Specimen ID'}: ${sampleId}`, { x: 76, y: boxTop + 132, size: 9, font: helvetica, color: mutedSlate });
         dividerPage.drawText('Sequencing Technology: Illumina NGS Microarray Platform', { x: 76, y: boxTop + 116, size: 8.5, font: helvetica, color: mutedSlate });
         dividerPage.drawText('Laboratory Source: 24Genetics SL · Madrid, Spain', { x: 76, y: boxTop + 100, size: 8.5, font: helvetica, color: mutedSlate });
 
@@ -2063,7 +2476,7 @@ export async function generatePatientGenomicsPdf({
           },
           {
             title: '3. Micronutrient Metabolism & Co-Factors (Folate B9, D, B6, Iron, Calcium, Zn)',
-            sub: 'MTHFR methylation, VDR vitamin D utilization, B-complex and essential cellular minerals',
+            sub: 'MTHFR methylation, GC vitamin D carrier, B-complex and essential cellular minerals',
             page: 'PDF P. 38-50',
             orig: '(Doc P. 34-46)'
           },

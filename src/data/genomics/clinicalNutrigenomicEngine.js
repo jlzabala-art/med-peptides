@@ -30,6 +30,8 @@ import {
   evaluate24gDietEffectiveness,
   evaluate24gWeightReboundRisk,
 } from './dietReboundEngine24g.js';
+import { evaluate24gOverviewDomains } from './nutrigenOverviewEngine24g.js';
+import { normalizeRawGsa24Snps } from '../../lib/genomics/rawGsa24Parser.js';
 
 export const GALENIC_COMPATIBILITY_ANALYSIS = {
   rationale: 'Galenic and pharmacokinetic analysis strictly contraindicates combining all 9 active ingredients into a single monolithic capsule due to physical volume overload, botanical antimicrobial antagonism against live probiotics, and conflicting absorption kinetics.',
@@ -66,7 +68,7 @@ export const CLINICAL_PILLARS = [
     titleEs: 'Pilar 1: Metabolismo Glucémico & Sensibilidad a la Insulina',
     shortTitleEn: 'Carbohydrate Sensitivity & Midday Energy Dips',
     shortTitleEs: 'Sensibilidad a Carbohidratos & Bajones de Energía',
-    keyGenes: 'TCF7L2 (rs7903146), FTO (rs9939609), SLC2A2',
+    keyGenes: 'IRS1, FTO, TCF7L2, GCKR',
     dnaFindingEn: 'Refined carbs trigger rapid insulin surges, promoting mid-afternoon energy crashes and abdominal fat storage.',
     dnaFindingEs: 'Los carbohidratos refinados generan picos de insulina acusados, provocando bajones vespertinos y acumulación de grasa visceral.',
     clinicalRationaleEn: 'TCF7L2 reduces beta-cell GLP-1 responsiveness. Activating AMPK phosphorylation and enhancing insulin receptor tyrosine kinase activity flattens glycemic curves.',
@@ -96,7 +98,7 @@ export const CLINICAL_PILLARS = [
     titleEs: 'Pilar 2: Metilación Celular & Reciclaje de Homocisteína',
     shortTitleEn: 'Active Folate & Homocysteine Recycling Deficit',
     shortTitleEs: 'Déficit de Folato Activo & Reciclaje de Homocisteína',
-    keyGenes: 'MTHFR (C677T rs1801133 TT), MTR, MTRR',
+    keyGenes: 'MTHFR (Homocysteine & B9), NBPF3 (B6)',
     dnaFindingEn: 'Your liver is 70% slower at activating synthetic folic acid, which impairs cellular detox and neurotransmitters.',
     dnaFindingEs: 'Tu hígado activa el ácido fólico sintético un 70% más lento, afectando la detoxificación celular y los neurotransmisores.',
     clinicalRationaleEn: 'Cannot efficiently reduce 5,10-methylene-THF to active 5-MTHF. Requires already-methylated folates to clear homocysteine and fuel neurotransmitter synthesis.',
@@ -126,7 +128,7 @@ export const CLINICAL_PILLARS = [
     titleEs: 'Pilar 3: Microbiota & Barrera Intestinal',
     shortTitleEn: 'Lactose Intolerance & Mucosal Barrier Support',
     shortTitleEs: 'Intolerancia a la Lactosa & Sellado de Barrera Mucosa',
-    keyGenes: 'MCM6 / LCT (rs4988235 CC), FUT2 Non-Secretor Risk',
+    keyGenes: 'MCM6 (Lactose), AOC1 (DAO Histamine)',
     dnaFindingEn: 'Adult lactase deficiency causes dairy fermentation, abdominal bloating, and reduced beneficial Bifidobacteria.',
     dnaFindingEs: 'El déficit de lactasa causa fermentación colónica, hinchazón abdominal y menor recuento de Bifidobacterias beneficiosas.',
     clinicalRationaleEn: 'Unabsorbed dairy lactose causes colonic osmotic fermentation and endotoxemia. Requires live mucosal colonization and enterocyte tight-junction sealing.',
@@ -154,15 +156,15 @@ export const CLINICAL_PILLARS = [
     number: 4,
     titleEn: 'Pillar 4: Cellular Immunity, Bone Density & Sleep Architecture',
     titleEs: 'Pilar 4: Inmunidad Celular, Densidad Ósea & Arquitectura del Sueño',
-    shortTitleEn: 'Vitamin D Receptor Genetic Resistance & Sleep Reset',
-    shortTitleEs: 'Resistencia Genética al Receptor VDR & Reparación del Sueño',
-    keyGenes: 'VDR FokI (rs2228570 CT), CYP2R1, CYP1A2',
-    dnaFindingEn: 'Nuclear receptor variation requires higher circulating levels (60-80 ng/mL) to activate cellular defenses and protect bones.',
-    dnaFindingEs: 'La menor afinidad del receptor nuclear exige niveles séricos más altos (60-80 ng/mL) para inmunidad celular y fijación ósea.',
+    shortTitleEn: 'Vitamin D Carrier (GC) & Sleep Architecture (ADORA2A)',
+    shortTitleEs: 'Transporte de Vitamina D (GC) & Arquitectura del Sueño (ADORA2A)',
+    keyGenes: 'GC (Vitamin D), ADORA2A (Caffeine/Sleep), SHROOM3 (Magnesium)',
+    dnaFindingEn: 'Optimal circulating 25(OH)D paired with circadian caffeine hygiene protects bone density, immunity, and deep sleep architecture.',
+    dnaFindingEs: 'Niveles óptimos de 25(OH)D junto con higiene circadiana de cafeína protegen la densidad ósea, la inmunidad y el sueño profundo.',
     clinicalRationaleEn: 'Co-administering therapeutic D3 with all-trans MK-7 K2 routes calcium exclusively to the hydroxyapatite bone matrix while preventing vascular calcification.',
     clinicalRationaleEs: 'La combinación de D3 con K2 MK-7 enruta el calcio al hueso y evita calcificaciones arteriales indeseadas.',
-    statusEn: 'VDR RESISTANCE',
-    statusEs: 'RESISTENCIA RECEPTOR VDR',
+    statusEn: 'VITAMIN D & SLEEP',
+    statusEs: 'VITAMINA D Y SUEÑO',
     statusColor: '#b45309',
     statusBg: '#fef3c7',
     assignedCapsules: ['Capsule B (Midday)', 'Capsule C (Evening)'],
@@ -176,7 +178,7 @@ export const CLINICAL_PILLARS = [
       timingEs: 'Cáp B con grasas · Cáp C al acostarse',
       referenceLabelEn: 'Formulation 2 (Midday) & Formulation 3 (Evening) — See Page 2',
       referenceLabelEs: 'Formulación 2 (Mediodía) y Formulación 3 (Noche) — Ver Hoja 2',
-      clinicalGoalEn: 'Overcomes VDR resistance with micellar D3/K2 while evening chelated magnesium optimizes sleep.'
+      clinicalGoalEn: 'Optimizes serum 25(OH)D transport (GC) with micellar D3/K2 while evening chelated magnesium calms ADORA2A tension and deepens sleep.'
     }
   }
 ];
@@ -220,11 +222,11 @@ export const THREE_CAPSULE_PROTOCOL = [
     nameEs: 'CÁPSULA B · Metilación en el Desayuno, Cofactores & Vitamina D',
     timingEn: 'With breakfast (meal containing healthy fats: olive oil, avocado, or eggs)',
     timingEs: 'Con el desayuno (comida con grasas saludables: aceite de oliva, aguacate o huevos)',
-    targetPillar: 'Pillar 2 (Methylation & Cofactors), Pillar 4 (Immunity/VDR)',
+    targetPillar: 'Pillar 2 (Methylation & Cofactors), Pillar 4 (Immunity & Vitamin D · GC)',
     coveredPillars: [2, 4],
     coveredPillarsTagEn: 'Supports: Pillars 2 & 4 · Methylation Cofactors & Vitamin D3/K2',
     coveredPillarsTagEs: 'Soporte: Pilares 2 y 4 · Cofactores de Metilación & Vitamina D3/K2',
-    pharmacyDnaHeaderEn: 'DNA Targets: Pillars 2 & 4 (Cellular Methylation & Vitamin D Metabolism)',
+    pharmacyDnaHeaderEn: 'DNA Targets: Pillars 2 & 4 (Cellular Methylation & Vitamin D Transport)',
     galenicVehicleEn: 'Size 1–3 Vegetable HPMC Capsule. Certified triturations for micro-dose actives per Ph. Eur. 2.9.40. Opaque / light-protected packaging. 100% Lactose-Free.',
     galenicVehicleEs: 'Cápsula vegetal HPMC tamaño 1–3. Trituraciones certificadas para microdosis según Ph. Eur. 2.9.40. Envasado opaco fotoprotector. 100% libre de lactosa.',
     rationaleEn: 'Co-administered with dietary fats at breakfast to maximize micellar uptake of fat-soluble D3 and K2. Combines active methylfolate with its essential enzymatic cofactors: Riboflavin (FAD for MTHFR), Methyl-B12, and P5P.',
@@ -267,8 +269,8 @@ export const THREE_CAPSULE_PROTOCOL = [
         apiEs: 'Vitamina D3 (Colecalciferol)',
         chemicalSpec: 'Microencapsulated Crystalline Cholecalciferol USP (safe EU physiological baseline)',
         dose: '2,000 IU default (4,000 IU if baseline 25(OH)D <20 ng/mL; re-test at 8–12 weeks)',
-        purposeEn: 'Supports healthy serum 25(OH)D levels and nuclear VDR signaling',
-        purposeEs: 'Apoya niveles óptimos de 25(OH)D y señalización del receptor VDR'
+        purposeEn: 'Supports healthy serum 25(OH)D levels and GC Vitamin D transport',
+        purposeEs: 'Apoya niveles óptimos de 25(OH)D y transporte de Vitamina D (GC)'
       },
       {
         apiEn: 'Vitamin K2 (all-trans MK-7)',
@@ -297,8 +299,8 @@ export const THREE_CAPSULE_PROTOCOL = [
     pharmacyDnaHeaderEn: 'DNA Target: Pillar 4 (Neuromuscular Relaxation & Sleep Architecture)',
     galenicVehicleEn: '2 × Size 00 Vegetable HPMC Capsules. 100% Lactose-Free verified.',
     galenicVehicleEs: '2 × Cápsulas vegetales HPMC tamaño 00. 100% libre de lactosa.',
-    rationaleEn: 'Provides verified therapeutic elemental magnesium (150 mg elemental Mg across 2 capsules) combined with clinically studied pure L-theanine (200 mg) to calm COMT hyper-reactivity, lower evening cortisol, and support restorative sleep.',
-    rationaleEs: 'Aporta magnesio elemental terapéutico (150 mg Mg elemental en 2 cápsulas) con L-teanina pura (200 mg) para modular COMT, reducir cortisol y favorecer sueño profundo.',
+    rationaleEn: 'Provides verified therapeutic elemental magnesium (150 mg elemental Mg across 2 capsules) combined with clinically studied pure L-theanine (200 mg) to calm evening nervous-system tension (ADORA2A), support magnesium homeostasis (SHROOM3/MUC1), and promote restorative sleep.',
+    rationaleEs: 'Aporta magnesio elemental terapéutico (150 mg Mg elemental en 2 cápsulas) con L-teanina pura (200 mg) para calmar la tensión nerviosa vespertina (ADORA2A), apoyar el magnesio celular (SHROOM3/MUC1) y favorecer el sueño profundo.',
     ingredients: [
       {
         apiEn: 'Magnesium Bisglycinate Chelate (Elemental Mg)',
@@ -439,10 +441,10 @@ export const CONCRETE_DIET_GUIDELINES = [
   },
   {
     step: 4,
-    titleEn: 'Circadian Caffeine Cutoff (Strictly Before 2:00 PM)',
-    titleEs: 'Ventana Circadiana de Cafeína (Estrictamente antes de las 14:00)',
-    ruleEn: 'Your CYP1A2 gene indicates gradual caffeine clearance. Consuming coffee or pre-workout stimulants in the afternoon elevates evening cortisol and disrupts deep sleep architecture. Switch to peppermint, ginger, or chamomile herbal infusions after 2:00 PM.',
-    ruleEs: 'Tu gen CYP1A2 metaboliza la cafeína a velocidad moderada/lenta. Cualquier café después de las 14:00 eleva el cortisol nocturno y destruye el sueño profundo. Pasa a infusiones de jengibre o menta.'
+    titleEn: 'Circadian Caffeine Cutoff (Strictly Before 11:00–12:00 PM)',
+    titleEs: 'Ventana Circadiana de Cafeína (Estrictamente antes de las 11:00–12:00)',
+    ruleEn: 'Your ADORA2A & caffeine sensitivity profile indicates heightened neuro-arousal from afternoon stimulants, which elevates evening tension and disrupts deep sleep architecture. Switch to peppermint, ginger, or chamomile herbal infusions after midday.',
+    ruleEs: 'Tu perfil ADORA2A de sensibilidad a la cafeína indica mayor activación nerviosa por la tarde, elevando la tensión nocturna y alterando el sueño profundo. Pasa a infusiones de jengibre, menta o manzanilla después del mediodía.'
   }
 ];
 
@@ -481,7 +483,7 @@ export const COMMERCIAL_LOCAL_SUPPLEMENTS = [
     doseDaily: '4,000 IU D3 + 100 mcg K2 MK-7',
     timingEn: 'Dose 2 (Breakfast): With breakfast containing healthy dietary fats (eggs, avocado, olive oil)',
     timingEs: 'Dosis 2 (Desayuno): Con desayuno rico en grasas saludables (aceite de oliva, aguacate, huevos)',
-    targetedGenes: 'VDR FokI (rs2228570), CYP2R1, GC (DBP)',
+    targetedGenes: 'GC (Vitamin D Binding Protein · 24Genomics)',
     localBrandsEn: 'Clinical-Grade Bioavailable Formulations (HPLC ≥99% Tested)',
     localBrandsEs: 'Formulaciones Clínicas de Alta Biodisponibilidad (Pureza HPLC ≥99%)',
     availabilityQatar: 'Available in major Doha wellness centers, hospital pharmacies & health stores'
@@ -505,7 +507,7 @@ export const COMMERCIAL_LOCAL_SUPPLEMENTS = [
     doseDaily: '800 mcg (0.8 mg)',
     timingEn: 'Dose 2 (Breakfast): Morning with your breakfast',
     timingEs: 'Dosis 2 (Desayuno): Por la mañana con tu desayuno',
-    targetedGenes: 'MTHFR C677T (rs1801133 TT), MTR, MTRR',
+    targetedGenes: 'MTHFR (Homocysteine & Folate · 24Genomics)',
     localBrandsEn: 'Pure L-5-MTHF Active Folate (Third-Party Tested)',
     localBrandsEs: 'L-5-MTHF Puro Activo (Certificado por Terceros)',
     availabilityQatar: 'Widely available in Doha (Boots, Wellcare, Kulud Pharmacies) and GCC distributors'
@@ -529,7 +531,7 @@ export const COMMERCIAL_LOCAL_SUPPLEMENTS = [
     doseDaily: '300–400 mg elemental magnesium (2 Capsules)',
     timingEn: 'Dose 3 (Bedtime): Take 2 capsules 30–60 minutes before bed with room-temp water',
     timingEs: 'Dosis 3 (Antes de Dormir): Tomar 2 cápsulas 30–60 minutos antes de acostarse con agua',
-    targetedGenes: 'COMT (rs4680), TRPM6, SLC41A1',
+    targetedGenes: 'SHROOM3, MUC1, ADORA2A (Magnesium & Sleep · 24Genomics)',
     localBrandsEn: 'Pure Chelated Bisglycinate (Clinical Grade, Non-Buffered)',
     localBrandsEs: 'Bisglicinato Quelado Puro (Grado Clínico, No Tamponado)',
     availabilityQatar: 'Standard inventory across leading pharmacies in Qatar & UAE'
@@ -553,7 +555,7 @@ export const COMMERCIAL_LOCAL_SUPPLEMENTS = [
     doseDaily: 'B12: 1,000 mcg · B6 (P-5-P): 25 mg',
     timingEn: 'Dose 2 (Breakfast): Morning with breakfast (enhances daytime alertness)',
     timingEs: 'Dosis 2 (Desayuno): Por la mañana con alimento (optimiza vigilia)',
-    targetedGenes: 'MTRR (rs1801394), TCN2, CBS',
+    targetedGenes: 'MTHFR, NBPF3 (Methylation & B6 · 24Genomics)',
     localBrandsEn: 'Active Coenzymated B-Complex (Methylcobalamin + P-5-P)',
     localBrandsEs: 'Complejo B Coenzimado Activo (Metilcobalamina + P-5-P)',
     availabilityQatar: 'Available OTC in Qatar pharmacy chains (Wellcare, Boots)'
@@ -577,7 +579,7 @@ export const COMMERCIAL_LOCAL_SUPPLEMENTS = [
     doseDaily: '10–15 Billion CFU (1 Capsule)',
     timingEn: 'Dose 1 (Upon Waking): Fasting in morning upon waking with room-temperature water',
     timingEs: 'Dosis 1 (Al Despertar): En ayunas al despertar con agua a temperatura ambiente',
-    targetedGenes: 'MCM6 / LCT (rs4988235 Lactase deficiency), FUT2 Non-Secretor',
+    targetedGenes: 'MCM6 (Lactose), AOC1 (DAO Histamine · 24Genomics)',
     localBrandsEn: 'Clinical Synbiotic DRcaps (LGG + BB-12 Acid-Resistant)',
     localBrandsEs: 'Sinbiótico Clínico DRcaps (LGG + BB-12 Gastrorresistente)',
     availabilityQatar: 'Available across premium wellness pharmacies in Doha & online delivery (can be omitted if following a 100% strict dairy-free diet)'
@@ -641,8 +643,7 @@ export const DEFAULT_HOSSAM_GENOTYPES = {
   CYP4F2: { gene: 'CYP4F2', rsId: 'rs2108622', genotype: 'TC', effect: 'altered_tocopherol_clearance', risk: 'critical', label: 'Altered Tocopherol Degradation' },
   MCM6: { gene: 'MCM6', rsId: 'rs4988235', genotype: 'AG', effect: 'moderate_hypolactasia', risk: 'moderate', label: 'Adult Hypolactasia (Lactose Malabsorption)' },
   ADORA2A: { gene: 'ADORA2A', rsId: 'rs5751876', genotype: 'TC', effect: 'caffeine_induced_anxiety', risk: 'high', label: 'Adenosine Receptor Caffeine Anxiety' },
-  CYP1A2: { gene: 'CYP1A2', rsId: 'rs762551', genotype: 'AC', effect: 'slow_caffeine_clearance', risk: 'moderate', label: 'Slow Hepatic Caffeine Clearance' },
-  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CT', effect: 'reduced_vitamin_d_nuclear_affinity', risk: 'moderate', label: 'FokI Nuclear Vitamin D Receptor Resistance' },
+  GC: { gene: 'GC', rsId: 'rs2282679', genotype: 'TC', effect: 'normal_vitamin_d_carrier', risk: 'low', label: 'Normal Vitamin D Binding Protein (GC)' },
   PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with MUFA & Mediterranean Pattern' },
   TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
   GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'TT', effect: 'triglyceride_carb_sensitivity', risk: 'high', label: 'Hepatic Glucokinase Carb Sensitivity' },
@@ -678,8 +679,7 @@ export const WAFA_BURUD_GENOTYPES = {
   CYP4F2: { gene: 'CYP4F2', rsId: 'rs2108622', genotype: 'TT', effect: 'normal_tocopherol_clearance', risk: 'low', label: 'Normal Tocopherol Clearance' },
   MCM6: { gene: 'MCM6', rsId: 'rs4988235', genotype: 'GG', effect: 'severe_hypolactasia', risk: 'high', label: 'Severe Adult Hypolactasia (Complete Lactose Malabsorption)' },
   ADORA2A: { gene: 'ADORA2A', rsId: 'rs5751876', genotype: 'TT', effect: 'caffeine_induced_anxiety', risk: 'high', label: 'Adenosine Receptor Caffeine Anxiety (Homozygous Risk)' },
-  CYP1A2: { gene: 'CYP1A2', rsId: 'rs762551', genotype: 'AA', effect: 'normal_caffeine_clearance', risk: 'low', label: 'Normal Hepatic Caffeine Clearance' },
-  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CC', effect: 'normal_vitamin_d_receptor', risk: 'low', label: 'Normal Vitamin D Receptor Function' },
+  GC: { gene: 'GC', rsId: 'rs2282679', genotype: 'TT', effect: 'normal_vitamin_d_carrier', risk: 'low', label: 'Normal Vitamin D Binding Protein (GC TT)' },
   PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with MUFA' },
   TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
   GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'CT', effect: 'moderate_carb_sensitivity', risk: 'moderate', label: 'Moderate Hepatic Glucokinase Activity' },
@@ -714,13 +714,36 @@ export const ARSHIYA_GENOTYPES = {
   CYP4F2: { gene: 'CYP4F2', rsId: 'rs2108622', genotype: 'TT', effect: 'normal_tocopherol_clearance', risk: 'low', label: 'Normal Tocopherol Clearance' },
   MCM6: { gene: 'MCM6', rsId: 'rs4988235', genotype: 'GG', effect: 'severe_hypolactasia', risk: 'high', label: 'Severe Adult Hypolactasia (Complete Lactose Malabsorption)' },
   ADORA2A: { gene: 'ADORA2A', rsId: 'rs5751876', genotype: 'TT', effect: 'caffeine_induced_anxiety', risk: 'high', label: 'Adenosine Receptor Caffeine Anxiety (Homozygous Risk)' },
-  CYP1A2: { gene: 'CYP1A2', rsId: 'rs762551', genotype: 'AA', effect: 'normal_caffeine_clearance', risk: 'low', label: 'Normal Hepatic Caffeine Clearance' },
-  VDR: { gene: 'VDR', rsId: 'rs2228570', genotype: 'CC', effect: 'normal_vitamin_d_receptor', risk: 'low', label: 'Normal Vitamin D Utilization (GC TT)' },
+  GC: { gene: 'GC', rsId: 'rs2282679', genotype: 'TT', effect: 'normal_vitamin_d_carrier', risk: 'low', label: 'Normal Vitamin D Binding Protein (GC TT)' },
   PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with Monounsaturated Fats (MUFA)' },
   TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
   GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'CC', effect: 'standard_triglyceride_response', risk: 'low', label: 'Standard Glucokinase Carbohydrate Metabolism' },
   LPL: { gene: 'LPL', rsId: 'rs328', genotype: 'CC', effect: 'standard_lipolysis', risk: 'low', label: 'Standard Lipoprotein Lipase Clearance' },
   AGT: { gene: 'AGT', rsId: 'rs699', genotype: 'GG', effect: 'salt_sensitive_hypertension', risk: 'high', label: 'Hypertension Risk from Dietary Sodium / Salt' }
+};
+
+/**
+ * Neutral wild-type 24Genomics fallback for unregistered / brand-new sample codes
+ * so no personal alleles from registered patients (e.g. Hossam Ahmed) ever leak.
+ */
+export const GENERIC_DEFAULT_GENOTYPES = {
+  MC4R: { gene: 'MC4R', rsId: 'rs17782313', genotype: 'TT', effect: 'normal_satiety', risk: 'low', label: 'Normal Satiety Response' },
+  TAS2R38: { gene: 'TAS2R38', rsId: 'rs713598', genotype: 'AA', effect: 'normal_bitter_taste', risk: 'low', label: 'Normal Bitter Taste Perception' },
+  FUT1: { gene: 'FUT1', rsId: 'rs601338', genotype: 'GG', effect: 'normal_sweet_craving', risk: 'low', label: 'Normal Sweet Craving Tendency' },
+  FTO: { gene: 'FTO', rsId: 'rs9939609', genotype: 'TT', effect: 'normal_weight_baseline', risk: 'low', label: 'Standard Weight Regulation Baseline' },
+  IRS1: { gene: 'IRS1', rsId: 'rs1801278', genotype: 'CC', effect: 'standard_insulin_sensitivity', risk: 'low', label: 'Standard Insulin Sensitivity' },
+  CLOCK: { gene: 'CLOCK', rsId: 'rs1801260', genotype: 'TT', effect: 'normal_circadian_phase', risk: 'low', label: 'Standard Circadian Phase' },
+  MTHFR: { gene: 'MTHFR', rsId: 'rs1801133', genotype: 'CC', effect: 'normal_methylation', risk: 'low', label: 'Normal Methylation Capacity (Wild-Type)' },
+  ZPR1: { gene: 'ZPR1', rsId: 'rs964184', genotype: 'CC', effect: 'normal_vit_e_metabolism', risk: 'low', label: 'Normal Vitamin E Metabolism' },
+  CYP4F2: { gene: 'CYP4F2', rsId: 'rs2108622', genotype: 'CC', effect: 'normal_tocopherol_clearance', risk: 'low', label: 'Normal Tocopherol Clearance' },
+  MCM6: { gene: 'MCM6', rsId: 'rs4988235', genotype: 'AA', effect: 'normal_lactase_persistence', risk: 'low', label: 'Normal Lactase Persistence' },
+  ADORA2A: { gene: 'ADORA2A', rsId: 'rs5751876', genotype: 'CC', effect: 'normal_caffeine_tolerance', risk: 'low', label: 'Standard Caffeine Tolerance' },
+  GC: { gene: 'GC', rsId: 'rs2282679', genotype: 'TT', effect: 'normal_vitamin_d_carrier', risk: 'low', label: 'Normal Vitamin D Binding Protein (GC)' },
+  PPARG: { gene: 'PPARG', rsId: 'rs1801282', genotype: 'CC', effect: 'mufa_weight_loss', risk: 'low', label: 'Favorable Weight Loss with MUFA' },
+  TCF7L2: { gene: 'TCF7L2', rsId: 'rs7903146', genotype: 'CC', effect: 'standard_glycemic_clearance', risk: 'low', label: 'Standard Beta-Cell Insulin Secretion' },
+  GCKR: { gene: 'GCKR', rsId: 'rs780094', genotype: 'CC', effect: 'standard_triglyceride_response', risk: 'low', label: 'Standard Glucokinase Carbohydrate Metabolism' },
+  LPL: { gene: 'LPL', rsId: 'rs328', genotype: 'CC', effect: 'standard_lipolysis', risk: 'low', label: 'Standard Lipoprotein Lipase Clearance' },
+  AGT: { gene: 'AGT', rsId: 'rs699', genotype: 'AA', effect: 'normal_sodium_bp', risk: 'low', label: 'Normal Sodium Blood Pressure Response' }
 };
 
 /**
@@ -809,26 +832,31 @@ const PATIENT_DEFAULTS = {
 export function evaluateNutrigenomicProfile(inputData = {}) {
   const sampleCode = inputData.sampleCode || inputData.sample || '24G-QA-90421';
 
-  // Auto-select patient defaults by sample code (if registered)
+  // Auto-select patient defaults by sample code (if registered); never leak Hossam to unknown samples
   const patientDefaults = PATIENT_DEFAULTS[sampleCode] || {};
-  const patientName = inputData.patientName || inputData.patient || patientDefaults.patientName || 'Hossam Ahmed';
-  const doctor = inputData.doctor || inputData.doctorName || patientDefaults.doctor || 'Dr. Ryhanh Medical';
-  const clinic = inputData.clinic || patientDefaults.clinic || 'Atlas Health Services · Doha, Qatar';
+  const patientName = inputData.patientName || inputData.patient || patientDefaults.patientName || 'Patient';
+  const doctor = inputData.doctor || inputData.doctorName || patientDefaults.doctor || 'Attending Physician';
+  const clinic = inputData.clinic || patientDefaults.clinic || 'Atlas Health Services';
   const testPlatform = inputData.testPlatform || '24Genetics / Illumina GSA-24 Human Multi-Disease BeadChip';
-  const analysisDate = inputData.analysisDate || patientDefaults.analysisDate || 'November 2026';
+  const analysisDate = inputData.analysisDate || patientDefaults.analysisDate || new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  // Auto-select genotype profile by sample code, or fall back to Hossam defaults
-  const profileGenotypes = PATIENT_GENOTYPE_PROFILES[sampleCode] || DEFAULT_HOSSAM_GENOTYPES;
+  // Auto-select genotype profile by sample code, or fall back to neutral wild-type baseline
+  const profileGenotypes = PATIENT_GENOTYPE_PROFILES[sampleCode] || GENERIC_DEFAULT_GENOTYPES;
+
+  // Normalize optional Illumina GSA-24 RAW rsID map (Horizon 2 auto-upgrade)
+  const rawGsa24Snps = normalizeRawGsa24Snps(inputData.rawGsa24Snps || inputData.rawDataText);
 
   // Normalize genotypes map — explicit input overrides auto-selected profile (supports bare gene & GENE_rsID keys)
   const rawG = inputData.genotypes || {};
-  const pickG = (gene, rsId) => {
-    const val = rawG[gene] ?? (rsId ? rawG[`${gene}_${rsId}`] : undefined);
+  const pickG = (gene, rsId, allowLegacyFallback = true) => {
+    const fromRaw = rsId && rawGsa24Snps[rsId.toLowerCase()] ? rawGsa24Snps[rsId.toLowerCase()] : undefined;
+    const val = fromRaw ?? rawG[gene] ?? (rsId ? rawG[`${gene}_${rsId}`] : undefined);
     if (typeof val === 'string' && val.trim()) return val.trim().toUpperCase();
     if (val && typeof val === 'object' && typeof val.genotype === 'string' && val.genotype.trim()) {
       return val.genotype.trim().toUpperCase();
     }
-    return profileGenotypes[gene]?.genotype || DEFAULT_HOSSAM_GENOTYPES[gene]?.genotype || '';
+    if (!allowLegacyFallback) return '';
+    return profileGenotypes[gene]?.genotype || GENERIC_DEFAULT_GENOTYPES[gene]?.genotype || '';
   };
   const g = {
     MC4R: pickG('MC4R', 'rs17782313'),
@@ -842,12 +870,15 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     CYP4F2: pickG('CYP4F2', 'rs2108622'),
     MCM6: pickG('MCM6', 'rs4988235'),
     ADORA2A: pickG('ADORA2A', 'rs5751876'),
-    CYP1A2: pickG('CYP1A2', 'rs762551'),
-    VDR: pickG('VDR', 'rs2228570'),
+    // Strictly only populated if present in GSA-24 RAW or explicitly supplied (not printed in 24G Nutrition PDF)
+    CYP1A2: pickG('CYP1A2', 'rs762551', false),
+    VDR: pickG('VDR', 'rs2228570', false),
+    GC: pickG('GC', 'rs2282679'),
     PPARG: pickG('PPARG', 'rs1801282'),
     TCF7L2: pickG('TCF7L2', 'rs7903146'),
     GCKR: pickG('GCKR', 'rs780094'),
     LPL: pickG('LPL', 'rs328'),
+    AGT: pickG('AGT', 'rs699'),
   };
 
   // 1. Calculate Axis 1: Satiety & Appetite Regulation
@@ -907,7 +938,7 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     riskLevel: methylationScore >= 75 ? 'HIGH PRIORITY' : methylationScore >= 45 ? 'MODERATE' : 'OPTIMAL',
     badgeColor: methylationScore >= 75 ? '#c5221f' : methylationScore >= 45 ? '#b06000' : '#137333',
     badgeBg: methylationScore >= 75 ? '#fce8e6' : methylationScore >= 45 ? '#fef7e0' : '#e6f4ea',
-    keyGenes: `MTHFR C677T (${g.MTHFR}), MTR, MTRR`,
+    keyGenes: `MTHFR (${g.MTHFR}), NBPF3`,
     clinicalFindingEn: hasMthfrTT
       ? 'Your body utilizes only about 30% of common synthetic folic acid. You need Active Natural Folate (L-5-MTHF) and daily leafy greens for clean energy.'
       : hasMthfrCT
@@ -964,13 +995,19 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
   const axis4 = {
     id: 'axis_micronutrients_safety',
     number: 4,
-    titleEn: 'Caution With Vitamin E Pills & Vitamin D Needs (Genes ZPR1 & VDR)',
-    titleEs: 'Cuidado con Pastillas de Vitamina E y Vitamina D (Genes ZPR1 y VDR)',
+    titleEn: g.VDR
+      ? 'Caution With Vitamin E Pills & Vitamin D Needs (Genes ZPR1 & VDR)'
+      : 'Caution With Vitamin E Pills & Vitamin D Carrier (Genes ZPR1 & GC)',
+    titleEs: g.VDR
+      ? 'Cuidado con Pastillas de Vitamina E y Vitamina D (Genes ZPR1 y VDR)'
+      : 'Cuidado con Pastillas de Vitamina E y Vitamina D (Genes ZPR1 y GC)',
     score: micronutrientScore,
     riskLevel: hasVitEToxicityRisk ? 'SAFETY ALERT' : hasVdrRisk ? 'MODERATE' : 'OPTIMAL',
     badgeColor: hasVitEToxicityRisk ? '#c5221f' : hasVdrRisk ? '#b06000' : '#137333',
     badgeBg: hasVitEToxicityRisk ? '#fce8e6' : hasVdrRisk ? '#fef7e0' : '#e6f4ea',
-    keyGenes: `ZPR1 (${g.ZPR1}), CYP4F2 (${g.CYP4F2}), VDR FokI (${g.VDR})`,
+    keyGenes: g.VDR
+      ? `ZPR1 (${g.ZPR1}), CYP4F2 (${g.CYP4F2}), VDR (${g.VDR}), GC (${g.GC})`
+      : `ZPR1 (${g.ZPR1}), CYP4F2 (${g.CYP4F2}), GC (${g.GC})`,
     criticalToxicityAlertEn: hasVitEToxicityRisk
       ? 'SAFETY RULE: Your body clears synthetic Vitamin E pills slowly. Do NOT take Vitamin E capsules; get Vitamin E naturally from Extra Virgin Olive Oil, avocado, and raw almonds.'
       : 'Your vitamin E metabolism is normal (ZPR1/CYP4F2 wild-type). Standard dietary sources provide adequate vitamin E. No specific supplement restriction.',
@@ -978,17 +1015,17 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
       ? 'REGLA DE SEGURIDAD: Tu cuerpo acumula la Vitamina E sintética de bote. No tomes suplementos con Vitamina E; obtenla de alimentos naturales (AOVE, aguacate y almendras).'
       : 'Tu metabolismo de vitamina E es normal (ZPR1/CYP4F2 wild-type). Las fuentes dietéticas aportan la vitamina E necesaria. Sin restricción de suplementos.',
     vitaminDStrategyEn: hasVdrRisk
-      ? 'Your Vitamin D receptors work slower (VDR gene): take Vitamin D3 + K2 with breakfast fats (eggs or olive oil) for full absorption.'
-      : 'Your Vitamin D receptors function normally. Maintain adequate sun exposure and include dietary vitamin D sources (fatty fish, eggs).',
+      ? 'Your Vitamin D receptor shows reduced affinity (VDR): take Vitamin D3 + K2 with breakfast fats (eggs or olive oil) for full absorption.'
+      : 'Your 24Genomics Vitamin D binding protein (GC) baseline is favorable; verify serum 25(OH)D levels and pair dietary/supplemental D3 with breakfast fats.',
     vitaminDStrategyEs: hasVdrRisk
       ? 'Tus receptores de Vitamina D son más lentos (gen VDR): toma Vitamina D3 + K2 en el desayuno con grasas buenas.'
-      : 'Tus receptores de Vitamina D funcionan con normalidad. Mantén una exposición solar adecuada e incluye fuentes dietéticas (pescado azul, huevos).'
+      : 'Tu proteína transportadora de Vitamina D (GC) en 24Genomics es favorable; confirma niveles séricos de 25(OH)D y acompáñala con grasas saludables.'
   };
 
   // 5. Calculate Axis 5: Food Sensitivities & Neuro-Stimulants
   const hasLactoseIntolerance = g.MCM6 === 'AG' || g.MCM6 === 'GG';
   const hasCaffeineAnxiety = g.ADORA2A === 'TC' || g.ADORA2A === 'TT' || g.ADORA2A === 'CC'; // TT = homozygous risk for rs5751876
-  const hasSlowCaffeineClearance = g.CYP1A2 === 'AC' || g.CYP1A2 === 'CC';
+  const hasSlowCaffeineClearance = Boolean(g.CYP1A2) && (g.CYP1A2 === 'AC' || g.CYP1A2 === 'CC');
 
   let sensitivityScore = 35;
   if (hasLactoseIntolerance) sensitivityScore += 25;
@@ -1005,7 +1042,9 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     riskLevel: sensitivityScore >= 70 ? 'ACTIONABLE' : 'MODERATE',
     badgeColor: sensitivityScore >= 70 ? '#c5221f' : '#b06000',
     badgeBg: sensitivityScore >= 70 ? '#fce8e6' : '#fef7e0',
-    keyGenes: `MCM6 (${g.MCM6}), ADORA2A (${g.ADORA2A}), CYP1A2 (${g.CYP1A2})`,
+    keyGenes: g.CYP1A2
+      ? `MCM6 (${g.MCM6}), ADORA2A (${g.ADORA2A}), CYP1A2 (${g.CYP1A2})`
+      : `MCM6 (${g.MCM6}), ADORA2A (${g.ADORA2A}), POR/ABCG2`,
     lactoseDirectiveEn: 'Cow milk and soft cheeses cause bloating (MCM6 gene). Swap for fermented goat/sheep kefir, sheep feta, or almond/coconut milk.',
     lactoseDirectiveEs: 'La leche de vaca y quesos blandos causan hinchazón (gen MCM6). Usa kéfir de cabra/oveja, queso feta de oveja o bebida de almendra/coco.',
     caffeineCutoffEn: 'Enjoy coffee only before 11:00 AM. Afternoon caffeine stays active for 8+ hours and blocks deep sleep (switch to matcha before noon or chamomile at night).',
@@ -1053,7 +1092,7 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
         name: 'Dark Wild Berries + Ceylon Cinnamon',
         category: 'Polyphenols & Spices',
         activeCompound: 'Anthocyanins & Cinnamaldehyde',
-        geneTarget: 'FUT1 / FGF21 Sweet Loop',
+        geneTarget: 'FUT1 / TAS1R2 Sweet Loop',
         benefitEn: 'Resets central sweet reward pathways and inhibits alpha-glucosidase digestive enzymes.',
         benefitEs: 'Reajusta la vía de recompensa de dulce e inhibe las enzimas alfa-glucosidasas.'
       },
@@ -1077,7 +1116,7 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
         name: 'Raw Walnuts & Pumpkin Seeds',
         category: 'Nuts & Seeds',
         activeCompound: 'Plant Omega-3 ALA, Zinc & Magnesium',
-        geneTarget: 'MC4R Satiety & VDR',
+        geneTarget: 'MC4R Satiety & SHROOM3',
         benefitEn: 'High satiety density; supplies elemental cofactors for enzymatic phosphorylation.',
         benefitEs: 'Alta densidad de saciedad; aporta cofactores elementales para fosforilación enzimática.'
       }
@@ -1099,7 +1138,7 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
         name: 'Single Morning Espresso / Black Coffee',
         conditionEn: 'Strictly before 11:00 AM. Maximum 1 serving. Zero sugar or commercial syrups.',
         conditionEs: 'Estrictamente antes de las 11:00 AM. Máximo 1 taza. Cero azúcar ni siropes.',
-        geneTarget: 'ADORA2A Anxiety & CYP1A2'
+        geneTarget: 'ADORA2A Anxiety & POR/ABCG2'
       },
       {
         name: 'Organic Sourdough Bread (Fermented 48h)',
@@ -1129,9 +1168,9 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
       },
       {
         name: 'Artificial Sweeteners (Sucralose, Aspartame, Acesulfame-K)',
-        hazardEn: 'Perpetuates hypothalamic sweet craving loop via FUT1/FGF21 and alters beneficial colonic microbiome.',
-        hazardEs: 'Perpetúa el bucle de apetencia por dulce vía FUT1/FGF21 y daña la microbiota intestinal.',
-        geneTarget: 'FUT1 / FGF21'
+        hazardEn: 'Perpetuates hypothalamic sweet craving loop via FUT1/TAS1R2 and alters beneficial colonic microbiome.',
+        hazardEs: 'Perpetúa el bucle de apetencia por dulce vía FUT1/TAS1R2 y daña la microbiota intestinal.',
+        geneTarget: 'FUT1 / TAS1R2'
       },
       {
         name: 'Unfermented Cow Milk, Fresh Cheeses & Commercial Ice Cream',
@@ -1228,84 +1267,126 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     }
   ];
 
-  // 7-Day Precision Meal Plan (Appetizing, GCC/Qatar realistic, culturally versatile)
+  // 7-Day Precision Meal Plan (Appetizing, GCC/Qatar realistic, culturally versatile — EN + ES)
   const sevenDayMealPlan = [
     {
       day: 1,
       dayName: 'Monday',
+      dayNameEs: 'Lunes',
       themeEn: 'Cellular Methylation & Leptin Satiety Reset',
-      themeEs: 'Metilación Celular & Reset de Saciedad Leptínica',
+      themeEs: 'Metilación Celular y Reset de Saciedad Leptínica',
       breakfast: 'Omelette of 3 organic pasture-raised eggs with 2 cups of fresh baby spinach and 1/4 ripe avocado cooked in extra virgin olive oil.',
+      breakfastEs: 'Tortilla de 3 huevos camperos ecológicos con 2 tazas de espinaca baby fresca y 1/4 de aguacate maduro en aceite de oliva virgen extra.',
       lunch: 'Plate Sequencing: Large bitter arugula & radish salad with lemon-EVOO dressing -> 180g grilled wild sea bass fillet -> 1/2 cup cooked and refrigerated brown basmati.',
+      lunchEs: 'Orden 1-2-3: Ensalada abundante de rúcula y rábanos con limón y AOVE -> 180g de lubina salvaje a la plancha -> 1/2 taza de arroz basmati integral enfriado.',
       snack: '20g raw walnuts + 2 squares of 90% dark raw cacao + hot Ceylon cinnamon rooibos infusion.',
+      snackEs: '20g de nueces crudas + 2 onzas de cacao puro 90% + infusión caliente de rooibos con canela de Ceilán.',
       dinner: 'Velvety zucchini and leek soup made with bone broth and EVOO + 170g steamed cod fillet with asparagus spears.',
-      bedtimeTea: 'Pure Egyptian chamomile & fresh peppermint leaves infusion.'
+      dinnerEs: 'Crema suave de calabacín y puerro con caldo de huesos y AOVE + 170g de bacalao al vapor con espárragos trigueros.',
+      bedtimeTea: 'Pure Egyptian chamomile & fresh peppermint leaves infusion.',
+      bedtimeTeaEs: 'Infusión de manzanilla natural con hojas frescas de menta.'
     },
     {
       day: 2,
       dayName: 'Tuesday',
+      dayNameEs: 'Martes',
       themeEn: 'Insulin Sensitization & Marine Omega-3 Optimization',
-      themeEs: 'Sensibilización a la Insulina & Omega-3 Marino',
+      themeEs: 'Sensibilización a la Insulina y Omega-3 Marino',
       breakfast: 'Bowl of full-fat coconut yogurt with 1 scoop of clean grass-fed collagen, 1 tbsp crushed chia seeds, wild blueberries, and a pinch of Ceylon cinnamon.',
+      breakfastEs: 'Bol de yogur de coco natural con 1 cazo de colágeno limpio, 1 cda de semillas de chía molidas, arándanos silvestres y canela de Ceilán.',
       lunch: 'Plate Sequencing: Steamed broccoli florets with toasted sesame and EVOO -> 200g wild Norwegian salmon steak -> 1 small roasted chilled sweet potato.',
+      lunchEs: 'Orden 1-2-3: Brócoli al vapor con sésamo tostado y AOVE -> 200g de salmón salvaje a la plancha -> 1 boniato pequeño asado y enfriado.',
       snack: 'Crunchy cucumber spears and celery sticks with raw tahini paste and sea salt.',
+      snackEs: 'Bastones crujientes de pepino y apio con tahini crudo y sal marina.',
       dinner: 'Free-range chicken breast paillard marinated in garlic and rosemary + grilled zucchini and yellow bell peppers.',
-      bedtimeTea: 'Lemon balm & lavender restorative night infusion.'
+      dinnerEs: 'Pechuga de pollo de corral marinada con ajo y romero + calabacín y pimiento amarillo a la plancha.',
+      bedtimeTea: 'Lemon balm & lavender restorative night infusion.',
+      bedtimeTeaEs: 'Infusión nocturna reparadora de melisa y lavanda.'
     },
     {
       day: 3,
       dayName: 'Wednesday',
+      dayNameEs: 'Miércoles',
       themeEn: 'Gut Microbiome Colonization & Resistant Starch',
-      themeEs: 'Colonización de Microbiota & Almidón Resistente',
+      themeEs: 'Colonización de Microbiota y Almidón Resistente',
       breakfast: 'Shakshuka with 3 eggs poached in fresh tomato, bell pepper, and cumin sauce with fresh cilantro and olive oil.',
+      breakfastEs: 'Shakshuka de 3 huevos escalfados en salsa de tomate fresco, pimiento y comino con cilantro fresco y AOVE.',
       lunch: 'Plate Sequencing: Shaved fennel, cucumber, and dill salad -> 180g grass-fed beef tenderloin medallions -> 1/2 cup warm pre-cooled green lentils.',
+      lunchEs: 'Orden 1-2-3: Ensalada de hinojo, pepino y eneldo -> 180g de medallones de ternera de pasto -> 1/2 taza de lentejas verdes enfriadas y templadas.',
       snack: 'Small handful of raw pumpkin seeds + 1 cup of unsweetened ceremonial green matcha tea (before 11 AM) or herbal tea.',
+      snackEs: 'Puñado pequeño de pipas de calabaza crudas + 1 taza de té matcha ceremonial (antes de las 11:00) o infusión.',
       dinner: 'Oven-roasted sea bream with thyme and sliced lemon + large bowl of steamed green beans and artichoke hearts.',
-      bedtimeTea: 'Warm ginger and chamomile tisane.'
+      dinnerEs: 'Dorada al horno con tomillo y limón + bol amplio de judías verdes y corazones de alcachofa al vapor.',
+      bedtimeTea: 'Warm ginger and chamomile tisane.',
+      bedtimeTeaEs: 'Tisana tibia de jengibre y manzanilla.'
     },
     {
       day: 4,
       dayName: 'Thursday',
+      dayNameEs: 'Jueves',
       themeEn: 'Neurotransmitter Dopamine & Focus Alignment',
-      themeEs: 'Alineación de Neurotransmisores & Dopamina',
+      themeEs: 'Alineación de Neurotransmisores y Enfoque',
       breakfast: '3 pasture-raised poached eggs over a bed of sautéed kale and sliced portobello mushrooms in virgin olive oil.',
+      breakfastEs: '3 huevos camperos escalfados sobre cama de kale salteado y champiñones portobello en aceite de oliva virgen extra.',
       lunch: 'Plate Sequencing: Crispy mixed green salad with pumpkin seed oil -> 180g grilled turkey breast with rosemary -> 1/2 cup pre-cooled quinoa pilaf.',
+      lunchEs: 'Orden 1-2-3: Ensalada verde crujiente con aceite de semilla de calabaza -> 180g de pechuga de pavo al romero -> 1/2 taza de quinoa enfriada.',
       snack: '15 raw almonds + 1 cup fresh wild blackberries with ground Ceylon cinnamon.',
+      snackEs: '15 almendras crudas + 1 taza de moras frescas con canela de Ceilán.',
       dinner: 'Steamed wild gulf prawns with garlic-parsley olive oil dressing over a warm cauliflower mash with nutritional yeast.',
-      bedtimeTea: 'Passionflower and holy basil (Tulsi) nervous system calm infusion.'
+      dinnerEs: 'Langostinos salvajes al vapor con aliño de ajo, perejil y AOVE sobre puré tibio de coliflor con levadura nutricional.',
+      bedtimeTea: 'Passionflower and holy basil (Tulsi) nervous system calm infusion.',
+      bedtimeTeaEs: 'Infusión calmante de pasiflora y albahaca sagrada (Tulsi).'
     },
     {
       day: 5,
       dayName: 'Friday',
-      themeEn: 'Mitochondrial Energy & Endothelial VDR Support',
-      themeEs: 'Energía Mitocondrial & Soporte Endotelial VDR',
+      dayNameEs: 'Viernes',
+      themeEn: 'Mitochondrial Energy & Vitamin D Transport (GC)',
+      themeEs: 'Energía Mitocondrial y Transporte de Vitamina D (GC)',
       breakfast: 'Smoked wild salmon (120g) rolled around cucumber slices with 2 soft-boiled organic eggs and fresh dill.',
+      breakfastEs: 'Salmón salvaje ahumado (120g) enrollado con láminas de pepino, 2 huevos ecológicos pasados por agua y eneldo fresco.',
       lunch: 'Plate Sequencing: Steamed asparagus dressed with lemon and flaky sea salt -> 200g grilled local hammour fish -> 1/2 cup roasted beetroot wedges.',
+      lunchEs: 'Orden 1-2-3: Espárragos al vapor con limón y sal en escamas -> 200g de mero/pescado blanco salvaje a la plancha -> 1/2 taza de remolacha asada.',
       snack: 'Crunchy raw celery with unsweetened almond butter and raw cocoa nibs.',
+      snackEs: 'Apio crudo crujiente con crema de almendra natural sin azúcar y nibs de cacao puro.',
       dinner: 'Slow-cooked lamb shank (lean meat only) in cumin-coriander broth served over a generous bed of steamed baby spinach.',
-      bedtimeTea: 'Chamomile flower infusion with fresh mint.'
+      dinnerEs: 'Cordero magro cocinado a fuego lento en caldo de comino y cilantro sobre cama generosa de espinacas baby al vapor.',
+      bedtimeTea: 'Chamomile flower infusion with fresh mint.',
+      bedtimeTeaEs: 'Infusión de flor de manzanilla con menta fresca.'
     },
     {
       day: 6,
       dayName: 'Saturday',
+      dayNameEs: 'Sábado',
       themeEn: 'Social Circadian Dining & Metabolic Flexibility',
-      themeEs: 'Flexibilidad Metabólica & Cena Social Consciente',
+      themeEs: 'Flexibilidad Metabólica y Cena Social Consciente',
       breakfast: 'Weekend Scramble: 3 organic eggs scrambled with smoked turkey breast, cherry tomatoes, and fresh chives in EVOO.',
+      breakfastEs: 'Revuelto de fin de semana: 3 huevos ecológicos con pavo ahumado natural, tomates cherry y cebollino fresco en AOVE.',
       lunch: 'Mediterranean seafood grill: Calamari and sea bass with a massive Greek salad (cucumber, olives, bell peppers, olive oil; no cow feta).',
+      lunchEs: 'Parrillada mediterránea: Calamar y lubina con gran ensalada griega (pepino, aceitunas, pimiento y AOVE; sin queso de vaca).',
       snack: 'Handful of raw macadamia nuts + chilled hibiscus iced tea with fresh mint (sugar-free).',
+      snackEs: 'Puñado de nueces de macadamia crudas + té frío de hibisco con menta fresca sin azúcar.',
       dinner: 'Grilled tender chicken skewers (shish tawook style, garlic and olive oil marinade) with grilled eggplant and tahini dip.',
-      bedtimeTea: 'Warm lemon verbena & chamomile tea.'
+      dinnerEs: 'Brochetas tiernas de pollo a la parrilla marinadas en ajo y AOVE con berenjena asada y salsa tahini.',
+      bedtimeTea: 'Warm lemon verbena & chamomile tea.',
+      bedtimeTeaEs: 'Infusión tibia de hierba luisa y manzanilla.'
     },
     {
       day: 7,
       dayName: 'Sunday',
+      dayNameEs: 'Domingo',
       themeEn: 'Longevity Autophagy & Deep Gastrointestinal Rest',
-      themeEs: 'Autofagia de Longevidad & Descanso Gastrointestinal',
+      themeEs: 'Autofagia de Longevidad y Descanso Gastrointestinal',
       breakfast: 'Fasting friendly morning: Large glass of filtered water with pinch of Celtic salt -> 10:00 AM: 2 soft-boiled eggs with fresh avocado and arugula.',
+      breakfastEs: 'Mañana suave: Vaso grande de agua filtrada con pizca de sal marina -> 10:00: 2 huevos pasados por agua con aguacate y rúcula.',
       lunch: 'Plate Sequencing: Massaged kale salad with lemon and olive oil -> 180g grilled wild tuna steak with sesame crust -> 1/3 cup chilled brown rice.',
+      lunchEs: 'Orden 1-2-3: Ensalada de kale masajeado con limón y AOVE -> 180g de atún salvaje a la plancha con sésamo -> 1/3 taza de arroz integral enfriado.',
       snack: '2 squares of >85% single-origin dark chocolate + warm cinnamon rooibos tea.',
+      snackEs: '2 onzas de chocolate negro >85% + infusión tibia de rooibos con canela.',
       dinner: 'Mineral-rich vegetable broth with poached chicken shreds, ginger root, and baby bok choy.',
-      bedtimeTea: 'Pure German chamomile flower infusion.'
+      dinnerEs: 'Caldo mineral de verduras con pollo desmenuzado, raíz de jengibre y pak choi al vapor.',
+      bedtimeTea: 'Pure German chamomile flower infusion.',
+      bedtimeTeaEs: 'Infusión pura de flor de manzanilla.'
     }
   ];
 
@@ -1417,7 +1498,7 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
       },
       {
         questionEn: 'Does a coffee taken after 1:00 PM make you feel jittery, anxious, or interfere with your sleep onset at night?',
-        rationale: 'Directly validates ADORA2A adenosine receptor sensitivity and CYP1A2 slow clearance.'
+        rationale: 'Directly validates ADORA2A adenosine receptor sensitivity and caffeine neuro-arousal.'
       }
     ],
     actionPlanPhases: [
@@ -1436,33 +1517,45 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
     ]
   };
 
-  // Dynamically compute risk flags from actual genotype evaluation
+  // Compute 24Genomics-only Diet Effectiveness (5 Strategies) & Weight Rebound Risk (%)
+  const dietEffectivenessProfile = evaluate24gDietEffectiveness(g, { rawGsa24Snps });
+  const weightReboundProfile = evaluate24gWeightReboundRisk(g, { rawGsa24Snps });
+
+  // Compute 24Genomics-only 9-Domain Genetic Results Overview (PDF + auto GSA-24 RAW ready)
+  const nutrigenOverview24g = evaluate24gOverviewDomains({
+    sampleCode,
+    genotypes: g,
+    nativeTraits: inputData.nativeTraits,
+    rawGsa24Snps,
+    anthropometrics: inputData.anthropometrics,
+    dietEffectivenessProfile,
+    weightReboundProfile,
+  });
+
+  // Dynamically compute risk flags from actual 24Genomics genotype & 9-domain evaluation
   const riskFlags = {
     mthfrRisk: hasMthfrTT ? 'HIGH' : hasMthfrCT ? 'MODERATE' : 'LOW',
     mcm6Intolerant: hasLactoseIntolerance,
     mc4rLowSatiety: hasMc4rVariant,
     irs1Resistant: hasIrs1TT,
     cyp4f2Risk: hasVitEToxicityRisk,
-    caffeineSensitive: hasCaffeineAnxiety || hasSlowCaffeineClearance
+    caffeineSensitive: hasCaffeineAnxiety || hasSlowCaffeineClearance,
+    ...(nutrigenOverview24g.derivedRiskFlags || {}),
   };
 
-  // Dynamically evaluated Master Food Catalog (Fagron-inspired standard)
+  // Dynamically evaluated Master Food Catalog (strictly filtered by 24Genomics flags)
   const masterFoodItemsEvaluated = MASTER_FOOD_CATALOG.map(f => evaluateFoodForGeneticProfile(f, riskFlags));
 
-  // Sourced directly from Fagron Master Catalog via personalized genetic filtering
+  // Personalized supermarket aisles filtered by 24Genomics genetic profile
   const dynamicGroceryAisles = getPersonalizedGroceryAisles(riskFlags);
 
   const fagron17SubfamilyMatrix = getFagron17SubfamilyMatrix(riskFlags);
 
-  // Compute Ancestral Metabolic Compatibility (Indus Valley / Haplogroup M2a'b vs Modern Mismatch)
+  // Compute Ancestral Metabolic Compatibility
   const ancestralMetabolicProfile = evaluateAncestralMetabolicCompatibility({
     ancestry: inputData.ancestry || patientDefaults.ancestry || {},
     snps: g
   });
-
-  // Compute 24Genomics-only Diet Effectiveness (%) & Weight Rebound Risk (%)
-  const dietEffectivenessProfile = evaluate24gDietEffectiveness(g);
-  const weightReboundProfile = evaluate24gWeightReboundRisk(g);
 
   return {
     patient: {
@@ -1474,6 +1567,8 @@ export function evaluateNutrigenomicProfile(inputData = {}) {
       analysisDate
     },
     genotypesEvaluated: g,
+    rawGsa24Snps,
+    nutrigenOverview24g,
     ancestralMetabolicProfile,
     dietEffectivenessProfile,
     weightReboundProfile,
