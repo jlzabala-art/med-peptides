@@ -112,12 +112,27 @@ export default function ArticleContextualFooter({
   const canonicalUrl = `https://www.atlashealth-services.com/blog/${post?.slug || ''}`;
 
   const copyLink = () => {
-    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
-    navigator.clipboard.writeText(canonicalUrl).then(() => {
+    if (typeof window === 'undefined') return;
+    const onDone = () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
       setShareOpen(false);
-    }).catch(() => {});
+    };
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(canonicalUrl).then(onDone).catch(() => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = canonicalUrl;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          onDone();
+        } catch {}
+      });
+    }
   };
 
   const handleOpenArticleAi = () => {
@@ -136,24 +151,77 @@ export default function ArticleContextualFooter({
     );
   };
 
+  const catObj = normalizeBlogCategory(post?.category);
+  const catLabel = isEs && catObj.labelEs ? catObj.labelEs : catObj.label;
+  const visibleTags = Array.isArray(post?.tags) ? post.tags.filter(Boolean).slice(0, 6) : [];
+
   return (
     <>
-      <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 92 }}>
+      <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 74, paddingTop: 18 }}>
         <div className="acf-inner">
+          {/* Compact 1-line Category + Tags bar */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              flexWrap: 'wrap',
+              marginBottom: 14,
+              paddingBottom: 10,
+              borderBottom: '1px solid #e8eaed',
+            }}
+          >
+            <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: 2 }}>
+              {isEs ? 'Tema:' : 'Topic:'}
+            </span>
+            <Link
+              href={`/blog/topic/${catObj.id}`}
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: '#1a73e8',
+                background: '#e8f0fe',
+                padding: '2px 9px',
+                borderRadius: 999,
+                textDecoration: 'none',
+              }}
+            >
+              {catLabel}
+            </Link>
+            {visibleTags.map((tag) => (
+              <Link
+                key={tag}
+                href={`/blog?q=${encodeURIComponent(tag)}`}
+                style={{
+                  fontSize: '0.71rem',
+                  fontWeight: 500,
+                  color: '#5f6368',
+                  background: '#f8f9fa',
+                  border: '1px solid #e2e8f0',
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  textDecoration: 'none',
+                }}
+              >
+                #{tag}
+              </Link>
+            ))}
+          </div>
+
           {relatedCards.length > 0 && (
-            <div style={{ marginBottom: '20px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+            <div style={{ marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   {isEs ? 'Siguientes Lecturas · Atlas Blog' : 'Next Steps · Related Reading'}
                 </span>
                 <Link
-                  href={`/blog/topic/${normalizeBlogCategory(post?.category).id}`}
-                  style={{ fontSize: '0.78rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
+                  href={`/blog/topic/${catObj.id}`}
+                  style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
                 >
                   {isEs ? 'Ver tema completo →' : 'View Topic Hub →'}
                 </Link>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
                 {relatedCards.map((card) => (
                   <Link
                     key={card.key}
@@ -162,7 +230,7 @@ export default function ArticleContextualFooter({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      padding: '16px',
+                      padding: '12px 14px',
                       borderRadius: '10px',
                       background: '#ffffff',
                       border: '1px solid #dadce0',
@@ -221,27 +289,27 @@ export default function ArticleContextualFooter({
         </div>
       </footer>
 
-      {/* ── Floating Blog Context Dock (matches /p/* and /pricing/* GCP UX) ── */}
+      {/* ── Compact Floating Blog Context Dock ── */}
       <div
         role="region"
         aria-label="Article quick actions"
         style={{
           position: 'fixed',
-          bottom: 14,
+          bottom: 10,
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 90,
-          width: 'min(940px, calc(100% - 24px))',
+          width: 'min(860px, calc(100% - 20px))',
           background: 'rgba(255, 255, 255, 0.96)',
           backdropFilter: 'blur(10px)',
           border: '1px solid #dadce0',
-          borderRadius: 14,
-          boxShadow: '0 8px 28px rgba(15, 23, 42, 0.12)',
-          padding: '8px 12px',
+          borderRadius: 12,
+          boxShadow: '0 6px 22px rgba(15, 23, 42, 0.1)',
+          padding: '6px 10px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 10,
+          gap: 8,
           flexWrap: 'wrap',
         }}
       >
