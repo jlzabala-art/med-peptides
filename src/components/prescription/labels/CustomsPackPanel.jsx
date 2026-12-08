@@ -26,18 +26,23 @@ function detectCustomsCountry(sourceRx = {}, currentItem = {}) {
     sourceRx?.country,
     sourceRx?.shippingCountry,
     sourceRx?.patientCountry,
+    sourceRx?.doctorCountry,
+    sourceRx?.patient?.country,
+    sourceRx?.shippingAddress?.country,
     sourceRx?.address,
     sourceRx?.patientAddress,
+    sourceRx?.patient?.address,
     currentItem?.country,
     sourceRx?.patientPhone,
+    sourceRx?.patient?.phone,
     currentItem?.patientPhone,
   ]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
 
-  if (hay.includes('kuwait') || hay.includes('+965') || hay.includes('kw')) return 'Kuwait';
-  if (hay.includes('qatar') || hay.includes('+974') || hay.includes('qa')) return 'Qatar';
+  if (hay.includes('kuwait') || hay.includes('+965')) return 'Kuwait';
+  if (hay.includes('qatar') || hay.includes('+974')) return 'Qatar';
   return '';
 }
 
@@ -74,10 +79,10 @@ export default function CustomsPackPanel({
   });
 
   const [consignee, setConsignee] = useState({
-    name: sourceRx?.patientName || currentItem?.patientName || '',
-    address: sourceRx?.patientAddress || sourceRx?.address || '',
-    phone: sourceRx?.patientPhone || currentItem?.patientPhone || '',
-    civilId: sourceRx?.civilId || sourceRx?.nationalId || '',
+    name: sourceRx?.patientName || sourceRx?.patient?.name || currentItem?.patientName || '',
+    address: sourceRx?.patientAddress || sourceRx?.patient?.address || sourceRx?.address || '',
+    phone: sourceRx?.patientPhone || sourceRx?.patient?.phone || currentItem?.patientPhone || '',
+    civilId: sourceRx?.civilId || sourceRx?.nationalId || sourceRx?.patient?.civilId || '',
   });
 
   const defaultCustomsName = useMemo(() => {
