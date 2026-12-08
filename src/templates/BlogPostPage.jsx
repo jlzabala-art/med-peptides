@@ -793,9 +793,9 @@ useEffect(() => {
 
       {/* Main Content Layout */}
       <div className="page-container" style={{ marginTop: '2rem', marginBottom: '2rem' }}>
-        <div className="grid-2-sidebar">
+        <div style={{ maxWidth: '840px', margin: '0 auto', width: '100%' }}>
           {/* Article Body */}
-          <article style={{ fontSize: '1.06rem', lineHeight: '1.8', color: 'var(--text-main)', maxWidth: '66ch', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: 'clamp(1.25rem, 3vw, 2.25rem)' }}>
+          <article style={{ fontSize: '1.06rem', lineHeight: '1.8', color: 'var(--text-main)', width: '100%', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: 'clamp(1.25rem, 3vw, 2.5rem)' }}>
             <MobileArticleToc headings={headings} activeId={activeHeadingId} isEs={isEs} />
             <ClinicalTakeawayBox post={post} isEs={isEs} />
             {/* Featured Image — centered 16:9 editorial framing (GCP UX) */}
@@ -1088,49 +1088,6 @@ useEffect(() => {
               >
                 <Check size={16} />
                 {shareToast === 'copied' ? 'Link copied to clipboard' : 'Article shared!'}
-              </div>
-            )}
-            {nextInSeries && (
-              <div
-                style={{
-                  marginTop: '2rem',
-                  padding: '16px 18px',
-                  borderRadius: '10px',
-                  border: '1px solid #e2e8f0',
-                  background: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div style={{ minWidth: 0, flex: '1 1 240px' }}>
-                  <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#0d9488' }}>
-                    {isEs ? 'Siguiente Lectura Recomendada' : 'Continue This Topic · Next Read'}
-                  </div>
-                  <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{nextInSeries.title}</div>
-                  <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 2 }}>
-                    {nextInSeries.readTime || 6} {isEs ? 'min lectura' : 'min read'}
-                  </div>
-                </div>
-                <div style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Link
-                    href={`/blog/topic/${normalizeBlogCategory(post.category).id}`}
-                    className="gcp-btn-secondary"
-                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    <span>{isEs ? 'Ver Tema Completo' : 'View Topic Hub'}</span>
-                  </Link>
-                  <Link
-                    href={`/blog/${nextInSeries.slug}`}
-                    className="gcp-btn-primary"
-                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    <span>{isEs ? 'Leer Siguiente' : 'Read Next'}</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
               </div>
             )}
           </article>

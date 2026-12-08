@@ -63,20 +63,26 @@ export default function ArticleContextualFooter({
     };
   }, [post?.slug, post?.category, post?.title]);
 
-  // Unified symmetric 3-column Related Reading list (combine Algolia + same-category posts)
+  // Unified symmetric 3-column Related Reading list (blog articles ONLY, zero product/collection leaks)
   const relatedCards = useMemo(() => {
     const seen = new Set([post?.slug]);
     const out = [];
+    const cleanTitle = (t) => String(t || '').replace(/\s*\|\s*Atlas.*$/i, '').trim();
 
     for (const item of recommended) {
       const slug = item.slug || item.objectID;
-      if (!slug || seen.has(slug)) continue;
+      const href = item.url || `/blog/${slug}`;
+      const isBlogUrl = href.startsWith('/blog/') || (!item.url && !/collection|drip|vial|pellet/i.test(String(item.title || '')));
+      if (!slug || seen.has(slug) || !isBlogUrl) continue;
       seen.add(slug);
+      const matched = (allPosts || []).find((p) => p?.slug === slug);
+      const c = normalizeBlogCategory(matched?.category || item.category || post?.category);
       out.push({
         key: slug,
-        href: item.url || `/blog/${slug}`,
-        title: item.title || item.name || slug,
-        category: item.category || (isEs ? 'Artículo' : 'Article'),
+        href,
+        title: cleanTitle(matched?.title || item.title || item.name || slug),
+        category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
+        readTime: matched?.readTime || 6,
       });
       if (out.length >= 3) return out;
     }
@@ -94,8 +100,9 @@ export default function ArticleContextualFooter({
       out.push({
         key: p.slug,
         href: `/blog/${p.slug}`,
-        title: p.title,
+        title: cleanTitle(p.title),
         category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
+        readTime: p.readTime || 6,
       });
       if (out.length >= 3) break;
     }
@@ -134,19 +141,19 @@ export default function ArticleContextualFooter({
       <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 92 }}>
         <div className="acf-inner">
           {relatedCards.length > 0 && (
-            <div
-              style={{
-                background: '#ffffff',
-                border: '1px solid #dadce0',
-                borderRadius: '12px',
-                padding: '16px 18px',
-                marginBottom: '16px',
-              }}
-            >
-              <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>
-                {isEs ? 'Lecturas Relacionadas' : 'Related Reading'}
+            <div style={{ marginBottom: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: 10, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  {isEs ? 'Siguientes Lecturas · Atlas Blog' : 'Next Steps · Related Reading'}
+                </span>
+                <Link
+                  href={`/blog/topic/${normalizeBlogCategory(post?.category).id}`}
+                  style={{ fontSize: '0.78rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
+                >
+                  {isEs ? 'Ver tema completo →' : 'View Topic Hub →'}
+                </Link>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
                 {relatedCards.map((card) => (
                   <Link
                     key={card.key}
@@ -155,18 +162,38 @@ export default function ArticleContextualFooter({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      padding: '12px 14px',
-                      borderRadius: '8px',
-                      background: '#f8f9fa',
+                      padding: '16px',
+                      borderRadius: '10px',
+                      background: '#ffffff',
                       border: '1px solid #dadce0',
                       textDecoration: 'none',
                       color: '#202124',
+                      transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
                     }}
                   >
-                    <div style={{ fontSize: '0.86rem', fontWeight: 700, lineHeight: 1.38, marginBottom: '6px' }}>
-                      {card.title}
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: '8px' }}>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            color: '#1a73e8',
+                            background: '#e8f0fe',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                          }}
+                        >
+                          {card.category}
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: '#5f6368' }}>
+                          {card.readTime || 6} min
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, lineHeight: 1.4, color: '#202124', marginBottom: '10px' }}>
+                        {card.title}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: '#5f6368', fontWeight: 600 }}>
+                    <div style={{ fontSize: '0.78rem', color: '#1a73e8', fontWeight: 600 }}>
                       {isEs ? 'Leer artículo →' : 'Read article →'}
                     </div>
                   </Link>

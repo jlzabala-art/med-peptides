@@ -17,7 +17,7 @@ export default function LatestArticles() {
   const latestPosts = useMemo(() => {
     return [...blogPosts]
       .sort((a, b) => new Date(b.publishDate) - new Date(a.publishDate))
-      .slice(0, 2);
+      .slice(0, 3);
   }, [blogPosts]);
 
   if (latestPosts.length === 0) return null;
@@ -61,15 +61,15 @@ export default function LatestArticles() {
               }}
             >
               <BookOpen size={13} aria-hidden="true" />
-              {isEs ? 'Academia Científica' : 'Academy Insights'}
+              {isEs ? 'Atlas Blog' : 'Atlas Blog'}
             </span>
             <h2 style={{ margin: '4px 0 0', fontSize: '1.35rem', fontWeight: 700, color: '#202124' }}>
-              {isEs ? 'Últimas Investigaciones y Artículos' : 'Latest Research & Insights'}
+              {isEs ? 'Últimos Artículos' : 'Latest Articles'}
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: '#5f6368' }}>
               {isEs
-                ? 'Artículos científicos revisados, mecanismos fisiológicos y guías clínicas.'
-                : 'Peer-reviewed scientific articles, physiological mechanisms, and clinical insights.'}
+                ? 'Guías claras y basadas en evidencia sobre longevidad, metabolismo y bienestar.'
+                : 'Clear, evidence-backed guides on longevity, metabolism, and cellular wellness.'}
             </p>
           </div>
 
