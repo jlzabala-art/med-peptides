@@ -180,8 +180,6 @@ export default function BlogPage({ initialPosts = null }) {
         }}
       >
         <PageHeroCard
-          brandRight="ATLAS BLOG"
-          badges={[`${blogPosts.length} ${isEs ? 'Artículos' : 'Articles'}`, `${activeCatCount} ${isEs ? 'Temas' : 'Topics'}`]}
           metaItems={[{ label: isEs ? 'AUDIENCIA:' : 'AUDIENCE:', value: isEs ? 'Todos los perfiles' : 'All Profiles & Readers' }]}
           title={
             activeCategory === 'saved'
@@ -208,7 +206,13 @@ export default function BlogPage({ initialPosts = null }) {
           filters={activeChips}
         />
 
-        <div className="atlas-chip-rail" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div className="atlas-chip-rail atlas-chip-rail-mobile-only">
+          <style>{`
+            .atlas-chip-rail-mobile-only { display: none; }
+            @media (max-width: 900px) {
+              .atlas-chip-rail-mobile-only { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+            }
+          `}</style>
           <button
             type="button"
             onClick={() => setActiveCategory('All')}
