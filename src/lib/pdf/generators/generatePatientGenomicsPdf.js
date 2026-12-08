@@ -21,6 +21,7 @@ import {
   drawPdfRadarChart,
   pdfColors
 } from '@/lib/pdf/clinicalPdfKit';
+import { drawGeneBitesAssociation } from '@/lib/pdf/drawGeneBitesAssociation';
 
 export async function generatePatientGenomicsPdf({
   sampleId,
@@ -798,6 +799,14 @@ export async function generatePatientGenomicsPdf({
       });
     }
 
+    await drawGeneBitesAssociation(pdfDoc, page1, {
+      isEs,
+      font: helvetica,
+      color: mutedSlate,
+      y: 14,
+      rightMargin: qrImage ? 132 : 36,
+    });
+
     // =========================================================================
     // PAGE 2: PATHWAY 1 · PERSONALIZED COMMERCIAL SUPPLEMENT RECOMMENDATION (OTC)
     // =========================================================================
@@ -853,7 +862,7 @@ export async function generatePatientGenomicsPdf({
     });
 
     y2 -= 11;
-    page2.drawText('Genetically Matched Over-the-Counter Supplements Available for Local Purchase in Qatar & GCC Pharmacies', {
+    page2.drawText('Genetically Matched Over-the-Counter Supplements Available at Licensed Local Pharmacies', {
       x: 36,
       y: y2,
       size: 7.2,
@@ -871,7 +880,7 @@ export async function generatePatientGenomicsPdf({
 
     // Metadata Ribbon
     y2 -= 12;
-    page2.drawText(`PATIENT: ${patientName} (Specimen: ${sampleId})   |   TERRITORY: State of Qatar (Doha OTC)   |   PROTOCOL: 60-Day Commercial OTC Regimen`, {
+    page2.drawText(`PATIENT: ${patientName} (Specimen: ${sampleId})   |   SCOPE: International Clinical OTC Guide   |   PROTOCOL: 60-Day Commercial OTC Regimen`, {
       x: 36,
       y: y2,
       size: 7.2,
@@ -1271,7 +1280,7 @@ export async function generatePatientGenomicsPdf({
 
     // Row 5: Metadata Ribbon
     y3 -= 12;
-    page3.drawText(`PRESCRIPTION REF: RX-DNA-COMP-8821   |   PATIENT: ${patientName} (Specimen: ${sampleId})   |   TERRITORY: State of Qatar`, {
+    page3.drawText(`PRESCRIPTION REF: RX-DNA-COMP-8821   |   PATIENT: ${patientName} (Specimen: ${sampleId})   |   SCOPE: International Compounding`, {
       x: 36,
       y: y3,
       size: 7.2,
@@ -1706,7 +1715,7 @@ export async function generatePatientGenomicsPdf({
       color: darkSlate
     });
 
-    page3.drawText('Territory Jurisdiction: State of Qatar   ·   Issue Date: ____ / ____ / 2026', {
+    page3.drawText('Jurisdiction: International Clinical Practice   ·   Issue Date: ____ / ____ / 2026', {
       x: 44,
       y: y3 + 10,
       size: 6.2,

@@ -391,6 +391,7 @@ export async function POST(request) {
       id: rxRef.id,
       code: cleanCode,
       rxCode: cleanCode,
+      prescriptionNumber: String(safe.prescriptionNumber || cleanCode).replace(/^#/, '').trim() || cleanCode,
       patientId: safe.patientId || patientRef.id,
       patientName: cleanPatientName,
       doctorId: resolvedDocClinic.doctorId,
@@ -461,6 +462,7 @@ export async function POST(request) {
 
     try {
       invalidateRxCache?.(rxRef.id);
+      if (cleanCode && cleanCode !== rxRef.id) invalidateRxCache?.(cleanCode);
     } catch {
       // non-fatal
     }

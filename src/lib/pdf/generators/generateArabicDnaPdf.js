@@ -25,6 +25,7 @@ import {
   drawRtlWrappedBlock,
 } from '@/lib/pdf/arabicPdfHelper';
 import { drawPdfDonutGauge } from '@/lib/pdf/clinicalPdfKit';
+import { drawGeneBitesAssociation } from '@/lib/pdf/drawGeneBitesAssociation';
 
 const A4_WIDTH = 595.28;
 const A4_HEIGHT = 841.89;
@@ -177,6 +178,12 @@ export async function generateArabicDnaPdf({
 
   // ── PAGE 1: Cover Summary + Diet Ranking + 5 Body Priorities ──────────────────
   const p1 = pdfDoc.addPage([A4_WIDTH, A4_HEIGHT]);
+  await drawGeneBitesAssociation(pdfDoc, p1, {
+    font: arRegular,
+    color: GCP_MUTED,
+    y: 14,
+    rightMargin: 36,
+  });
   drawRtlHeaderBanner(p1, {
     kicker: mode === 'mealplan' ? 'خطة الوجبات والأطعمة الجينية (RTL)' : 'ملف التغذية والمكملات الجيني (RTL)',
     title: 'تقرير التغذية الدقيقة المبني على الحمض النووي',

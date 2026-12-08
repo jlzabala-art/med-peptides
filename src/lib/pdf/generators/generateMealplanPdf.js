@@ -21,6 +21,7 @@ import {
   drawPdfRadarChart,
   pdfColors
 } from '@/lib/pdf/clinicalPdfKit';
+import { drawGeneBitesAssociation } from '@/lib/pdf/drawGeneBitesAssociation';
 
 export async function generateMealplanPdf({
   sampleId,
@@ -29,6 +30,7 @@ export async function generateMealplanPdf({
   clinicName,
   mealPlanPartner,
   includeOriginal = false,
+  full = false,
   audience = 'patient',
   nutritionistToken = null,
   lang = 'en',
@@ -36,6 +38,8 @@ export async function generateMealplanPdf({
 }) {
     const isNutritionist = audience === 'nutritionist';
     const isEs = lang === 'es';
+    const compactMode = !isNutritionist && !full;
+    const resolvedPartner = mealPlanPartner || 'GeneBites®';
     const effectiveIncludeOriginal = isNutritionist && includeOriginal;
     // Canonical repository lookup (Firestore & 4-tier cache cascade)
     const storedReport = await getGenomicReport(sampleId);
@@ -209,8 +213,8 @@ export async function generateMealplanPdf({
       { label: isEs ? 'Secuenciación Illumina NGS' : 'Illumina NGS Sequencing', bg: rgb(241 / 255, 243 / 255, 244 / 255), border: cardBorder, text: darkSlate },
       {
         label: isEs
-          ? (isNutritionist ? 'Dossier Clínico Completo (24Genomics)' : 'Guía de Precisión 16 Páginas (24Genomics)')
-          : (isNutritionist ? 'Complete Merged Dossier (24Genomics)' : '16-Page Precision Guide (24Genomics)'),
+          ? (isNutritionist ? 'Dossier Clínico Completo (24Genomics)' : compactMode ? 'Guía Ejecutiva (24Genomics)' : 'Guía de Precisión 16 Páginas (24Genomics)')
+          : (isNutritionist ? 'Complete Merged Dossier (24Genomics)' : compactMode ? 'Executive Guide (24Genomics)' : '16-Page Precision Guide (24Genomics)'),
         bg: rgb(232 / 255, 240 / 255, 254 / 255), border: rgb(210 / 255, 227 / 255, 252 / 255), text: googleBlue
       }
     ];
@@ -299,10 +303,10 @@ export async function generateMealplanPdf({
     coverPage.drawText(isEs ? 'Tecnología:' : 'Technology:', { x: c2Label, y: rowY, size: 7.5, font: helveticaBold, color: mutedSlate });
     coverPage.drawText('Illumina GSA-24 Microarray', { x: c2Val, y: rowY, size: 7.8, font: helvetica, color: darkSlate });
 
-    // Row 4: Catering Service & Issue Date
+    // Row 4: Nutrition Partner & Issue Date
     rowY -= 18;
-    coverPage.drawText(isEs ? 'Clínica / Partner:' : 'Catering Service:', { x: c1Label, y: rowY, size: 7.5, font: helveticaBold, color: mutedSlate });
-    coverPage.drawText(mealPlanPartner, { x: c1Val, y: rowY, size: 7.8, font: helvetica, color: darkSlate });
+    coverPage.drawText(isEs ? 'Partner de Nutrición:' : 'Nutrition Partner:', { x: c1Label, y: rowY, size: 7.5, font: helveticaBold, color: mutedSlate });
+    coverPage.drawText(resolvedPartner, { x: c1Val, y: rowY, size: 7.8, font: helvetica, color: darkSlate });
 
     coverPage.drawText(isEs ? 'Fecha Emisión:' : 'Issue Date:', { x: c2Label, y: rowY, size: 7.5, font: helveticaBold, color: mutedSlate });
     const issueDateText = `${plan.patient?.analysisDate || '2026'} · ${isEs ? 'Edición Precisión' : 'Precision Edition'}`;
@@ -572,6 +576,13 @@ export async function generateMealplanPdf({
       font: helveticaBold,
       color: mutedSlate
     });
+    await drawGeneBitesAssociation(pdfDoc, coverPage, {
+      isEs,
+      font: helvetica,
+      color: mutedSlate,
+      y: 20,
+      rightMargin: 36,
+    });
 
     // =========================================================================
     // =========================================================================
@@ -579,7 +590,7 @@ export async function generateMealplanPdf({
     // PAGE 2: 2-STEP METHODOLOGY & ANCESTRY × NUTRITION SYNTHESIS
     // =========================================================================
     const anc = plan?.ancestralMetabolicProfile;
-    if (anc) {
+    if (!compactMode && anc) {
       const ancPage = pdfDoc.addPage([595.28, 841.89]);
       const { width: aW, height: aH } = ancPage.getSize();
       ancPage.drawRectangle({ x: 0, y: aH - 8, width: aW, height: 8, color: navyPrimary });
@@ -1137,7 +1148,7 @@ export async function generateMealplanPdf({
       );
     };
 
-    if (overview24g?.overviewDomains?.length) {
+    if (!compactMode && overview24g?.overviewDomains?.length) {
       renderOverviewPage({
         pageNumber: 3,
         subtitle: isEs
@@ -2712,7 +2723,7 @@ export async function generateMealplanPdf({
       }
     ];
 
-    matrixChunks.forEach((chunk) => {
+    if (!compactMode) matrixChunks.forEach((chunk) => {
       const pageGrocery = pdfDoc.addPage([595.28, 841.89]);
       const { width: pgWidth, height: pgHeight } = pageGrocery.getSize();
 
@@ -2865,6 +2876,7 @@ export async function generateMealplanPdf({
     // =========================================================================
     // PAGE 8: YOUR 5 TARGETED NUTRIENTS EXPLAINED SIMPLY
     // =========================================================================
+    if (!compactMode) {
     const suppPage1 = pdfDoc.addPage([595.28, 841.89]);
     const { width: sp1Width, height: sp1Height } = suppPage1.getSize();
 
@@ -3376,6 +3388,7 @@ export async function generateMealplanPdf({
         : 'Page 15 of 16 · Atlas Health Services · Personalized Supplement Guide · Designed for clarity & adherence · www.atlashealthservices.com',
       { x: 36, y: 18, size: 7.0, font: helvetica, color: mutedSlate }
     );
+    }
 
     // =========================================================================
     // PAGE 14: ONE-PAGE FRIDGE CHEAT SHEET (PRINT & STICK ON YOUR FRIDGE)

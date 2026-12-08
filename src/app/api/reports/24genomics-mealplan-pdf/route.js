@@ -39,6 +39,7 @@ export async function GET(request) {
           }
         : null;
     const audience = searchParams.get('audience') === 'nutritionist' ? 'nutritionist' : 'patient';
+    const full = searchParams.get('full') === 'true';
     const includeOriginal =
       audience === 'nutritionist' &&
       searchParams.get('full') !== 'false' &&
@@ -64,6 +65,7 @@ export async function GET(request) {
             clinicName,
             mealPlanPartner,
             includeOriginal,
+            full,
             audience,
             nutritionistToken,
             lang,
