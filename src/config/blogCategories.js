@@ -14,7 +14,7 @@ export const BLOG_CATEGORIES = [
     shortLabel: 'Recovery',
     shortLabelEs: 'Recuperación',
     emoji: '⚡',
-    aliases: ['recovery & repair', 'recovery', 'tissue repair', 'performance', 'peptide therapeutics', 'peptides'],
+    aliases: ['recovery & repair', 'recovery', 'tissue repair', 'performance', 'peptide therapeutics', 'peptides', 'education'],
   },
   {
     id: 'metabolic',

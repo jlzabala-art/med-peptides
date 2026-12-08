@@ -89,11 +89,30 @@ export default function ArticleContextualFooter({
 
     const published = (allPosts || []).filter((p) => p && p.status !== 'draft' && p.slug);
     const currentCatId = normalizeBlogCategory(post?.category).id;
-    const ordered = [
-      ...published.filter((p) => normalizeBlogCategory(p.category).id === currentCatId),
-      ...published,
-    ];
-    for (const p of ordered) {
+    const currentTags = new Set((post?.tags || []).map((t) => String(t).toLowerCase().trim()).filter(Boolean));
+    const titleWords = new Set(
+      String(post?.title || '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 4)
+    );
+
+    const scored = published
+      .map((p) => {
+        let score = 0;
+        if (normalizeBlogCategory(p.category).id === currentCatId) score += 2;
+        for (const t of p.tags || []) {
+          if (currentTags.has(String(t).toLowerCase().trim())) score += 3;
+        }
+        for (const w of String(p.title || '').toLowerCase().split(/[^a-z0-9]+/)) {
+          if (titleWords.has(w)) score += 1;
+        }
+        return { p, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.p);
+
+    for (const p of scored) {
       if (seen.has(p.slug)) continue;
       seen.add(p.slug);
       const c = normalizeBlogCategory(p.category);
@@ -157,7 +176,7 @@ export default function ArticleContextualFooter({
 
   return (
     <>
-      <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 74, paddingTop: 18 }}>
+      <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 64, paddingTop: 6 }}>
         <div className="acf-inner">
           {/* Compact 1-line Category + Tags bar */}
           <div
@@ -214,12 +233,20 @@ export default function ArticleContextualFooter({
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   {isEs ? 'Siguientes Lecturas · Atlas Blog' : 'Next Steps · Related Reading'}
                 </span>
-                <Link
-                  href={`/blog/topic/${catObj.id}`}
-                  style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
-                >
-                  {isEs ? 'Ver tema completo →' : 'View Topic Hub →'}
-                </Link>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                  <Link
+                    href="/blog"
+                    style={{ fontSize: '0.75rem', fontWeight: 600, color: '#5f6368', textDecoration: 'none' }}
+                  >
+                    {isEs ? '← Volver a Atlas Blog' : '← Back to Atlas Blog'}
+                  </Link>
+                  <Link
+                    href={`/blog/topic/${catObj.id}`}
+                    style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
+                  >
+                    {isEs ? 'Ver tema completo →' : 'View Topic Hub →'}
+                  </Link>
+                </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
                 {relatedCards.map((card) => (
@@ -279,6 +306,22 @@ export default function ArticleContextualFooter({
                 <a href={`https://www.linkedin.com/feed/update/${post.linkedInPostId}`} target="_blank" rel="noopener noreferrer">
                   {isEs ? 'Ver en LinkedIn ↗' : 'View on LinkedIn ↗'}
                 </a>
+              )}
+              {onOpenEditorial && (
+                <button
+                  type="button"
+                  onClick={onOpenEditorial}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    font: 'inherit',
+                    color: 'inherit',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isEs ? 'Estándares' : 'Standards'}
+                </button>
               )}
               <Link href="/blog">{isEs ? 'Todos los Artículos' : 'All Articles'}</Link>
               <Link href="/discover">{isEs ? 'Explorar' : 'Discover'}</Link>
@@ -375,17 +418,6 @@ export default function ArticleContextualFooter({
             >
               <FileDown size={13} />
               <span>PDF</span>
-            </button>
-          )}
-          {onOpenEditorial && (
-            <button
-              type="button"
-              className="gcp-btn-secondary"
-              onClick={onOpenEditorial}
-              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-            >
-              <ShieldCheck size={13} />
-              <span>{isEs ? 'Estándares' : 'Standards'}</span>
             </button>
           )}
 
