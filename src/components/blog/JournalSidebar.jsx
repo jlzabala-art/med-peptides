@@ -99,31 +99,8 @@ export default function JournalSidebar({
   };
 
   return (
-    <aside className="jrn-aside" aria-label="Clinical Journal navigation">
-      {/* 1. Journal search */}
-      <div className="jrn-card">
-        <form onSubmit={handleSearchSubmit} className="jrn-search" role="search">
-          <Search size={15} color="#5f6368" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={isEs ? 'Buscar en Atlas Blog…' : 'Search Atlas Blog…'}
-            aria-label={isEs ? 'Buscar en Atlas Blog' : 'Search Atlas Blog'}
-          />
-        </form>
-        {searchHits.length > 0 && (
-          <div className="jrn-search-results">
-            {searchHits.map((hit) => (
-              <Link key={hit.slug} href={`/blog/${hit.slug}`} className="jrn-search-item">
-                {hit.title}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 2. In this article (desktop TOC) */}
+    <aside className="jrn-aside" aria-label="Article table of contents">
+      {/* Minimalist In This Article TOC (distraction-free reading) */}
       {headings.length > 0 && (
         <div className="jrn-card jrn-toc-desktop">
           <h3 className="jrn-card-title">{isEs ? 'En este artículo' : 'In this article'}</h3>
@@ -139,107 +116,6 @@ export default function JournalSidebar({
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {/* 3. Categorized posts accordion */}
-      {categories.length > 0 && (
-        <div className="jrn-card">
-          <h3 className="jrn-card-title">
-            <span>{isEs ? 'Temas y Artículos' : 'Topics & Articles'}</span>
-            <Link href="/blog" className="jrn-cat-all" style={{ padding: 0 }}>
-              {isEs ? 'Todos' : 'All'} ({allPosts.filter((p) => p.status !== 'draft').length})
-            </Link>
-          </h3>
-          {categories.map((cat) => {
-            const isOpen = openCatId === cat.id;
-            const isCurrent = currentCat.id === cat.id;
-            return (
-              <div key={cat.id} className="jrn-cat">
-                <button
-                  type="button"
-                  className={`jrn-cat-btn ${isCurrent ? 'is-current' : ''}`}
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenCatId(isOpen ? null : cat.id)}
-                >
-                  <span>
-                    {cat.emoji} {isEs && cat.shortLabelEs ? cat.shortLabelEs : cat.shortLabel}
-                  </span>
-                  <span className="jrn-cat-count">{cat.posts.length}</span>
-                  <ChevronDown size={14} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', flexShrink: 0 }} />
-                </button>
-                {isOpen && (
-                  <ul className="jrn-cat-posts">
-                    {cat.posts.slice(0, 5).map((item) => (
-                      <li key={item.slug}>
-                        <Link
-                          href={`/blog/${item.slug}`}
-                          className={`jrn-post-link ${item.slug === post?.slug ? 'is-active' : ''}`}
-                        >
-                          {item.title}
-                        </Link>
-                      </li>
-                    ))}
-                    {cat.posts.length > 5 && (
-                      <li>
-                        <Link href={`/blog?category=${encodeURIComponent(cat.label)}`} className="jrn-cat-all">
-                          {isEs ? `Ver los ${cat.posts.length} artículos →` : `View all ${cat.posts.length} articles →`}
-                        </Link>
-                      </li>
-                    )}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 4. Contextual Next Steps (GCP UX — Patients & Physicians) */}
-      <div className="jrn-card" style={{ background: '#ffffff', border: '1px solid #dadce0' }}>
-        <h3 className="jrn-card-title" style={{ color: '#202124', marginBottom: 6 }}>
-          {isEs ? 'Aplicar esta Evidencia' : 'Apply This Clinical Evidence'}
-        </h3>
-        <p style={{ margin: '0 0 12px', fontSize: '0.79rem', color: '#5f6368', lineHeight: 1.5 }}>
-          {isEs
-            ? 'Conecta este tema con un triaje personalizado para pacientes o protocolos clínicos GMP para médicos.'
-            : 'Connect this topic with a personalized patient triage or GMP clinical protocols for physicians.'}
-        </p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <Link
-            href="/discover"
-            className="gcp-btn-primary"
-            style={{ width: '100%', justifyContent: 'center', fontSize: '0.8rem', minHeight: '38px', textDecoration: 'none', background: '#1a73e8', borderColor: '#1a73e8', color: '#ffffff' }}
-          >
-            {isEs ? 'Triaje B2C y Clínicas' : '60s Triage & Clinics'} <ArrowRight size={13} />
-          </Link>
-          <Link
-            href="/partners/doctors"
-            className="gcp-btn-secondary"
-            style={{ width: '100%', justifyContent: 'center', fontSize: '0.8rem', minHeight: '38px', textDecoration: 'none' }}
-          >
-            {isEs ? 'Portal Médicos y Compounding' : 'Physicians & Compounding'}
-          </Link>
-        </div>
-      </div>
-
-      {resourcesSlot}
-
-      {Array.isArray(post?.tags) && post.tags.length > 0 && (
-        <div className="jrn-card">
-          <h3 className="jrn-card-title">{isEs ? 'Áreas Temáticas' : 'Subject Areas'}</h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {post.tags.map((tag) => (
-              <Link
-                key={tag}
-                href={`/blog?q=${encodeURIComponent(tag)}`}
-                className="tag-pill"
-                style={{ textTransform: 'capitalize', fontSize: '0.72rem', padding: '3px 9px', textDecoration: 'none' }}
-              >
-                {tag}
-              </Link>
-            ))}
-          </div>
         </div>
       )}
     </aside>

@@ -160,15 +160,21 @@ const TipTool = ({ word }) => {
   );
 };
 
-// Helper to render paragraph content with TipTools for complicated words
-const renderParagraph = (text, complicatedWords = []) => {
+// Helper to render paragraph content with TipTools ONLY on the first occurrence of each glossary term
+const renderParagraph = (text, complicatedWords = [], seenTerms = null) => {
   if (!text) return null;
-  // Split preserving spaces
   const words = text.split(/(\s+)/);
   return words.map((w, i) => {
     const clean = w.trim();
     const isComplicated = (complicatedWords && complicatedWords.includes(clean)) || clean.length > 12;
     if (isComplicated && clean) {
+      const def = lookupGlossary(clean);
+      if (!def) return w;
+      const normKey = clean.toLowerCase().replace(/[^a-z0-9+-]/g, '');
+      if (seenTerms) {
+        if (seenTerms.has(normKey)) return w;
+        seenTerms.add(normKey);
+      }
       return <TipTool key={i} word={clean} />;
     }
     return w;
@@ -789,7 +795,7 @@ useEffect(() => {
       <div className="page-container" style={{ marginTop: '2rem', marginBottom: '2rem' }}>
         <div className="grid-2-sidebar">
           {/* Article Body */}
-          <article style={{ fontSize: '1.05rem', lineHeight: '1.78', color: 'var(--text-main)', maxWidth: '72ch', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: 'clamp(1.25rem, 3vw, 2.25rem)' }}>
+          <article style={{ fontSize: '1.06rem', lineHeight: '1.8', color: 'var(--text-main)', maxWidth: '66ch', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: 'clamp(1.25rem, 3vw, 2.25rem)' }}>
             <MobileArticleToc headings={headings} activeId={activeHeadingId} isEs={isEs} />
             <ClinicalTakeawayBox post={post} isEs={isEs} />
             {/* Featured Image — centered 16:9 editorial framing (GCP UX) */}
@@ -821,7 +827,9 @@ useEffect(() => {
               </div>
             )}
 
-            {post.body.map((section, idx) => {
+            {(() => {
+              const seenGlossaryTerms = new Set();
+              return post.body.map((section, idx) => {
               switch (section.type) {
                 case 'heading': {
                   const TagHeading = `h${section.level || 2}`;
@@ -875,7 +883,7 @@ useEffect(() => {
                 case 'paragraph':
                   return (
                     <p key={idx} style={{ marginBottom: '1.5rem', color: 'var(--text-main)' }}>
-                      {renderParagraph(section.content || section.text, post?.complicatedWords)}
+                      {renderParagraph(section.content || section.text, post?.complicatedWords, seenGlossaryTerms)}
                     </p>
                   );
                 case 'list': {
@@ -1049,7 +1057,8 @@ useEffect(() => {
                 default:
                   return null;
               }
-            })}
+              });
+            })()}
 
             <ReferencesAccordion post={post} isEs={isEs} />
 

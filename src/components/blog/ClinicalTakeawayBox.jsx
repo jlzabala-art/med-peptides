@@ -17,10 +17,9 @@ export default function ClinicalTakeawayBox({ post, isEs = false }) {
     <div
       style={{
         marginBottom: '1.75rem',
-        border: '1px solid #bfdbfe',
-        borderLeft: '4px solid #1a73e8',
+        border: '1px solid #e2e8f0',
         borderRadius: '10px',
-        background: '#f8fbff',
+        background: '#f8fafc',
         overflow: 'hidden',
       }}
     >
