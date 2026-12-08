@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Download, Check, Database, Printer, Share2, ExternalLink, Edit3 } from '@/lib/icons';
+import { Download, Check, Database, Printer, Share2, ExternalLink, Edit3, RotateCcw, Eye, Truck } from '@/lib/icons';
 import StatusBadge from '@/components/ui/StatusBadge';
 
 /**
@@ -38,6 +38,9 @@ export default function LabelActionFooter({
   copiedLink = false,
   copiedZpl = false,
   onEnterEdit,
+  onViewDeliveryDraft,
+  onViewShipping,
+  onCreateRefill,
   onSave,
   onDownloadMarkdown,
   onDownloadPdf,
@@ -102,6 +105,48 @@ export default function LabelActionFooter({
 
       {/* Action Buttons Group */}
       <div className="gcp-footer-actions-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'nowrap' }}>
+        {/* Quick-access single-task buttons when Editing (Katarzyna UX) */}
+        {isEditing && onViewDeliveryDraft && (
+          <button
+            type="button"
+            className="gcp-btn-secondary"
+            onClick={onViewDeliveryDraft}
+            style={{ fontWeight: 700 }}
+          >
+            <Eye size={14} />
+            <span>{isEs ? 'Ver Draft Etiqueta' : 'View Label Draft'}</span>
+          </button>
+        )}
+        {isEditing && onViewShipping && (
+          <button
+            type="button"
+            className="gcp-btn-secondary"
+            onClick={onViewShipping}
+            style={{ fontWeight: 700 }}
+          >
+            <Truck size={14} />
+            <span>{isEs ? 'Editar Shipping Label' : 'Edit Shipping Label'}</span>
+          </button>
+        )}
+
+        {/* Clear Create Refill Entry Point */}
+        {onCreateRefill && (
+          <button
+            type="button"
+            className="gcp-btn-secondary"
+            onClick={onCreateRefill}
+            style={{
+              color: '#0f766e',
+              borderColor: '#0d9488',
+              background: '#f0fdfa',
+              fontWeight: 700,
+            }}
+          >
+            <RotateCcw size={14} />
+            <span>{isEs ? 'Crear Refill' : 'Create Refill'}</span>
+          </button>
+        )}
+
         {/* Clear Edit Entry Point when in Preview Mode */}
         {!isEditing && canEdit && (
           <button

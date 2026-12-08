@@ -1078,7 +1078,7 @@ export default function PharmacyLabelsModal({
                 }}
               >
                 <RotateCcw size={12} />
-                <span>{isEs ? 'Refill Adaptativo' : 'Adaptive Refill'}</span>
+                <span>{isEs ? '+ Crear Refill' : '+ Create Refill'}</span>
               </button>
             </div>
 
@@ -1460,12 +1460,14 @@ export default function PharmacyLabelsModal({
                 onToggleSettings={() => setShowPrintSettings((prev) => !prev)}
               />
 
-              <CustomsPackPanel
-                sourceRx={sourceRx}
-                currentItem={currentItem}
-                labels={labels}
-                isEs={isEs}
-              />
+              {activeVariant === 'shipping' && (
+                <CustomsPackPanel
+                  sourceRx={sourceRx}
+                  currentItem={currentItem}
+                  labels={labels}
+                  isEs={isEs}
+                />
+              )}
 
               {fulfillmentMode === 'external_supplier' ? (
                 <ExternalFulfillmentRefillCard
@@ -1698,9 +1700,9 @@ export default function PharmacyLabelsModal({
           </div>
           )}
 
-          {/* Online Label Editor & Live SVG Preview (Split-View on Desktop when Editing) */}
-          <div className={isEditing ? 'gcp-split-workbench' : undefined} style={!isEditing ? { width: '100%' } : undefined}>
-          {isEditing && (
+          {/* Single-Task Workspace: Show ONLY Editor OR ONLY Preview (never 3 panels at once) */}
+          <div style={{ width: '100%', maxWidth: '960px', margin: '0 auto' }}>
+          {isEditing ? (
             <div
               ref={editorPanelRef}
               style={{
@@ -3163,9 +3165,7 @@ export default function PharmacyLabelsModal({
                 onSaveAllParts={handleSaveAllDirtyParts}
               />
             </div>
-          )}
-
-          {/* Unified Live Preview Column (Delivery + Shipping with clear Edit buttons & 1-click Hair selector) */}
+          ) : (
           <LabelsPreviewColumn
             isEditing={isEditing}
             isEs={isEs}
@@ -3196,6 +3196,7 @@ export default function PharmacyLabelsModal({
             }}
             onQuickSave={() => handleSaveToFirebase()}
           />
+          )}
           </div>
           </>
           )}
@@ -3236,6 +3237,22 @@ export default function PharmacyLabelsModal({
               } else {
                 handleOpenEditDelivery();
               }
+            }}
+            onViewDeliveryDraft={() => {
+              setFulfillmentMode('internal');
+              if (activeVariant === 'shipping') setActiveVariant('backQr');
+              setEditMode(false);
+              setModalMainTab('label');
+            }}
+            onViewShipping={() => {
+              setFulfillmentMode('internal');
+              setActiveVariant('shipping');
+              setEditMode(true);
+              setModalMainTab('edit');
+            }}
+            onCreateRefill={() => {
+              setEditMode(false);
+              setModalMainTab('refill');
             }}
             onSave={() => handleSaveToFirebase()}
             onDownloadMarkdown={handleDownloadMarkdown}

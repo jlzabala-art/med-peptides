@@ -67,7 +67,7 @@ export default function LabelsPreviewColumn({
     alignItems: 'center',
     justifyContent: zoomLevel === 'fit' ? 'center' : 'flex-start',
     padding: zoomLevel === 'fit' ? '8px' : '16px',
-    maxHeight: zoomLevel === 'fit' ? 'clamp(170px, 28vh, 240px)' : '400px',
+    maxHeight: zoomLevel === 'fit' ? 'clamp(260px, 44vh, 380px)' : '460px',
     boxSizing: 'border-box',
   };
 
@@ -163,7 +163,8 @@ export default function LabelsPreviewColumn({
         </div>
       </div>
 
-      {/* ── Card 1: Delivery Label (Clinical / Client) ── */}
+      {/* ── Card 1: Delivery Label (Clinical / Client) — Single-Task Screen ── */}
+      {!isShippingSelected && (
       <div
         style={{
           display: 'flex',
@@ -250,9 +251,10 @@ export default function LabelsPreviewColumn({
           </div>
         )}
       </div>
+      )}
 
-      {/* ── Card 2: Shipping Label (Customs / Hair-Only) ── */}
-      {!hideShippingLabel && (
+      {/* ── Card 2: Shipping Label (Customs / Hair-Only) — Single-Task Screen ── */}
+      {isShippingSelected && !hideShippingLabel && (
         <div
           style={{
             display: 'flex',
