@@ -83,6 +83,7 @@ export default function ArticleContextualFooter({
         title: cleanTitle(matched?.title || item.title || item.name || slug),
         category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
         readTime: matched?.readTime || 6,
+        image: matched?.heroImageUrl || matched?.imageUrl || item.heroImageUrl || item.imageUrl || '',
       });
       if (out.length >= 3) return out;
     }
@@ -122,6 +123,7 @@ export default function ArticleContextualFooter({
         title: cleanTitle(p.title),
         category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
         readTime: p.readTime || 6,
+        image: p.heroImageUrl || p.imageUrl || '',
       });
       if (out.length >= 3) break;
     }
@@ -284,8 +286,26 @@ export default function ArticleContextualFooter({
                           {card.readTime || 6} min
                         </span>
                       </div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 700, lineHeight: 1.4, color: '#202124', marginBottom: '10px' }}>
-                        {card.title}
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '8px' }}>
+                        {card.image && (
+                          <img
+                            src={card.image}
+                            alt={card.title}
+                            loading="lazy"
+                            style={{
+                              width: 64,
+                              height: 42,
+                              objectFit: 'cover',
+                              borderRadius: 6,
+                              border: '1px solid #e2e8f0',
+                              flexShrink: 0,
+                              background: '#f8fafc',
+                            }}
+                          />
+                        )}
+                        <div style={{ fontSize: '0.88rem', fontWeight: 700, lineHeight: 1.35, color: '#202124' }}>
+                          {card.title}
+                        </div>
                       </div>
                     </div>
                     <div style={{ fontSize: '0.78rem', color: '#1a73e8', fontWeight: 600 }}>
