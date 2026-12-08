@@ -177,8 +177,17 @@ export default function PublicUnifiedHeader({
   const isClinicalNonQuoteRoute = Boolean(pathname?.startsWith('/rx') || pathname?.startsWith('/verify'));
 
   // Auto-derived fallback Breadcrumb when page doesn't pass explicit breadcrumb or anchorTabs
+  const homeHref = activeRole && activeRole !== 'guest' ? '/?public=1' : '/';
+  const normalizeCrumbHref = (href) => {
+    if (!href) return href;
+    if (href === '/' && activeRole && activeRole !== 'guest') return '/?public=1';
+    return href;
+  };
+
   const effectiveBreadcrumb = (() => {
-    if (breadcrumb && breadcrumb.length > 0) return breadcrumb;
+    if (breadcrumb && breadcrumb.length > 0) {
+      return breadcrumb.map((c) => ({ ...c, href: normalizeCrumbHref(c.href) }));
+    }
     if (anchorTabs && anchorTabs.length > 0) return null;
     if (!pathname || pathname === '/') return null;
 
@@ -191,6 +200,13 @@ export default function PublicUnifiedHeader({
       proto: isSpanish ? 'Protocolos' : 'Protocols',
       c: isSpanish ? 'Colecciones' : 'Collections',
       collection: isSpanish ? 'Colecciones' : 'Collections',
+      blog: 'Atlas Blog',
+      discover: isSpanish ? 'Explorar' : 'Discover',
+      faq: 'FAQ',
+      guides: isSpanish ? 'Guías Clínicas' : 'Clinical Guides',
+      tools: isSpanish ? 'Herramientas' : 'Tools',
+      about: isSpanish ? 'Sobre Atlas' : 'About',
+      partners: 'Partners',
       lab: isSpanish ? 'Resultados Lab' : 'Lab Dossier',
       rx: isSpanish ? 'Prescripción' : 'E-Rx',
       dr: isSpanish ? 'Médicos' : 'Physicians',
@@ -206,16 +222,24 @@ export default function PublicUnifiedHeader({
       proto: '/proto',
       c: '/collection/peptides',
       collection: '/collection/peptides',
+      blog: '/blog',
+      discover: '/discover',
+      faq: '/faq',
+      tools: '/tools',
+      about: '/about',
+      partners: '/partners',
       pricing: '/pricing',
+      calculator: '/calculator',
+      compounding: '/compounding',
     };
 
     const first = segments[0];
-    const items = [{ label: isSpanish ? 'Inicio' : 'Home', href: '/' }];
+    const items = [{ label: isSpanish ? 'Inicio' : 'Home', href: homeHref }];
     const sectionLabel = sectionLabels[first] || first.charAt(0).toUpperCase() + first.slice(1);
     if (segments.length === 1) {
       items.push({ label: sectionLabel });
     } else {
-      items.push({ label: sectionLabel, href: rootHrefMap[first] || undefined });
+      items.push({ label: sectionLabel, href: rootHrefMap[first] || `/${first}` });
       const rawLast = decodeURIComponent(segments[segments.length - 1]);
       const formattedLast = screenContext?.contextAnchor?.name || rawLast.replace(/-/g, ' ');
       items.push({ label: formattedLast });
@@ -908,7 +932,7 @@ export default function PublicUnifiedHeader({
                         {effectiveBreadcrumb.map((crumb, idx) => (
                           <React.Fragment key={idx}>
                             {idx > 0 && <span className="puh-breadcrumb-sep">/</span>}
-                            {crumb.href && surfacePolicy.canSeeGlobalBreadcrumbs ? (
+                            {crumb.href && (surfacePolicy.canSeeGlobalBreadcrumbs || !purePublic) ? (
                               <Link href={crumb.href} className="puh-breadcrumb-link">
                                 {crumb.label}
                               </Link>
