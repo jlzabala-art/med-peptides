@@ -3,7 +3,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { db, auth } from '@/firebase';
+
+async function buildAuthHeaders(user) {
+  try {
+    const activeUser = user || auth?.currentUser;
+    const token = activeUser?.getIdToken ? await activeUser.getIdToken() : null;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
 import { detectOptimalLabelDimensions } from '@/utils/labels/containerDimensionDetector';
 import {
   QUEUE_STORAGE_KEY,
@@ -196,7 +206,10 @@ export function useLabelsQueue({
 
     setIsLoadingRx(true);
     try {
-      const res = await fetch(`/api/labels/load?code=${encodeURIComponent(cleanCode)}`);
+      const authHeaders = await buildAuthHeaders(user);
+      const res = await fetch(`/api/labels/load?code=${encodeURIComponent(cleanCode)}`, {
+        headers: authHeaders,
+      });
       const data = await res.json();
       if (data?.success && data.rx) {
         const enrichedLabels = (data.labels || []).map((lbl) => {
@@ -243,6 +256,8 @@ export function useLabelsQueue({
           date: data.rx.prescriptionDate || data.rx.date || null
         });
         if (updated?.length > 0) setRecentPrescriptions?.(updated);
+      } else if (res.status === 401 || res.status === 403) {
+        toast.error(isEs ? 'Sesión de administrador expirada; vuelve a iniciar sesión' : 'Admin session expired; please sign in again');
       } else {
         toast.error(isEs ? `No se encontraron datos para #${cleanCode}` : `No data found for #${cleanCode}`);
       }
@@ -266,9 +281,12 @@ export function useLabelsQueue({
 
     setIsLoadingRx(true);
     try {
+      const authHeaders = await buildAuthHeaders(user);
       const settled = await Promise.allSettled(
         uniqueNewCodes.slice(0, 15).map(async (c) => {
-          const res = await fetch(`/api/labels/load?code=${encodeURIComponent(c)}`);
+          const res = await fetch(`/api/labels/load?code=${encodeURIComponent(c)}`, {
+            headers: authHeaders,
+          });
           const data = await res.json();
           if (!data?.success || !data.rx) return null;
           const enrichedLabels = (data.labels || []).map((lbl) => {
