@@ -319,6 +319,42 @@ export default function ArticleContextualFooter({
 
           <BriefsSubscribeBar isEs={isEs} source={`post:${post?.slug || 'unknown'}`} />
 
+          {/* Compact 1-line public Atlas resources (visible for any role) */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px 14px',
+              flexWrap: 'wrap',
+              padding: '8px 0 4px',
+              fontSize: '0.74rem',
+              color: '#5f6368',
+            }}
+          >
+            <span style={{ fontWeight: 700, color: '#202124', textTransform: 'uppercase', letterSpacing: '0.04em', fontSize: '0.68rem' }}>
+              {isEs ? 'Explorar en Atlas:' : 'Explore on Atlas:'}
+            </span>
+            <Link href="/proto" style={{ color: '#1a73e8', fontWeight: 600, textDecoration: 'none' }}>
+              {isEs ? 'Protocolos' : 'Protocols'}
+            </Link>
+            <span>·</span>
+            <Link href="/collection/peptides" style={{ color: '#1a73e8', fontWeight: 600, textDecoration: 'none' }}>
+              {isEs ? 'Catálogo de Péptidos' : 'Peptides Catalog'}
+            </Link>
+            <span>·</span>
+            <Link href="/calculator" style={{ color: '#1a73e8', fontWeight: 600, textDecoration: 'none' }}>
+              {isEs ? 'Calculadora de Dosis' : 'Dosing Calculator'}
+            </Link>
+            <span>·</span>
+            <Link href="/guides/peptide-reconstitution-dosing" style={{ color: '#1a73e8', fontWeight: 600, textDecoration: 'none' }}>
+              {isEs ? 'Guías Clínicas' : 'Clinical Guides'}
+            </Link>
+            <span>·</span>
+            <Link href="/pricing/bloodo" style={{ color: '#1a73e8', fontWeight: 600, textDecoration: 'none' }}>
+              Bloodo™ NAD+
+            </Link>
+          </div>
+
           <div className="acf-legal">
             <span>© {new Date().getFullYear()} Atlas Health Services · Atlas Blog</span>
             <div className="acf-legal-links">

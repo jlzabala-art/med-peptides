@@ -1142,76 +1142,7 @@ useEffect(() => {
           />
         </div>
 
-        {/* Bottom Related Posts Section */}
-        {relatedPosts.length > 0 && (
-          <section style={{ marginTop: '5rem', borderTop: '1px solid var(--border)', paddingTop: '4rem' }}>
-            <h2 style={{ fontSize: '1.75rem', fontWeight: '700', color: 'var(--primary)', marginBottom: '2.5rem', textAlign: 'center' }}>
-              Further Research & Reading
-            </h2>
-            <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
-              {relatedPosts.map(relPost => (
-                <article 
-                  key={relPost.slug} 
-                  className="card card--hover"
-                  style={{ 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    height: '100%', 
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    padding: 0
-                  }}
-                >
-                  {/* Hero background decoration */}
-                  <div 
-                    style={{ 
-                      height: '8px', 
-                      background: relPost.heroGradient || 'linear-gradient(to right, var(--primary), var(--secondary))' 
-                    }} 
-                  />
-                  <div style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-                    <span 
-                      style={{ 
-                        alignSelf: 'flex-start',
-                        fontSize: '0.7rem', 
-                        fontWeight: '700', 
-                        textTransform: 'uppercase', 
-                        color: relPost.accentColor || 'var(--secondary)',
-                        letterSpacing: '0.05em',
-                        marginBottom: '0.75rem'
-                      }}
-                    >
-                      {relPost.category}
-                    </span>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: '700', marginBottom: '0.75rem', lineHeight: '1.4' }}>
-                      <Link href={`/blog/${relPost.slug}`} style={{ color: 'var(--text-main)', textDecoration: 'none' }}>
-                        {relPost.title}
-                      </Link>
-                    </h3>
-                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: '1.6', marginBottom: '1.5rem', flexGrow: 1 }}>
-                      {relPost.excerpt}
-                    </p>
-                    <Link 
-                      href={`/blog/${relPost.slug}`} 
-                      style={{ 
-                        display: 'inline-flex', 
-                        alignItems: 'center', 
-                        color: 'var(--primary)', 
-                        textDecoration: 'none', 
-                        fontWeight: '600', 
-                        fontSize: '0.9rem',
-                        marginTop: 'auto'
-                      }}
-                    >
-                      Read full article
-                      <ArrowRight size={14} style={{ marginLeft: '6px' }} />
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Duplicate 'Further Research & Reading' removed — consolidated into ArticleContextualFooter */}
       </div>
       <GcpSideDrawer
         isOpen={showEditorialDrawer}
