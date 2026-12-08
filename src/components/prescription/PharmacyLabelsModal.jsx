@@ -34,6 +34,7 @@ import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import RefillFormulaWorkbench from './RefillFormulaWorkbench';
 import ExternalFulfillmentRefillCard from './ExternalFulfillmentRefillCard';
 import LabelsStepSelector from './labels/LabelsStepSelector';
+import CustomsPackPanel from './labels/CustomsPackPanel';
 import LabelsPreviewColumn from './labels/LabelsPreviewColumn';
 import LabelEditorStickyBar from './labels/LabelEditorStickyBar';
 import LabelActionFooter from './labels/LabelActionFooter';
@@ -1457,6 +1458,13 @@ export default function PharmacyLabelsModal({
                 onSelectExternalSupplier={() => setFulfillmentMode('external_supplier')}
                 onToggleEdit={(next) => setEditMode(next)}
                 onToggleSettings={() => setShowPrintSettings((prev) => !prev)}
+              />
+
+              <CustomsPackPanel
+                sourceRx={sourceRx}
+                currentItem={currentItem}
+                labels={labels}
+                isEs={isEs}
               />
 
               {fulfillmentMode === 'external_supplier' ? (
