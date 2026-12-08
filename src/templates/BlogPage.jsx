@@ -38,7 +38,7 @@ import '../styles/blog.css';
  * - Compact PageHeroCard + GlobalSearchBar (⌘K) + active filter chips
  * - 4 MetricCards + KpiScopeBar (Golden Rule #22)
  */
-export default function BlogPage() {
+export default function BlogPage({ initialPosts = null }) {
   const workspace = usePublicWorkspace?.() || null;
   const isEs = workspace?.lang === 'es';
   const { savedSlugs, toggleSaved, isSaved } = useSavedBlogPosts();
@@ -58,7 +58,7 @@ export default function BlogPage() {
   const [sortBy, setSortBy] = useState('newest');
   const [quickPreviewPost, setQuickPreviewPost] = useState(null);
   const [scopeMode, setScopeMode] = useState('filtered');
-  const { posts: blogPosts, loading } = useBlogPosts();
+  const { posts: blogPosts, loading } = useBlogPosts(false, initialPosts);
 
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);

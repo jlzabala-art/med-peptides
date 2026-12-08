@@ -11,12 +11,14 @@
 import { useState, useEffect } from 'react';
 import blogRepository from '../repositories/blogRepository';
 
-export function useBlogPosts(includeDrafts = false) {
-  const [posts, setPosts] = useState([]);   // start empty — no local JSON init
-  const [loading, setLoading] = useState(true);
+export function useBlogPosts(includeDrafts = false, initialPosts = null) {
+  const hasInitial = Array.isArray(initialPosts) && initialPosts.length > 0;
+  const [posts, setPosts] = useState(() => (hasInitial ? initialPosts : []));
+  const [loading, setLoading] = useState(!hasInitial);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (hasInitial) return;
     let cancelled = false;
 
     async function fetchPosts() {
@@ -44,7 +46,7 @@ export function useBlogPosts(includeDrafts = false) {
 
     fetchPosts();
     return () => { cancelled = true; };
-  }, [includeDrafts]);
+  }, [includeDrafts, hasInitial]);
 
   return { posts, loading, error };
 }
