@@ -180,7 +180,7 @@ export default function HomeView({
     <div style={{ position: 'relative', background: '#f8f9fa' }}>
       {isProfessional && <ClinicalFormatSwitcher activeFormat="" />}
       <MoleculeParticles />
-      <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '48px' }}>
+      <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '24px' }}>
         {sections.map((section, idx) => (
           <React.Fragment key={section.id}>
             <HomeSectionRenderer

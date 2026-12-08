@@ -10,13 +10,13 @@ import SectionWrapper from './shared/SectionWrapper';
 /**
  * Standard Skeleton for Home Sections while they lazy-load
  */
-function SectionSkeleton({ minHeight = 420 }) {
+function SectionSkeleton({ minHeight = 200 }) {
   return (
     <div style={{
       minHeight,
       display: 'flex', flexDirection: 'column',
       alignItems: 'center', justifyContent: 'center',
-      gap: '0.75rem', padding: '4rem 1rem',
+      gap: '0.75rem', padding: '2rem 1rem',
       background: 'var(--surface)',
     }}>
       <div style={{
