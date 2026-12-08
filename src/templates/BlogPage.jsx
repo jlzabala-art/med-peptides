@@ -166,7 +166,19 @@ export default function BlogPage() {
       ]}
       mobileTriggerLabel={isEs ? 'Temas y Filtros' : 'Topics & Blog Filters'}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width: '100%', minWidth: 0 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 24,
+          width: '100%',
+          maxWidth: '1240px',
+          margin: '0 auto',
+          padding: 'clamp(8px, 1.5vw, 16px) clamp(12px, 2.5vw, 28px) 32px',
+          boxSizing: 'border-box',
+          minWidth: 0,
+        }}
+      >
         <PageHeroCard
           brandRight="ATLAS BLOG"
           badges={[`${blogPosts.length} ${isEs ? 'Artículos' : 'Articles'}`, `${activeCatCount} ${isEs ? 'Temas' : 'Topics'}`]}
@@ -244,31 +256,15 @@ export default function BlogPage() {
           })}
         </div>
 
-        <KpiScopeBar
-          scopeMode={scopeMode}
-          onScopeModeChange={setScopeMode}
-          filteredCount={filteredPosts.length}
-          totalCount={blogPosts.length}
-          isFiltered={Boolean(searchQuery || activeCategory !== 'All')}
-          lang={isEs ? 'es' : 'en'}
-        />
-
-        <div className="atlas-micro-kpi-grid">
-          <MetricCard compact title={isEs ? 'Artículos Publicados' : 'Published Articles'} value={kpiPool.length} subtitle={isEs ? 'Guías basadas en evidencia' : 'Evidence-backed guides'} icon={FileText} color="#1a73e8" loading={loading} />
-          <MetricCard compact title={isEs ? 'Temas Activos' : 'Active Topics'} value={activeCatCount} subtitle={isEs ? 'Áreas de estudio' : 'Knowledge domains'} icon={Layers} color="#0d9488" loading={loading} />
-          <MetricCard compact title={isEs ? 'Lectura Media' : 'Avg. Read Time'} value={`${avgRead} min`} subtitle={isEs ? 'Lectura ágil y clara' : 'Focused reading guides'} icon={Clock} color="#7c3aed" loading={loading} />
-          <MetricCard compact title={isEs ? 'Última Publicación' : 'Latest Release'} value={latestDate} subtitle={isEs ? 'Actualizado mar/jue' : 'Updated Tue & Thu'} icon={Calendar} color="#0284c7" loading={loading} />
-        </div>
-
         {/* GCP Toolbar: Audience Profile + Sort + Grid/List View */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            gap: 12,
             flexWrap: 'wrap',
-            padding: '8px 12px',
+            padding: '10px 16px',
             background: '#fff',
             border: '1px solid #e2e8f0',
             borderRadius: 10,
@@ -361,8 +357,6 @@ export default function BlogPage() {
           </div>
         </div>
 
-        <BriefsSubscribeBar isEs={isEs} source="atlas-blog" />
-
         {!loading && filteredPosts.length === 0 ? (
           <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10 }}>
             <EmptyState
@@ -377,8 +371,8 @@ export default function BlogPage() {
             className={viewLayout === 'grid' ? 'blog-grid' : undefined}
             style={
               viewLayout === 'list'
-                ? { display: 'flex', flexDirection: 'column', gap: 12, padding: 0 }
-                : { padding: 0 }
+                ? { display: 'flex', flexDirection: 'column', gap: 16, padding: 0 }
+                : { padding: 0, gap: 24 }
             }
           >
             {filteredPosts.map((post) => (
@@ -394,6 +388,8 @@ export default function BlogPage() {
             ))}
           </div>
         )}
+
+        <BriefsSubscribeBar isEs={isEs} source="atlas-blog" />
       </div>
 
       <GcpSideDrawer
