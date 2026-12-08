@@ -12,6 +12,7 @@ import { collection, query, where, onSnapshot, limit } from 'firebase/firestore'
 import { db } from '../firebase';
 
 import PanelShell from '../components/shell/PanelShell';
+import PortalQuickActionsStrip from '../components/shell/PortalQuickActionsStrip';
 import PageTransition from '../components/PageTransition';
 import dynamic from 'next/dynamic';
 import { useRoleAccess } from '../hooks/useRoleAccess';
@@ -437,6 +438,12 @@ export default function AdminDashboard({ children }) {
         }}
       >
         <React.Suspense fallback={<AdminLoadingFallback />}>
+          {activeTab === 'dashboard' && !isAccountManager && (
+            <PortalQuickActionsStrip
+              role="admin"
+              onSelectAction={(id) => handleSidebarNavigate(id)}
+            />
+          )}
           {children}
         </React.Suspense>
       </div>

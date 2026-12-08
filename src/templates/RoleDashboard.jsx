@@ -27,6 +27,7 @@ const db = fb?.db;
 import { useAuth } from '../context/AuthContext';
 
 import PanelShell from '../components/shell/PanelShell';
+import PortalQuickActionsStrip from '../components/shell/PortalQuickActionsStrip';
 
 import AdminUsersTab from '../components/admin/AdminUsersTab';
 import AdminProductsTab from '../components/admin/AdminProductsTab';
@@ -294,7 +295,20 @@ export default function RoleDashboard({ onBack, defaultTab = '' }) {
               const tabReg = TAB_REGISTRY[activeTab];
               if (!tabReg || !tabConfig) return null;
               const Component = tabReg.component;
-              return <Component {...tabConfig} userId={user.uid} doctorId={user.uid} />;
+              return (
+                <>
+                  {activeTab === enabledTabsKeys[0] && (
+                    <PortalQuickActionsStrip
+                      role={roleKey}
+                      onSelectAction={(id) => {
+                        if (viewConfig?.tabs?.[id]) setInternalTab(id);
+                        else if (roleKey === 'wholesaler') router.push(`/wholesaler/${id}`);
+                      }}
+                    />
+                  )}
+                  <Component {...tabConfig} userId={user.uid} doctorId={user.uid} />
+                </>
+              );
             })()
           )}
         </React.Suspense>

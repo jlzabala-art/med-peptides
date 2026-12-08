@@ -13,6 +13,10 @@ export default function HomeClientWrapper({ initialProducts = [] }) {
 
   React.useEffect(() => {
     if (!activeRole || activeRole === 'guest') return;
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('public') === '1' || params.get('browse') === '1') return;
+    }
 
     // Auto-route authenticated users to their corresponding operational portal
     const roleRoutes = {

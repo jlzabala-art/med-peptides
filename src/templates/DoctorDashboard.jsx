@@ -216,6 +216,7 @@ const DOCTOR_NAV_GROUPS = [
 ];
 
 import PanelShell from '../components/shell/PanelShell';
+import PortalQuickActionsStrip from '../components/shell/PortalQuickActionsStrip';
 import IndividualDoctorSimulationBanner from '../components/doctor/IndividualDoctorSimulationBanner';
 import DoctorUpgradePlanModal from '../components/doctor/DoctorUpgradePlanModal';
 import { useDoctorAiQuota } from '../hooks/useDoctorAiQuota';
@@ -415,6 +416,12 @@ export default function DoctorDashboard({ children }) {
             sharedPatients,
             setSharedPatients
           }}>
+            {activeTab === 'overview' && (
+              <PortalQuickActionsStrip
+                role="doctor"
+                onSelectAction={(id) => router.push(`/doctor/${id}`)}
+              />
+            )}
             {children}
 
             <DoctorUpgradePlanModal

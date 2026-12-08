@@ -3,6 +3,7 @@
 import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import PanelShell from '@/components/shell/PanelShell';
+import PortalQuickActionsStrip from '@/components/shell/PortalQuickActionsStrip';
 import AdminTabErrorBoundary from '@/components/admin/AdminTabErrorBoundary';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
@@ -54,6 +55,15 @@ export default function UnifiedPortalRunner({
       <div style={wrapperStyle || { padding: 'clamp(0.75rem, 2.5vw, 1.5rem)' }}>
         <AdminTabErrorBoundary tabId={activeTab} tabLabel={activeTab}>
           {typeof headerSlot === 'function' ? headerSlot(activeTab) : headerSlot}
+          {activeTab === 'dashboard' && (
+            <PortalQuickActionsStrip
+              role={config?.roleContext}
+              onSelectAction={(id) => {
+                const base = config?.basePath || '/';
+                router.push(id === 'dashboard' ? base : `${base}/${id}`);
+              }}
+            />
+          )}
           {children}
         </AdminTabErrorBoundary>
       </div>

@@ -11,6 +11,7 @@ import HomeLayoutSkeleton from '../components/HomeLayoutSkeleton';
 import MoleculeParticles from '../components/MoleculeParticles';
 import useGuestPreferences from '../hooks/useGuestPreferences';
 import ClinicalFormatSwitcher from '../components/pricing/shared/ClinicalFormatSwitcher';
+import HomeQuickIntentStrip from '../components/home/HomeQuickIntentStrip';
 
 /**
  * HomeView — unified homepage router for all 8 roles.
@@ -181,13 +182,21 @@ export default function HomeView({
       <MoleculeParticles />
       <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '48px' }}>
         {sections.map((section, idx) => (
-          <HomeSectionRenderer
-            key={section.id}
-            id={section.id}
-            index={idx}
-            visibility={section.visibility ?? 'all'}
-            props={sharedProps}
-          />
+          <React.Fragment key={section.id}>
+            <HomeSectionRenderer
+              id={section.id}
+              index={idx}
+              visibility={section.visibility ?? 'all'}
+              props={sharedProps}
+            />
+            {idx === 0 && (
+              <HomeQuickIntentStrip
+                activeRole={activeRole}
+                onOpenSearch={onOpenSearch}
+                onAudienceChange={handleAudienceChange}
+              />
+            )}
+          </React.Fragment>
         ))}
       </div>
     </div>
