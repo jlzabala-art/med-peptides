@@ -367,6 +367,10 @@
   .hero-section {
     min-height: 750px;
   }
+  .hero-section.hero-section--light-grid {
+    min-height: auto;
+    padding: 1.5rem 1.5rem 1.75rem;
+  }
   .hero-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -375,10 +379,10 @@
 .guest-hero-container {
   position: relative;
   z-index: 1;
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
   width: 100%;
-  padding: 2.5rem 1.5rem;
+  padding: 0.5rem 1rem;
 }
 
 .guest-hero-headings {

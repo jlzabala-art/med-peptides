@@ -189,7 +189,7 @@ export default function HomeView({
               visibility={section.visibility ?? 'all'}
               props={sharedProps}
             />
-            {idx === 0 && (
+            {idx === 0 && (Boolean(audience) || isProfessional) && (
               <HomeQuickIntentStrip
                 activeRole={activeRole}
                 onOpenSearch={onOpenSearch}

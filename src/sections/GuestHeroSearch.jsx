@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Dna,
+  Search,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -58,11 +59,11 @@ export default function GuestHeroSearch({
     <section className="hero-section hero-section--light-grid">
       <div
         className="container guest-hero-container"
-        style={{ position: 'relative', zIndex: 1, textAlign: 'center', maxWidth: '1160px', margin: '0 auto' }}
+        style={{ position: 'relative', zIndex: 1, textAlign: 'center', maxWidth: '1200px', margin: '0 auto' }}
       >
-        {/* Before profile selection: Show clean GCP Profile Selector ONLY */}
+        {/* Before profile selection: Show clean GCP Search + Profile Selector */}
         {!audience ? (
-          <div style={{ padding: '12px 0 8px' }}>
+          <div style={{ padding: '4px 0 4px' }}>
             <span
               style={{
                 display: 'inline-flex',
@@ -96,7 +97,7 @@ export default function GuestHeroSearch({
                 color: '#5f6368',
                 fontSize: '0.94rem',
                 maxWidth: '580px',
-                margin: '0 auto 24px',
+                margin: '0 auto 16px',
                 lineHeight: 1.5,
               }}
             >
@@ -104,6 +105,53 @@ export default function GuestHeroSearch({
                 ? 'Elige cómo accedes a Atlas para mostrar únicamente las herramientas y flujos relevantes para ti.'
                 : 'Choose how you use Atlas so we show only the workflows and tools relevant to your role.'}
             </p>
+
+            {onOpenSearch && (
+              <div style={{ maxWidth: '680px', margin: '0 auto 18px' }}>
+                <button
+                  type="button"
+                  onClick={() => onOpenSearch()}
+                  style={{
+                    width: '100%',
+                    minHeight: '44px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '0 14px',
+                    background: '#f8f9fa',
+                    border: '1px solid #dadce0',
+                    borderRadius: '10px',
+                    color: '#5f6368',
+                    fontSize: '0.9rem',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
+                    <Search size={17} style={{ flexShrink: 0, color: '#003666' }} />
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {isEs
+                        ? 'Buscar péptidos, tests NAD+ / ADN, protocolos o artículos…'
+                        : 'Search peptides, NAD+ / DNA tests, protocols, or articles…'}
+                    </span>
+                  </span>
+                  <kbd
+                    style={{
+                      fontSize: '0.72rem',
+                      padding: '2px 7px',
+                      borderRadius: '6px',
+                      background: '#ffffff',
+                      border: '1px solid #dadce0',
+                      color: '#5f6368',
+                      flexShrink: 0,
+                    }}
+                  >
+                    ⌘K
+                  </kbd>
+                </button>
+              </div>
+            )}
 
             <div
               style={{
