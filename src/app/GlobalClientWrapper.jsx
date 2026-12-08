@@ -71,7 +71,9 @@ const PORTAL_PREFIXES = [
   '/guides',
   '/blog',
   '/eterna',
-  '/dna-ai'
+  '/dna-ai',
+  '/discover',
+  '/skin-hair-report'
 ];
 
 function StorefrontShell({ children }) {
@@ -186,9 +188,16 @@ export default function GlobalClientWrapper({ children }) {
     );
   }
 
-  const isPortalRoute = PORTAL_PREFIXES.some((prefix) => 
-    pathname === prefix || pathname?.startsWith(`${prefix}/`)
-  );
+  const isPortalRoute =
+    pathname === '/' ||
+    PORTAL_PREFIXES.some((prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`));
+
+  const hideBottomStickyBar = [
+    '/',
+    '/discover',
+    '/skin-hair-report',
+    '/blog',
+  ].some((p) => (p === '/' ? pathname === '/' : pathname === p || pathname?.startsWith(`${p}/`)));
 
   const isPrivatePortalRoute = [
     '/admin',
@@ -212,7 +221,7 @@ export default function GlobalClientWrapper({ children }) {
             <AppErrorBoundary>
               <Toaster containerStyle={{ zIndex: 99999 }} />
               {children}
-              {!isPrivatePortalRoute && <GlobalBottomStickyBar />}
+              {!isPrivatePortalRoute && !hideBottomStickyBar && <GlobalBottomStickyBar />}
               <AtlasCopilotHost />
               {!isPrivatePortalRoute && <GlobalQrModal />}
               <UnifiedCommandPalette />

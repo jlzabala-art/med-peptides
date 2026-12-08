@@ -40,6 +40,13 @@ export async function GET(request) {
     const includePricing = pricingParam !== '0' && pricingParam !== 'false';
     const isDownload = searchParams.get('download') === '1';
     const recipientName = String(searchParams.get('to') || '').trim().slice(0, 80);
+    const volumesParam = String(searchParams.get('volumes') || '').trim().toLowerCase();
+    const volumeSet = volumesParam
+      ? new Set(volumesParam.split(',').map((v) => v.trim()).filter(Boolean))
+      : null;
+    const includePeptides = !volumeSet || volumeSet.has('peptides') || volumeSet.has('all');
+    const includePens = !volumeSet || volumeSet.has('pens') || volumeSet.has('all');
+    const includePellets = !volumeSet || volumeSet.has('pellets') || volumeSet.has('all');
 
     const userAgent = request.headers.get('user-agent') || '';
     const isSocialCrawler =
@@ -104,9 +111,9 @@ export async function GET(request) {
       peptides,
       pens,
       pellets,
-      includePeptides: true,
-      includePens: true,
-      includePellets: true,
+      includePeptides,
+      includePens,
+      includePellets,
       includePricing,
       recipientName,
       currency,

@@ -7,11 +7,43 @@ import {
   FlaskConical,
   Microscope,
   Briefcase,
+  Compass,
+  BookOpen,
 } from '@/lib/icons';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useAuth } from '@/context/AuthContext';
 import BrandLogo from '../common/BrandLogo';
 import AtlasAiFooterBar from './AtlasAiFooterBar';
 import './PublicUnifiedFooter.css';
+
+const GUEST_FOOTER_SECTIONS = [
+  {
+    id: 'explore',
+    title: 'Explore',
+    titleMobile: 'Explore Atlas',
+    titleEs: 'Explorar',
+    icon: Compass,
+    links: [
+      { label: 'Atlas Blog', labelEs: 'Atlas Blog', href: '/blog' },
+      { label: 'Discover', labelEs: 'Descubrir', href: '/discover' },
+      { label: 'About Atlas', labelEs: 'Sobre Atlas', href: '/about' },
+      { label: 'Contact', labelEs: 'Contacto', href: '/contact' },
+    ],
+  },
+  {
+    id: 'resources',
+    title: 'Resources',
+    titleMobile: 'Guides & Access',
+    titleEs: 'Recursos',
+    icon: BookOpen,
+    links: [
+      { label: 'Longevity & Wellness Guides', labelEs: 'Guías de Longevidad y Bienestar', href: '/blog?category=longevity' },
+      { label: 'Metabolic & Recovery Science', labelEs: 'Ciencia Metabólica y Recuperación', href: '/blog?category=metabolic' },
+      { label: 'Quality & Transparency', labelEs: 'Calidad y Transparencia', href: '/blog?category=quality-ops' },
+      { label: 'Partner Sign In', labelEs: 'Acceso Partners', href: '/login' },
+    ],
+  },
+];
 
 const FOOTER_SECTIONS = [
   {
@@ -62,8 +94,11 @@ const FOOTER_SECTIONS = [
  * Google Cloud Console compliant clinical and institutional footer.
  * Completely static & non-clickable as per strict specification.
  */
-export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
+export default function PublicUnifiedFooter({ lang = 'en', minimal = false, hideAiBar = false }) {
   const workspace = usePublicWorkspace();
+  const { user } = useAuth();
+  const isGuest = !user;
+  const activeSections = isGuest ? GUEST_FOOTER_SECTIONS : FOOTER_SECTIONS;
   const [currentLang, setCurrentLang] = useState(() => {
     if (workspace?.lang === 'es' || workspace?.lang === 'en') return workspace.lang;
     if (typeof window !== 'undefined') {
@@ -159,9 +194,13 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
               <BrandLogo variant="dark" showText={true} />
             </div>
             <p className="public-footer-desc">
-              {isEs 
-                ? 'Plataforma clínica de formulación magistral, diagnóstico multi-ómico cuantitativo y logística médica.'
-                : 'Clinical platform delivering pharmaceutical compounding, multi-omics telemetry, and cold-chain logistics.'}
+              {isGuest
+                ? (isEs
+                    ? 'Investigación en longevidad, bienestar basado en evidencia y guías científicas claras para todos los perfiles.'
+                    : 'Evidence-based longevity research, wellness insights, and accessible scientific guides for every reader.')
+                : (isEs
+                    ? 'Plataforma clínica de formulación magistral, diagnóstico multi-ómico cuantitativo y logística médica.'
+                    : 'Clinical platform delivering pharmaceutical compounding, multi-omics telemetry, and cold-chain logistics.')}
             </p>
             
             <div className="gcp-status-pill">
@@ -170,8 +209,8 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
             </div>
           </div>
 
-          {/* Columns 2-4: Curated Directories (Static, Non-Clickable) */}
-          {FOOTER_SECTIONS.map((section) => {
+          {/* Columns: Simplified public links for guests; full institutional sections for signed-in users */}
+          {activeSections.map((section) => {
             const SectionIcon = section.icon;
             return (
               <div key={section.id}>
@@ -182,9 +221,15 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
                 <ul className="public-footer-links">
                   {section.links.map((link, idx) => (
                     <li key={idx}>
-                      <span style={textStyle}>
-                        {isEs ? link.labelEs : link.label}
-                      </span>
+                      {link.href ? (
+                        <Link href={link.href} style={{ color: '#5f6368', textDecoration: 'none' }}>
+                          {isEs ? link.labelEs : link.label}
+                        </Link>
+                      ) : (
+                        <span style={textStyle}>
+                          {isEs ? link.labelEs : link.label}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -206,9 +251,9 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
             </div>
           </div>
 
-          {/* Static Mobile Institutional Capabilities List (Clean, zero non-interactive numbers or chevrons) */}
+          {/* Mobile Capabilities / Sections List */}
           <div className="public-footer-mobile-accordions">
-            {FOOTER_SECTIONS.map((section) => {
+            {activeSections.map((section) => {
               const SectionIcon = section.icon;
               return (
                 <div key={section.id} className="gcp-footer-accordion-item">
@@ -228,9 +273,11 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
         </div>
 
         {/* ── Universal Contextual Atlas AI Bar (Google Cloud UX) ── */}
-        <div style={{ margin: '0 -16px 20px -16px' }}>
-          <AtlasAiFooterBar lang={isEs ? 'es' : 'en'} />
-        </div>
+        {!hideAiBar && (
+          <div style={{ margin: '0 -16px 20px -16px' }}>
+            <AtlasAiFooterBar lang={isEs ? 'es' : 'en'} />
+          </div>
+        )}
 
         {/* ── Bottom Utility Bar: Minimalist & Legal (Static GCP Style) ── */}
         <div className="public-footer-bottom">
@@ -246,14 +293,18 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false }) {
             <Link href="/terms" className="public-footer-legal-link" style={{ color: '#5f6368', textDecoration: 'none' }}>
               {isEs ? 'Términos' : 'Terms of Service'}
             </Link>
-            <span className="public-footer-separator">•</span>
-            <Link href="/regulatory" className="public-footer-legal-link" style={{ color: '#5f6368', textDecoration: 'none' }}>
-              {isEs ? 'Estándares Regulatorios (CPNP / CE-IVDR)' : 'Regulatory (CPNP / CE-IVDR)'}
-            </Link>
-            <span className="public-footer-separator">•</span>
-            <Link href={`/brand?lang=${isEs ? 'es' : 'en'}`} className="public-footer-legal-link" style={{ color: '#003666', fontWeight: 600, textDecoration: 'none' }}>
-              {isEs ? 'Brandbook' : 'Brandbook'}
-            </Link>
+            {!isGuest && (
+              <>
+                <span className="public-footer-separator">•</span>
+                <Link href="/regulatory" className="public-footer-legal-link" style={{ color: '#5f6368', textDecoration: 'none' }}>
+                  {isEs ? 'Estándares Regulatorios (CPNP / CE-IVDR)' : 'Regulatory (CPNP / CE-IVDR)'}
+                </Link>
+                <span className="public-footer-separator">•</span>
+                <Link href={`/brand?lang=${isEs ? 'es' : 'en'}`} className="public-footer-legal-link" style={{ color: '#003666', fontWeight: 600, textDecoration: 'none' }}>
+                  {isEs ? 'Brandbook' : 'Brandbook'}
+                </Link>
+              </>
+            )}
           </div>
         </div>
 

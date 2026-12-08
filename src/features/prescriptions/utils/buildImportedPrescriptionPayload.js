@@ -4,6 +4,7 @@
  */
 import { normalizeClinicTuple } from '../../../utils/clinicNormalizer.js';
 import { resolveDeterministicVolume, detectDestinationCountry } from '../../../lib/clinical/prescriptionRulesEngine.js';
+import { validateClinicalDoseSanity } from './prescriptionImportValidation.js';
 
 /**
  * Extract numeric course duration in days from formulation blocks, extracted metadata, or posology text.
@@ -111,6 +112,13 @@ export function buildImportedPrescriptionPayload({
   nowIso = new Date().toISOString(),
   createdAt = null,
   updatedAt = null,
+  sourceFileHash = null,
+  cloudStoragePath = null,
+  cloudStorageUri = null,
+  importIdempotencyKey = null,
+  aiAuditMetrics = null,
+  humanVerifiedOverride = false,
+  clinicalSanity = null,
 } = {}) {
   const extractedData = reviewData?.extractedData || {};
   const safeParts = Array.isArray(parts) ? parts : [];
@@ -137,7 +145,26 @@ export function buildImportedPrescriptionPayload({
     dob: reviewData?.patientDob || basePatient.dob || extractedData?.dob || null,
     gender: reviewData?.patientGender || basePatient.gender || extractedData?.gender || null,
     age: reviewData?.patientAge || basePatient.age || extractedData?.age || null,
+    ...(reviewData?.patientIdNumber || basePatient.idNumber
+      ? { idNumber: reviewData?.patientIdNumber || basePatient.idNumber }
+      : {}),
+    ...(reviewData?.patientPhone || basePatient.phone
+      ? { phone: reviewData?.patientPhone || basePatient.phone }
+      : {}),
+    ...(reviewData?.patientEmail || basePatient.email
+      ? { email: reviewData?.patientEmail || basePatient.email }
+      : {}),
   };
+
+  const resolvedSanity = clinicalSanity || validateClinicalDoseSanity(safeParts, reviewData);
+  const rawConfidence = extractedData?.confidenceScore != null ? Number(extractedData.confidenceScore) : null;
+  const hasUnmappedItems = safeItems.some((i) => i?._needsProductMapping);
+  const lowConfidence = rawConfidence !== null && Number.isFinite(rawConfidence) && rawConfidence < 80;
+  const requiresHumanGate = Boolean(
+    !humanVerifiedOverride &&
+    (hasUnmappedItems || lowConfidence || resolvedSanity?.hasCritical)
+  );
+  const resolvedRxStatus = requiresHumanGate ? 'pending' : 'approved';
 
   const resolvedDuration =
     extractedData?.duration ||
@@ -192,20 +219,28 @@ export function buildImportedPrescriptionPayload({
     source: 'fagron',
     testType: String(resolvedKind || 'Compounded Rx').toLowerCase().replace(/\s+/g, '_'),
     testName: resolvedKind,
-    status: 'approved',
-    state: 'approved',
-    clinicalStatus: 'approved',
-    isSigned: true,
-    signedAt: nowIso,
-    signedBy: finalDoctorName || 'Treating Physician (Clinical Lab Report)',
-    approvalStatus: 'approved',
+    status: resolvedRxStatus,
+    state: resolvedRxStatus,
+    clinicalStatus: resolvedRxStatus,
+    isSigned: resolvedRxStatus === 'approved',
+    signedAt: resolvedRxStatus === 'approved' ? nowIso : null,
+    signedBy: resolvedRxStatus === 'approved' ? (finalDoctorName || 'Treating Physician (Clinical Lab Report)') : null,
+    approvalStatus: resolvedRxStatus,
     doctorApproval: {
-      approved: true,
-      approvedAt: nowIso,
-      approvedBy: finalDoctorName || 'Treating Physician',
-      source: 'imported_signed_clinical_report',
+      approved: resolvedRxStatus === 'approved',
+      approvedAt: resolvedRxStatus === 'approved' ? nowIso : null,
+      approvedBy: resolvedRxStatus === 'approved' ? (finalDoctorName || 'Treating Physician') : null,
+      source: requiresHumanGate ? 'pending_pharmacist_review' : 'imported_signed_clinical_report',
     },
-    validationStatus: safeItems.some((i) => i?._needsProductMapping) ? 'Needs Review' : 'Ready',
+    validationStatus: (hasUnmappedItems || resolvedSanity?.hasCritical || lowConfidence) ? 'Needs Review' : 'Ready',
+    safetyWarnings: Array.from(new Set([
+      ...((Array.isArray(resolvedSanity?.warnings) ? resolvedSanity.warnings : []).map((w) => w.message)),
+    ])),
+    ...(sourceFileHash ? { sourceFileHash } : {}),
+    ...(cloudStoragePath ? { cloudStoragePath } : {}),
+    ...(cloudStorageUri ? { cloudStorageUri } : {}),
+    ...(importIdempotencyKey ? { importIdempotencyKey } : {}),
+    ...(aiAuditMetrics ? { aiAuditMetrics } : {}),
     treatmentProgram: safeParts[0]?.treatmentProgram || 'Compounding',
     treatmentType: baseTreatmentLabel,
     treatmentTitle: finalTreatmentTitle,

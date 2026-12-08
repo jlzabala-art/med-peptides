@@ -68,6 +68,7 @@ import CopyableId from '../../../components/ui/CopyableId';
 import StatusChip from '../../../components/ui/StatusChip';
 import InlineEditableCell from '../../../components/ui/InlineEditableCell';
 import { MetricCard, KpiScopeBar } from '../../../components/ui';
+import EntityLink from '../../../components/ui/EntityLink';
 
 // ── Canonical Status Helper ───────────────────────────────────────────────────
 function normalizeOrderStatus(status) {
@@ -498,8 +499,22 @@ export default function OrdersTable({
                 <Sparkles size={14} />
               </button>
             </div>
-            <div style={{ fontSize: '0.85rem', color: 'var(--color-text-main)', fontWeight: 600 }}>
-              {o.customer?.fullName || o.customer?.name || '—'}
+            <div style={{ fontSize: '0.85rem', color: 'var(--color-text-main)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              {(o.customer?.id || o.patientId || o.userId) ? (
+                <EntityLink
+                  type="patient"
+                  id={o.customer?.id || o.patientId || o.userId}
+                  label={o.customer?.fullName || o.customer?.name || 'Patient'}
+                />
+              ) : (
+                <span>{o.customer?.fullName || o.customer?.name || '—'}</span>
+              )}
+              {o.prescriptionId && (
+                <EntityLink type="prescription" id={o.prescriptionId} label={o.prescriptionCode || 'Rx'} />
+              )}
+              {o.quotationId && (
+                <EntityLink type="quotation" id={o.quotationId} label={o.quotationCode || 'Quote'} />
+              )}
             </div>
             <div style={{ fontSize: '0.8rem', color: 'var(--color-text-tertiary)' }}>
               {o.customer?.email || ''} • {formatDate(o.createdAt)}

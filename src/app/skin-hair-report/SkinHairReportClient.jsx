@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useRef } from 'react';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 import {
   Sparkles,
   Dna,
@@ -52,9 +53,9 @@ const LEVEL_LABEL = (lvl, lang) => {
 export default function SkinHairReportClient({
   initialSample = '356556',
   initialMode = PRACTICE_MODES.AESTHETIC_CLINIC,
-  initialLang = 'es',
+  initialLang = '',
 }) {
-  const [lang, setLang] = useState(initialLang);
+  const [lang, setLang] = useSyncedLanguage(initialLang);
   const [practiceMode, setPracticeMode] = useState(initialMode);
   const [selectedPreset, setSelectedPreset] = useState(
     REGISTERED_SKIN_HAIR_SAMPLES[initialSample] ? initialSample : '356556'
@@ -900,6 +901,61 @@ export default function SkinHairReportClient({
         )}
           </>
         )}
+
+        {/* B2C -> B2B Bridge CTA */}
+        <section
+          style={{
+            marginBottom: '16px',
+            background: 'linear-gradient(135deg, #0f172a 0%, #0f3a4a 100%)',
+            color: '#f8fafc',
+            borderRadius: '14px',
+            padding: '18px 20px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '14px',
+          }}
+        >
+          <div style={{ maxWidth: '640px' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#5eead4', marginBottom: '4px' }}>
+              {isEs ? 'PUENTE CLÍNICO ATLAS B2C → B2B' : 'ATLAS B2C → B2B CLINICAL BRIDGE'}
+            </div>
+            <div style={{ fontSize: '1.02rem', fontWeight: 700, marginBottom: '4px' }}>
+              {isEs
+                ? '¿Quieres activar este protocolo genético en una Clínica Certificada Atlas?'
+                : 'Ready to activate this genetic protocol at an Atlas Certified Clinic?'}
+            </div>
+            <div style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>
+              {isEs
+                ? 'Transfiere tu Sample ID directamente a un médico o clínica estética certificada para prescripción magistral y seguimiento.'
+                : 'Pass your Sample ID directly to a certified medical or aesthetic clinic for compounded prescription and follow-up.'}
+            </div>
+          </div>
+
+          <a
+            href={`/discover?step=clinics&goal=skin_hair&sample=${encodeURIComponent(
+              evaluation?.patient?.sampleId || ''
+            )}&lang=${lang}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: '44px',
+              padding: '0 18px',
+              borderRadius: '10px',
+              background: '#14b8a6',
+              color: '#042f2e',
+              fontWeight: 700,
+              fontSize: '0.88rem',
+              textDecoration: 'none',
+            }}
+          >
+            {isEs
+              ? 'Activar este protocolo en una Clínica Certificada Atlas'
+              : 'Activate this protocol at an Atlas Certified Clinic'}
+          </a>
+        </section>
 
         <footer style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '0.74rem', color: '#64748b', padding: '8px 4px' }}>
           <Info size={14} style={{ flexShrink: 0, marginTop: '2px' }} />

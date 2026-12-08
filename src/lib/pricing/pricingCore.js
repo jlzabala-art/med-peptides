@@ -390,3 +390,92 @@ export function formatMoney(amount, currency = 'EUR') {
   });
   return meta ? `${meta.symbol}${formatted}` : `${code} ${formatted}`;
 }
+
+/**
+ * Normalizes any product write payload into the canonical Firestore shape:
+ * - Consolidates pricing into `pricing: { masterPrice, mediluxePrice, wholesalePrice, clinicPrice, currency }`.
+ * - Normalizes `brand` (Title Case when all-lower/upper) and `brandKey` (lowercase).
+ * - Strips redundant legacy root pricing keys so historical drift cannot recur.
+ */
+export function normalizeCanonicalProductPayload(payload = {}) {
+  const next = { ...payload };
+  const supported = new Set(['USD', 'EUR', 'AED', 'QAR']);
+  const firstVariant = Array.isArray(next.variants) && next.variants.length > 0 ? next.variants[0] : null;
+
+  const masterPrice =
+    firstPositive(
+      next.pricing?.masterPrice,
+      next.masterPrice,
+      next.costPrice,
+      firstVariant?.pricing?.masterPrice,
+      firstVariant?.masterPrice
+    ) || 0;
+
+  const basePrice =
+    firstPositive(
+      next.price,
+      next.canonical_price_usd,
+      next.unitPrice,
+      next.basePrice,
+      firstVariant?.price
+    ) || 0;
+
+  const mediluxePrice =
+    firstPositive(next.pricing?.mediluxePrice, next.mediluxePrice) ||
+    (masterPrice > 0 ? round2(masterPrice * 1.15) : 0);
+
+  const wholesalePrice =
+    firstPositive(
+      next.pricing?.wholesalePrice,
+      next.wholesalePrice,
+      next.trade_price,
+      firstVariant?.pricing?.wholesalePrice,
+      firstVariant?.wholesalePrice
+    ) ||
+    (masterPrice > 0 ? round2(masterPrice * ATLAS_MARGIN_RATES.WHOLESELLER_COMPOUND) : 0) ||
+    (basePrice > 0 ? round2(basePrice * 0.7) : 0);
+
+  const clinicPrice =
+    firstPositive(
+      next.pricing?.clinicPrice,
+      next.clinicPrice,
+      firstVariant?.pricing?.clinicPrice,
+      firstVariant?.clinicPrice
+    ) ||
+    (masterPrice > 0 ? round2(masterPrice * 1.45) : 0) ||
+    (basePrice > 0 ? round2(basePrice * 0.8) : 0);
+
+  const rawCur = String(next.pricing?.currency || next.currency || 'USD').trim().toUpperCase();
+  const currency = supported.has(rawCur) ? rawCur : 'USD';
+
+  next.pricing = {
+    ...(next.pricing && typeof next.pricing === 'object' ? next.pricing : {}),
+    masterPrice: round2(masterPrice),
+    mediluxePrice: round2(mediluxePrice),
+    wholesalePrice: round2(wholesalePrice),
+    clinicPrice: round2(clinicPrice),
+    currency,
+  };
+
+  if (typeof next.brand === 'string' && next.brand.trim()) {
+    const trimmed = next.brand.trim();
+    const allSameCase = trimmed === trimmed.toLowerCase() || trimmed === trimmed.toUpperCase();
+    next.brand = allSameCase ? trimmed.replace(/\b\w/g, (c) => c.toUpperCase()) : trimmed;
+    next.brandKey = next.brand.toLowerCase();
+  }
+
+  for (const legacyKey of [
+    'trade_price',
+    'unitPrice',
+    'basePrice',
+    'canonical_price_usd',
+    'masterPrice',
+    'mediluxePrice',
+    'wholesalePrice',
+    'clinicPrice',
+  ]) {
+    delete next[legacyKey];
+  }
+
+  return next;
+}

@@ -12,6 +12,7 @@ import {
   Download,
   Share2,
   Check,
+  Copy,
   ShoppingCart,
   ShieldCheck,
   Box,
@@ -55,6 +56,11 @@ import EmptyState from '@/components/ui/EmptyState';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import GcpUserBadge from '@/components/shared/GcpUserBadge';
 import '../colway/ColwayPriceList.css';
+
+const PATIENT_CONFIDENTIALITY_COPY = {
+  es: 'Tu muestra de ADN se analiza exclusivamente en laboratorios europeos bajo el estricto cumplimiento del Reglamento General de Protección de Datos (RGPD). Desde que llega al laboratorio, tu muestra se identifica únicamente mediante un código anónimo —nunca con tu nombre— y toda tu información genética viaja y se almacena cifrada. Tus datos genéticos son solo tuyos: nunca se venden ni se comparten con terceros, aseguradoras ni empresas externas sin tu consentimiento expreso.',
+  en: 'Your DNA sample is analyzed exclusively in European laboratories under strict EU General Data Protection Regulation (GDPR) compliance. From the moment it arrives at the lab, your sample is tracked solely by an anonymous code—never your name—and all genetic data is encrypted end-to-end. Your genetic data belongs exclusively to you: it is never sold or shared with third parties, insurers, or external companies without your explicit consent.',
+};
 
 export default function GenomicsPriceListClient({
   initialProducts = [],
@@ -557,26 +563,108 @@ export default function GenomicsPriceListClient({
                     </button>
                   );
                 })()}
+                {row.id === 'nutrigenetics' && (
+                  <>
+                    <Link
+                      href="/patient/dna-report"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: '#0f766e',
+                        background: '#f0fdfa',
+                        border: '1px solid #99f6e4',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <span>{lang === 'es' ? 'Ver Portal DNA Interactivo' : 'Open Interactive DNA Portal'}</span>
+                      <ExternalLink size={11} />
+                    </Link>
+                    <Link
+                      href="/dna-ai"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: '#6d28d9',
+                        background: '#f5f3ff',
+                        border: '1px solid #ddd6fe',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <span>{lang === 'es' ? 'Probar Escáner IA Alimentos' : 'Try AI Food Scanner'}</span>
+                      <ExternalLink size={11} />
+                    </Link>
+                  </>
+                )}
                 {row.id === 'skin' && (
-                  <Link
-                    href="/pricing/colway?category=hair"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '0.72rem',
-                      fontWeight: 600,
-                      color: '#0f766e',
-                      background: '#f0fdfa',
-                      border: '1px solid #99f6e4',
-                      padding: '4px 8px',
-                      borderRadius: '4px',
-                      textDecoration: 'none'
-                    }}
-                  >
-                    <span>Pair with Colway Trichology Protocol</span>
-                    <ExternalLink size={11} />
-                  </Link>
+                  <>
+                    <Link
+                      href="/skin-hair-report?sample=356556&mode=aesthetic_clinic"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        color: '#9d174d',
+                        background: '#fdf2f8',
+                        border: '1px solid #fbcfe8',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <span>{lang === 'es' ? 'Estudio DermaHair (Mujer · Estética)' : 'DermaHair Studio (Female · Aesthetic)'}</span>
+                      <ExternalLink size={11} />
+                    </Link>
+                    <Link
+                      href="/skin-hair-report?sample=356548&mode=aesthetic_clinic"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        color: '#9d174d',
+                        background: '#fdf2f8',
+                        border: '1px solid #fbcfe8',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <span>{lang === 'es' ? 'Estudio DermaHair (Hombre · Estética)' : 'DermaHair Studio (Male · Aesthetic)'}</span>
+                      <ExternalLink size={11} />
+                    </Link>
+                    <Link
+                      href="/pricing/colway?category=hair"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        color: '#0f766e',
+                        background: '#f0fdfa',
+                        border: '1px solid #99f6e4',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        textDecoration: 'none'
+                      }}
+                    >
+                      <span>Pair with Colway Trichology Protocol</span>
+                      <ExternalLink size={11} />
+                    </Link>
+                  </>
                 )}
               </div>
             </>
@@ -995,6 +1083,165 @@ export default function GenomicsPriceListClient({
             />
           )}
         </div>
+
+        {/* ── Atlas Intelligence Value-Add Showcase (Nutrition 2.0 + Skin & Hair) ── */}
+        <section
+          aria-label="Atlas Value-Add Intelligence"
+          style={{
+            marginTop: '1.5rem',
+            background: '#ffffff',
+            borderRadius: '10px',
+            border: '1px solid #dadce0',
+            padding: '20px',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+            <div>
+              <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                {lang === 'es' ? 'VALOR AÑADIDO EXCLUSIVO DE ATLAS HEALTH' : 'EXCLUSIVE ATLAS HEALTH INTELLIGENCE LAYER'}
+              </span>
+              <h2 style={{ margin: '2px 0 4px 0', fontSize: '1.08rem', fontWeight: 700, color: '#202124' }}>
+                {lang === 'es'
+                  ? 'Qué genera Atlas automáticamente a partir de los PDFs de 24Genetics'
+                  : 'What Atlas Automatically Generates on Top of 24Genetics Reports'}
+              </h2>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: '#5f6368', lineHeight: 1.5 }}>
+                {lang === 'es'
+                  ? 'Transformamos el informe técnico de laboratorio en guías sencillas para el cliente (Edición Cliente con QR) y dosieres accionables para clínicas estéticas y médicos.'
+                  : 'We convert raw 24Genetics lab PDFs into plain-language Client Editions (with QR & weekly routines) plus actionable protocols for aesthetic clinics and physicians.'}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+            {/* Card 1: Nutrigenetics Value-Add */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: '3px solid #0d9488', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+                  {lang === 'es' ? '1. Nutrigenetics (24G-NUTRIGENETICS)' : '1. Nutrigenetics (24G-NUTRIGENETICS)'}
+                </span>
+                <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f766e', background: '#f0fdfa', border: '1px solid #99f6e4', padding: '2px 8px', borderRadius: '99px' }}>
+                  ES · EN · AR (RTL)
+                </span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.79rem', color: '#334155', lineHeight: 1.55, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <li>{lang === 'es' ? 'Portal Interactivo + Escáner IA de alimentos, etiquetas y platos (/dna-ai).' : 'Interactive DNA Portal + Multimodal AI Food & Label Scanner (/dna-ai).'}</li>
+                <li>{lang === 'es' ? 'Plan de 7 días + Semáforo de 17 familias de alimentos + Riesgo de efecto rebote.' : '7-Day Meal Plan + 17-Family Food Traffic Light + Weight Rebound Score.'}</li>
+                <li>{lang === 'es' ? 'Protocolo crononutricional de 3 cápsulas (Mañana / Tarde / Noche) y alternativa OTC.' : '3-Capsule Chrononutrition Protocol (AM / Midday / PM) + OTC equivalent.'}</li>
+                <li>{lang === 'es' ? 'Doble PDF con QR: Guía Simple de Cliente (11 pp., con hoja de nevera) y Dossier Nutricionista.' : 'Dual PDF with QR: Simple Patient Guide (11 pgs + Fridge Sheet) & Nutritionist Dossier.'}</li>
+              </ul>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'auto', paddingTop: '6px' }}>
+                <Link href="/patient/dna-report" style={{ fontSize: '0.73rem', fontWeight: 700, color: '#0f766e', background: '#ffffff', border: '1px solid #99f6e4', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'Portal DNA' : 'DNA Portal'}
+                </Link>
+                <Link href="/dna-ai" style={{ fontSize: '0.73rem', fontWeight: 700, color: '#6d28d9', background: '#ffffff', border: '1px solid #ddd6fe', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'Escáner IA' : 'AI Scanner'}
+                </Link>
+                <a href={`/api/reports/24genomics-patient-pdf?lang=${lang === 'es' ? 'es' : 'en'}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.73rem', fontWeight: 700, color: '#1a73e8', background: '#ffffff', border: '1px solid #bfdbfe', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'PDF Ejemplo' : 'Sample PDF'}
+                </a>
+              </div>
+            </div>
+
+            {/* Card 2: Skin & Hair Value-Add */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: '3px solid #9d174d', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>
+                  {lang === 'es' ? '2. Skin & Hair · DermaHair DNA™ (24G-SKIN-HAIR)' : '2. Skin & Hair · DermaHair DNA™ (24G-SKIN-HAIR)'}
+                </span>
+                <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#9d174d', background: '#fdf2f8', border: '1px solid #fbcfe8', padding: '2px 8px', borderRadius: '99px' }}>
+                  {lang === 'es' ? 'Estética (0 Rx) · Médico' : 'Aesthetic (0 Rx) · Medical'}
+                </span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.79rem', color: '#334155', lineHeight: 1.55, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <li>{lang === 'es' ? 'Modo Clínica Estética (100% cosmético, cero fármacos) y Modo Médico (fórmulas Rx en TrichoSol™).' : 'Aesthetic Clinic Mode (100% cosmetic, zero drugs) & Medical Rx Mode (TrichoSol™).'}</li>
+                <li>{lang === 'es' ? 'Diferencial Skin: antiglicación (APOE), antioxidantes (CAT), fotoenvejecimiento (FBXO40) y alertas Koebner en cabina.' : 'Skin Differentiator: anti-glycation (APOE), antioxidants (CAT), photoaging (FBXO40) & in-clinic Koebner alerts.'}</li>
+                <li>{lang === 'es' ? 'Tu Plan en 30 Segundos + Top 3 Fortalezas + Rutina Semanal de Baño + Analítica previa.' : '30-Second Action Plan + Top 3 Strengths + Weekly Bathroom Routine + Baseline Labs.'}</li>
+                <li>{lang === 'es' ? 'Doble PDF con QR (Edición Cliente ligera vs. Edición Profesional completa) para Mujer y Hombre.' : 'Dual PDF with QR (light Client Edition vs. full Professional Edition) for Female & Male.'}</li>
+              </ul>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: 'auto', paddingTop: '6px' }}>
+                <Link href={`/skin-hair-report?sample=356556&mode=aesthetic_clinic&lang=${lang === 'es' ? 'es' : 'en'}`} style={{ fontSize: '0.73rem', fontWeight: 700, color: '#9d174d', background: '#ffffff', border: '1px solid #fbcfe8', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'Demo Mujer' : 'Female Demo'}
+                </Link>
+                <Link href={`/skin-hair-report?sample=356548&mode=aesthetic_clinic&lang=${lang === 'es' ? 'es' : 'en'}`} style={{ fontSize: '0.73rem', fontWeight: 700, color: '#9d174d', background: '#ffffff', border: '1px solid #fbcfe8', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'Demo Hombre' : 'Male Demo'}
+                </Link>
+                <a href={`/api/reports/24genomics-skin-hair-pdf?sample=356556&mode=aesthetic_clinic&audience=client&lang=${lang === 'es' ? 'es' : 'en'}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.73rem', fontWeight: 700, color: '#1a73e8', background: '#ffffff', border: '1px solid #bfdbfe', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'PDF Cliente' : 'Client PDF'}
+                </a>
+                <a href={`/api/reports/24genomics-skin-hair-pdf?sample=356556&mode=aesthetic_clinic&audience=professional&lang=${lang === 'es' ? 'es' : 'en'}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.73rem', fontWeight: 700, color: '#003666', background: '#ffffff', border: '1px solid #cbd5e1', padding: '6px 10px', borderRadius: '6px', textDecoration: 'none' }}>
+                  {lang === 'es' ? 'PDF Profesional' : 'Pro PDF'}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Patient Confidentiality & GDPR Trust Statement (24Genetics Official Policy) */}
+          <div
+            style={{
+              marginTop: '14px',
+              background: 'linear-gradient(135deg, #f0fdf4 0%, #f8fafc 100%)',
+              border: '1px solid #bbf7d0',
+              borderLeft: '4px solid #16a34a',
+              borderRadius: '8px',
+              padding: '14px 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldCheck size={18} color="#15803d" />
+                <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#14532d' }}>
+                  {lang === 'es'
+                    ? 'Compromiso de Confidencialidad para Pacientes (24Genetics · RGPD UE)'
+                    : 'Patient Data Confidentiality Statement (24Genetics · EU GDPR)'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const textToCopy = lang === 'es' ? PATIENT_CONFIDENTIALITY_COPY.es : PATIENT_CONFIDENTIALITY_COPY.en;
+                  navigator.clipboard?.writeText(textToCopy);
+                  toast.success(lang === 'es' ? 'Frase copiada para compartir con el paciente' : 'Confidentiality message copied for patient sharing');
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  color: '#15803d',
+                  background: '#ffffff',
+                  border: '1px solid #86efac',
+                  borderRadius: '6px',
+                  padding: '5px 10px',
+                  cursor: 'pointer',
+                }}
+              >
+                <Copy size={13} />
+                <span>{lang === 'es' ? 'Copiar para paciente' : 'Copy for patient'}</span>
+              </button>
+            </div>
+            <blockquote
+              style={{
+                margin: 0,
+                padding: '10px 12px',
+                background: '#ffffff',
+                border: '1px solid #dcfce7',
+                borderRadius: '6px',
+                fontSize: '0.82rem',
+                lineHeight: 1.55,
+                color: '#1e293b',
+                fontStyle: 'italic',
+              }}
+            >
+              &ldquo;{lang === 'es' ? PATIENT_CONFIDENTIALITY_COPY.es : PATIENT_CONFIDENTIALITY_COPY.en}&rdquo;
+            </blockquote>
+          </div>
+        </section>
 
         {/* ── 24Genomics AI Assistants Video & Clinical Documentation ── */}
         <div id="genomics-ai-assistants" style={{ marginTop: '1.5rem' }}>

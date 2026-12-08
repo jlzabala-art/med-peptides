@@ -59,7 +59,7 @@ export async function loadCompendiumDatasets({ currency = 'EUR', isEs = false } 
   // 1. Vol. I Peptides (Firestore via canonical Wholeseller +15%+15% action)
   const rawPeptides = await fetchCollectionProductsAction('vials', 'CAT-RX-7482').catch(() => []);
   const sanitizedPeptides = Array.isArray(rawPeptides)
-    ? rawPeptides.slice(0, 120).map((p) => sanitizePublicProductForViewer(p, { isAdmin: false }))
+    ? rawPeptides.slice(0, 250).map((p) => sanitizePublicProductForViewer(p, { isAdmin: false }))
     : [];
   const peptides = enrichAndSortPeptideVials(sanitizedPeptides, { isEs });
 

@@ -31,7 +31,6 @@ import ImpersonationBanner from '../shared/ImpersonationBanner';
 import useAdminNotifications from '../../hooks/useAdminNotifications';
 import { useCopilot } from '../../context/CopilotContext';
 import CopilotWorkspacePanel from '../ai-copilot/CopilotWorkspacePanel';
-import ContextualFAB from '../common/ContextualFAB';
 import HelpDrawer from './HelpDrawer';
 import PullToRefreshContainer from '../mobile/PullToRefreshContainer';
 import { Menu, Search, Bell, HelpCircle, User, Bot, X, Maximize2, List, Briefcase } from '@/lib/icons';
@@ -972,7 +971,7 @@ export default function PortalLayout({
             <div style={{ minHeight: 'calc(100vh - 180px)' }}>
               {children}
             </div>
-            <PublicUnifiedFooter lang="en" />
+            <PublicUnifiedFooter lang="en" hideAiBar={true} />
           </PullToRefreshContainer>
         </main>
 

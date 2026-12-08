@@ -96,11 +96,19 @@ async function generateEnglishFounderCopy(ai, db, post) {
   const contextText = extractBodyText(post);
   const tagsList = Array.isArray(post.tags) && post.tags.length ? post.tags.join(", ") : "Peptides, Longevity, ClinicalMedicine";
 
-  const hashtags = [...new Set([...(Array.isArray(post.tags) && post.tags.length ? post.tags : ["PeptideTherapeutics", "LongevityMedicine", "ClinicalSupply"]), "AtlasHealth"]
+  const hashtags = [...new Set([...(Array.isArray(post.tags) && post.tags.length ? post.tags : ["PeptideTherapeutics", "LongevityMedicine"]), "AtlasHealth"]
     .map((t) => `#${String(t).replace(/[^a-zA-Z0-9]+/g, "")}`)
     .filter((t) => t.length > 2))]
-    .slice(0, 5)
+    .slice(0, 3)
     .join(" ");
+
+  const FORMATS = [
+    `Myth-Buster: Line 1 states a widespread clinical misconception (<=135 chars). Line 2 explains why it fails. Blank line. 3 numbered evidence points (1., 2., 3.) with concrete numbers. Blank line. 1-sentence clinic takeaway. Blank line. 1 open question.`,
+    `Clinical Breakdown: Line 1 leads with a concrete clinical figure or finding (<=135 chars). Line 2 explains why it changes care. Blank line. 3 scannable insights starting with "→ ". Blank line. Brief evidence tier / source line. Blank line. 1 open question.`,
+    `Medical Director Checklist: Line 1 sharp clinical hook (<=135 chars). Line 2: "3 checks before prescribing or sourcing this in clinic:". Blank line. Numbered 1., 2., 3. checks. Blank line. One pitfall to avoid. Blank line. 1 closing question.`,
+    `Founder Field Note: Short 1–2 line paragraphs ONLY (no bullets, no arrows). First-person observation from European & UAE/GCC clinics, mechanism/evidence, practical implication, and 1 open question.`,
+  ];
+  const chosenFormat = FORMATS[Math.floor(Math.random() * FORMATS.length)];
 
   // Keep in sync with src/lib/social/linkedinCopy.js (web composer prompt).
   const prompt = `You are ghost-writing a native English LinkedIn post for José Luis Zabala del Ojo, Founder of Atlas Health Services (atlashealth-services.com), a B2B clinical supply platform for clinics and physicians in Europe and the UAE/GCC.
@@ -114,28 +122,17 @@ ${contextText}
 
 Voice: first-person founder — sharp, sober, evidence-led, with one clear opinion about what this means for clinical practice. Zero hype, zero clickbait.
 
-EXACT FORMAT (plain text, real line breaks):
-Line 1: Hook of MAX 140 characters — a surprising figure, counter-intuitive finding or paradigm shift. No emojis, no question.
-Line 2: One sentence on why this matters for a clinic or medical director.
-(blank line)
-A short lead-in line such as "What the evidence actually shows:"
-(blank line)
-→ Insight 1 (concrete number, timeframe or study detail when available)
-→ Insight 2
-→ Insight 3
-(blank line)
-1–2 lines of founder perspective for day-to-day clinical practice.
-(blank line)
-One open question inviting physicians / clinic directors to share their experience.
+FORMAT:
+${chosenFormat}
 (blank line)
 Last line: exactly these hashtags: ${hashtags}
 
 Rules:
-- English only. 900–1,300 characters total.
-- Do NOT include any URL (the link is inserted automatically above the hashtags).
+- English only. 850–1,250 characters total. Keep paragraphs <= 2 lines for mobile readability.
+- ZERO AI-slop clichés: never use "delve", "landscape", "game-changer", "revolutionize", "unlock", "paramount", "tapestry", "in conclusion".
+- Do NOT include any URL (the direct Atlas article link is inserted automatically right above the hashtags).
 - Compliance: healthcare professionals only. No cure claims, no patient-directed dosing, no prices, no supplier or brand names.
-- No markdown (no **, no headings). Use "→" for insights.
-- Output ONLY the final post text.
+- No markdown (no **, no headings). Output ONLY the final post text.
 Topic keywords: ${tagsList}`;
 
   const { text } = await generateTextResilient(ai, db, prompt);
@@ -238,44 +235,69 @@ exports.trendingTopicsBlog = onSchedule(
         return;
       }
 
-      // 2. All existing blog posts shared → generate a fresh English article rotating across the 4 Atlas pillars
+      // 2. All existing blog posts shared → generate a fresh structured bilingual article (EN + ES)
       const pillar = pickPillar();
+      const tags = pillar.tags;
+      const hashtagsLine = tags.slice(0, 3).map((t) => `#${t}`).join(" ");
       const prompt = `You are ghost-writing for José Luis Zabala del Ojo, Founder of Atlas Health Services (atlashealth-services.com), a B2B clinical supplier for clinics and physicians in Europe & the UAE/GCC.
-Write in English ONLY, first-person founder voice: expert, sober, scientific, never hype.
 Topic pillar: ${pillar.en}
-Pick one concrete, current angle within that pillar.
+Pick one concrete, current clinical angle within that pillar.
+Audience: healthcare professionals only. No cure claims, no patient-directed dosing, no prices, no supplier names.
+ZERO AI-slop clichés (never use delve, landscape, game-changer, revolutionize, unlock, paramount, tapestry).
 
-Compliance rules (mandatory):
-- Audience is healthcare professionals. No cure claims, no patient-directed dosing advice, no prices, no supplier names.
+Respond STRICTLY as valid JSON matching this schema:
+{
+  "title": "Concise English clinical article title",
+  "excerpt": "1–2 sentence English clinical summary",
+  "evidenceLevel": "Human Clinical Trials | Review & Cohort Data | Mechanistic & Preclinical",
+  "takeaways": ["Key clinical point 1", "Key clinical point 2", "Key clinical point 3"],
+  "body": [
+    { "type": "heading", "level": 2, "content": "Section 1" },
+    { "type": "paragraph", "content": "..." },
+    { "type": "table", "headers": ["Parameter", "Mechanism", "Clinical Relevance"], "rows": [["...", "...", "..."], ["...", "...", "..."]] },
+    { "type": "heading", "level": 2, "content": "Section 2" },
+    { "type": "list", "ordered": false, "items": ["...", "...", "..."] }
+  ],
+  "clinicalAIQuestions": ["Question 1?", "Question 2?"],
+  "translations": {
+    "es": {
+      "title": "Título clínico en español",
+      "excerpt": "Resumen clínico en español (1–2 frases)",
+      "takeaways": ["Punto clave 1", "Punto clave 2", "Punto clave 3"],
+      "body": [
+        { "type": "heading", "level": 2, "content": "Sección 1" },
+        { "type": "paragraph", "content": "..." },
+        { "type": "table", "headers": ["Parámetro", "Mecanismo", "Relevancia Clínica"], "rows": [["...", "...", "..."], ["...", "...", "..."]] },
+        { "type": "heading", "level": 2, "content": "Sección 2" },
+        { "type": "list", "ordered": false, "items": ["...", "...", "..."] }
+      ]
+    }
+  },
+  "linkedinPost": "Native English founder-voice LinkedIn post (850–1,200 chars, <=2-line paragraphs, hook <=135 chars, 3 concise points, closing question, NO URL, NO hashtags)"
+}`;
 
-Output format:
-1. Blog article in pure HTML (no markdown fences):
-   <h1>[Title]</h1>
-   <p><strong>[Hook]</strong> [Intro]</p>
-   <h2>[Section]</h2><p>[Content]</p><ul><li>[Point]</li></ul>
-2. <summary-meta>[1–2 sentence summary]</summary-meta>
-3. <linkedin-meta>[Native English LinkedIn post, 850–1,200 characters: 2-line hook, 3 insights starting with "→ ", closing question to physicians/clinic directors. No hashtags, no URL.]</linkedin-meta>`;
-
-      const { text: generatedHtml } = await generateTextResilient(ai, db, prompt);
-
-      let content = generatedHtml || "";
-      let summary = "A new clinical perspective from Atlas Health Services.";
-      const summaryMatch = content.match(/<summary-meta>(.*?)<\/summary-meta>/s);
-      if (summaryMatch) {
-        summary = summaryMatch[1].trim();
-        content = content.replace(summaryMatch[0], "");
+      const { text: rawJson } = await generateTextResilient(ai, db, prompt);
+      let parsed = null;
+      try {
+        parsed = JSON.parse(String(rawJson || "").replace(/^```json\s*|\s*```$/gi, "").trim());
+      } catch {
+        parsed = null;
       }
 
-      let linkedinPost = "";
-      const liMatch = content.match(/<linkedin-meta>(.*?)<\/linkedin-meta>/s);
-      if (liMatch) {
-        linkedinPost = liMatch[1].trim();
-        content = content.replace(liMatch[0], "");
-      }
+      const title = parsed?.title || "Atlas Clinical Perspective";
+      const summary = parsed?.excerpt || "A new clinical perspective from Atlas Health Services.";
+      const bodyBlocks = Array.isArray(parsed?.body) && parsed.body.length > 0
+        ? parsed.body
+        : [{ type: "paragraph", content: summary }];
+      const takeaways = Array.isArray(parsed?.takeaways) ? parsed.takeaways : [];
+      const evidenceLevel = parsed?.evidenceLevel || "Review & Cohort Data";
+      const clinicalAIQuestions = Array.isArray(parsed?.clinicalAIQuestions) ? parsed.clinicalAIQuestions : [];
+      const translations = parsed?.translations || null;
 
-      let title = "Atlas Clinical Perspective";
-      const titleMatch = content.match(/<h1>(.*?)<\/h1>/);
-      if (titleMatch) title = titleMatch[1].trim();
+      let linkedinPost = String(parsed?.linkedinPost || "").trim();
+      if (linkedinPost) {
+        linkedinPost = `${linkedinPost}\n\n${hashtagsLine}`;
+      }
 
       const slug = title
         .toLowerCase()
@@ -284,19 +306,38 @@ Output format:
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)+/g, "");
 
-      const tags = pillar.tags;
-      if (linkedinPost) {
-        linkedinPost = `${linkedinPost}\n\n${tags.slice(0, 4).map((t) => `#${t}`).join(" ")}`;
-      }
-
       let heroImageUrl = "";
       try {
-        const imageResponse = await ai.models.generateImages({
-          model: "imagen-3.0-generate-001",
-          prompt: `Premium, minimal, cinematic 3D scientific visualization representing: ${title}. Deep navy and teal palette, clean laboratory aesthetic, no text, no people, 4k.`,
-          config: { numberOfImages: 1, outputMimeType: "image/jpeg", aspectRatio: "16:9" },
-        });
-        const img = imageResponse.generatedImages?.[0]?.image?.imageBytes;
+        const EDITORIAL_PHOTO_STYLES = [
+          `Authentic editorial macro photograph shot on a Leica SL2 with 85mm f/2.8 lens in soft natural window light inside a Swiss compounding laboratory, subtly representing "${title}". Clear borosilicate glass vials, brushed stainless steel tray, natural reflections, muted slate-navy and clinical off-white palette, gentle analog film grain, shallow depth of field. Strictly NO text, NO labels, NO logos, NO neon glow, NO 3D CGI spheres, NO people.`,
+          `Editorial architectural photograph of a quiet European medical research suite, subtly evoking "${title}". Soft morning daylight through frosted glass, travertine stone worktop, matte steel instruments, calm institutional aesthetic, Hasselblad medium format realism. Strictly NO text, NO letters, NO numbers, NO people, NO sci-fi glow.`,
+          `Authentic scientific journal cover photograph (Nature / NEJM editorial style) showing optical phase-contrast microscopy of organic crystalline and lipid structures in muted deep teal, slate blue, and warm ivory tones, subtly representing "${title}". Real optical glass depth, subtle lens vignette. Strictly NO text, NO watermarks, NO 3D renders.`,
+        ];
+        const imgPrompt = EDITORIAL_PHOTO_STYLES[Math.floor(Math.random() * EDITORIAL_PHOTO_STYLES.length)];
+        const IMAGE_CANDIDATES = [
+          "gemini-2.5-flash-image",
+          "gemini-3.1-flash-image-preview",
+          "gemini-3-pro-image-preview",
+          "gemini-3.1-flash-lite-image",
+        ];
+        let img = null;
+        for (const imgModel of IMAGE_CANDIDATES) {
+          try {
+            const imageResponse = await ai.models.generateContent({
+              model: imgModel,
+              contents: imgPrompt,
+              config: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "16:9" } },
+            });
+            const parts = imageResponse?.candidates?.[0]?.content?.parts || [];
+            const found = parts.find((p) => p?.inlineData?.data);
+            if (found?.inlineData?.data) {
+              img = found.inlineData.data;
+              break;
+            }
+          } catch (mErr) {
+            console.warn(`[trendingTopicsBlog] Image model "${imgModel}" failed (${mErr.message}); falling back...`);
+          }
+        }
         if (img) {
           const bucket = getStorage().bucket();
           const fileName = `blog_images/editorial_${pillar.id}_${Date.now()}.jpg`;
@@ -313,14 +354,20 @@ Output format:
         title,
         slug,
         author: "José Luis Zabala del Ojo",
-        category: pillar.id === "pellets-bhrt" ? "Hormone Optimization" : pillar.id === "b2b-market" ? "Clinical Operations" : "Peptide Therapeutics",
-        content: content.trim(),
+        category: pillar.id === "pellets-bhrt" ? "Hormonal Optimization" : pillar.id === "b2b-market" ? "Clinical Operations" : "Recovery & Repair",
+        body: bodyBlocks,
         excerpt: summary,
         summary,
+        takeaways,
+        evidenceLevel,
+        clinicalAIQuestions,
+        ...(translations ? { translations } : {}),
         linkedinPost,
         lang: "en",
         pillar: pillar.id,
         tags,
+        readTime: 6,
+        publishDate: new Date().toISOString().slice(0, 10),
         status: canPublishLinkedIn ? "published" : "draft",
         publishToBlog: canPublishLinkedIn,
         publishToLinkedIn: false,

@@ -503,7 +503,7 @@ export function usePriceSchedulesData() {
 // ─── Per-Catalog 4-Layer Product Repository (Golden Rule #2) ──────────────────
 
 const memoryProductsCache = {};
-const PRODUCT_CACHE_PREFIX = 'atlas_schedule_products_v1_';
+const PRODUCT_CACHE_PREFIX = 'atlas_schedule_products_v3_';
 
 export function invalidateGroupProductsCache(groupId) {
   if (groupId) {
@@ -524,18 +524,29 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
   const now = Date.now();
   const cacheKey = `${groupId}_${isAdmin ? 'admin' : 'public'}`;
 
-  // Layer 1: Memory RAM
-  if (!forceRefresh && memoryProductsCache[cacheKey] && (now - memoryProductsCache[cacheKey].ts < CACHE_TTL_MS)) {
+  // Layer 1: Memory RAM (never serve poisoned empty arrays from cache)
+  if (
+    !forceRefresh &&
+    memoryProductsCache[cacheKey] &&
+    Array.isArray(memoryProductsCache[cacheKey].data) &&
+    memoryProductsCache[cacheKey].data.length > 0 &&
+    now - memoryProductsCache[cacheKey].ts < CACHE_TTL_MS
+  ) {
     return memoryProductsCache[cacheKey].data;
   }
 
-  // Layer 2: localStorage
+  // Layer 2: localStorage (never serve poisoned empty arrays from cache)
   if (!forceRefresh && typeof window !== 'undefined') {
     try {
       const raw = localStorage.getItem(`${PRODUCT_CACHE_PREFIX}${cacheKey}`);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.ts && (now - parsed.ts < CACHE_TTL_MS) && Array.isArray(parsed.data)) {
+        if (
+          parsed?.ts &&
+          now - parsed.ts < CACHE_TTL_MS &&
+          Array.isArray(parsed.data) &&
+          parsed.data.length > 0
+        ) {
           memoryProductsCache[cacheKey] = { data: parsed.data, ts: parsed.ts };
           return parsed.data;
         }
@@ -669,12 +680,15 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
 
   const normalizedProducts = (products || []).map((p) => toProductViewModel(p, { tier: 'wholesale' }));
 
-  memoryProductsCache[cacheKey] = { data: normalizedProducts, ts: now };
-  if (typeof window !== 'undefined' && normalizedProducts.length > 0) {
-    try {
-      localStorage.setItem(`${PRODUCT_CACHE_PREFIX}${cacheKey}`, JSON.stringify({ data: normalizedProducts, ts: now }));
-    } catch {
-      // ignore storage error
+  // Never poison RAM or localStorage cache with empty results
+  if (normalizedProducts.length > 0) {
+    memoryProductsCache[cacheKey] = { data: normalizedProducts, ts: now };
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(`${PRODUCT_CACHE_PREFIX}${cacheKey}`, JSON.stringify({ data: normalizedProducts, ts: now }));
+      } catch {
+        // ignore storage error
+      }
     }
   }
 

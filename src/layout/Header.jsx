@@ -174,7 +174,7 @@ function Header(props) {
   };
 
   const selectedCountryCode = region;
-  const isOpaque = scrolled || !isHome;
+  const isOpaque = true;
   const { user, isProfessional, isAdmin, activeRole, logout } = useAuth();
   const { tenant } = useTenant();
   const { t } = useTranslation();

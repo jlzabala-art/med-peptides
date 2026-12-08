@@ -66,6 +66,7 @@ export function resolveFallbackContextTitle(pathname = '/', domTitle = '', isEs 
   if (p.startsWith('/quotation/') || p.startsWith('/rfq/')) return isEs ? 'Cotización / Solicitud B2B' : 'B2B Quotation / RFQ';
   if (p.startsWith('/compounding')) return isEs ? 'Formulación Magistral EU GMP' : 'EU GMP Compounding';
   if (p.startsWith('/guides/')) return domTitle || (isEs ? 'Guía Clínica' : 'Clinical Guide');
+  if (p.startsWith('/blog')) return isEs ? 'Atlas Blog' : 'Atlas Blog';
   if (p.startsWith('/admin')) return isEs ? 'Panel de Administración' : 'Admin Console';
   if (p.startsWith('/doctor') || p.startsWith('/dr')) return isEs ? 'Portal Médico' : 'Physician Portal';
   if (p.startsWith('/clinic')) return isEs ? 'Portal de Clínica' : 'Clinic Portal';
@@ -277,6 +278,23 @@ export function getContextualAtlasChips({
           { id: 'adm-rx', label: 'E-Rx & Labels Flow', prompt: 'Summarize the operational workflow from prescription import to clinical label printing and dispatch.' },
           { id: 'adm-audit', label: 'Catalog Readiness', prompt: 'Which critical product fields should be verified before publishing to B2B price schedules?' },
           { id: 'adm-quote', label: 'B2B Proforma', prompt: 'How do I generate and share a market-specific quotation for a partner or clinic?' },
+        ];
+  }
+
+  // 11b. Atlas Blog (all-audience, non-clinical)
+  if (p.startsWith('/blog')) {
+    return isEs
+      ? [
+          { id: 'blog-takeaways', label: 'Ideas clave', prompt: `Resume en 3 puntos sencillos las ideas principales de "${title}".` },
+          { id: 'blog-simple', label: 'Explicación sencilla', prompt: `Explícame "${title}" en lenguaje claro para cualquier lector sin formación técnica.` },
+          { id: 'blog-science', label: 'Base científica', prompt: `¿Qué mecanismos biológicos y evidencia publicada respaldan "${title}"?` },
+          { id: 'blog-related', label: 'Temas relacionados', prompt: `¿Qué otros temas o hábitos de longevidad y bienestar complementan "${title}"?` },
+        ]
+      : [
+          { id: 'blog-takeaways', label: 'Key Takeaways', prompt: `Summarize the 3 main takeaways of "${title}" in clear, concise bullets.` },
+          { id: 'blog-simple', label: 'Plain-Language Guide', prompt: `Explain "${title}" in simple, accessible language for any reader.` },
+          { id: 'blog-science', label: 'Research & Evidence', prompt: `What biological mechanisms and published research support "${title}"?` },
+          { id: 'blog-related', label: 'Related Topics', prompt: `What related longevity or wellness topics complement "${title}"?` },
         ];
   }
 

@@ -10,58 +10,74 @@ export const BLOG_CATEGORIES = [
   {
     id: 'recovery',
     label: 'Recovery & Repair',
+    labelEs: 'Recuperación y Reparación',
     shortLabel: 'Recovery',
+    shortLabelEs: 'Recuperación',
     emoji: '⚡',
     aliases: ['recovery & repair', 'recovery', 'tissue repair', 'performance', 'peptide therapeutics', 'peptides'],
   },
   {
     id: 'metabolic',
     label: 'Metabolic & Weight',
+    labelEs: 'Metabolismo y Peso',
     shortLabel: 'Metabolic',
+    shortLabelEs: 'Metabólico',
     emoji: '🔥',
     aliases: ['metabolic & weight', 'metabolic', 'metabolism', 'glp-1', 'weight management'],
   },
   {
     id: 'longevity',
     label: 'Longevity & Anti-Aging',
+    labelEs: 'Longevidad y Antienvejecimiento',
     shortLabel: 'Longevity',
+    shortLabelEs: 'Longevidad',
     emoji: '✨',
     aliases: ['longevity & anti-aging', 'longevity', 'anti-aging', 'cellular renewal', 'cellular health'],
   },
   {
     id: 'hormonal',
     label: 'Hormonal Optimization',
+    labelEs: 'Optimización Hormonal',
     shortLabel: 'Hormonal',
+    shortLabelEs: 'Hormonal',
     emoji: '⚖️',
     aliases: ['hormonal optimization', 'hormone optimization', 'hormonal health', 'bhrt', 'pellets'],
   },
   {
     id: 'immune',
     label: 'Immune Support',
+    labelEs: 'Soporte Inmunológico',
     shortLabel: 'Immunity',
+    shortLabelEs: 'Inmunidad',
     emoji: '🛡️',
     aliases: ['immune support', 'immunity', 'immunology', 'thymic'],
   },
   {
     id: 'cognitive',
     label: 'Cognitive & Mood',
+    labelEs: 'Cognitivo y Estado de Ánimo',
     shortLabel: 'Cognitive',
+    shortLabelEs: 'Cognitivo',
     emoji: '🧠',
     aliases: ['cognitive & mood', 'cognitive', 'brain & focus', 'neurology', 'nootropics'],
   },
   {
     id: 'sleep',
     label: 'Sleep & Circadian',
+    labelEs: 'Sueño y Ritmo Circadiano',
     shortLabel: 'Sleep',
+    shortLabelEs: 'Sueño',
     emoji: '🌙',
     aliases: ['sleep & circadian', 'sleep & recovery', 'circadian', 'sleep'],
   },
   {
     id: 'clinical-ops',
-    label: 'Clinical Operations',
-    shortLabel: 'Clinical Ops',
-    emoji: '🏥',
-    aliases: ['clinical operations', 'clinical research', 'b2b', 'supply', 'compounding', 'regulatory'],
+    label: 'Quality & Operations',
+    labelEs: 'Calidad y Operaciones',
+    shortLabel: 'Ops & Quality',
+    shortLabelEs: 'Calidad',
+    emoji: '🔬',
+    aliases: ['clinical operations', 'clinical research', 'quality & operations', 'b2b', 'supply', 'compounding', 'regulatory'],
   },
 ];
 
@@ -141,4 +157,79 @@ export function findBestMatchingPost(posts = [], hints = []) {
   }
 
   return bestScore > 0 ? { post: best, matched: true } : { post: sorted[0], matched: false };
+}
+
+/** Contextual B2B next-step destination for a given canonical category. */
+export function getB2BNextStepForCategory(catId, isEs = false) {
+  const map = {
+    hormonal: {
+      href: '/pricing/pellets',
+      title: isEs ? 'Pellets Hormonales EU GMP y BHRT' : 'EU GMP Hormone Pellets & BHRT',
+      desc: isEs
+        ? 'Consulta las presentaciones disponibles, trazabilidad GMP y tarifas institucionales para clínicas.'
+        : 'Review available strengths, EU GMP traceability and institutional clinic pricing.',
+      cta: isEs ? 'Explorar Pellets EU GMP' : 'Explore EU GMP Pellets',
+    },
+    longevity: {
+      href: '/discover',
+      title: isEs ? 'Paneles Genómicos y Longevidad Celular' : 'Genomic Panels & Cellular Longevity',
+      desc: isEs
+        ? 'Explora biomarcadores de longevidad y cofactores celulares para optimizar hábitos y bienestar.'
+        : 'Explore longevity biomarkers and cellular cofactors to personalize wellness and longevity goals.',
+      cta: isEs ? 'Explorar Longevidad' : 'Explore Longevity',
+    },
+    metabolic: {
+      href: '/discover',
+      title: isEs ? 'Guías de Ciencia Metabólica' : 'Metabolic Science Guides',
+      desc: isEs
+        ? 'Accede a fichas técnicas, guías de conservación y recursos de investigación metabólica.'
+        : 'Access datasheets, storage guides, and metabolic research resources.',
+      cta: isEs ? 'Explorar Ciencia Metabólica' : 'Explore Metabolic Science',
+    },
+  };
+  return (
+    map[catId] || {
+      href: '/discover',
+      title: isEs ? 'Biblioteca de Compuestos y Calidad' : 'Compounds & Quality Library',
+      desc: isEs
+        ? 'Consulta certificados de análisis (COA), guías técnicas y trazabilidad de laboratorio.'
+        : 'Review certificates of analysis (COAs), technical guides, and laboratory traceability.',
+      cta: isEs ? 'Explorar Biblioteca' : 'Explore Library',
+    }
+  );
+}
+
+/**
+ * Derive clinical evidence tier (Examine / UpToDate style) from explicit
+ * `post.evidenceLevel` or article text cues.
+ */
+export function deriveEvidenceLevel(post = {}, isEs = false) {
+  const explicit = String(post.evidenceLevel || '').toLowerCase();
+  const text = explicit || `${post.title || ''} ${post.excerpt || ''} ${JSON.stringify(post.body || '').slice(0, 2000)}`.toLowerCase();
+
+  if (/randomized|rct|phase\s?(ii|iii|iv)|double-blind|placebo-controlled|human\s+clinical|clinical\s+trial/i.test(text)) {
+    return {
+      id: 'human-rct',
+      label: isEs ? 'Evidencia: Estudios en Humanos' : 'Evidence: Human Studies',
+      color: '#166534',
+      bg: '#f0fdf4',
+      border: '#bbf7d0',
+    };
+  }
+  if (/cohort|observational|retrospective|meta-analysis|systematic\s+review|real-world/i.test(text)) {
+    return {
+      id: 'observational',
+      label: isEs ? 'Evidencia: Revisión y Cohortes' : 'Evidence: Review & Cohort Data',
+      color: '#1d4ed8',
+      bg: '#eff6ff',
+      border: '#bfdbfe',
+    };
+  }
+  return {
+    id: 'mechanistic',
+    label: isEs ? 'Evidencia: Mecanística / Preclínica' : 'Evidence: Mechanistic & Preclinical',
+    color: '#92400e',
+    bg: '#fffbeb',
+    border: '#fde68a',
+  };
 }

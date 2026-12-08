@@ -106,15 +106,22 @@ export async function GET(request) {
         goalFacets[g] = (goalFacets[g] || 0) + 1;
       });
 
-      // Resolve channel pricing securely
-      let displayPrice = data.price || data.canonical_price_usd || 0;
-      const displayCurrency = data.currency || 'USD';
-      
+      // Read strictly from canonical `data.pricing` & normalized `data.brand`
+      const canonicalPricing = data.pricing || {};
+      const resolvedWholesale = Number(canonicalPricing.wholesalePrice || 0);
+      const resolvedClinic = Number(canonicalPricing.clinicPrice || 0);
+      const displayCurrency = canonicalPricing.currency || data.currency || 'USD';
+
+      let displayPrice = Number(data.price || 0);
       if (channel === 'wholesale' || channel === 'b2b') {
-        displayPrice = data.wholesalePrice || data.trade_price || (displayPrice > 0 ? displayPrice * 0.7 : 0);
+        displayPrice = resolvedWholesale;
       } else if (channel === 'clinic') {
-        displayPrice = data.clinicPrice || (displayPrice > 0 ? displayPrice * 0.8 : 0);
+        displayPrice = resolvedClinic;
+      } else if (resolvedWholesale > 0 || resolvedClinic > 0) {
+        displayPrice = displayPrice || resolvedClinic || resolvedWholesale;
       }
+
+      const normalizedBrand = typeof data.brand === 'string' && data.brand.trim() ? data.brand.trim() : null;
 
       // Sanitize internal admin/supplier fields
       const publicProduct = {
@@ -122,7 +129,7 @@ export async function GET(request) {
         slug: data.slug || doc.id,
         name: canonicalName,
         canonicalName,
-        brand: data.brand || null,
+        brand: normalizedBrand,
         manufacturer: data.manufacturer || null,
         description: data.aiDescription || data.description || '',
         indication: data.indication || data.clinicalSummary || '',
@@ -142,10 +149,10 @@ export async function GET(request) {
         dosage: data.dosage || null,
         packSize: data.packSize || data.presentation || null,
         technology: data.technology || null,
-        pricing: data.pricing ? {
-          wholesalePrice: data.pricing.wholesalePrice ?? null,
-          clinicPrice: data.pricing.clinicPrice ?? null,
-          currency: data.pricing.currency || displayCurrency,
+        pricing: (data.pricing || resolvedWholesale > 0 || resolvedClinic > 0) ? {
+          wholesalePrice: resolvedWholesale > 0 ? resolvedWholesale : (data.pricing?.wholesalePrice ?? null),
+          clinicPrice: resolvedClinic > 0 ? resolvedClinic : (data.pricing?.clinicPrice ?? null),
+          currency: displayCurrency,
         } : null,
         ingredients: data.ingredients || null,
         molecular: data.molecular ? {

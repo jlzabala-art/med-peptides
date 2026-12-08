@@ -40,9 +40,37 @@ export function resolveAbsoluteImageUrl(rawUrl) {
   return `${BASE_URL}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
 }
 
+export function insertCommentPointerBeforeHashtags(text) {
+  const clean = String(text || '').replace(/https?:\/\/\S+/gi, '').trim();
+  const pointer = '🔗 Full clinical brief in the first comment below.';
+  if (!clean) return pointer;
+  if (/first comment/i.test(clean)) return clean;
+
+  const lines = clean.split('\n');
+  const lastNonEmptyIdx = lines.reduce((acc, line, idx) => (line.trim() ? idx : acc), -1);
+  if (lastNonEmptyIdx >= 0 && /^(#[A-Za-z0-9_]+\s*)+$/.test(lines[lastNonEmptyIdx].trim())) {
+    const before = lines.slice(0, lastNonEmptyIdx).join('\n').trimEnd();
+    const tagsLine = lines[lastNonEmptyIdx].trim();
+    return `${before}\n\n${pointer}\n\n${tagsLine}`;
+  }
+  return `${clean}\n\n${pointer}`;
+}
+
+const CTA_LABELS = [
+  'Read the complete clinical brief on Atlas:',
+  'Full comparison table & clinical references:',
+  'Protocol notes & B2B summary:',
+];
+
+function pickCtaLabel(seed = '') {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return CTA_LABELS[h % CTA_LABELS.length];
+}
+
 export function insertLinkBeforeHashtags(text, url) {
   const clean = String(text || '').trim();
-  const cta = `🔗 Full clinical brief: ${url}`;
+  const cta = `🔗 ${pickCtaLabel(url)} ${url}`;
   if (!clean) return cta;
   if (clean.includes(url)) return clean;
 
@@ -163,7 +191,7 @@ export class LinkedInPublishError extends Error {
  * Publish a blog article to LinkedIn.
  * @returns {Promise<{ linkedInPostId: string, mediaMode: 'IMAGE'|'ARTICLE', blogUrl: string }>}
  */
-export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost }) {
+export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, linkInFirstComment = false }) {
   const liSnap = await db.collection('settings').doc('linkedin').get();
   const liData = liSnap.exists ? liSnap.data() || {} : {};
   if (!liData.accessToken || !liData.urn) {
@@ -220,7 +248,10 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost }) {
   );
 
   try {
-    const commentary = insertLinkBeforeHashtags(finalCopy || `${title}\n\n${excerpt}`, blogUrl);
+    const baseText = finalCopy || `${title}\n\n${excerpt}`;
+    const commentary = linkInFirstComment
+      ? insertCommentPointerBeforeHashtags(baseText)
+      : insertLinkBeforeHashtags(baseText, blogUrl);
 
     const imageAsset = await uploadNativeImage({
       accessToken: liData.accessToken,
@@ -261,12 +292,38 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost }) {
     const linkedInPostId = liRes.data?.id || liRes.headers?.['x-restli-id'] || 'published';
     const mediaMode = imageAsset ? 'IMAGE' : 'ARTICLE';
 
+    let linkedInCommentId = null;
+    if (linkInFirstComment && linkedInPostId && linkedInPostId !== 'published') {
+      try {
+        const commentRes = await axios.post(
+          `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(linkedInPostId)}/comments`,
+          {
+            actor: liData.urn,
+            message: { text: `Read the full clinical brief: ${blogUrl}` },
+          },
+          {
+            timeout: 10000,
+            headers: {
+              Authorization: `Bearer ${liData.accessToken}`,
+              'X-Restli-Protocol-Version': '2.0.0',
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        linkedInCommentId = commentRes.data?.id || 'posted';
+      } catch (commentErr) {
+        console.warn('[LinkedInPublisher] 1st comment failed (non-fatal):', commentErr.response?.data || commentErr.message);
+      }
+    }
+
     await postRef.set(
       {
         publishToLinkedIn: true,
         linkedInShared: true,
         linkedInPostId,
         linkedInMediaMode: mediaMode,
+        linkedInLinkInFirstComment: Boolean(linkInFirstComment),
+        ...(linkedInCommentId ? { linkedInCommentId } : {}),
         linkedInSharedAt: new Date(),
         linkedInPublishStatus: 'published',
         linkedInError: null,
@@ -275,7 +332,7 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost }) {
       { merge: true }
     );
 
-    return { linkedInPostId, mediaMode, blogUrl };
+    return { linkedInPostId, linkedInCommentId, mediaMode, blogUrl };
   } catch (err) {
     const httpStatus = err.response?.status;
     const isTimeout = err.code === 'ECONNABORTED' || /timeout/i.test(err.message || '');

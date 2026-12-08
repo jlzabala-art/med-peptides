@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { Suspense } from 'react';
+import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
+import ContextualPublicFooter from '@/components/shared/ContextualPublicFooter';
 import HomePageClient from './HomePageClient';
 import { getFeaturedProductsServer } from '../repositories/productRepository';
 
@@ -27,7 +29,17 @@ export default async function HomePage() {
   const serializedCatalog = sanitizeForClient(safeCatalog);
   
   return (
-    <HomePageClient initialProducts={serializedCatalog} />
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8f9fa' }}>
+      <PublicUnifiedHeader />
+      <main style={{ flex: 1 }}>
+        <Suspense fallback={null}>
+          <HomePageClient initialProducts={serializedCatalog} />
+        </Suspense>
+      </main>
+      <Suspense fallback={null}>
+        <ContextualPublicFooter variant="home" />
+      </Suspense>
+    </div>
   );
 }
 

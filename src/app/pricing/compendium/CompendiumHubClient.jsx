@@ -255,8 +255,11 @@ export default function CompendiumHubClient({
 
   const directPdfPath = useMemo(() => {
     const params = new URLSearchParams({ lang, currency });
+    if (activeVolume && activeVolume !== 'all') {
+      params.set('volumes', activeVolume);
+    }
     return `/pricing/compendium/pdf?${params.toString()}`;
-  }, [lang, currency]);
+  }, [lang, currency, activeVolume]);
 
   const usdToTarget = USD_FX_MULTIPLIER[currency] || 1;
   const eurToTarget = FX_RATES_FROM_EUR[currency] || 1;

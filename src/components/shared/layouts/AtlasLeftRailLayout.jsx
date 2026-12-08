@@ -18,16 +18,45 @@ import UnifiedMobileSidebarDrawer from '@/components/shared/public/UnifiedMobile
 
 const STORAGE_KEY_DEFAULT = 'atlas_left_rail_mode';
 
-function buildAutoMonogram(label) {
+function buildAutoMonogram(label, used = null) {
   const words = String(label || '')
     .trim()
     .split(/\s+/)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, ''))
     .filter(Boolean);
+
+  let base;
   if (words.length >= 2) {
-    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+    base = `${words[0][0]}${words[1][0]}`.toUpperCase();
+  } else {
+    const clean = words.join('') || String(label || '').replace(/[^a-zA-Z0-9]/g, '');
+    base = (clean.slice(0, 2) || 'IT').toUpperCase();
   }
-  const clean = String(label || '').replace(/[^a-zA-Z0-9]/g, '');
-  return (clean.slice(0, 2) || 'IT').toUpperCase();
+
+  if (!used) return base;
+  if (!used.has(base)) {
+    used.add(base);
+    return base;
+  }
+
+  // Disambiguate collisions (e.g. duplicate HP -> HP1 / HPL)
+  const extraChar =
+    (words[1] && words[1][1]) ||
+    (words[2] && words[2][0]) ||
+    (words[0] && words[0][2]) ||
+    '';
+  if (extraChar) {
+    const candidate = `${base}${extraChar}`.toUpperCase().slice(0, 3);
+    if (!used.has(candidate)) {
+      used.add(candidate);
+      return candidate;
+    }
+  }
+  let idx = 2;
+  while (used.has(`${base[0]}${idx}`)) idx += 1;
+  const fallback = `${base[0]}${idx}`;
+  used.add(fallback);
+  return fallback;
 }
 
 /**
@@ -176,60 +205,67 @@ export default function AtlasLeftRailLayout({
     };
   }, [toggleRailMode]);
 
-  const repeatedIcons = useMemo(() => {
-    const counts = new Map();
+  const { isLevelOneItem, navMonograms } = useMemo(() => {
+    const hasRootAll = navItems.some((item) =>
+      ['all', 'overview'].includes(String(item?.id || '').toLowerCase())
+    );
+    const checkLevelOne = (item) => {
+      if (!item) return true;
+      if (item.level === 2 || item.isSubItem || item.parentId || item.shortLabel) return false;
+      if (item.level === 1 || item.isCategory || item.useIconInMini) return true;
+      const lowId = String(item.id || '').toLowerCase();
+      if (lowId === 'all' || lowId === 'overview') return true;
+      return !hasRootAll;
+    };
+
+    const used = new Set();
+    const map = new Map();
     for (const item of navItems) {
-      if (item?.icon) {
-        counts.set(item.icon, (counts.get(item.icon) || 0) + 1);
+      if (!item) continue;
+      if (!checkLevelOne(item)) {
+        const explicit = item.shortLabel ? String(item.shortLabel).trim().toUpperCase().slice(0, 4) : '';
+        if (explicit) {
+          used.add(explicit);
+          map.set(item.id, explicit);
+        } else {
+          map.set(item.id, buildAutoMonogram(item.label, used));
+        }
       }
     }
-    const repeated = new Set();
-    counts.forEach((count, iconRef) => {
-      if (count >= 2) repeated.add(iconRef);
-    });
-    return repeated;
+    return { isLevelOneItem: checkLevelOne, navMonograms: map };
   }, [navItems]);
 
   const renderMonogramBadge = (text, isActive) => (
     <span
       className="gcp-sb-item-icon"
       style={{
-        fontSize: '0.66rem',
+        fontSize: text.length >= 3 ? '0.58rem' : '0.65rem',
         fontWeight: 700,
-        letterSpacing: '0.02em',
+        fontFamily: 'var(--font-jetbrains-mono, ui-monospace, monospace)',
+        letterSpacing: '0.01em',
         lineHeight: 1,
-        width: '24px',
-        height: '24px',
+        width: '26px',
+        height: '26px',
         borderRadius: '6px',
+        border: isActive ? '1px solid #1a73e8' : '1px solid #dadce0',
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: isActive ? 'rgba(26, 115, 232, 0.14)' : '#f1f3f4',
-        color: isActive ? '#1a73e8' : '#5f6368',
+        flexShrink: 0,
+        background: isActive ? '#e8f0fe' : '#f8f9fa',
+        color: isActive ? '#1967d2' : '#5f6368',
       }}
     >
       {text}
     </span>
   );
 
-  const renderItemLead = (item, miniMode, isActive) => {
-    const Icon = item.icon || null;
-    if (miniMode && !item.useIconInMini) {
-      if (item.shortLabel) {
-        return renderMonogramBadge(item.shortLabel, isActive);
-      }
-      if (Icon && repeatedIcons.has(Icon)) {
-        if (String(item.id || '').toLowerCase() === 'all') {
-          return (
-            <span className="gcp-sb-item-icon">
-              <LayoutGrid size={16} />
-            </span>
-          );
-        }
-        return renderMonogramBadge(buildAutoMonogram(item.label), isActive);
-      }
+  const renderItemLead = (item, _miniMode, isActive) => {
+    const Icon = item.icon || LayoutGrid;
+    if (!isLevelOneItem(item)) {
+      const code = navMonograms.get(item.id) || buildAutoMonogram(item.label);
+      return renderMonogramBadge(code, isActive);
     }
-    if (!Icon) return null;
     return (
       <span className="gcp-sb-item-icon">
         <Icon size={16} />
@@ -282,7 +318,11 @@ export default function AtlasLeftRailLayout({
             <div className="gcp-sb-items" style={{ paddingRight: miniMode ? 0 : '0.45rem' }}>
               {navItems.map((item) => {
                 const isActive = activeNavId === item.id;
+                const isLevelTwo = !isLevelOneItem(item);
                 const cls = `gcp-sb-item ${isActive ? 'is-active' : ''}`;
+                const itemIndentStyle = !miniMode && isLevelTwo
+                  ? { paddingLeft: '14px', borderLeft: '1px solid #e8eaed', marginLeft: '8px' }
+                  : undefined;
                 const tooltipText =
                   item.badge !== undefined && item.badge !== null
                     ? `${item.label} · ${item.badge}`
@@ -294,6 +334,7 @@ export default function AtlasLeftRailLayout({
                       key={item.id}
                       href={item.href}
                       className={cls}
+                      style={itemIndentStyle}
                       data-tooltip={miniMode ? tooltipText : undefined}
                       aria-label={item.label}
                       onClick={() => {
@@ -317,6 +358,7 @@ export default function AtlasLeftRailLayout({
                     key={item.id}
                     type="button"
                     className={cls}
+                    style={itemIndentStyle}
                     data-tooltip={miniMode ? tooltipText : undefined}
                     aria-label={item.label}
                     onClick={() => {
@@ -647,9 +689,21 @@ export default function AtlasLeftRailLayout({
             type="button"
             onClick={() => setMobileOpen(true)}
             className="gcp-btn-secondary"
-            style={{ minHeight: '38px', padding: '4px 10px', color: '#202124', borderColor: '#dadce0', background: '#ffffff', fontSize: '0.8rem' }}
+            style={{ minHeight: '44px', padding: '4px 10px', color: '#202124', borderColor: '#dadce0', background: '#ffffff', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
           >
             <Menu size={16} />
+            {(() => {
+              const activeItem = navItems.find((n) => n.id === activeNavId);
+              if (activeItem && !isLevelOneItem(activeItem)) {
+                const code = navMonograms.get(activeItem.id) || buildAutoMonogram(activeItem.label);
+                return (
+                  <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 6px', borderRadius: '5px', background: '#e8f0fe', color: '#1967d2', fontFamily: 'var(--font-jetbrains-mono, ui-monospace, monospace)' }}>
+                    {code}
+                  </span>
+                );
+              }
+              return null;
+            })()}
             <span>{mobileTriggerLabel}</span>
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden' }}>

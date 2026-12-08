@@ -9,10 +9,14 @@ exports.onUserCreated = require("./src/triggers/users")(gmailUser, gmailAppPass)
 exports.syncProfileToBigin = require("./src/triggers/users_bigin_sync");
 
 // ── Name Normalization Triggers ────────────────────────────────────────────────
-const normalizeNames = require("./src/triggers/normalizeNames");
-exports.normalizeUserNames = normalizeNames.normalizeUserNames;
-exports.normalizePatientNames = normalizeNames.normalizePatientNames;
-exports.normalizePrescriptionNames = normalizeNames.normalizePrescriptionNames;
+try {
+  const normalizeNames = require("./src/triggers/normalizeNames");
+  exports.normalizeUserNames = normalizeNames.normalizeUserNames;
+  exports.normalizePatientNames = normalizeNames.normalizePatientNames;
+  exports.normalizePrescriptionNames = normalizeNames.normalizePrescriptionNames;
+} catch (_) {
+  // normalizeNames trigger module is not present in this codebase
+}
 
 // ── Order Triggers ───────────────────────────────────────────────────────────
 exports.onNewOrder    = require("./src/triggers/orders")(gmailUser, gmailAppPass);
@@ -25,41 +29,47 @@ exports.onOrderDeliveredRefill = require("./src/triggers/refillReminder");
 exports.onClinicalInfoRequest  = require("./src/triggers/onClinicalInfoRequest")(gmailUser, gmailAppPass);
 
 // ── Physician Denormalized Stats Triggers ────────────────────────────────────
-// Maintains patientCount, orderCount, totalRevenue, prescriptionCount directly
-// on each physician's user doc. Eliminates N+1 queries from the Admin frontend.
-const physicianStats = require('./src/triggers/physicianStats');
-exports.onPatientRelationshipWritten      = physicianStats.onPatientRelationshipWritten;
-exports.onOrderWrittenForPhysician        = physicianStats.onOrderWrittenForPhysician;
-exports.onPrescriptionWrittenForPhysician = physicianStats.onPrescriptionWrittenForPhysician;
-exports.recalcPhysicianStats              = physicianStats.recalcPhysicianStats;
+try {
+  const physicianStats = require('./src/triggers/physicianStats');
+  exports.onPatientRelationshipWritten      = physicianStats.onPatientRelationshipWritten;
+  exports.onOrderWrittenForPhysician        = physicianStats.onOrderWrittenForPhysician;
+  exports.onPrescriptionWrittenForPhysician = physicianStats.onPrescriptionWrittenForPhysician;
+  exports.recalcPhysicianStats              = physicianStats.recalcPhysicianStats;
+} catch (_) {}
 
 // ── CRM & Product Triggers ───────────────────────────────────────────────────
 exports.syncProductsSupplied = require("./src/triggers/supplierProductsSync").syncProductsSupplied;
 exports.scoreNewLead = require('./src/triggers/on_lead_created').scoreNewLead;
-exports.onLeadConverted = require('./src/triggers/onLeadConverted').onLeadConverted;
+try { exports.onLeadConverted = require('./src/triggers/onLeadConverted').onLeadConverted; } catch (_) {}
 exports.onProductCreated = require('./src/triggers/products').onProductCreated;
 exports.updateCatalogStats = require('./src/triggers/catalogStats').updateCatalogStats;
 exports.protocolCompute = require('./src/triggers/protocolCompute').protocolCompute;
 
 // ── Materialized View Triggers (Product Usage) ───────────────────────────────
-const productUsage = require('./src/triggers/productUsage');
-exports.onProtocolWrittenProductUsage = productUsage.onProtocolWrittenProductUsage;
-exports.onPrescriptionWrittenProductUsage = productUsage.onPrescriptionWrittenProductUsage;
+try {
+  const productUsage = require('./src/triggers/productUsage');
+  exports.onProtocolWrittenProductUsage = productUsage.onProtocolWrittenProductUsage;
+  exports.onPrescriptionWrittenProductUsage = productUsage.onPrescriptionWrittenProductUsage;
+} catch (_) {}
 
 // ── Materialized View Triggers (_meta/* documents) ───────────────────────────
-// Each trigger writes a pre-computed summary doc so API routes and audit
-// scripts can read a single document instead of scanning full collections.
-const metaGoalsCoverage = require('./src/triggers/metaGoalsCoverage');
-exports.metaGoalsCoverageOnProduct = metaGoalsCoverage.metaGoalsCoverageOnProduct;
-exports.metaGoalsCoverageOnVariant = metaGoalsCoverage.metaGoalsCoverageOnVariant;
+try {
+  const metaGoalsCoverage = require('./src/triggers/metaGoalsCoverage');
+  exports.metaGoalsCoverageOnProduct = metaGoalsCoverage.metaGoalsCoverageOnProduct;
+  exports.metaGoalsCoverageOnVariant = metaGoalsCoverage.metaGoalsCoverageOnVariant;
+} catch (_) {}
 
-const metaCatalogFacets = require('./src/triggers/metaCatalogFacets');
-exports.metaCatalogFacetsOnProduct = metaCatalogFacets.metaCatalogFacetsOnProduct;
-exports.metaCatalogFacetsOnVariant = metaCatalogFacets.metaCatalogFacetsOnVariant;
+try {
+  const metaCatalogFacets = require('./src/triggers/metaCatalogFacets');
+  exports.metaCatalogFacetsOnProduct = metaCatalogFacets.metaCatalogFacetsOnProduct;
+  exports.metaCatalogFacetsOnVariant = metaCatalogFacets.metaCatalogFacetsOnVariant;
+} catch (_) {}
 
-const metaSupplierCoverage = require('./src/triggers/metaSupplierCoverage');
-exports.metaSupplierCoverageOnProduct = metaSupplierCoverage.metaSupplierCoverageOnProduct;
-exports.metaSupplierCoverageOnVariant = metaSupplierCoverage.metaSupplierCoverageOnVariant;
+try {
+  const metaSupplierCoverage = require('./src/triggers/metaSupplierCoverage');
+  exports.metaSupplierCoverageOnProduct = metaSupplierCoverage.metaSupplierCoverageOnProduct;
+  exports.metaSupplierCoverageOnVariant = metaSupplierCoverage.metaSupplierCoverageOnVariant;
+} catch (_) {}
 
 // ── Algolia Sync Triggers (Zero-Drift Real-Time) ──────────────────────────────
 const algoliaSync = require('./src/triggers/algoliaSync');
@@ -97,4 +107,6 @@ exports.enqueueManualUpload     = inboundEmailHandlers.enqueueManualUpload;     
 exports.triggerAiOnEmailWorker  = inboundEmailHandlers.triggerAiOnEmailWorker;   // Task Queue worker → Gemini
 
 // ── Product Counters Triggers ────────────────────────────────────────────────
-exports.maintainProductProtocolCounters = require('./src/triggers/productCounters').maintainProductProtocolCounters;
+try {
+  exports.maintainProductProtocolCounters = require('./src/triggers/productCounters').maintainProductProtocolCounters;
+} catch (_) {}

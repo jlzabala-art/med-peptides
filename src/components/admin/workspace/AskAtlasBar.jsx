@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useWorkspace } from './WorkspaceContext';
 import { Sparkles, ArrowRight, Mic, MicOff, Layers, RefreshCw } from '@/lib/icons';
 import { useVoiceDictation } from '@/hooks/useVoiceDictation';
@@ -239,6 +240,12 @@ export default function AskAtlasBar() {
             <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', color: '#64748b' }}>
               {activeJob.progress ?? 0}%
             </span>
+            <Link
+              href="/admin/atlas-ai?view=jobs"
+              style={{ fontSize: '0.72rem', fontWeight: 700, color: '#003666', textDecoration: 'underline' }}
+            >
+              View History
+            </Link>
           </div>
 
           {Array.isArray(activeJob.steps) && activeJob.steps.length > 0 && (

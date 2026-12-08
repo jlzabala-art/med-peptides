@@ -511,6 +511,11 @@ export default function PharmapolisLabelSvg({
       });
     }
 
+    // Strip legacy verbose hormonal cream boilerplate if present in older saved records
+    d = d
+      .replace(/\s*Apply to clean, dry, intact, hairless skin\.[\s\S]*$/i, '')
+      .trim();
+
     if (d && !d.endsWith('.')) d += '.';
     const basePosology = d || 'Take / apply as directed by prescribing physician.';
 
@@ -519,8 +524,11 @@ export default function PharmapolisLabelSvg({
       return TRICHOSOL_OFFICIAL_POSOLOGY;
     }
 
-    // 2. Official Hormonal Transdermal Cream (BHRT / Pentravan®) full instructions with Rx timing
-    if (isHormonalTransdermalCream({ ...labelData, productTitle, posology: basePosology }, vehicleSearchCorpus)) {
+    // 2. Hormonal Transdermal Cream (BHRT / Pentravan®):
+    // Respect the prescription / operator-edited directions verbatim (never overwrite with long boilerplate).
+    // Only synthesize concise 1-line posology if directions were omitted/generic.
+    const isGenericFallback = !rawStr || /^take\s*\/\s*apply\s+as\s+directed/i.test(rawStr);
+    if (isGenericFallback && isHormonalTransdermalCream({ ...labelData, productTitle, posology: basePosology }, vehicleSearchCorpus)) {
       return buildHormonalCreamDirections(
         { ...labelData, productTitle, posology: basePosology },
         { usePumpUnit: true, fallbackCorpus: `${productTitle} ${vehicleSearchCorpus}` }

@@ -70,18 +70,18 @@ const FALLBACK_24GENETICS_PRODUCTS = [
     id: 'nutrigenetics',
     sku: '24G-NUTRIGENETICS',
     name: 'Nutrigenetics DNA Panel',
-    subtitle: 'Macro & micronutrient metabolic predisposition, food intolerances, glycemic sensitivity & vitamin pathways',
+    subtitle: 'Macro & micronutrient metabolic predisposition, food intolerances, glycemic sensitivity & vitamin pathways + Atlas Interactive Portal, AI Food Scanner & Dual PDFs (ES/EN/AR)',
     sampleType: 'Buccal Swab (Saliva)',
     turnaroundTime: '3-4 Weeks',
     category: 'Nutrigenomics',
     snpsCount: '+50,000 SNPs',
-    keyGenes: 'MTHFR, FTO, PPARG, TCF7L2, VDR, BCMO1, SLC23A1, MCM6 (Lactase)',
+    keyGenes: 'FTO, MC4R, TCF7L2, PPARG, MTHFR, GC, FUT2, SLC23A1, TMPRSS6, MCM6, AOC1, ADORA2A, FADS1/2 (+GSA-24 RAW: SOD2, GPX1, NQO1, HLA-DQ, CYP1A2)',
     costPriceEur: 149.00,
     costPack10Eur: 104.30,
     wholesalePriceEur: 178.80,
     clinicPriceEur: 201.15,
     retailPriceEur: 223.50,
-    compoundingSynergy: 'Custom Compounded Nutrigenomic Multi-Nutrient Capsules'
+    compoundingSynergy: 'Atlas 3-Capsule Chrononutrition Protocol + 7-Day Meal Plan + 17-Family Food Matrix + Dual Client/Nutritionist PDF (ES/EN/AR)'
   },
   {
     id: 'pharmacogenetics',
@@ -121,18 +121,18 @@ const FALLBACK_24GENETICS_PRODUCTS = [
     id: 'skin',
     sku: '24G-SKIN-HAIR',
     name: 'Skin & Hair Genetic DNA Panel',
-    subtitle: 'Dermal collagen degradation, glycation susceptibility, UV photoaging, alopecia sensitivity & hair thinning predisposition',
+    subtitle: 'Dermal glycation, UV photoaging, antioxidant defense, alopecia & micronutrient pathways + Atlas DermaHair DNA™ (Aesthetic Cosmetic & Medical Rx Dual Reports)',
     sampleType: 'Buccal Swab (Saliva)',
     turnaroundTime: '3-4 Weeks',
     category: 'Trichology & Derma',
     snpsCount: '+35,000 SNPs',
-    keyGenes: 'COL1A1, MMP1, AGER, SOD2, GPX1, AR (Androgen Receptor), SRD5A2',
+    keyGenes: 'APOE, FBXO40, CAT, IRF4, HERC2, MC1R, AR, EDA2R, IL2RA, IKZF4, IL23R, TMPRSS6, NBPF3, FADS1/2, MTHFR, GC, MUC1, HIF1A',
     costPriceEur: 149.00,
     costPack10Eur: 104.30,
     wholesalePriceEur: 178.80,
     clinicPriceEur: 201.15,
     retailPriceEur: 223.50,
-    compoundingSynergy: 'Custom TrichoFoam™ / TrichoSol™ Compounding + Colway Hair Ritual'
+    compoundingSynergy: 'Atlas DermaHair DNA™ Dual Mode (100% Cosmetic Aesthetic Protocols or TrichoSol™ Rx Formulas) + 30-Sec Action Plan + Koebner Cabin Alerts + Client/Pro PDFs'
   },
   {
     id: 'sport',

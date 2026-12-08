@@ -63,7 +63,7 @@ const getTabComponent = async (tabId) => {
     case 'catalog-enrichment': return (await import('../../../components/admin/AdminCatalogEnrichmentTab')).default;
     case 'shopify':
     case 'shopify-integration': return (await import('../../../components/admin/shopify/AdminShopifyTab')).default;
-    case 'inventory':          return (await import('../../../components/admin/AdminPlaceholderTab')).default;
+    case 'inventory':          return (await import('../../../components/admin/AdminProductsTab')).default;
     case 'knowledge-base':
     case 'documents':          return (await import('../../../components/admin/AdminStorageTab')).default;
 

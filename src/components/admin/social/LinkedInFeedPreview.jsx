@@ -36,12 +36,16 @@ function initials(name = '') {
  * LinkedInFeedPreview — pixel-faithful preview of the post in the LinkedIn feed,
  * including the exact "…see more" fold so the hook can be optimised.
  */
-export default function LinkedInFeedPreview({ post, text, memberName, generating = false }) {
+export default function LinkedInFeedPreview({ post, text, memberName, generating = false, linkInFirstComment = false }) {
   const [device, setDevice] = useState('desktop');
   const [expanded, setExpanded] = useState(false);
 
   const blogUrl = `${BASE}/blog/${post?.slug || ''}`;
-  const finalText = useMemo(() => composeFinalCommentary(text, blogUrl), [text, blogUrl]);
+  const finalText = useMemo(() => {
+    if (!linkInFirstComment) return composeFinalCommentary(text, blogUrl);
+    const clean = String(text || '').replace(/https?:\/\/\S+/gi, '').trim();
+    return clean ? `${clean}\n\n🔗 Full clinical brief in the first comment below.` : '';
+  }, [text, blogUrl, linkInFirstComment]);
   const fold = FOLD_BY_DEVICE[device];
   const needsFold = finalText.length > fold;
   const visibleText = expanded || !needsFold ? finalText : finalText.slice(0, fold).replace(/\s+\S*$/, '');
@@ -135,6 +139,17 @@ export default function LinkedInFeedPreview({ post, text, memberName, generating
           <span><Repeat size={15} /> Repost</span>
           <span><Send size={15} /> Send</span>
         </footer>
+
+        {linkInFirstComment && finalText && (
+          <div style={{ padding: '10px 14px', background: '#f8fafc', borderTop: '1px solid #e0dfdc', fontSize: '0.76rem' }}>
+            <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: 3 }}>
+              {author} · <span style={{ fontWeight: 500, color: '#64748b' }}>1st Comment (Auto)</span>
+            </div>
+            <div style={{ color: '#334155', wordBreak: 'break-all' }}>
+              Read the full clinical brief: <span style={{ color: '#0a66c2', fontWeight: 600 }}>{blogUrl}</span>
+            </div>
+          </div>
+        )}
       </article>
 
       <p className="smx-hint">

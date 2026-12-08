@@ -23,35 +23,139 @@ import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useBlogPosts } from '../hooks/useBlogPosts';
+import { useSavedBlogPosts } from '../hooks/useSavedBlogPosts';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useAuth } from '@/context/AuthContext';
 import { useStaticData } from '../hooks/useStaticData';
 import { useProtocols } from '../hooks/shared/useProtocols';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
-import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import JournalSidebar, { MobileArticleToc } from '@/components/blog/JournalSidebar';
+import ArticleContextualFooter from '@/components/blog/ArticleContextualFooter';
+import ClinicalTakeawayBox from '@/components/blog/ClinicalTakeawayBox';
+import InlineReferencedCompounds from '@/components/blog/InlineReferencedCompounds';
+import DataTable from '@/components/ui/DataTable';
+import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
+import { normalizeBlogCategory, getB2BNextStepForCategory, deriveEvidenceLevel } from '@/config/blogCategories';
+import { exportBlogBriefPdf, extractClinicalTakeaways } from '@/utils/exportBlogBriefPdf';
+import ReferencesAccordion from '@/components/blog/ReferencesAccordion';
 import '../styles/blog.css';
-import { ArrowLeft, Calendar, Clock, User, Tag, Share2, Sparkles, ChevronRight, BookOpen, ArrowRight, Check, Copy, X, Link as LinkIcon, Plus, ShoppingCart } from '@/lib/icons';
+import { ArrowLeft, Calendar, Clock, User, Tag, Share2, Sparkles, ChevronRight, BookOpen, ArrowRight, Check, Copy, X, Link as LinkIcon, Plus, ShoppingCart, Bookmark, FileDown, Volume2, Square, Hash, ShieldCheck } from '@/lib/icons';
 
-// TipTool component: shows tooltip for complex words and opens ClinicAI on click
+const INLINE_GLOSSARY = {
+  atp: 'Adenosine triphosphate (ATP) is the primary energy currency your cells use for repair, movement, and signaling.',
+  ampk: 'AMPK is a cellular energy sensor activated by exercise and fasting that helps cells use glucose and fat efficiently.',
+  cardiolipin: 'A specialized lipid in the inner mitochondrial membrane that keeps energy-producing protein complexes aligned.',
+  'nad+': 'Nicotinamide adenine dinucleotide (NAD+) is an essential coenzyme for cellular energy production and DNA repair.',
+  nadh: 'The reduced form of NAD+ that carries high-energy electrons inside mitochondria.',
+  telomerase: 'An enzyme complex studied for maintaining protective telomere caps at the ends of chromosomes.',
+  bioavailability: 'The fraction of a compound that reaches systemic circulation intact and ready for biological use.',
+  mitochondrial: 'Relating to mitochondria—the microscopic powerhouses inside cells that convert nutrients into ATP.',
+  epigenetic: 'Chemical tags on DNA that influence which genes are active without altering the underlying DNA sequence.',
+  circadian: 'The body’s internal ~24-hour biological clock regulating sleep, alertness, temperature, and hormone rhythms.',
+  'glp-1': 'Glucagon-like peptide-1, a gut-derived hormone involved in satiety signaling and blood-sugar balance.',
+  microbiome: 'The ecosystem of trillions of beneficial microorganisms living in the digestive tract.',
+  cortisol: 'A key adrenal hormone that follows a daily rhythm and helps coordinate stress response and morning energy.',
+  collagen: 'The main structural protein supporting skin elasticity, tendons, joints, and connective tissue.',
+  autophagy: 'The cell’s natural recycling process that clears worn-out proteins and organelles.',
+  insulin: 'A metabolic hormone that helps move glucose from the bloodstream into muscle and fat cells.',
+};
+
+function lookupGlossary(word = '') {
+  const key = String(word || '').toLowerCase().replace(/[^a-z0-9+-]/g, '');
+  if (INLINE_GLOSSARY[key]) return INLINE_GLOSSARY[key];
+  for (const [k, def] of Object.entries(INLINE_GLOSSARY)) {
+    if (key.startsWith(k) || k.startsWith(key)) return def;
+  }
+  return null;
+}
+
+// TipTool component: instant 1-click plain-language glossary popover + optional Ask Atlas AI
 const TipTool = ({ word }) => {
-  const handleClick = () => {
-    // Dispatch the same event used for the "Ask ClinicAI" button with the word as query
-    window.dispatchEvent(
-      new CustomEvent('open-clinical-ai', {
-        detail: { query: word, autoSend: true },
-      })
-    );
-  };
+  const [open, setOpen] = useState(false);
+  const definition = lookupGlossary(word);
+  if (!definition) {
+    return <span>{word} </span>;
+  }
   return (
-    <span
-      style={{
-        textDecoration: 'underline dotted',
-        cursor: 'pointer',
-        color: 'var(--primary)',
-      }}
-      title="Click for AI explanation"
-      onClick={handleClick}
-    >
-      {word}
+    <span style={{ position: 'relative', display: 'inline' }}>
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setOpen((v) => !v);
+          }
+        }}
+        style={{
+          textDecoration: 'underline dotted #1a73e8',
+          textUnderlineOffset: '3px',
+          cursor: 'pointer',
+          color: '#003666',
+          fontWeight: 500,
+        }}
+        title="Click for quick definition"
+      >
+        {word}
+      </span>{' '}
+      {open && (
+        <span
+          role="dialog"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 'calc(100% + 6px)',
+            zIndex: 60,
+            width: 270,
+            padding: '10px 12px',
+            borderRadius: 8,
+            background: '#ffffff',
+            border: '1px solid #cbd5e1',
+            boxShadow: '0 10px 28px rgba(15, 23, 42, 0.14)',
+            fontSize: '0.78rem',
+            lineHeight: 1.45,
+            color: '#334155',
+            display: 'block',
+          }}
+        >
+          <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <strong style={{ color: '#003666', fontSize: '0.8rem' }}>{word.replace(/[.,;:()]/g, '')}</strong>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close definition"
+              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', fontSize: '0.85rem', padding: 0 }}
+            >
+              ×
+            </button>
+          </span>
+          <span style={{ display: 'block', marginBottom: 6 }}>{definition}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(
+                new CustomEvent('open-clinical-ai', {
+                  detail: { query: `Explain ${word.replace(/[.,;:()]/g, '')} in simple terms`, autoSend: true },
+                })
+              );
+            }}
+            style={{
+              border: '1px solid #d2e3fc',
+              background: '#e8f0fe',
+              color: '#1a73e8',
+              borderRadius: 6,
+              padding: '3px 8px',
+              fontSize: '0.72rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Ask Atlas AI →
+          </button>
+        </span>
+      )}
     </span>
   );
 };
@@ -322,15 +426,24 @@ const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
 export default function BlogPostPage() {
   const { slug } = useParams();
   const router = useRouter();
+  const workspace = usePublicWorkspace?.() || null;
+  const { user } = useAuth();
+  const isEs = workspace?.lang === 'es';
   const { posts: blogPosts, loading } = useBlogPosts();
+  const { isSaved, toggleSaved } = useSavedBlogPosts();
 
   // Register minimal Atlas AI context (Regla #69)
   useRegisterAtlasContext({ label: 'Blog Article', page: `blog/${slug || ''}`, hidden: false }, [slug]);
 
-  // Find current post
+  // Find current post and overlay Spanish translation if available & selected
+  const rawPost = useMemo(() => blogPosts.find((p) => p.slug === slug), [slug, blogPosts]);
   const post = useMemo(() => {
-    return blogPosts.find(p => p.slug === slug);
-  }, [slug, blogPosts]);
+    if (!rawPost) return null;
+    if (isEs && rawPost.translations?.es) {
+      return { ...rawPost, ...rawPost.translations.es };
+    }
+    return rawPost;
+  }, [rawPost, isEs]);
 useEffect(() => {
   if (slug) {
     trackBlogView(slug);
@@ -352,6 +465,17 @@ useEffect(() => {
   }, [post?.body]);
 
   const [activeHeadingId, setActiveHeadingId] = useState(null);
+  const [readProgress, setReadProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      setReadProgress(total > 0 ? Math.min(100, Math.round((window.scrollY / total) * 100)) : 0);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   useEffect(() => {
     if (!headings.length || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
@@ -368,37 +492,62 @@ useEffect(() => {
     return () => observer.disconnect();
   }, [headings]);
 
-  // Handle page meta & structured data for SEO
+  // Handle page meta & structured data for SEO (BlogPosting + FAQPage Rich Snippets)
   usePageMeta(
     post
       ? {
-          title: post.title,
-          description: post.excerpt,
+          title: post.seoTitle || post.title,
+          description: post.seoDescription || post.excerpt,
           path: `/blog/${post.slug}`,
           image: post.heroImageUrl,
           structuredData: {
             "@context": "https://schema.org",
-            "@type": "BlogPosting",
-            "headline": post.title,
-            "description": post.excerpt,
-            "image": post.heroImageUrl,
-            "datePublished": post.publishDate,
-            "author": {
-              "@type": "Person",
-              "name": post.author || "Atlas Health Team"
-            },
-            "publisher": {
-              "@type": "Organization",
-              "name": "Atlas Health",
-              "logo": {
-                "@type": "ImageObject",
-                "url": "https://www.atlashealth-services.com/atlas-health-logo.png"
-              }
-            },
-            "mainEntityOfPage": {
-              "@type": "WebPage",
-              "@id": `https://www.atlashealth-services.com/blog/${post.slug}`
-            }
+            "@graph": [
+              {
+                "@type": "BlogPosting",
+                "headline": post.seoTitle || post.title,
+                "description": post.seoDescription || post.excerpt,
+                "image": post.heroImageUrl,
+                "datePublished": post.publishDate,
+                "dateModified": post.updatedAt || post.publishDate,
+                "publishingPrinciples": "https://www.atlashealth-services.com/blog#editorial-standards",
+                "author": {
+                  "@type": "Organization",
+                  "name": post.author || "Atlas"
+                },
+                "publisher": {
+                  "@type": "Organization",
+                  "name": "Atlas Health",
+                  "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://www.atlashealth-services.com/atlas-health-logo.png"
+                  }
+                },
+                "mainEntityOfPage": {
+                  "@type": "WebPage",
+                  "@id": `https://www.atlashealth-services.com/blog/${post.slug}`
+                }
+              },
+              ...(Array.isArray(post.clinicalAIQuestions) && post.clinicalAIQuestions.length > 0
+                ? [
+                    {
+                      "@type": "FAQPage",
+                      "mainEntity": post.clinicalAIQuestions.slice(0, 3).map((q, idx) => ({
+                        "@type": "Question",
+                        "name": q,
+                        "acceptedAnswer": {
+                          "@type": "Answer",
+                          "text":
+                            (Array.isArray(post.clinicalTakeaways) && post.clinicalTakeaways[idx]) ||
+                            post.seoDescription ||
+                            post.excerpt ||
+                            post.title,
+                        },
+                      })),
+                    },
+                  ]
+                : []),
+            ],
           }
         }
       : {
@@ -410,6 +559,45 @@ useEffect(() => {
 
   const [shareToast, setShareToast] = useState(null); // null | 'copied' | 'shared'
   const [showSharePanel, setShowSharePanel] = useState(false);
+  const [applyTab, setApplyTab] = useState('habits');
+  const [isListening, setIsListening] = useState(false);
+  const [showEditorialDrawer, setShowEditorialDrawer] = useState(false);
+
+  const toggleListenSummary = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isListening) {
+      window.speechSynthesis.cancel();
+      setIsListening(false);
+      return;
+    }
+    const points = extractClinicalTakeaways(post);
+    const speechText = [post?.title, post?.excerpt, ...points].filter(Boolean).join('. ');
+    const utter = new SpeechSynthesisUtterance(speechText);
+    utter.lang = isEs ? 'es-ES' : 'en-US';
+    utter.rate = 1.0;
+    utter.onend = () => setIsListening(false);
+    utter.onerror = () => setIsListening(false);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+    setIsListening(true);
+  }, [isListening, post, isEs]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [slug]);
+
+  const nextInSeries = useMemo(() => {
+    if (!post || !blogPosts.length) return null;
+    const catId = normalizeBlogCategory(post.category).id;
+    const sameCat = blogPosts
+      .filter((p) => p && p.slug !== post.slug && normalizeBlogCategory(p.category).id === catId)
+      .sort((a, b) => (Number(a.readTime) || 6) - (Number(b.readTime) || 6));
+    return sameCat[0] || null;
+  }, [post, blogPosts]);
 
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
   const shareTitle = encodeURIComponent(post?.title || 'Article');
@@ -486,7 +674,7 @@ useEffect(() => {
   // B2B public chrome (Rule: public pages use PublicUnifiedHeader/Footer, never the B2C storefront Header)
   const journalBreadcrumb = [
     { label: 'Home', href: '/' },
-    { label: 'Clinical Journal', href: '/blog' },
+    { label: 'Atlas Blog', href: '/blog' },
     ...(post?.category ? [{ label: post.category, href: `/blog?category=${encodeURIComponent(post.category)}` }] : []),
   ];
   const renderHeader = () => (
@@ -494,7 +682,7 @@ useEffect(() => {
       breadcrumb={journalBreadcrumb}
       hideCurrencySelector
       inquiryContextType="general"
-      mobileTitle="Clinical Journal"
+      mobileTitle="Atlas Blog"
       mobileSubtitle={post?.category || 'Atlas Health'}
     />
   );
@@ -504,7 +692,6 @@ useEffect(() => {
       <div className="page-shell">
         {renderHeader()}
         <div style={{ height: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading article...</div>
-        <PublicUnifiedFooter />
       </div>
     );
   }
@@ -527,148 +714,113 @@ useEffect(() => {
           </button>
         </div>
         </div>
-        <PublicUnifiedFooter />
       </div>
     );
   }
 
   return (
-    <div className="page-shell" style={{ paddingBottom: '96px' }}>
+    <div className="page-shell" style={{ paddingBottom: '72px', background: '#f8fafc' }}>
+      <div className="jrn-progress-track" aria-hidden="true">
+        <div className="jrn-progress-fill" style={{ width: `${readProgress}%` }} />
+      </div>
       {renderHeader()}
-      {/* Dynamic Header / Hero Area */}
-      <section 
-        className="blog-hero" 
-        style={{ 
-          background: post.heroGradient || 'linear-gradient(135deg, var(--primary), var(--secondary))',
-          padding: '4rem 0 4.5rem 0',
-          color: 'var(--color-bg-surface)',
-          position: 'relative',
-          overflow: 'hidden'
-        }}
-      >
-        {/* Dark overlay to guarantee white text contrast regardless of heroGradient */}
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'linear-gradient(160deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.25) 100%)',
-          pointerEvents: 'none',
-          zIndex: 0
-        }} />
-        {/* Radial light accent */}
-        <div style={{
-          position: 'absolute',
-          top: 0, right: 0, bottom: 0, left: 0,
-          background: 'radial-gradient(circle at 80% 20%, rgba(255,255,255,0.08) 0%, transparent 60%)',
-          pointerEvents: 'none',
-          zIndex: 0
-        }} />
-        <div className="page-container" style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-            <Link 
-              href="/blog" 
-              style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                color: 'rgba(255,255,255,0.85)', 
-                textDecoration: 'none',
-                fontSize: '0.875rem',
-                fontWeight: '600',
-                transition: 'color 0.2s'
-              }}
-              onMouseOver={(e) => e.currentTarget.style.color = 'var(--color-bg-surface)'}
-              onMouseOut={(e) => e.currentTarget.style.color = 'rgba(255,255,255,0.85)'}
-            >
-              <ArrowLeft size={16} style={{ marginRight: '6px' }} />
-              Research Database
+
+      {/* Clean White GCP Docs Article Header */}
+      <header className="jrn-post-header">
+        <div className="page-container">
+          <div className="jrn-post-kicker">
+            <Link href="/blog" className="jrn-post-back">
+              <ArrowLeft size={14} /> Atlas Blog
             </Link>
-
-            <span 
-              style={{ 
-                display: 'inline-block',
-                padding: '0.25rem 0.75rem',
-                borderRadius: '99px',
-                background: 'rgba(255,255,255,0.15)',
-                border: '1px solid rgba(255,255,255,0.25)',
-                fontSize: '0.75rem',
-                fontWeight: '700',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em'
-              }}
-            >
-              {post.category}
-            </span>
+            <span className="jrn-post-cat">{post.category}</span>
+            {(() => {
+              const ev = deriveEvidenceLevel(post, isEs);
+              return (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '2px 10px',
+                    borderRadius: '999px',
+                    fontSize: '0.7rem',
+                    fontWeight: 700,
+                    background: ev.bg,
+                    color: ev.color,
+                    border: `1px solid ${ev.border}`,
+                  }}
+                >
+                  {ev.label}
+                </span>
+              );
+            })()}
           </div>
-
-          <h1 
-            style={{ 
-              fontSize: 'clamp(1.75rem, 4vw, 3.25rem)', 
-              fontWeight: '800', 
-              lineHeight: '1.18', 
-              marginBottom: '1.25rem',
-              maxWidth: '860px',
-              color: 'var(--color-bg-surface)',
-              textShadow: '0 2px 12px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.5)',
-              letterSpacing: '-0.01em'
-            }}
-          >
-            {post.title}
-          </h1>
-
-          <p 
-            style={{ 
-              fontSize: 'clamp(1.1rem, 2vw, 1.25rem)', 
-              lineHeight: '1.6', 
-              color: 'rgba(255,255,255,0.9)', 
-              maxWidth: '750px',
-              marginBottom: '2rem'
-            }}
-          >
-            {post.excerpt}
-          </p>
-
-          <div 
-            style={{ 
-              display: 'flex', 
-              flexWrap: 'wrap', 
-              gap: '1.5rem', 
-              fontSize: '0.875rem', 
-              color: 'rgba(255,255,255,0.8)',
-              borderTop: '1px solid rgba(255,255,255,0.2)',
-              paddingTop: '1.5rem'
-            }}
-          >
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Calendar size={16} />
-              {new Date(post.publishDate).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Clock size={16} />
-              {post.readTime} min read
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <User size={16} />
-              By {post.author}
-            </span>
+          <h1 className="jrn-post-title" style={{ maxWidth: '100%', width: '100%' }}>{post.title}</h1>
+          {post.excerpt && <p className="jrn-post-excerpt" style={{ maxWidth: '100%', width: '100%' }}>{post.excerpt}</p>}
+          <div className="jrn-post-meta" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px 16px' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Calendar size={15} />
+                {new Date(post.publishDate).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+              </span>
+              {post.updatedAt && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 600, color: '#166534', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999 }}>
+                  {isEs ? 'Actualizado' : 'Updated'} {new Date(post.updatedAt).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { month: 'short', year: 'numeric' })}
+                </span>
+              )}
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Clock size={15} />
+                {post.readTime} {isEs ? 'min lectura' : 'min read'}
+                {readProgress > 5 && readProgress < 98 && (
+                  <span style={{ fontSize: '0.74rem', color: '#1a73e8', fontWeight: 600 }}>
+                    · {Math.max(1, Math.ceil(((Number(post.readTime) || 6) * (100 - readProgress)) / 100))} {isEs ? 'min rest.' : 'min left'}
+                  </span>
+                )}
+              </span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <User size={15} />
+                {isEs ? `Por ${post.author || 'Atlas'}` : `By ${post.author || 'Atlas'}`}
+              </span>
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="gcp-btn-secondary" onClick={toggleListenSummary} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                {isListening ? <Square size={12} /> : <Volume2 size={13} />}
+                <span>{isListening ? (isEs ? 'Detener' : 'Stop') : (isEs ? 'Escuchar (30s)' : 'Listen (30s)')}</span>
+              </button>
+              <button type="button" className="gcp-btn-secondary" onClick={() => toggleSaved(post.slug)} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Bookmark size={13} fill={isSaved(post.slug) ? 'currentColor' : 'none'} />
+                <span>{isSaved(post.slug) ? (isEs ? 'Guardado' : 'Saved') : (isEs ? 'Guardar' : 'Save')}</span>
+              </button>
+              <button type="button" className="gcp-btn-secondary" onClick={() => exportBlogBriefPdf(post, { isEs })} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <FileDown size={13} />
+                <span>{isEs ? 'Exportar PDF' : 'Export PDF'}</span>
+              </button>
+              <button type="button" className="gcp-btn-secondary" onClick={() => setShowEditorialDrawer(true)} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <ShieldCheck size={13} />
+                <span>{isEs ? 'Estándares' : 'Editorial Standards'}</span>
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      </header>
 
       {/* Main Content Layout */}
-      <div className="page-container" style={{ marginTop: '3.5rem', marginBottom: '6rem' }}>
+      <div className="page-container" style={{ marginTop: '2rem', marginBottom: '2rem' }}>
         <div className="grid-2-sidebar">
           {/* Article Body */}
-          <article style={{ fontSize: '1.1rem', lineHeight: '1.8', color: 'var(--text-main)' }}>
-            <MobileArticleToc headings={headings} activeId={activeHeadingId} />
-            {/* Featured Image with SEO metadata title & alt */}
+          <article style={{ fontSize: '1.05rem', lineHeight: '1.78', color: 'var(--text-main)', maxWidth: '72ch', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: 'clamp(1.25rem, 3vw, 2.25rem)' }}>
+            <MobileArticleToc headings={headings} activeId={activeHeadingId} isEs={isEs} />
+            <ClinicalTakeawayBox post={post} isEs={isEs} />
+            {/* Featured Image — centered 16:9 editorial framing (GCP UX) */}
             {post.heroImageUrl && (
               <div className="blog-post__featured-image-wrapper" style={{
                 width: '100%',
-                maxHeight: '440px',
-                borderRadius: '16px',
+                aspectRatio: '16 / 9',
+                maxHeight: '420px',
+                borderRadius: '10px',
                 overflow: 'hidden',
-                marginBottom: '2.5rem',
-                boxShadow: '0 12px 30px rgba(0, 54, 102, 0.06)',
-                border: '1px solid rgba(0, 54, 102, 0.08)'
+                marginBottom: '2rem',
+                backgroundColor: '#f8f9fa',
+                border: '1px solid #dadce0'
               }}>
                 <img 
                   src={post.heroImageUrl} 
@@ -677,8 +829,9 @@ useEffect(() => {
                   style={{
                     width: '100%',
                     height: '100%',
-                    maxHeight: '440px',
                     objectFit: 'cover',
+                    objectPosition: 'center center',
+                    filter: 'saturate(0.70) contrast(1.04) brightness(1.03)',
                     display: 'block'
                   }} 
                   loading="eager"
@@ -690,27 +843,57 @@ useEffect(() => {
               switch (section.type) {
                 case 'heading': {
                   const TagHeading = `h${section.level || 2}`;
+                  const headingText = section.content || section.text || '';
+                  const secId = `sec-${idx}`;
                   return (
-                    <TagHeading 
+                    <TagHeading
                       key={idx}
-                      id={`sec-${idx}`}
-                      style={{ 
-                        color: 'var(--primary)', 
-                        marginTop: '2.5rem', 
+                      id={secId}
+                      style={{
+                        color: 'var(--primary)',
+                        marginTop: '2.5rem',
                         marginBottom: '1rem',
                         fontWeight: '700',
                         fontSize: section.level === 3 ? '1.5rem' : '1.85rem',
                         scrollMarginTop: '96px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
                       }}
                     >
-                      {section.content}
+                      <span>{headingText}</span>
+                      {(section.level || 2) === 2 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof window !== 'undefined' && navigator.clipboard) {
+                              const u = `${window.location.origin}${window.location.pathname}#${secId}`;
+                              navigator.clipboard.writeText(u);
+                              showToast('copied');
+                            }
+                          }}
+                          aria-label="Copy section link"
+                          title="Copy section link"
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: '#94a3b8',
+                            cursor: 'pointer',
+                            padding: 2,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Hash size={15} />
+                        </button>
+                      )}
                     </TagHeading>
                   );
                 }
                 case 'paragraph':
                   return (
                     <p key={idx} style={{ marginBottom: '1.5rem', color: 'var(--text-main)' }}>
-                      {renderParagraph(section.content, post?.complicatedWords)}
+                      {renderParagraph(section.content || section.text, post?.complicatedWords)}
                     </p>
                   );
                 case 'list': {
@@ -723,203 +906,170 @@ useEffect(() => {
                     </ListTag>
                   );
                 }
+                case 'table': {
+                  const headers = Array.isArray(section.headers) ? section.headers : [];
+                  const rows = Array.isArray(section.rows) ? section.rows : [];
+                  if (!headers.length || !rows.length) return null;
+                  const cols = headers.map((h, ci) => ({
+                    key: `c${ci}`,
+                    label: h,
+                    render: (val) => (
+                      <span style={{ whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word', display: 'inline-block', lineHeight: 1.45 }}>
+                        {val}
+                      </span>
+                    ),
+                  }));
+                  const data = rows.map((r, ri) => {
+                    const obj = { id: `row-${idx}-${ri}` };
+                    headers.forEach((_, ci) => {
+                      obj[`c${ci}`] = Array.isArray(r) ? r[ci] : r?.[headers[ci]] ?? '';
+                    });
+                    return obj;
+                  });
+                  return (
+                    <div key={idx} style={{ margin: '1.75rem 0' }}>
+                      <DataTable columns={cols} data={data} pagination={false} globalSearch={false} />
+                    </div>
+                  );
+                }
+                case 'metric_cards': {
+                  const cards = Array.isArray(section.cards) ? section.cards : [];
+                  if (!cards.length) return null;
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                        gap: 12,
+                        margin: '1.75rem 0',
+                      }}
+                    >
+                      {cards.map((c, ci) => (
+                        <div
+                          key={ci}
+                          style={{
+                            padding: '14px 16px',
+                            borderRadius: 10,
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                          }}
+                        >
+                          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#003666', lineHeight: 1.2 }}>
+                            {c.value}
+                          </div>
+                          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', marginTop: 4 }}>
+                            {c.label}
+                          </div>
+                          {c.subtext && (
+                            <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: 2, lineHeight: 1.35 }}>
+                              {c.subtext}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                case 'callout': {
+                  if (section.variant === 'myth_vs_fact') {
+                    return (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                          gap: 12,
+                          margin: '1.75rem 0',
+                        }}
+                      >
+                        <div style={{ padding: '14px 16px', borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca' }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#b91c1c', marginBottom: 4 }}>
+                            {isEs ? 'Mito común' : 'Common Myth'}
+                          </div>
+                          <div style={{ fontSize: '0.88rem', color: '#7f1d1d', lineHeight: 1.5 }}>{section.myth}</div>
+                        </div>
+                        <div style={{ padding: '14px 16px', borderRadius: 10, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+                          <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#15803d', marginBottom: 4 }}>
+                            {isEs ? 'Lo que muestra la ciencia' : 'What Research Shows'}
+                          </div>
+                          <div style={{ fontSize: '0.88rem', color: '#14532d', lineHeight: 1.5 }}>{section.fact}</div>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        margin: '1.75rem 0',
+                        padding: '14px 18px',
+                        borderRadius: 10,
+                        background: '#f8fbff',
+                        border: '1px solid #bfdbfe',
+                        borderLeft: '4px solid #1a73e8',
+                      }}
+                    >
+                      {section.title && (
+                        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#003666', marginBottom: 4 }}>
+                          {section.title}
+                        </div>
+                      )}
+                      <div style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.55 }}>{section.text}</div>
+                    </div>
+                  );
+                }
+                case 'steps': {
+                  const items = Array.isArray(section.items) ? section.items : [];
+                  if (!items.length) return null;
+                  return (
+                    <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: '1.75rem 0' }}>
+                      {items.map((st, si) => (
+                        <div
+                          key={si}
+                          style={{
+                            display: 'flex',
+                            gap: 12,
+                            alignItems: 'flex-start',
+                            padding: '12px 14px',
+                            borderRadius: 10,
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: 26,
+                              height: 26,
+                              borderRadius: 999,
+                              background: '#1a73e8',
+                              color: '#fff',
+                              fontSize: '0.78rem',
+                              fontWeight: 800,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              marginTop: 2,
+                            }}
+                          >
+                            {si + 1}
+                          </span>
+                          <div>
+                            <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>{st.title}</div>
+                            {st.desc && <div style={{ fontSize: '0.85rem', color: '#475569', lineHeight: 1.5, marginTop: 2 }}>{st.desc}</div>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
                 default:
                   return null;
               }
             })}
 
-            {/* ClinicAI Q&A Interactive Chips */}
-            {post.clinicalAIQuestions && post.clinicalAIQuestions.length > 0 && (
-              <div 
-                className="blog-post__clinical-ai-qa"
-                style={{
-                  marginTop: '3.5rem',
-                  padding: '2rem',
-                  borderRadius: '16px',
-                  background: 'linear-gradient(135deg, rgba(232, 246, 252, 0.4) 0%, rgba(26, 94, 168, 0.04) 100%)',
-                  border: '1px solid var(--border)',
-                  boxShadow: '0 4px 15px rgba(26, 94, 168, 0.02)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-                  <div style={{
-                    background: 'linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%)',
-                    borderRadius: '8px',
-                    padding: '8px',
-                    color: 'var(--color-bg-surface)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}>
-                    <Sparkles size={18} />
-                  </div>
-                  <div>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: 'var(--primary)', margin: 0 }}>
-                      Ask ClinicAI about this topic
-                    </h3>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '2px 0 0 0' }}>
-                      Click any question below to get an instant clinical synthesis from our AI assistant.
-                    </p>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  {post.clinicalAIQuestions.map((question, i) => (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        window.dispatchEvent(
-                          new CustomEvent('open-clinical-ai', {
-                            detail: { query: question, autoSend: true },
-                          })
-                        );
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        textAlign: 'left',
-                        background: 'var(--color-bg-surface)',
-                        border: '1px solid var(--border)',
-                        borderRadius: '12px',
-                        padding: '1rem 1.25rem',
-                        cursor: 'pointer',
-                        fontSize: '0.95rem',
-                        fontWeight: '600',
-                        color: 'var(--text-main)',
-                        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                        width: '100%',
-                        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.01)'
-                      }}
-                      onMouseOver={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--primary-light)';
-                        e.currentTarget.style.transform = 'translateY(-1px)';
-                        e.currentTarget.style.boxShadow = '0 4px 10px rgba(26, 94, 168, 0.08)';
-                      }}
-                      onMouseOut={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--border)';
-                        e.currentTarget.style.transform = 'none';
-                        e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.01)';
-                      }}
-                    >
-                      <span style={{ marginRight: '1rem' }}>{question}</span>
-                      <ArrowRight size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ── Share Bar + Panel ── */}
-            <div style={{ marginTop: '4rem', position: 'relative' }}>
-              <div
-                style={{
-                  padding: '1.75rem 2rem',
-                  borderRadius: '16px',
-                  background: 'rgba(var(--primary-rgb), 0.03)',
-                  border: '1px solid var(--border)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '1rem'
-                }}
-              >
-                <div>
-                  <h4 style={{ fontWeight: '700', color: 'var(--primary)', marginBottom: '0.25rem' }}>Found this article useful?</h4>
-                  <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: 0 }}>Share it with colleagues, friends, or your health network.</p>
-                </div>
-                <button
-                  onClick={handleShare}
-                  aria-label="Share this article"
-                  aria-expanded={showSharePanel}
-                  className="share-btn-main"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'pointer',
-                    padding: '0.65rem 1.3rem',
-                    background: shareToast === 'copied' || shareToast === 'shared' ? 'var(--color-success)' : 'var(--primary)',
-                    color: 'var(--color-bg-surface)',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    fontSize: '0.875rem',
-                    transition: 'background 0.25s ease, transform 0.15s ease',
-                    transform: showSharePanel ? 'scale(0.97)' : 'scale(1)',
-                    boxShadow: '0 2px 8px rgba(0,54,102,0.15)'
-                  }}
-                >
-                  {shareToast === 'copied' || shareToast === 'shared' ? <Check size={16} /> : <Share2 size={16} />}
-                  {shareToast === 'copied' ? 'Link Copied!' : shareToast === 'shared' ? 'Shared!' : 'Share Article'}
-                </button>
-              </div>
-
-              {/* ── Share Panel Dropdown (desktop / fallback) ── */}
-              {showSharePanel && (
-                <div
-                  role="dialog"
-                  aria-label="Share options"
-                  className="share-panel-dropdown"
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    bottom: 'calc(100% + 10px)',
-                    background: 'var(--color-bg-surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '14px',
-                    boxShadow: '0 12px 40px rgba(0,0,0,0.12)',
-                    padding: '1rem',
-                    minWidth: '240px',
-                    zIndex: 100,
-                    animation: 'sharePanel-in 0.2s ease'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                    <span style={{ fontWeight: '700', fontSize: '0.875rem', color: 'var(--text-main)' }}>Share via</span>
-                    <button
-                      onClick={() => setShowSharePanel(false)}
-                      aria-label="Close share panel"
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '2px', display: 'flex' }}
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    {/* WhatsApp */}
-                    <button onClick={shareToWhatsApp} style={shareBtnStyle('#25d366')}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                      WhatsApp
-                    </button>
-                    {/* X / Twitter */}
-                    <button onClick={shareToTwitter} style={shareBtnStyle('#000000')}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.747l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                      X (Twitter)
-                    </button>
-                    {/* LinkedIn */}
-                    <button onClick={shareToLinkedIn} style={shareBtnStyle('#0077b5')}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-                      LinkedIn
-                    </button>
-                    {/* Copy Link */}
-                    <button onClick={copyLink} style={shareBtnStyle('var(--primary)')}>
-                      <LinkIcon size={18} />
-                      Copy Link
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* ── Close panel on outside click ── */}
-              {showSharePanel && (
-                <div
-                  onClick={() => setShowSharePanel(false)}
-                  style={{ position: 'fixed', inset: 0, zIndex: 99 }}
-                  aria-hidden="true"
-                />
-              )}
-            </div>
+            <ReferencesAccordion post={post} isEs={isEs} />
 
             {/* ── Toast notification ── */}
             {shareToast && (
@@ -949,21 +1099,49 @@ useEffect(() => {
                 {shareToast === 'copied' ? 'Link copied to clipboard' : 'Article shared!'}
               </div>
             )}
-            {/* Research Standards disclaimer (moved from sidebar to article footer) */}
-            <div
-              style={{
-                marginTop: '2.5rem',
-                padding: '1rem 1.25rem',
-                borderRadius: '10px',
-                background: 'var(--surface-light, #f8fafc)',
-                border: '1px solid var(--border)',
-                fontSize: '0.82rem',
-                color: 'var(--text-muted)',
-                lineHeight: 1.55,
-              }}
-            >
-              <strong style={{ color: 'var(--primary)' }}>Research Standards:</strong> This material is presented for informational and educational purposes for healthcare professionals. Atlas Health supports precision science and peer-reviewed biological pathways.
-            </div>
+            {nextInSeries && (
+              <div
+                style={{
+                  marginTop: '2rem',
+                  padding: '16px 18px',
+                  borderRadius: '10px',
+                  border: '1px solid #e2e8f0',
+                  background: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#0d9488' }}>
+                    {isEs ? 'Siguiente Lectura Recomendada' : 'Continue This Topic · Next Read'}
+                  </div>
+                  <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#0f172a', marginTop: 2 }}>{nextInSeries.title}</div>
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 2 }}>
+                    {nextInSeries.readTime || 6} {isEs ? 'min lectura' : 'min read'}
+                  </div>
+                </div>
+                <div style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+                  <Link
+                    href={`/blog/topic/${normalizeBlogCategory(post.category).id}`}
+                    className="gcp-btn-secondary"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                  >
+                    <span>{isEs ? 'Ver Tema Completo' : 'View Topic Hub'}</span>
+                  </Link>
+                  <Link
+                    href={`/blog/${nextInSeries.slug}`}
+                    className="gcp-btn-primary"
+                    style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                  >
+                    <span>{isEs ? 'Leer Siguiente' : 'Read Next'}</span>
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
+              </div>
+            )}
           </article>
 
           {/* Categorized Clinical Journal Sidebar */}
@@ -972,6 +1150,7 @@ useEffect(() => {
             allPosts={blogPosts}
             headings={headings}
             activeHeadingId={activeHeadingId}
+            isEs={isEs}
             onAskAi={() => {
               const articleContext = post.aiContent ? `\n\n---\nARTICLE KNOWLEDGE BASE:\n${post.aiContent.slice(0, 2000)}` : '';
               const relatedLinksContext = post.relatedLinks?.length
@@ -1086,7 +1265,63 @@ useEffect(() => {
           </section>
         )}
       </div>
-      <PublicUnifiedFooter />
+      <GcpSideDrawer
+        isOpen={showEditorialDrawer}
+        onClose={() => setShowEditorialDrawer(false)}
+        title={isEs ? 'Estándares Editoriales de Atlas' : 'Atlas Editorial & Review Standards'}
+        subtitle="E-E-A-T · Evidence Transparency & Freshness"
+        width="480px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: '0.9rem', lineHeight: 1.6, color: '#334155' }}>
+          <div style={{ padding: 12, borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <div style={{ fontWeight: 700, color: '#003666', marginBottom: 4 }}>
+              {isEs ? '1. Autoría y Fuentes Primarias' : '1. Authorship & Primary Literature'}
+            </div>
+            <p style={{ margin: 0 }}>
+              {isEs
+                ? 'Todos los artículos de Atlas Blog se publican bajo Atlas y se contrastan con literatura revisada por pares indexada en PubMed y Europe PMC.'
+                : 'All Atlas Blog articles are published under Atlas and grounded in peer-reviewed studies indexed in PubMed and Europe PMC.'}
+            </p>
+          </div>
+          <div style={{ padding: 12, borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <div style={{ fontWeight: 700, color: '#003666', marginBottom: 4 }}>
+              {isEs ? '2. Niveles de Evidencia' : '2. Evidence Tier Classification'}
+            </div>
+            <p style={{ margin: 0 }}>
+              {isEs
+                ? 'Cada artículo muestra su nivel de respaldo científico (Estudios en Humanos, Revisión/Cohortes o Evidencia Mecanística/Preclínica) para evitar exageraciones.'
+                : 'Every article displays its evidence tier (Human Studies, Review & Cohort Data, or Mechanistic & Preclinical) so readers know the strength of the data.'}
+            </p>
+          </div>
+          <div style={{ padding: 12, borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+            <div style={{ fontWeight: 700, color: '#003666', marginBottom: 4 }}>
+              {isEs ? '3. Alcance Divulgativo (No Diagnóstico)' : '3. Educational Scope (Non-Diagnostic)'}
+            </div>
+            <p style={{ margin: 0 }}>
+              {isEs
+                ? 'El contenido tiene fines exclusivamente educativos e informativos sobre longevidad y bienestar. No constituye diagnóstico médico ni prescripción.'
+                : 'Content is strictly educational for longevity and general wellness. It does not provide medical diagnosis or individualized prescriptions.'}
+            </p>
+          </div>
+          <div style={{ padding: 12, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+            <div style={{ fontWeight: 700, color: '#166534', marginBottom: 4 }}>
+              {isEs ? '4. Revisión Periódica Automática' : '4. Automated 90-Day Freshness Cycle'}
+            </div>
+            <p style={{ margin: 0, color: '#14532d' }}>
+              {isEs
+                ? 'Nuestro sistema revisa mensualmente los artículos con más de 90 días frente a nuevas publicaciones en Europe PMC para mantener actualizada la sección 2026 Research Snapshot.'
+                : 'Our monthly editorial pipeline checks articles older than 90 days against newly indexed Europe PMC studies to keep the Research Snapshot current.'}
+            </p>
+            {post?.updatedAt && (
+              <div style={{ marginTop: 6, fontSize: '0.78rem', fontWeight: 700, color: '#166534' }}>
+                {isEs ? 'Última revisión de este artículo:' : 'Last reviewed for this article:'}{' '}
+                {new Date(post.updatedAt).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+              </div>
+            )}
+          </div>
+        </div>
+      </GcpSideDrawer>
+      <ArticleContextualFooter post={post} allPosts={blogPosts} isEs={isEs} />
     </div>
   );
 }

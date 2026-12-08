@@ -115,11 +115,17 @@ const performAlgoliaSearch = async (searchText, activeRole) => {
     filters: isB2C ? 'status:published' : ''
   });
 
-  // Search Blog Posts (All roles)
+  // Search Web Content & Clinical Studies (All roles — Blog, Discover, Partners)
   requests.push({
-    indexName: 'blogPosts',
+    indexName: algoliaConfig.indices.webContent || 'atlas_web_content',
     query: searchText,
-    hitsPerPage: 3
+    hitsPerPage: 4,
+  });
+
+  requests.push({
+    indexName: algoliaConfig.indices.studies || 'clinical_studies',
+    query: searchText,
+    hitsPerPage: 3,
   });
 
   // Search Users
@@ -158,16 +164,24 @@ const performAlgoliaSearch = async (searchText, activeRole) => {
           resultType = 'User/Patient';
           pathPrefix = '/admin/patient';
           iconName = 'user';
-        } else if (req.indexName === 'blogPosts') {
-          resultType = 'Article';
+        } else if (req.indexName === (algoliaConfig.indices.webContent || 'atlas_web_content')) {
+          resultType = 'Article / Guide';
+          pathPrefix = '';
+          iconName = 'book-open';
+        } else if (req.indexName === (algoliaConfig.indices.studies || 'clinical_studies')) {
+          resultType = 'Clinical Study';
           pathPrefix = '/blog';
           iconName = 'book-open';
         }
 
         // For B2C, the product slug might be better than the objectID, but we'll use objectID and the routing will handle it or we append it.
-        const finalPath = pathPrefix.includes('?') 
-          ? `${pathPrefix}${hit.objectID}` 
-          : `${pathPrefix}/${hit.objectID}`;
+        const finalPath = hit.url
+          ? hit.url
+          : pathPrefix.includes('?')
+          ? `${pathPrefix}${hit.objectID}`
+          : pathPrefix
+          ? `${pathPrefix}/${hit.objectID}`
+          : `/blog/${hit.slug || hit.objectID}`;
 
         results.push({
           id: `alg-${req.indexName}-${hit.objectID}`,

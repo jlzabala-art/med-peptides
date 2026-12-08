@@ -38,6 +38,8 @@ export function useSocialMediaWorkspace() {
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   const [drafts, setDrafts] = useState({}); // postId → text
+  const [hooksByPost, setHooksByPost] = useState({}); // postId → [{ style, hook }]
+  const [hooksLoadingId, setHooksLoadingId] = useState(null);
   const [saveState, setSaveState] = useState({}); // postId → { status: 'saving'|'saved'|'error', at }
   const [generatingIds, setGeneratingIds] = useState(() => new Set());
   const [publishingId, setPublishingId] = useState(null);
@@ -199,7 +201,7 @@ export function useSocialMediaWorkspace() {
 
   // ── Publish ─────────────────────────────────────────────────────────────────
   const publish = useCallback(
-    async (post) => {
+    async (post, { linkInFirstComment = false } = {}) => {
       if (!linkedInStatus.connected) {
         notifier.error('LinkedIn is disconnected or the token expired. Click "Reconnect LinkedIn" first.');
         return false;
@@ -211,11 +213,15 @@ export function useSocialMediaWorkspace() {
         const data = await fetchJson(`${API}/publish`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ postId: post.id, linkedinPost: drafts[post.id] ?? post.linkedinPost ?? '' }),
+          body: JSON.stringify({
+            postId: post.id,
+            linkedinPost: drafts[post.id] ?? post.linkedinPost ?? '',
+            linkInFirstComment: Boolean(linkInFirstComment),
+          }),
         });
         dirtyIds.current.delete(post.id);
         notifier.success(
-          `"${post.title}" published on LinkedIn${data.mediaMode === 'IMAGE' ? ' with native image' : ''} and on the Blog`
+          `"${post.title}" published on LinkedIn${data.linkedInCommentId ? ' + link in 1st comment' : data.mediaMode === 'IMAGE' ? ' with native image' : ''}`
         );
         return true;
       } catch (err) {
@@ -289,6 +295,23 @@ export function useSocialMediaWorkspace() {
     }
   }, [linkedInStatus.autopilot]);
 
+  const generateHooks = useCallback(async (post) => {
+    if (!post?.id) return;
+    setHooksLoadingId(post.id);
+    try {
+      const data = await fetchJson(`${API}/generate-hooks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId: post.id }),
+      });
+      setHooksByPost((prev) => ({ ...prev, [post.id]: data.hooks || [] }));
+    } catch (err) {
+      notifier.error(err.message || 'Could not generate hooks');
+    } finally {
+      setHooksLoadingId(null);
+    }
+  }, []);
+
   return {
     posts,
     kpis,
@@ -296,6 +319,8 @@ export function useSocialMediaWorkspace() {
     loading,
     lastSyncedAt,
     drafts,
+    hooksByPost,
+    hooksLoadingId,
     saveState,
     generatingIds,
     publishingId,
@@ -305,6 +330,7 @@ export function useSocialMediaWorkspace() {
     updateDraft,
     flushDraft,
     generateCopy,
+    generateHooks,
     ensureCopy,
     publish,
     toggleBlog,

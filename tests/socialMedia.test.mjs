@@ -19,7 +19,9 @@ import { fileURLToPath } from 'node:url';
 import { fetchJson } from '../src/lib/http/fetchJson.js';
 import { buildLinkedInCopyPrompt, lintLinkedInCopy, normaliseHashtags, cleanGeneratedCopy } from '../src/lib/social/linkedinCopy.js';
 import { composeFinalCommentary, linkedInStatusOf } from '../src/components/admin/social/socialHelpers.js';
-import { normalizeBlogCategory, groupPostsByCategory, findBestMatchingPost } from '../src/config/blogCategories.js';
+import { buildEditorialImagePrompt } from '../src/lib/social/editorialImageGenerator.server.js';
+import { normalizeBlogCategory, groupPostsByCategory, findBestMatchingPost, getB2BNextStepForCategory, deriveEvidenceLevel } from '../src/config/blogCategories.js';
+import { extractClinicalTakeaways } from '../src/utils/exportBlogBriefPdf.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -68,15 +70,15 @@ test('fetchJson rejects ok:false payloads with the server message', async () => 
 
 test('LinkedIn prompt embeds format, compliance and hashtags', () => {
   const prompt = buildLinkedInCopyPrompt({ title: 'BPC-157 evidence', tags: ['Peptides', 'Longevity Medicine'] }, { tone: 'short' });
-  assert.match(prompt, /MAX 140 characters/);
+  assert.match(prompt, /<=135 chars/);
   assert.match(prompt, /No cure claims/);
   assert.match(prompt, /#Peptides #LongevityMedicine #AtlasHealth/);
   assert.match(prompt, /400–650/);
 });
 
-test('hashtags are normalised, unique and capped at 5', () => {
+test('hashtags are normalised, unique and capped at 3', () => {
   const tags = normaliseHashtags(['A b', 'A b', 'C', 'Dd', 'Ee', 'Ff', 'Gg']);
-  assert.ok(tags.length <= 5);
+  assert.ok(tags.length <= 3);
   assert.equal(new Set(tags).size, tags.length);
   assert.ok(tags.every((t) => /^#[A-Za-z0-9]+$/.test(t)));
 });
@@ -89,11 +91,12 @@ test('link is inserted above the trailing hashtag line', () => {
 });
 
 test('lint flags URLs and long hooks, passes a well-formed post', () => {
-  const good = `${'Short hook.'}\nWhy it matters.\n\n${'→ insight '.repeat(50)}\n\nWhat do you see in clinic?\n\n#A #B #C #D`;
+  const good = `${'Short hook.'}\nWhy it matters.\n\n${'→ insight '.repeat(50)}\n\nWhat do you see in clinic?\n\n#A #B #C`;
   assert.ok(lintLinkedInCopy(good).every((c) => c.ok), JSON.stringify(lintLinkedInCopy(good)));
-  const bad = lintLinkedInCopy(`${'x'.repeat(200)}\nhttps://example.com`);
+  const bad = lintLinkedInCopy(`${'x'.repeat(200)}\nhttps://example.com\nLet us delve into this game-changer.`);
   assert.equal(bad.find((c) => c.id === 'hook').ok, false);
   assert.equal(bad.find((c) => c.id === 'nourl').ok, false);
+  assert.equal(bad.find((c) => c.id === 'slop').ok, false);
 });
 
 test('cleanGeneratedCopy strips fences and markdown bold', () => {
@@ -136,4 +139,39 @@ test('findBestMatchingPost prioritizes topic match and falls back to most recent
   const fallback = findBestMatchingPost(posts, ['unrelated-topic']);
   assert.equal(fallback.post.slug, 'newest');
   assert.equal(fallback.matched, false);
+});
+
+test('extractClinicalTakeaways extracts up to 3 points and respects explicit takeaways', () => {
+  const explicit = extractClinicalTakeaways({ takeaways: ['Point 1', 'Point 2'] });
+  assert.deepEqual(explicit, ['Point 1', 'Point 2']);
+
+  const auto = extractClinicalTakeaways({
+    body: [
+      { type: 'heading', content: 'Mechanism' },
+      { type: 'paragraph', content: 'Thymosin modulates T-cell maturation. More detail follows.' },
+      { type: 'heading', content: 'Safety' },
+      { type: 'paragraph', content: 'Well tolerated across clinical cohorts.' },
+    ],
+  });
+  assert.equal(auto.length, 2);
+  assert.match(auto[0], /^Mechanism:/);
+});
+
+test('getB2BNextStepForCategory routes hormonal to pellets and longevity to 24genetics', () => {
+  assert.equal(getB2BNextStepForCategory('hormonal', true).href, '/pricing/pellets');
+  assert.equal(getB2BNextStepForCategory('longevity', false).href, '/pricing/24genetics');
+});
+
+test('deriveEvidenceLevel classifies RCT, observational, and mechanistic articles', () => {
+  assert.equal(deriveEvidenceLevel({ title: 'Randomized placebo-controlled trial of BPC-157' }).id, 'human-rct');
+  assert.equal(deriveEvidenceLevel({ title: 'Retrospective cohort review of GLP-1' }).id, 'observational');
+  assert.equal(deriveEvidenceLevel({ title: 'Thymic peptide pathways in T-cell signaling' }).id, 'mechanistic');
+});
+
+test('buildEditorialImagePrompt enforces natural photography and forbids AI-slop text/3D renders', () => {
+  for (let i = 0; i < 4; i++) {
+    const prompt = buildEditorialImagePrompt('Retatrutide', i);
+    assert.match(prompt, /NO text/i);
+    assert.match(prompt, /Retatrutide/);
+  }
 });

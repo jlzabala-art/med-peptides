@@ -66,6 +66,27 @@ export default function HomeView({
     structuredData
   });
 
+  // --- Audience Tab State for Guest Home (null until user chooses a profile) ---
+  const [audience, setAudience] = useState(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const param = new URLSearchParams(window.location.search).get('audience');
+    if (param === 'clinic' || param === 'supplier' || param === 'consumer') {
+      setAudience(param);
+    }
+  }, []);
+
+  const handleAudienceChange = useCallback((nextAudience) => {
+    setAudience(nextAudience);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (!nextAudience) url.searchParams.delete('audience');
+      else url.searchParams.set('audience', nextAudience);
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, []);
+
   // --- Seed-to-Hero Bridge ---
   const [heroSeedQuery, setHeroSeedQuery] = useState('');
   const { prefs, hasCompleted } = useGuestPreferences();
@@ -115,6 +136,13 @@ export default function HomeView({
   }
 
   if (sections) {
+    if (!isProfessional && ['guest', 'patient'].includes(renderRole)) {
+      sections = sections.filter((sec) => {
+        if (sec.id === 'B2cServicesShowcase') return audience === 'consumer';
+        if (sec.id === 'B2bEcosystemIntro') return audience === 'clinic' || audience === 'supplier';
+        return true;
+      });
+    }
     sections.sort((a, b) => a.order - b.order);
   }
 
@@ -135,6 +163,9 @@ export default function HomeView({
     onExternalQuery: handleExternalQueryConsumed,
     // Goal-to-AI
     onOpenAI: handleOpenAI,
+    // Audience Home Tab
+    audience,
+    onAudienceChange: handleAudienceChange,
   };
 
   if (!sections) {
@@ -145,10 +176,10 @@ export default function HomeView({
   }
 
   return (
-    <div style={{ position: 'relative', background: 'var(--background)' }}>
-      <ClinicalFormatSwitcher activeFormat="" />
+    <div style={{ position: 'relative', background: '#f8f9fa' }}>
+      {isProfessional && <ClinicalFormatSwitcher activeFormat="" />}
       <MoleculeParticles />
-      <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: 'clamp(56px, 6vw, 84px)', paddingBottom: 'clamp(56px, 6vw, 84px)' }}>
+      <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '24px', paddingBottom: '48px' }}>
         {sections.map((section, idx) => (
           <HomeSectionRenderer
             key={section.id}

@@ -1,15 +1,17 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import {
   Upload, X, CheckCircle2, Activity, AlertCircle, ArrowLeft, Check,
   Stethoscope, Building2, Calendar, User, Pill, FlaskConical, Dna, FileText,
-  Trash2, Plus, Eye, Edit3, ChevronDown, ChevronUp, Layers, Sparkles, Search, RefreshCw
+  Trash2, Plus, Eye, Edit3, ChevronDown, ChevronUp, Layers, Sparkles, Search, RefreshCw,
+  ShieldAlert, ShieldCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collection, doc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../../firebase';
+// eslint-disable-next-line no-restricted-imports -- fallback write when server session is unavailable + lab_results collection
+import { db, auth } from '../../../firebase';
 import { prescriptionSchema } from '../../../schemas/prescriptionSchema';
 import { resolveIngredients } from '../../../services/apiIngredientMatcher';
 import { syncPrescriptionToAlgolia, syncPatientToAlgolia } from '../../../services/algoliaSyncService';
@@ -20,8 +22,16 @@ import ClinicPicker from '../../../components/admin/patients/ClinicPicker';
 import PhysicianPicker from '../../../components/admin/patients/PhysicianPicker';
 import RxLabelPreviewStep from './RxLabelPreviewStep';
 import AlgoliaIngredientSearchInput from './AlgoliaIngredientSearchInput';
+import OriginalRxSplitViewer from './OriginalRxSplitViewer';
+import BatchImportQueueBar from './BatchImportQueueBar';
 import { usePrescriptionExtraction } from '../../../hooks/usePrescriptionExtraction';
 import { buildImportedPrescriptionPayload } from '../utils/buildImportedPrescriptionPayload';
+import {
+  computeFileSha256Hex,
+  assessExtractionConfidence,
+  computeExtractionDiffMetrics,
+} from '../utils/prescriptionImportValidation';
+import { resolveDoctorProfile } from '../../../services/doctorDirectoryService';
 import { isGalenicVehicleOrBase } from '../../../services/prescriptionAiService';
 import {
   resolveDeterministicVolume,
@@ -110,6 +120,178 @@ function detectTestKind(obj = {}, fallbackTestType = '') {
   if (/ESPUMIL|NOURIVAN|CLINDAMYCIN|AZELAIC/.test(ingJoined)) return 'AcneTest';
 
   return 'Compounded Rx';
+}
+
+function makeImportRequestId() {
+  if (typeof globalThis?.crypto?.randomUUID === 'function') {
+    return `imp_${globalThis.crypto.randomUUID()}`;
+  }
+  return `imp_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function getBearerAuthHeaders() {
+  try {
+    const token = await auth?.currentUser?.getIdToken?.();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+const SEMAPHORE_STYLES = {
+  green: { dot: '#16a34a', border: '#cbd5e1', bg: '#ffffff', label: 'Verified' },
+  amber: { dot: '#d97706', border: '#fcd34d', bg: '#fffbeb', label: 'Verify' },
+  red: { dot: '#dc2626', border: '#fca5a5', bg: '#fef2f2', label: 'Required' },
+};
+
+function normalizeExtractedToReviewData(extractedData, context = {}) {
+  const isLab = extractedData.documentType === 'LabResult' || !!extractedData.labResult;
+  const lr = extractedData.labResult || {};
+  const pCode = lr.patientCode || extractedData.patient?.code || extractedData.fileNumber || extractedData.prescriptionNumber || '';
+
+  const geneticReportDate =
+    lr.protocolDate ||
+    lr.analysisDate ||
+    extractedData.fagronDetails?.reportDate ||
+    extractedData.fagron?.reportDate ||
+    extractedData.geneticResultDate ||
+    extractedData.reportDate ||
+    extractedData.prescriptionDate ||
+    extractedData.date ||
+    '';
+
+  const patientName = isLab
+    ? (pCode ? `Patient #${pCode}` : (extractedData.patient?.name || 'Verified Patient'))
+    : ((typeof extractedData.patient === 'object' ? extractedData.patient?.name : extractedData.patient) || context.patientName || '');
+
+  let clinicName = extractedData.doctor?.clinicName || extractedData.clinic || (isLab ? 'Shamma Clinic by Novomed LLC' : '');
+  let doctorName = (typeof extractedData.doctor === 'object' ? extractedData.doctor?.name : extractedData.doctor) || context.doctorName || (isLab ? 'Dr. Çağatay Sezgin, MD, FISHRS' : '');
+  let doctorLicense = extractedData.doctor?.licenseNumber || extractedData.doctorLicense || '';
+  let doctorId = extractedData.matchedDoctor?.id || (isLab ? 'z3aUIMaYsPViG1JgM95r' : '');
+  let clinicId = extractedData.matchedClinic?.id || '';
+  let matchedByDirectory = false;
+
+  const dirDoctor = resolveDoctorProfile(doctorLicense || doctorName || clinicName);
+  if (dirDoctor) {
+    doctorId = doctorId || dirDoctor.id || '';
+    doctorName = dirDoctor.name || doctorName;
+    doctorLicense = doctorLicense || dirDoctor.license || dirDoctor.licenseNumber || '';
+    clinicName = clinicName || dirDoctor.clinicName || dirDoctor.clinic || '';
+    clinicId = clinicId || dirDoctor.clinicId || '';
+    matchedByDirectory = true;
+  }
+
+  const resolveBlockPosology = (b) => {
+    const direct = b?.posology || b?.directions || b?.instructions || b?.usage || '';
+    if (String(direct).trim()) return String(direct).trim();
+    if (Array.isArray(b?.posologySteps) && b.posologySteps.length > 0) {
+      return b.posologySteps.map((s) => String(s || '').trim()).filter(Boolean).join(' ');
+    }
+    return String(extractedData.posology || extractedData.directions || '').trim();
+  };
+
+  const rawBlocks = (extractedData.formulationBlocks && extractedData.formulationBlocks.length > 0)
+    ? extractedData.formulationBlocks
+    : [{
+        treatmentType: extractedData.treatmentTitle || 'Compounded Pharmaceutical Formula',
+        treatmentProgram: extractedData.clinicalCategory || 'Compounding',
+        dispensingForm: extractedData.dispensingForm || 'Magistral Solution',
+        volume: resolveDeterministicVolume(extractedData, extractedData),
+        posology: extractedData.posology || extractedData.directions || '',
+        items: Array.isArray(extractedData.ingredients) ? extractedData.ingredients : []
+      }];
+
+  const normalizedBlocks = rawBlocks.map((b, bIdx) => {
+    const rawItems = Array.isArray(b.items) ? b.items : (Array.isArray(b.ingredients) ? b.ingredients : []);
+    const parsedDays = Number(b.treatmentDays);
+    const vehicleCorpus = [
+      typeof b.vehicleBase === 'object' ? b.vehicleBase?.name : b.vehicleBase,
+      b.dispensingForm,
+      b.treatmentType,
+      b.phaseName,
+      ...rawItems.map((it) => it.name || it.activeIngredient || ''),
+    ].filter(Boolean).join(' ');
+
+    const resolvedVolume = resolveDeterministicVolume(b, extractedData);
+    let resolvedPosology = resolveBlockPosology(b);
+    let resolvedTreatmentType = resolveCanonicalProductTitle(
+      b.treatmentType || b.phaseName || b.treatmentProgram || `Formula ${bIdx + 1}`,
+      vehicleCorpus
+    );
+
+    if (isTrichoSolFormulation(b, vehicleCorpus)) {
+      resolvedTreatmentType = resolveCanonicalProductTitle(resolvedTreatmentType, `${vehicleCorpus} TrichoSol`);
+      resolvedPosology = TRICHOSOL_OFFICIAL_POSOLOGY;
+    } else if (isHormonalTransdermalCream(b, vehicleCorpus)) {
+      resolvedPosology = buildHormonalCreamDirections(
+        { ...b, posology: resolvedPosology },
+        { usePumpUnit: false, fallbackCorpus: `${extractedData.diagnosis || ''} ${extractedData.clinicalNotes || ''}` }
+      );
+    }
+
+    return {
+      treatmentType: resolvedTreatmentType,
+      treatmentProgram: b.treatmentProgram || 'Compounding',
+      dispensingForm: b.dispensingForm || 'Magistral Solution',
+      volume: resolvedVolume,
+      duration: b.duration || '',
+      treatmentDays: Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : null,
+      timeOfDay: b.timeOfDay || '',
+      posology: resolvedPosology,
+      posologySteps: Array.isArray(b.posologySteps) ? b.posologySteps : [],
+      safetyWarnings: Array.isArray(b.safetyWarnings) ? b.safetyWarnings : [],
+      items: rawItems.map((it, itIdx) => ({
+        id: `item_${bIdx}_${itIdx}_${Date.now()}`,
+        name: it.name || it.activeIngredient || '',
+        dose: it.dose || it.strength || it.dosage || '',
+        isVehicleOrBase: Boolean(it.isVehicleOrBase || isGalenicVehicleOrBase(it.name || it.activeIngredient || '')),
+        productId: it.productId || null,
+        sku: it.sku || '',
+        isPlaceholder: !!it._isPlaceholder,
+      })),
+    };
+  });
+
+  return {
+    isLabResult: isLab,
+    extractedData,
+    matchedByDirectory,
+    labTestName: lr.testName || 'Nicotinamide Adenine Dinucleotide (NAD+) Quantitative Test',
+    labBiomarker: lr.biomarker || 'NAD+ (Total Intracellular)',
+    labValue: lr.value != null ? lr.value : (extractedData.value || ''),
+    labUnit: lr.unit || 'µmol/L',
+    labZone: lr.zone || 'yellow',
+    labZoneLabel: lr.zoneLabel || 'Insufficient / Suboptimal',
+    protocolNumber: pCode || lr.protocolNumber || extractedData.prescriptionNumber || '',
+    sampleType: lr.sampleType || 'Dried Blood Spot (DBS)',
+    collectionDate: lr.collectionDate || '',
+    receiptDate: lr.receiptDate || '',
+    analysisDate: lr.analysisDate || '',
+    laboratory: lr.laboratory || 'LifeLab1 / Bloodo',
+    interpretation: lr.interpretation || '',
+    patientName,
+    patientCode: pCode,
+    patientDob: extractedData.patient?.dob || extractedData.dob || '',
+    patientAge: lr.patientAge || extractedData.patient?.age || '',
+    patientGender: lr.patientGender || extractedData.patient?.gender || (isLab ? 'Male' : ''),
+    patientIdNumber: extractedData.patient?.idNumber || '',
+    patientPhone: extractedData.patient?.phone || '',
+    patientEmail: extractedData.patient?.email || '',
+    clinicName,
+    clinicId,
+    destinationCountry: detectDestinationCountry({
+      ...extractedData,
+      code: pCode || lr.protocolNumber || extractedData.prescriptionNumber || '',
+    }),
+    doctorName,
+    doctorId,
+    doctorLicense,
+    mfgDate: geneticReportDate || new Date().toISOString().split('T')[0],
+    prescriptionDate: extractedData.prescriptionDate || geneticReportDate || '',
+    testName: isLab ? (lr.testName || 'Bloodo NAD+ Test') : (extractedData.fagronDetails?.testName || extractedData.documentType || 'TrichoTest'),
+    boxId: extractedData.fagronDetails?.boxId || (isLab ? lr.protocolNumber : ''),
+    blocks: normalizedBlocks,
+  };
 }
 
 function estimatePass1Preflight(file) {
@@ -291,7 +473,15 @@ export default function ImportPrescriptionModal({
   const [linkedPatientId, setLinkedPatientId] = useState(null);
   const [originalFileUrl, setOriginalFileUrl] = useState(null);
   const [originalFileType, setOriginalFileType] = useState('');
+  const [currentSourceFile, setCurrentSourceFile] = useState(null);
+  const [currentFileSha256, setCurrentFileSha256] = useState(null);
+  const [shaDuplicateMatch, setShaDuplicateMatch] = useState(null);
+  const [humanVerifiedOverride, setHumanVerifiedOverride] = useState(false);
+  const [pendingImportRequestId, setPendingImportRequestId] = useState(() => makeImportRequestId());
+  const [batchQueue, setBatchQueue] = useState([]);
+  const [activeQueueIdx, setActiveQueueIdx] = useState(0);
   const [showOriginalSplit, setShowOriginalSplit] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const objectUrlsRef = useRef([]);
 
   useEffect(() => {
     if (!uploading) {
@@ -378,6 +568,8 @@ export default function ImportPrescriptionModal({
     return () => { active = false; };
   }, [reviewData, preflightEstimate.testType]);
 
+  const confidenceAudit = useMemo(() => (reviewData ? assessExtractionConfidence(reviewData) : null), [reviewData]);
+
   const resetState = () => {
     setUploading(false);
     setLoadingPhase(0);
@@ -386,16 +578,27 @@ export default function ImportPrescriptionModal({
     setActiveTab('editor');
     setPreviewBlockIdx(0);
     setExpandedBlocks({ 0: true });
-    setAlgoliaMatches({ prescriptions: [], patients: [], checked: false });
+    setAlgoliaMatches({ prescriptions: [], patients: [], checked: false, classification: 'none' });
     setImportMode('new');
     setRefillTargetRx(null);
     setLinkedPatientId(null);
+    objectUrlsRef.current.forEach((u) => {
+      try { URL.revokeObjectURL(u); } catch { /* noop */ }
+    });
+    objectUrlsRef.current = [];
     if (originalFileUrl) {
-      URL.revokeObjectURL(originalFileUrl);
+      try { URL.revokeObjectURL(originalFileUrl); } catch { /* noop */ }
     }
     setOriginalFileUrl(null);
     setOriginalFileType('');
-    setShowOriginalSplit(false);
+    setCurrentSourceFile(null);
+    setCurrentFileSha256(null);
+    setShaDuplicateMatch(null);
+    setHumanVerifiedOverride(false);
+    setPendingImportRequestId(makeImportRequestId());
+    setBatchQueue([]);
+    setActiveQueueIdx(0);
+    setShowOriginalSplit(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
   };
 
   const handleRemoveBlock = (blockIdx) => {
@@ -419,178 +622,223 @@ export default function ImportPrescriptionModal({
     }));
   };
 
+  const checkSha256DuplicateOnServer = useCallback(async (sha256) => {
+    if (!sha256) return null;
+    try {
+      const headers = await getBearerAuthHeaders();
+      const res = await fetch(`/api/prescriptions/import?sha256=${encodeURIComponent(sha256)}`, {
+        headers,
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      return json?.found ? json.existingPrescription : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const activateQueueEntry = useCallback((entry, idx = 0) => {
+    if (!entry) return;
+    setActiveQueueIdx(idx);
+    setCurrentSourceFile(entry.file || null);
+    setOriginalFileUrl(entry.fileUrl || null);
+    setOriginalFileType(entry.fileType || '');
+    setCurrentFileSha256(entry.sha256 || null);
+    setShaDuplicateMatch(entry.duplicateMatch || null);
+    setHumanVerifiedOverride(false);
+    setPendingImportRequestId(entry.requestId || makeImportRequestId());
+    setActiveTab('editor');
+    setPreviewBlockIdx(0);
+    if (entry.reviewData) {
+      setReviewData(entry.reviewData);
+      const initialExpanded = {};
+      (entry.reviewData.blocks || []).forEach((_, bIdx) => { initialExpanded[bIdx] = true; });
+      setExpandedBlocks(initialExpanded);
+    } else {
+      setReviewData(null);
+    }
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      setShowOriginalSplit(true);
+    }
+  }, []);
+
+  const handleSelectQueueItem = useCallback((targetIdx) => {
+    setBatchQueue((prev) => {
+      if (!prev[activeQueueIdx] || !reviewData) return prev;
+      const next = [...prev];
+      next[activeQueueIdx] = { ...next[activeQueueIdx], reviewData };
+      return next;
+    });
+    const target = batchQueue[targetIdx];
+    if (target) activateQueueEntry(target, targetIdx);
+  }, [activeQueueIdx, batchQueue, reviewData, activateQueueEntry]);
+
+  const processSingleFileForReview = useCallback(async (file, { skipShaCheck = false } = {}) => {
+    const sha256 = await computeFileSha256Hex(file);
+    if (!skipShaCheck && !onExtractionComplete && sha256) {
+      const existing = await checkSha256DuplicateOnServer(sha256);
+      if (existing) {
+        return { status: 'duplicate', sha256, duplicateMatch: existing, reviewData: null };
+      }
+    }
+    const extractedData = await extractRawDocument(file);
+    if (onExtractionComplete) {
+      return { status: 'callback', sha256, extractedData };
+    }
+    const normalized = normalizeExtractedToReviewData(extractedData, context);
+    return { status: 'ready', sha256, duplicateMatch: null, reviewData: normalized };
+  }, [checkSha256DuplicateOnServer, context, extractRawDocument, onExtractionComplete]);
+
+  const handleReextractDuplicateSha = useCallback(async () => {
+    if (!currentSourceFile) return;
+    try {
+      setUploading(true);
+      setPreflightEstimate(estimatePass1Preflight(currentSourceFile));
+      const res = await processSingleFileForReview(currentSourceFile, { skipShaCheck: true });
+      if (res.status === 'ready' && res.reviewData) {
+        setShaDuplicateMatch(null);
+        setReviewData(res.reviewData);
+        setBatchQueue((prev) => prev.map((item, idx) => (
+          idx === activeQueueIdx
+            ? { ...item, status: 'ready', duplicateMatch: null, reviewData: res.reviewData }
+            : item
+        )));
+        toast.success('AI extraction complete. Duplicate file notice remains active.', { id: 'upload-toast' });
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Failed to extract document', { id: 'upload-toast' });
+    } finally {
+      setUploading(false);
+    }
+  }, [activeQueueIdx, currentSourceFile, processSingleFileForReview]);
+
   const onDrop = useCallback(async (acceptedFiles) => {
     if (acceptedFiles.length === 0) return;
-    const file = acceptedFiles[0];
-    
-    try {
-      // Preserve local object URL for side-by-side original Rx verification (especially handwritten Rx)
-      if (originalFileUrl) URL.revokeObjectURL(originalFileUrl);
-      setOriginalFileUrl(URL.createObjectURL(file));
-      setOriginalFileType(file.type || '');
-      // Pass 1: Fast local preflight to detect document type & estimate duration
-      setPreflightEstimate(estimatePass1Preflight(file));
-      setUploading(true);
+    const files = acceptedFiles.slice(0, 20);
 
-      const extractedData = await extractRawDocument(file);
-      
-      // If parent supplied explicit callback, delegate immediately
-      if (onExtractionComplete) {
-        onExtractionComplete(extractedData);
-        toast.success('Extraction complete!', { id: 'upload-toast' });
-        handleClose();
+    try {
+      // Single-file immediate flow (fast path + SHA-256 preflight + Split-Screen)
+      if (files.length === 1) {
+        const file = files[0];
+        if (originalFileUrl) {
+          try { URL.revokeObjectURL(originalFileUrl); } catch { /* noop */ }
+        }
+        const objUrl = URL.createObjectURL(file);
+        objectUrlsRef.current.push(objUrl);
+
+        setCurrentSourceFile(file);
+        setOriginalFileUrl(objUrl);
+        setOriginalFileType(file.type || '');
+        setShaDuplicateMatch(null);
+        setHumanVerifiedOverride(false);
+        setPendingImportRequestId(makeImportRequestId());
+        if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+          setShowOriginalSplit(true);
+        }
+        setPreflightEstimate(estimatePass1Preflight(file));
+        setUploading(true);
+
+        const result = await processSingleFileForReview(file);
+        if (result.status === 'callback') {
+          onExtractionComplete(result.extractedData);
+          toast.success('Extraction complete!', { id: 'upload-toast' });
+          handleClose();
+          return;
+        }
+
+        setCurrentFileSha256(result.sha256);
+        setBatchQueue([]);
+        setActiveQueueIdx(0);
+
+        if (result.status === 'duplicate' && result.duplicateMatch) {
+          setShaDuplicateMatch(result.duplicateMatch);
+          setReviewData(null);
+          toast('Exact PDF/image already imported (SHA-256 match)', { icon: '⚠️', id: 'upload-toast' });
+          return;
+        }
+
+        const nextReview = result.reviewData;
+        setReviewData(nextReview);
+        const initialExpanded = {};
+        (nextReview.blocks || []).forEach((_, idx) => { initialExpanded[idx] = true; });
+        setExpandedBlocks(initialExpanded);
+
+        toast.success(
+          nextReview.isLabResult
+            ? 'Lab diagnostic detected! Please review the biomarker values.'
+            : 'Extraction completed. Review data and preview labels before confirming.',
+          { id: 'upload-toast' }
+        );
         return;
       }
 
-      // Detect whether document is a Laboratory Biomarker Protocol (Bloodo / DBS) or Prescription
-      const isLab = extractedData.documentType === 'LabResult' || !!extractedData.labResult;
-      const lr = extractedData.labResult || {};
-      const pCode = lr.patientCode || extractedData.patient?.code || extractedData.fileNumber || extractedData.prescriptionNumber || '';
-
-      const geneticReportDate = lr.protocolDate || 
-                                lr.analysisDate || 
-                                extractedData.fagronDetails?.reportDate || 
-                                extractedData.fagron?.reportDate || 
-                                extractedData.geneticResultDate || 
-                                extractedData.reportDate || 
-                                extractedData.prescriptionDate || 
-                                extractedData.date || '';
-
-      const patientName = isLab 
-        ? (pCode ? `Patient #${pCode}` : (extractedData.patient?.name || 'Verified Patient'))
-        : ((typeof extractedData.patient === 'object' ? extractedData.patient?.name : extractedData.patient) || context.patientName || '');
-      const clinicName = extractedData.doctor?.clinicName || extractedData.clinic || (isLab ? 'Shamma Clinic by Novomed LLC' : '');
-      const doctorName = (typeof extractedData.doctor === 'object' ? extractedData.doctor?.name : extractedData.doctor) || context.doctorName || (isLab ? 'Dr. Çağatay Sezgin, MD, FISHRS' : '');
-
-      // Normalize extracted formulation blocks
-      const resolveBlockPosology = (b) => {
-        const direct = b?.posology || b?.directions || b?.instructions || b?.usage || '';
-        if (String(direct).trim()) return String(direct).trim();
-        if (Array.isArray(b?.posologySteps) && b.posologySteps.length > 0) {
-          return b.posologySteps.map((s) => String(s || '').trim()).filter(Boolean).join(' ');
-        }
-        return String(extractedData.posology || extractedData.directions || '').trim();
-      };
-
-      const rawBlocks = (extractedData.formulationBlocks && extractedData.formulationBlocks.length > 0)
-        ? extractedData.formulationBlocks
-        : [{
-            treatmentType: extractedData.treatmentTitle || 'Compounded Pharmaceutical Formula',
-            treatmentProgram: extractedData.clinicalCategory || 'Compounding',
-            dispensingForm: extractedData.dispensingForm || 'Magistral Solution',
-            volume: resolveDeterministicVolume(extractedData, extractedData),
-            posology: extractedData.posology || extractedData.directions || '',
-            items: Array.isArray(extractedData.ingredients) ? extractedData.ingredients : []
-          }];
-
-      const normalizedBlocks = rawBlocks.map((b, bIdx) => {
-        const rawItems = Array.isArray(b.items) ? b.items : (Array.isArray(b.ingredients) ? b.ingredients : []);
-        const parsedDays = Number(b.treatmentDays);
-        const vehicleCorpus = [
-          typeof b.vehicleBase === 'object' ? b.vehicleBase?.name : b.vehicleBase,
-          b.dispensingForm,
-          b.treatmentType,
-          b.phaseName,
-          ...rawItems.map((it) => it.name || it.activeIngredient || ''),
-        ].filter(Boolean).join(' ');
-
-        const resolvedVolume = resolveDeterministicVolume(b, extractedData);
-        let resolvedPosology = resolveBlockPosology(b);
-        let resolvedTreatmentType = resolveCanonicalProductTitle(
-          b.treatmentType || b.phaseName || b.treatmentProgram || `Formula ${bIdx + 1}`,
-          vehicleCorpus
-        );
-
-        if (isTrichoSolFormulation(b, vehicleCorpus)) {
-          resolvedTreatmentType = resolveCanonicalProductTitle(resolvedTreatmentType, `${vehicleCorpus} TrichoSol`);
-          resolvedPosology = TRICHOSOL_OFFICIAL_POSOLOGY;
-        } else if (isHormonalTransdermalCream(b, vehicleCorpus)) {
-          resolvedPosology = buildHormonalCreamDirections(
-            { ...b, posology: resolvedPosology },
-            { usePumpUnit: false, fallbackCorpus: `${extractedData.diagnosis || ''} ${extractedData.clinicalNotes || ''}` }
-          );
-        }
-
+      // Multi-file Batch Queue flow (bounded concurrency = 2)
+      const initialQueue = files.map((file, idx) => {
+        const url = URL.createObjectURL(file);
+        objectUrlsRef.current.push(url);
         return {
-          treatmentType: resolvedTreatmentType,
-          treatmentProgram: b.treatmentProgram || 'Compounding',
-          dispensingForm: b.dispensingForm || 'Magistral Solution',
-          volume: resolvedVolume,
-          duration: b.duration || '',
-          treatmentDays: Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : null,
-          timeOfDay: b.timeOfDay || '',
-          posology: resolvedPosology,
-          posologySteps: Array.isArray(b.posologySteps) ? b.posologySteps : [],
-          safetyWarnings: Array.isArray(b.safetyWarnings) ? b.safetyWarnings : [],
-          items: rawItems.map((it, itIdx) => ({
-            id: `item_${bIdx}_${itIdx}_${Date.now()}`,
-            name: it.name || it.activeIngredient || '',
-            dose: it.dose || it.strength || it.dosage || '',
-            isVehicleOrBase: Boolean(it.isVehicleOrBase || isGalenicVehicleOrBase(it.name || it.activeIngredient || '')),
-            productId: it.productId || null,
-            sku: it.sku || '',
-            isPlaceholder: !!it._isPlaceholder
-          }))
+          id: `${Date.now()}_${idx}`,
+          file,
+          fileName: file.name,
+          fileType: file.type || '',
+          fileUrl: url,
+          sha256: null,
+          requestId: makeImportRequestId(),
+          status: idx < 2 ? 'extracting' : 'queued',
+          reviewData: null,
+          duplicateMatch: null,
+          error: null,
         };
       });
 
-      setReviewData({
-        isLabResult: isLab,
-        extractedData,
-        // Laboratory fields
-        labTestName: lr.testName || 'Nicotinamide Adenine Dinucleotide (NAD+) Quantitative Test',
-        labBiomarker: lr.biomarker || 'NAD+ (Total Intracellular)',
-        labValue: lr.value != null ? lr.value : (extractedData.value || ''),
-        labUnit: lr.unit || 'µmol/L',
-        labZone: lr.zone || 'yellow',
-        labZoneLabel: lr.zoneLabel || 'Insufficient / Suboptimal',
-        protocolNumber: pCode || lr.protocolNumber || extractedData.prescriptionNumber || '',
-        sampleType: lr.sampleType || 'Dried Blood Spot (DBS)',
-        collectionDate: lr.collectionDate || '',
-        receiptDate: lr.receiptDate || '',
-        analysisDate: lr.analysisDate || '',
-        laboratory: lr.laboratory || 'LifeLab1 / Bloodo',
-        interpretation: lr.interpretation || '',
-        // Clinical attribution & patient fields
-        patientName,
-        patientCode: pCode,
-        patientDob: extractedData.patient?.dob || extractedData.dob || '',
-        patientAge: lr.patientAge || extractedData.patient?.age || '',
-        patientGender: lr.patientGender || extractedData.patient?.gender || (isLab ? 'Male' : ''),
-        clinicName,
-        clinicId: extractedData.matchedClinic?.id || '',
-        destinationCountry: detectDestinationCountry({
-          ...extractedData,
-          code: pCode || lr.protocolNumber || extractedData.prescriptionNumber || '',
-        }),
-        doctorName,
-        doctorId: extractedData.matchedDoctor?.id || (isLab ? 'z3aUIMaYsPViG1JgM95r' : ''),
-        doctorLicense: extractedData.doctor?.licenseNumber || extractedData.doctorLicense || '',
-        mfgDate: geneticReportDate || new Date().toISOString().split('T')[0],
-        prescriptionDate: extractedData.prescriptionDate || geneticReportDate || '',
-        testName: isLab ? (lr.testName || 'Bloodo NAD+ Test') : (extractedData.fagronDetails?.testName || extractedData.documentType || 'TrichoTest'),
-        boxId: extractedData.fagronDetails?.boxId || (isLab ? lr.protocolNumber : ''),
-        blocks: normalizedBlocks
-      });
+      setBatchQueue(initialQueue);
+      setActiveQueueIdx(0);
+      setPreflightEstimate(estimatePass1Preflight(files[0]));
+      setUploading(true);
 
-      // Expand all blocks by default
-      const initialExpanded = {};
-      normalizedBlocks.forEach((_, idx) => { initialExpanded[idx] = true; });
-      setExpandedBlocks(initialExpanded);
+      let firstActivated = false;
+      const runItem = async (idx) => {
+        setBatchQueue((prev) => prev.map((it, i) => (i === idx ? { ...it, status: 'extracting' } : it)));
+        try {
+          const res = await processSingleFileForReview(initialQueue[idx].file);
+          const updatedEntry = {
+            ...initialQueue[idx],
+            sha256: res.sha256,
+            status: res.status === 'duplicate' ? 'duplicate' : 'ready',
+            reviewData: res.reviewData || null,
+            duplicateMatch: res.duplicateMatch || null,
+          };
+          setBatchQueue((prev) => prev.map((it, i) => (i === idx ? updatedEntry : it)));
+          if (!firstActivated && (updatedEntry.reviewData || updatedEntry.duplicateMatch)) {
+            firstActivated = true;
+            setUploading(false);
+            activateQueueEntry(updatedEntry, idx);
+          }
+        } catch (err) {
+          setBatchQueue((prev) => prev.map((it, i) => (i === idx ? { ...it, status: 'error', error: err?.message || 'Failed' } : it)));
+        }
+      };
 
-      toast.success(
-        isLab
-          ? 'Lab diagnostic detected! Please review the biomarker values.'
-          : 'Extraction completed. Review data and preview labels before confirming.',
-        { id: 'upload-toast' }
+      let cursor = 0;
+      const workerCount = Math.min(2, initialQueue.length);
+      await Promise.all(
+        Array.from({ length: workerCount }, async () => {
+          while (cursor < initialQueue.length) {
+            const myIdx = cursor++;
+            await runItem(myIdx);
+          }
+        })
       );
+
+      setUploading(false);
+      toast.success(`Batch scan complete (${files.length} files queued)`, { id: 'upload-toast' });
     } catch (error) {
-      console.error("Upload error:", error);
+      console.error('Upload error:', error);
       toast.error(error.message || 'Failed to analyze document', { id: 'upload-toast' });
     } finally {
       setUploading(false);
     }
-  }, [context, onExtractionComplete]);
+  }, [activateQueueEntry, onExtractionComplete, originalFileUrl, processSingleFileForReview]);
 
   // Block updates
   const handleUpdateBlockField = (blockIdx, field, value) => {
@@ -931,6 +1179,10 @@ export default function ImportPrescriptionModal({
         ? `${testPrefix}${baseTreatmentLabel}`
         : baseTreatmentLabel;
 
+      const aiAuditMetrics = computeExtractionDiffMetrics(reviewData.extractedData, reviewData);
+      const idempotencyKey = pendingImportRequestId || makeImportRequestId();
+      const allowDuplicateOverride = importMode === 'refill' || Boolean(shaDuplicateMatch);
+
       const newRx = buildImportedPrescriptionPayload({
         prescriptionSchema,
         context,
@@ -951,53 +1203,107 @@ export default function ImportPrescriptionModal({
         baseTreatmentLabel,
         finalTreatmentTitle,
         nowIso: new Date().toISOString(),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
+        sourceFileHash: currentFileSha256,
+        importIdempotencyKey: idempotencyKey,
+        aiAuditMetrics,
+        humanVerifiedOverride,
+        clinicalSanity: confidenceAudit?.clinicalSanity || null,
+        createdAt: persistEndpoint ? null : serverTimestamp(),
+        updatedAt: persistEndpoint ? null : serverTimestamp(),
       });
 
       if (persistEndpoint) {
         pendingDocs.push(newRx);
       } else {
-        const docRef = await addDoc(collection(db, 'prescriptions'), newRx);
-        created.push({ id: docRef.id, code: cleanCode, patientName: cleanPatientName });
-
-        // Non-blocking Algolia synchronization
-        syncPrescriptionToAlgolia({ ...newRx, id: docRef.id }).catch(err => {
-          console.warn('[ImportPrescriptionModal] Algolia rx sync error:', err);
-        });
-        if (newRx.patient?.name) {
-          syncPatientToAlgolia({
-            id: docRef.id,
-            name: newRx.patient.name,
-            code: newRx.code,
-            doctorName: newRx.doctorName,
-            clinicName: newRx.clinicName
-          }).catch(err => {
-            console.warn('[ImportPrescriptionModal] Algolia patient sync error:', err);
-          });
+        // Phase 1 Server-Side Transactional & Idempotent Persistence + Cloud Storage Custody
+        const authHeaders = await getBearerAuthHeaders();
+        const form = new FormData();
+        form.append('payload', JSON.stringify({
+          ...newRx,
+          createdAt: undefined,
+          updatedAt: undefined,
+          allowDuplicateOverride,
+        }));
+        if (currentSourceFile) {
+          form.append('file', currentSourceFile);
         }
 
-        // Zoho auto-ingest pipeline
-        processPrescriptionZohoOnImport({
-          prescriptionId: docRef.id,
-          rxData: newRx,
-          userEmail: 'import_modal'
-        }).catch(err => {
-          console.warn('[ImportPrescriptionModal] Zoho auto-ingest error:', err);
+        const serverRes = await fetch('/api/prescriptions/import', {
+          method: 'POST',
+          headers: authHeaders,
+          body: form,
         });
 
-        // Automated email notification to jose@mediluxeme.com on prescription import
-        fetch('/api/prescriptions/notify-import', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        if (serverRes.status === 409) {
+          const dupJson = await serverRes.json().catch(() => ({}));
+          if (dupJson?.existingPrescription) {
+            setShaDuplicateMatch(dupJson.existingPrescription);
+            setIsSaving(false);
+            toast.error(`Duplicate file detected (#${dupJson.existingPrescription.code}). Confirm override or use existing.`, { id: 'save-toast' });
+            return;
+          }
+        }
+
+        if (serverRes.ok) {
+          const serverJson = await serverRes.json().catch(() => ({}));
+          if (serverJson?.success && Array.isArray(serverJson.created)) {
+            created.push(...serverJson.created);
+            // Non-blocking Zoho Books payment verification right on import
+            for (const c of serverJson.created) {
+              fetch('/api/prescriptions/sync-zoho-payments', {
+                method: 'POST',
+                headers: { ...authHeaders, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  prescriptionId: c.id,
+                  patientName: c.patientName || cleanPatientName,
+                  rxCode: c.code || cleanCode,
+                }),
+              }).catch(() => {});
+            }
+          } else {
+            throw new Error(serverJson?.error || 'Server import failed');
+          }
+        } else if (serverRes.status === 401 || serverRes.status === 403) {
+          // Legacy client-auth fallback when server session cookie/token is unavailable
+          const docRef = await addDoc(collection(db, 'prescriptions'), newRx);
+          created.push({ id: docRef.id, code: cleanCode, patientName: cleanPatientName });
+
+          syncPrescriptionToAlgolia({ ...newRx, id: docRef.id }).catch(err => {
+            console.warn('[ImportPrescriptionModal] Algolia rx sync error:', err);
+          });
+          if (newRx.patient?.name) {
+            syncPatientToAlgolia({
+              id: docRef.id,
+              name: newRx.patient.name,
+              code: newRx.code,
+              doctorName: newRx.doctorName,
+              clinicName: newRx.clinicName
+            }).catch(err => {
+              console.warn('[ImportPrescriptionModal] Algolia patient sync error:', err);
+            });
+          }
+          processPrescriptionZohoOnImport({
             prescriptionId: docRef.id,
-            rxData: { ...newRx, id: docRef.id, code: cleanCode, patientName: cleanPatientName },
-            importChannel: 'portal_import_modal'
-          })
-        }).catch(err => {
-          console.warn('[ImportPrescriptionModal] Email notification error:', err);
-        });
+            rxData: newRx,
+            userEmail: 'import_modal'
+          }).catch(err => {
+            console.warn('[ImportPrescriptionModal] Zoho auto-ingest error:', err);
+          });
+          fetch('/api/prescriptions/notify-import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prescriptionId: docRef.id,
+              rxData: { ...newRx, id: docRef.id, code: cleanCode, patientName: cleanPatientName },
+              importChannel: 'portal_import_modal'
+            })
+          }).catch(err => {
+            console.warn('[ImportPrescriptionModal] Email notification error:', err);
+          });
+        } else {
+          const errJson = await serverRes.json().catch(() => ({}));
+          throw new Error(errJson?.error || `Server import failed (${serverRes.status})`);
+        }
       }
 
       if (persistEndpoint && pendingDocs.length > 0) {
@@ -1013,6 +1319,8 @@ export default function ImportPrescriptionModal({
         created.push(...(saveJson.created || []));
       }
 
+      const savedStatus = created[0]?.status || newRx.status;
+      const statusTag = savedStatus === 'pending' ? ' · Routed to Pharmacist Review (pending)' : '';
       const baseMsg = effectiveBlocks.length > 1
         ? `${effectiveBlocks.length} formulations successfully imported (${effectiveBlocks.map(b => b.treatmentType).join(', ')})`
         : 'Prescription successfully imported';
@@ -1023,8 +1331,22 @@ export default function ImportPrescriptionModal({
         ? ` · ${totalNewPlaceholders} custom item${totalNewPlaceholders > 1 ? 's' : ''}`
         : '';
 
-      toast.success(`${baseMsg}${matchMsg}${placeholderMsg}`, { id: 'save-toast' });
+      toast.success(`${baseMsg}${matchMsg}${placeholderMsg}${statusTag}`, { id: 'save-toast' });
       if (onImported) onImported(created);
+
+      // Multi-file queue: advance to next pending file if present instead of closing
+      if (batchQueue.length > 1) {
+        const nextQueue = batchQueue.map((q, idx) => (
+          idx === activeQueueIdx ? { ...q, status: 'imported', reviewData } : q
+        ));
+        setBatchQueue(nextQueue);
+        const nextPendingIdx = nextQueue.findIndex((q, idx) => idx !== activeQueueIdx && (q.status === 'ready' || q.status === 'duplicate'));
+        if (nextPendingIdx !== -1) {
+          activateQueueEntry(nextQueue[nextPendingIdx], nextPendingIdx);
+          return;
+        }
+      }
+
       handleClose();
     } catch (error) {
       console.error("Save error:", error);
@@ -1034,11 +1356,25 @@ export default function ImportPrescriptionModal({
     }
   };
 
+  useEffect(() => {
+    if (!isOpen || !reviewData || isSaving || uploading) return undefined;
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && reviewData?.patientName?.trim()) {
+        e.preventDefault();
+        handleConfirmImport();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ 
-    onDrop, 
+    onDrop,
+    multiple: true,
+    maxFiles: 20,
     accept: { 
       'application/pdf': ['.pdf'], 
-      'image/*': ['.png', '.jpg', '.jpeg'] 
+      'image/*': ['.png', '.jpg', '.jpeg', '.webp'] 
     },
     disabled: uploading || isSaving
   });
@@ -1072,7 +1408,9 @@ export default function ImportPrescriptionModal({
         backgroundColor: '#ffffff',
         borderRadius: '14px',
         width: '100%',
-        maxWidth: embeddedPage ? '960px' : (reviewData ? '920px' : '520px'),
+        maxWidth: embeddedPage
+          ? (showOriginalSplit && originalFileUrl ? '1240px' : '960px')
+          : (reviewData || shaDuplicateMatch ? (showOriginalSplit && originalFileUrl ? '1260px' : '940px') : '560px'),
         maxHeight: embeddedPage ? 'none' : '92vh',
         boxShadow: embeddedPage ? '0 4px 20px rgba(15, 23, 42, 0.06)' : '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
         display: 'flex',
@@ -1124,7 +1462,118 @@ export default function ImportPrescriptionModal({
 
         {/* Body Container */}
         <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
-          {reviewData ? (
+          {/* Batch Queue Strip (when multiple PDFs/images are dropped) */}
+          {batchQueue.length > 1 && (
+            <div style={{ marginBottom: '12px' }}>
+              <BatchImportQueueBar
+                items={batchQueue}
+                activeIndex={activeQueueIdx}
+                onSelect={handleSelectQueueItem}
+              />
+            </div>
+          )}
+
+          {/* Instant Zero-AI SHA-256 Exact File Duplicate Gate */}
+          {!reviewData && shaDuplicateMatch ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  border: '1px solid #fca5a5',
+                  background: '#fef2f2',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#991b1b', fontWeight: 800, fontSize: '0.90rem' }}>
+                  <ShieldAlert size={18} />
+                  <span>Exact Source File Already Imported (SHA-256 Deduplication)</span>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.80rem', color: '#7f1d1d', lineHeight: 1.45 }}>
+                  This exact file (<code>{currentFileSha256?.slice(0, 12)}...</code>) is already registered in Atlas as{' '}
+                  <strong>#{shaDuplicateMatch.code}</strong> for <strong>{shaDuplicateMatch.patientName}</strong>{' '}
+                  ({shaDuplicateMatch.doctorName || 'Physician'} · status: <strong>{shaDuplicateMatch.status}</strong>).
+                  Gemini AI extraction was skipped to avoid duplicate charges and twin records.
+                </p>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast.success(`Using existing prescription #${shaDuplicateMatch.code} ✓`);
+                      if (onImported) {
+                        onImported([{ ...shaDuplicateMatch, reusedExisting: true }]);
+                      }
+                      if (batchQueue.length > 1) {
+                        const nextQueue = batchQueue.map((q, idx) => (idx === activeQueueIdx ? { ...q, status: 'imported' } : q));
+                        setBatchQueue(nextQueue);
+                        const nextIdx = nextQueue.findIndex((q, idx) => idx !== activeQueueIdx && (q.status === 'ready' || q.status === 'duplicate'));
+                        if (nextIdx !== -1) {
+                          activateQueueEntry(nextQueue[nextIdx], nextIdx);
+                          return;
+                        }
+                      }
+                      handleClose();
+                    }}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: '#0d9488',
+                      color: '#ffffff',
+                      fontSize: '0.80rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Use Existing (#{shaDuplicateMatch.code})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReextractDuplicateSha}
+                    disabled={uploading}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #d97706',
+                      background: '#fffbeb',
+                      color: '#b45309',
+                      fontSize: '0.80rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {uploading ? 'Scanning...' : 'Re-extract with AI Anyway'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => resetState()}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      background: '#ffffff',
+                      color: '#475569',
+                      fontSize: '0.80rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Cancel / Upload Another
+                  </button>
+                </div>
+              </div>
+              {originalFileUrl && (
+                <OriginalRxSplitViewer
+                  fileUrl={originalFileUrl}
+                  fileType={originalFileType}
+                  fileName={currentSourceFile?.name}
+                  sha256={currentFileSha256}
+                />
+              )}
+            </div>
+          ) : reviewData ? (
             /* ── Step 2: Extraction Review, Interactive Editor & Preview ── */
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
@@ -1406,45 +1855,86 @@ export default function ImportPrescriptionModal({
                     );
                   })()}
 
-                  {/* Optional Inline Original Document Viewer (Handwritten Rx Side-by-Side Check) */}
-                  {showOriginalSplit && originalFileUrl && (
+                  {/* Clinical Dose Safety Guardrails & Human Review Gate */}
+                  {confidenceAudit && (confidenceAudit.clinicalSanity.hasWarnings || confidenceAudit.needsPharmacyReview) && (
                     <div
                       style={{
-                        border: '1px solid #cbd5e1',
+                        padding: '10px 14px',
                         borderRadius: '10px',
-                        background: '#f8fafc',
-                        overflow: 'hidden',
+                        border: confidenceAudit.clinicalSanity.hasCritical ? '1px solid #fca5a5' : '1px solid #fde68a',
+                        background: confidenceAudit.clinicalSanity.hasCritical ? '#fef2f2' : '#fffbeb',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
                       }}
                     >
-                      <div style={{ padding: '8px 12px', background: '#e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>
-                        <span>Original Uploaded Document (Handwritten / Source Check)</span>
-                        <a
-                          href={originalFileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: '#1d4ed8', textDecoration: 'underline', fontSize: '0.72rem' }}
-                        >
-                          Open in New Tab ↗
-                        </a>
-                      </div>
-                      {originalFileType.includes('pdf') ? (
-                        <iframe
-                          src={originalFileUrl}
-                          title="Original Prescription PDF"
-                          style={{ width: '100%', height: '320px', border: 'none', background: '#ffffff' }}
-                        />
-                      ) : (
-                        <div style={{ maxHeight: '320px', overflow: 'auto', display: 'flex', justifyContent: 'center', padding: '10px', background: '#0f172a' }}>
-                          <img
-                            src={originalFileUrl}
-                            alt="Original Uploaded Prescription"
-                            style={{ maxWidth: '100%', maxHeight: '300px', objectFit: 'contain', borderRadius: '6px' }}
-                          />
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 800, color: confidenceAudit.clinicalSanity.hasCritical ? '#991b1b' : '#92400e' }}>
+                          <ShieldAlert size={15} />
+                          <span>
+                            {confidenceAudit.clinicalSanity.hasCritical
+                              ? 'Clinical Safety Alert — Pharmacist Verification Required'
+                              : 'Review Recommended Before Auto-Approval'}
+                          </span>
                         </div>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: humanVerifiedOverride ? '#dcfce7' : '#ffffff',
+                            color: humanVerifiedOverride ? '#166534' : '#92400e',
+                            border: `1px solid ${humanVerifiedOverride ? '#86efac' : '#fcd34d'}`,
+                          }}
+                        >
+                          {humanVerifiedOverride ? 'Override Confirmed → status: approved' : 'Default Safe Route → status: pending'}
+                        </span>
+                      </div>
+
+                      {confidenceAudit.clinicalSanity.warnings.length > 0 && (
+                        <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.74rem', color: '#78350f', lineHeight: 1.45 }}>
+                          {confidenceAudit.clinicalSanity.warnings.map((w, idx) => (
+                            <li key={`${w.code}_${idx}`}>
+                              <strong style={{ color: w.severity === 'critical' ? '#b91c1c' : '#b45309' }}>
+                                [{w.severity.toUpperCase()}]
+                              </strong>{' '}
+                              {w.message}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {confidenceAudit.needsPharmacyReview && (
+                        <label
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            color: '#0f172a',
+                            cursor: 'pointer',
+                            background: 'rgba(255,255,255,0.75)',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            border: '1px solid #e2e8f0',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={humanVerifiedOverride}
+                            onChange={(e) => setHumanVerifiedOverride(e.target.checked)}
+                          />
+                          <span>
+                            I checked the original document ({confidenceAudit.reviewReasons.join(' · ')}) and approve immediately upon import.
+                          </span>
+                        </label>
                       )}
                     </div>
                   )}
 
+                  {/* Tab switcher bar stays pinned above split grid */}
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1530,6 +2020,20 @@ export default function ImportPrescriptionModal({
                 </div>
               )}
 
+              {/* True Side-by-Side Split-Screen Workspace (Desktop >= 1024px) */}
+              <div className={showOriginalSplit && originalFileUrl ? 'rx-split-grid active' : 'rx-split-grid'}>
+                {showOriginalSplit && originalFileUrl && (
+                  <div className="rx-split-left">
+                    <OriginalRxSplitViewer
+                      fileUrl={originalFileUrl}
+                      fileType={originalFileType}
+                      fileName={currentSourceFile?.name}
+                      sha256={currentFileSha256}
+                    />
+                  </div>
+                )}
+
+                <div className="rx-split-right" style={{ display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 }}>
               {/* ── TAB 1: Clinical Identification & Formulation Editor ── */}
               {activeTab === 'editor' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -1551,41 +2055,67 @@ export default function ImportPrescriptionModal({
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
                       {/* Patient Name */}
                       <div>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                          <User size={13} color="#64748b" />
-                          <span>Patient Name</span>
-                          <span style={{ color: '#dc2626' }}>*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={reviewData.patientName}
-                          onChange={(e) => setReviewData(prev => ({ ...prev, patientName: e.target.value }))}
-                          style={{
-                            width: '100%', height: '38px', borderRadius: '6px',
-                            border: '1px solid #cbd5e1', padding: '0 12px',
-                            fontSize: '0.88rem', color: '#0f172a', boxSizing: 'border-box'
-                          }}
-                          placeholder="Full Patient Legal Name"
-                        />
+                        {(() => {
+                          const sem = SEMAPHORE_STYLES[confidenceAudit?.fieldStatus?.patientName || 'green'];
+                          return (
+                            <>
+                              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                  <User size={13} color="#64748b" />
+                                  <span>Patient Name</span>
+                                  <span style={{ color: '#dc2626' }}>*</span>
+                                </span>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.65rem', color: sem.dot, fontWeight: 700 }}>
+                                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: sem.dot }} />
+                                  {sem.label}
+                                </span>
+                              </label>
+                              <input
+                                type="text"
+                                value={reviewData.patientName}
+                                onChange={(e) => setReviewData(prev => ({ ...prev, patientName: e.target.value }))}
+                                style={{
+                                  width: '100%', height: '38px', borderRadius: '6px',
+                                  border: `1px solid ${sem.border}`, background: sem.bg, padding: '0 12px',
+                                  fontSize: '0.88rem', color: '#0f172a', boxSizing: 'border-box'
+                                }}
+                                placeholder="Full Patient Legal Name"
+                              />
+                            </>
+                          );
+                        })()}
                       </div>
 
                       {/* File Number / Prescription Code */}
                       <div>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                          <FileText size={13} color="#64748b" />
-                          <span>Medical File / Protocol / Rx #</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={reviewData.protocolNumber}
-                          onChange={(e) => setReviewData(prev => ({ ...prev, protocolNumber: e.target.value }))}
-                          style={{
-                            width: '100%', height: '38px', borderRadius: '6px',
-                            border: '1px solid #cbd5e1', padding: '0 12px',
-                            fontSize: '0.88rem', color: '#0f172a', boxSizing: 'border-box'
-                          }}
-                          placeholder="e.g. 51861 or BOX03509AATRI"
-                        />
+                        {(() => {
+                          const sem = SEMAPHORE_STYLES[confidenceAudit?.fieldStatus?.protocolNumber || 'green'];
+                          return (
+                            <>
+                              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                  <FileText size={13} color="#64748b" />
+                                  <span>Medical File / Protocol / Rx #</span>
+                                </span>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.65rem', color: sem.dot, fontWeight: 700 }}>
+                                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: sem.dot }} />
+                                  {sem.label}
+                                </span>
+                              </label>
+                              <input
+                                type="text"
+                                value={reviewData.protocolNumber}
+                                onChange={(e) => setReviewData(prev => ({ ...prev, protocolNumber: e.target.value }))}
+                                style={{
+                                  width: '100%', height: '38px', borderRadius: '6px',
+                                  border: `1px solid ${sem.border}`, background: sem.bg, padding: '0 12px',
+                                  fontSize: '0.88rem', color: '#0f172a', boxSizing: 'border-box'
+                                }}
+                                placeholder="e.g. 51861 or BOX03509AATRI"
+                              />
+                            </>
+                          );
+                        })()}
                       </div>
 
                       {/* Destination Country (UAE vs Kuwait/KSA hormone labeling rule) */}
@@ -1657,10 +2187,17 @@ export default function ImportPrescriptionModal({
 
                       {/* Doctor */}
                       <div>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
-                          <Stethoscope size={13} color="#64748b" />
-                          <span>Prescribing Physician</span>
-                          <span style={{ color: '#dc2626' }}>*</span>
+                        <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '0.74rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <Stethoscope size={13} color="#64748b" />
+                            <span>Prescribing Physician</span>
+                            <span style={{ color: '#dc2626' }}>*</span>
+                          </span>
+                          {reviewData.matchedByDirectory && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.65rem', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '1px 6px', borderRadius: '999px' }}>
+                              <ShieldCheck size={10} /> Atlas Matched
+                            </span>
+                          )}
                         </label>
                         <PhysicianPicker
                           value={reviewData.doctorId || ''}
@@ -1696,17 +2233,22 @@ export default function ImportPrescriptionModal({
                           Sourced from document or clinical signature (not upload date)
                         </span>
                       </label>
-                      <input
-                        type="text"
-                        value={reviewData.mfgDate}
-                        onChange={(e) => setReviewData(prev => ({ ...prev, mfgDate: e.target.value }))}
-                        style={{
-                          width: '100%', height: '38px', borderRadius: '6px',
-                          border: '1px solid #cbd5e1', padding: '0 12px',
-                          fontSize: '0.88rem', color: '#0f172a', boxSizing: 'border-box'
-                        }}
-                        placeholder="YYYY-MM-DD (e.g. 2026-10-29)"
-                      />
+                      {(() => {
+                        const sem = SEMAPHORE_STYLES[confidenceAudit?.fieldStatus?.mfgDate || 'green'];
+                        return (
+                          <input
+                            type="text"
+                            value={reviewData.mfgDate}
+                            onChange={(e) => setReviewData(prev => ({ ...prev, mfgDate: e.target.value }))}
+                            style={{
+                              width: '100%', height: '38px', borderRadius: '6px',
+                              border: `1px solid ${sem.border}`, background: sem.bg, padding: '0 12px',
+                              fontSize: '0.88rem', color: '#0f172a', boxSizing: 'border-box'
+                            }}
+                            placeholder="YYYY-MM-DD (e.g. 2026-10-29)"
+                          />
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1992,6 +2534,8 @@ export default function ImportPrescriptionModal({
                 />
               )}
 
+                </div>
+              </div>
             </div>
           ) : (
             /* ── Step 1: Upload Dropzone ── */
@@ -2109,9 +2653,11 @@ export default function ImportPrescriptionModal({
                 })() : (
                   <>
                     <Upload size={48} color={isDragActive ? '#0ea5e9' : '#94a3b8'} style={{ marginBottom: '16px' }} />
-                    <h3 style={{ margin: '0 0 8px 0', color: '#0f172a', fontSize: '1rem' }}>Drag &amp; Drop or Click to Upload</h3>
+                    <h3 style={{ margin: '0 0 8px 0', color: '#0f172a', fontSize: '1rem', textAlign: 'center' }}>
+                      Drag &amp; Drop or Click to Upload (Single or Batch up to 20 PDFs)
+                    </h3>
                     <p style={{ margin: 0, color: '#64748b', textAlign: 'center', fontSize: '0.85rem', marginBottom: '16px' }}>
-                      Supported formats: PDF, PNG, JPG, JPEG
+                      Supported formats: PDF, PNG, JPG, JPEG, WEBP · Instant SHA-256 duplicate protection
                     </p>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginBottom: '20px' }}>
@@ -2287,7 +2833,9 @@ export default function ImportPrescriptionModal({
                           ? `Confirm Refill (#${refillTargetRx.code || refillTargetRx.id})`
                           : reviewData.isLabResult
                             ? 'Confirm & Import Lab Result'
-                            : 'Confirm & Import Prescription'}
+                            : (!persistEndpoint && confidenceAudit?.needsPharmacyReview && !humanVerifiedOverride)
+                              ? 'Confirm & Queue for Review (Pending)'
+                              : 'Confirm & Import Prescription'}
                     </span>
                   </>
                 )}
@@ -2304,6 +2852,23 @@ export default function ImportPrescriptionModal({
         @keyframes atlasIconMorph {
           0%, 100% { transform: scale(1) rotate(0deg); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.25); }
           50% { transform: scale(1.08) rotate(4deg); box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); }
+        }
+        .rx-split-grid {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        @media (min-width: 1024px) {
+          .rx-split-grid.active {
+            display: grid;
+            grid-template-columns: minmax(340px, 44%) minmax(0, 1fr);
+            align-items: start;
+            gap: 16px;
+          }
+          .rx-split-grid.active .rx-split-left {
+            position: sticky;
+            top: 0;
+          }
         }
       `}} />
     </div>

@@ -18,6 +18,8 @@ exports.archiveOldLogs = require('./src/cron/archiveLogs').archiveOldLogs;
 
 // -- Trending Topics Blog Cron --
 exports.trendingTopicsBlog = require('./src/cron/trendingTopicsBlog').trendingTopicsBlog;
+exports.mondayAuthorityBlog = require('./src/cron/mondayAuthorityBlog').mondayAuthorityBlog;
+exports.blogFreshnessReview = require('./src/cron/blogFreshnessReview').blogFreshnessReview;
 
 // -- LinkedIn Token Refresh Cron --
 exports.linkedinTokenRefresh = require('./src/cron/linkedinTokenRefresh').linkedinTokenRefresh;

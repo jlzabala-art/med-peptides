@@ -43,10 +43,8 @@ test('BHRT Hormonal Cream (Dalal, 2 months, morning): preserves 60 mL and full c
   const block = out.formulationBlocks[0];
   assert.equal(block.volume, '60 mL');
   assert.equal(block.timeOfDay, 'morning');
-  assert.ok(block.posology.startsWith('Apply 1 mL topically once daily in the morning.'));
-  assert.ok(block.posology.includes('inner thighs, outer thighs, lower abdomen, or flanks'));
-  assert.ok(block.posology.includes('at least 2 hours after administration'));
-  assert.ok(block.posology.includes('children and pregnant women'));
+  assert.equal(block.posology, 'Apply 1 mL topically once daily in the morning.');
+  assert.ok(!block.posology.includes('inner thighs, outer thighs, lower abdomen'));
   assert.ok(!block.posology.includes('Follow full application instructions'));
 });
 

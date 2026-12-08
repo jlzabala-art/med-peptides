@@ -475,6 +475,143 @@ export default function DoctorShowcaseClient({
           </div>
         </section>
 
+        {/* ── 4 CLINICAL WORKSPACE PILLARS (Patients + Prescriptions + Comms + Genetics/Compounding) ── */}
+        <section
+          aria-label={isEs ? 'Pilares del Portal Médico' : 'Clinical Portal Pillars'}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: '14px',
+            marginBottom: '20px',
+          }}
+        >
+          {[
+            {
+              tag: isEs ? 'Página de Pacientes + Recetas' : 'Patients Page + Rx',
+              title: isEs ? 'Pacientes y Prescripciones Asociadas' : 'Patients & Associated Prescriptions',
+              desc: isEs
+                ? 'Ficha clínica unificada por paciente: historial, analíticas Bloodo, derivaciones con Sample ID y todas sus prescripciones asociadas en una vista.'
+                : 'Unified patient workspace: clinical history, Bloodo labs, /discover Sample ID referrals, and all associated prescriptions in one view.',
+            },
+            {
+              tag: isEs ? 'Comunicación Clínica' : 'Patient Communication',
+              title: isEs ? 'Mejor Comunicación con Pacientes' : 'Streamlined Patient Communication',
+              desc: isEs
+                ? 'Guías QR privadas sin precios comerciales, avisos automáticos de caducidad (BUD) y reposición, y seguimiento directo.'
+                : 'Private patient QR dosing guides (zero pricing), automated BUD refill alerts, and direct follow-up messaging.',
+            },
+            {
+              tag: '24Genetics Pro',
+              title: isEs ? 'Kits Genéticos (Modo Médico)' : 'Genetic Kits (Medical Mode)',
+              desc: isEs
+                ? 'Desbloquea tablas genotípicas completas de Skin/Hair y Nutrigenética para diseñar protocolos clínicos basados en evidencia.'
+                : 'Unlock full genotype tables across Skin/Hair and Nutrigenetics to design evidence-based clinical protocols.',
+            },
+            {
+              tag: 'GMP Compounding',
+              title: isEs ? 'Capacidad de Formulación Compounding' : 'Compounding Formulation Engine',
+              desc: isEs
+                ? 'Receta magistral digital con cálculo U-100, matrices por clics y pellets, validación clínica y etiquetado GMP sin stock en consulta.'
+                : 'Digital compounding Rx with U-100 reconstitution, click-dial pen & pellet matrices, and GMP labeling without in-clinic stock.',
+            },
+          ].map((pillar) => (
+            <div key={pillar.title} className="doc-card" style={{ padding: '16px' }}>
+              <span
+                style={{
+                  display: 'inline-block',
+                  fontSize: '0.70rem',
+                  fontWeight: 700,
+                  color: '#137333',
+                  background: '#e6f4ea',
+                  padding: '3px 8px',
+                  borderRadius: '999px',
+                  marginBottom: '8px',
+                }}
+              >
+                {pillar.tag}
+              </span>
+              <h3 style={{ margin: '0 0 6px', fontSize: '0.96rem', fontWeight: 700, color: '#202124' }}>
+                {pillar.title}
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.48, color: '#5f6368' }}>
+                {pillar.desc}
+              </p>
+            </div>
+          ))}
+        </section>
+
+        {/* ── THERAPEUTIC PORTFOLIO: PEPTIDES & HORMONE PELLETS (BHRT) ── */}
+        <section
+          aria-label={isEs ? 'Portfolio Terapéutico: Péptidos y Pellets Hormonales' : 'Therapeutic Portfolio: Peptides & Hormone Pellets'}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '14px',
+            marginBottom: '20px',
+          }}
+        >
+          <div className="doc-card" style={{ padding: '18px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.70rem',
+                fontWeight: 700,
+                color: '#1967d2',
+                background: '#e8f0fe',
+                padding: '3px 8px',
+                borderRadius: '999px',
+                marginBottom: '8px',
+              }}
+            >
+              {isEs ? 'Viales Liofilizados & Plumas Click-Dial' : 'Lyophilized Vials & Click-Dial Pens'}
+            </span>
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.02rem', fontWeight: 700, color: '#202124' }}>
+              {isEs ? 'Péptidos de Grado Clínico' : 'Clinical-Grade Peptides'}
+            </h3>
+            <p style={{ margin: '0 0 12px', fontSize: '0.83rem', lineHeight: 1.48, color: '#5f6368' }}>
+              {isEs
+                ? 'Catálogo completo de péptidos terapéuticos con calculadora de reconstitución U-100, matrices de clics en pluma, protocolos con citas PubMed y cumplimiento GMP.'
+                : 'Full therapeutic peptide portfolio with integrated U-100 reconstitution calculator, click-dial pen matrices, PubMed-cited protocols, and GMP traceability.'}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '0.82rem', fontWeight: 600 }}>
+              <Link href="/pricing/peptides" style={{ color: '#1a73e8', textDecoration: 'none' }}>
+                {isEs ? 'Ver Péptidos →' : 'View Peptides →'}
+              </Link>
+              <Link href="/pricing/pens" style={{ color: '#1a73e8', textDecoration: 'none' }}>
+                {isEs ? 'Ver Plumas →' : 'View Peptide Pens →'}
+              </Link>
+            </div>
+          </div>
+
+          <div className="doc-card" style={{ padding: '18px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.70rem',
+                fontWeight: 700,
+                color: '#137333',
+                background: '#e6f4ea',
+                padding: '3px 8px',
+                borderRadius: '999px',
+                marginBottom: '8px',
+              }}
+            >
+              {isEs ? 'BHRT · Guía de Trócar + Seguimiento 3–6 Meses' : 'BHRT · Trocar Guide + 3–6 Month Tracking'}
+            </span>
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.02rem', fontWeight: 700, color: '#202124' }}>
+              {isEs ? 'Pellets Hormonales Bioidénticos' : 'Bioidentical Hormone Pellets (BHRT)'}
+            </h3>
+            <p style={{ margin: '0 0 12px', fontSize: '0.83rem', lineHeight: 1.48, color: '#5f6368' }}>
+              {isEs
+                ? 'Pellets de Testosterona, Estradiol y Progesterona con guía visual de inserción por trócar, control de caducidad BUD, alertas de re-implante y normativa EU/UAE/GCC.'
+                : 'Testosterone, Estradiol, and Progesterone pellets with interactive trocar insertion guide, BUD tracking, automated re-implant alerts, and EU/UAE/GCC compliance.'}
+            </p>
+            <Link href="/pricing/pellets" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}>
+              {isEs ? 'Ver Pellets Hormonales →' : 'View Hormone Pellets →'}
+            </Link>
+          </div>
+        </section>
+
         {/* ── 4 GCP KPI CARDS (Rule #22) ── */}
         <section id="doc-kpis" className="doc-kpi-grid">
           <div className="doc-card" style={{ padding: '14px 16px' }}>

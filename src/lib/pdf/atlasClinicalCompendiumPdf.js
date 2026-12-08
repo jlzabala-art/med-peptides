@@ -176,12 +176,17 @@ export async function buildAtlasClinicalCompendiumPdfBlob({
   }
 
   const usdRate = USD_FX_MULTIPLIER[currency] || 1;
-  const formatPeptideUsdAmount = (usdVal) =>
-    formatPdfMoney(Number(usdVal || 0) * usdRate, currencySymbol);
+  const onRequestLabel = isEs ? 'Bajo Pedido' : 'On Request';
+  const formatPeptideUsdAmount = (usdVal) => {
+    const n = Number(usdVal || 0);
+    return Number.isFinite(n) && n > 0 ? formatPdfMoney(n * usdRate, currencySymbol) : onRequestLabel;
+  };
 
   const eurRate = FX_RATES_FROM_EUR[currency] || 1;
-  const formatPelletEurAmount = (eurVal) =>
-    formatPdfMoney(Number(eurVal || 0) * eurRate, currencySymbol);
+  const formatPelletEurAmount = (eurVal) => {
+    const n = Number(eurVal || 0);
+    return Number.isFinite(n) && n > 0 ? formatPdfMoney(n * eurRate, currencySymbol) : onRequestLabel;
+  };
 
   const tocEntries = [];
   const outlineEntries = [

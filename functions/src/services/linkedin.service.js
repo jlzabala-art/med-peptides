@@ -11,9 +11,22 @@ function resolveAbsoluteImageUrl(rawUrl) {
   return `${BASE_URL}${trimmed.startsWith("/") ? trimmed : `/${trimmed}`}`;
 }
 
+const CTA_LABELS_EN = [
+  "Read the complete clinical brief on Atlas:",
+  "Full comparison table & clinical references:",
+  "Protocol notes & B2B summary:",
+];
+
+function pickCtaLabel(seed = "", lang = "en") {
+  if (lang === "es") return "Artículo completo en Atlas:";
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return CTA_LABELS_EN[h % CTA_LABELS_EN.length];
+}
+
 function insertLinkBeforeHashtags(text, url, lang = "en") {
   const clean = String(text || "").trim();
-  const label = lang === "es" ? "Artículo completo:" : "Read the full clinical brief:";
+  const label = pickCtaLabel(url, lang);
   if (!clean) return `${label} ${url}`;
   if (clean.includes(url)) return clean;
 

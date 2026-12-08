@@ -8,6 +8,11 @@ import {
   buildImportedPrescriptionPayload,
   extractCourseDurationDays,
 } from '../src/features/prescriptions/utils/buildImportedPrescriptionPayload.js';
+import {
+  validateClinicalDoseSanity,
+  assessExtractionConfidence,
+  computeExtractionDiffMetrics,
+} from '../src/features/prescriptions/utils/prescriptionImportValidation.js';
 import { resolveSafeContextTitle } from '../src/constants/atlasAiContextChips.js';
 import {
   CANONICAL_STORAGE,
@@ -217,7 +222,11 @@ test('extractCourseDurationDays resolves months, days, and Fagron defaults', () 
 test('Rx import & labels pipeline has zero no-undef or no-dupe-keys ESLint errors', async () => {
   const filesToCheck = [
     'src/features/prescriptions/components/ImportPrescriptionModal.jsx',
+    'src/features/prescriptions/components/OriginalRxSplitViewer.jsx',
+    'src/features/prescriptions/components/BatchImportQueueBar.jsx',
+    'src/features/prescriptions/utils/prescriptionImportValidation.js',
     'src/features/prescriptions/utils/buildImportedPrescriptionPayload.js',
+    'src/app/api/prescriptions/import/route.js',
     'src/app/rx/intake/PublicPrescriptionIntakeClient.jsx',
     'src/app/rx/intake/components/IntakeDoctorSelector.jsx',
     'src/app/rx/[code]/labels/RxLabelsStandaloneClient.jsx',
@@ -416,4 +425,120 @@ test('GMP Label Display Dates: never read backward (ISO YYYY-MM-DD converts to D
   assert.equal(svgSrc.includes('formatLabelDateDmy'), true);
   assert.equal(svgSrc.includes('str.length > 10'), false);
   assert.equal(svgSrc.includes('const formatLabelDate ='), false);
+});
+
+test('Clinical Dose Sanity Guardrails catch critical unit errors, ceilings, cross-phase duplicates, and barcode names', () => {
+  const reviewData = {
+    patientName: 'DBUQEWDT2449',
+    doctorName: 'Dr. Marina',
+    mfgDate: '2026-12-01',
+    blocks: [
+      {
+        treatmentType: 'Oral Capsules',
+        dispensingForm: 'Oral Capsules',
+        volume: '400 Capsules',
+        posology: 'Take 1 capsule daily',
+        items: [
+          { name: 'Minoxidil', dose: '25 mg', productId: 'p1', isVehicleOrBase: false },
+          { name: 'Biotin', dose: '10 mg', productId: 'p2', isVehicleOrBase: false },
+        ],
+      },
+      {
+        treatmentType: 'Topical Scalp Cream',
+        dispensingForm: 'Topical Cream',
+        volume: '60 mL',
+        posology: 'Apply nightly',
+        items: [
+          { name: 'Tretinoin', dose: '0.05 g', productId: 'p3', isVehicleOrBase: false },
+          { name: 'Minoxidil', dose: '5%', productId: 'p4', isVehicleOrBase: false },
+        ],
+      },
+    ],
+  };
+
+  const sanity = validateClinicalDoseSanity(reviewData.blocks, reviewData);
+  assert.equal(sanity.hasCritical, true);
+  assert.equal(sanity.warnings.some((w) => w.code === 'PATIENT_NAME_IS_CODE'), true);
+  assert.equal(sanity.warnings.some((w) => w.code === 'DOSE_CEILING_EXCEEDED'), true);
+  assert.equal(sanity.warnings.some((w) => w.code === 'SUSPICIOUS_GRAM_UNIT'), true);
+  assert.equal(sanity.warnings.some((w) => w.code === 'CROSS_PHASE_DUPLICATE_ACTIVE'), true);
+  assert.equal(sanity.warnings.some((w) => w.code === 'EXCESSIVE_CAPSULE_COUNT'), true);
+});
+
+test('Human-in-the-loop state gating: routes unmapped or low-confidence Rx to pending unless verified override is set', () => {
+  const unmappedParts = [
+    {
+      treatmentProgram: 'Compounding',
+      treatmentType: 'Custom Cream',
+      posology: 'Apply once daily',
+      items: [{ id: 'i1', productName: 'Rare Compound', dose: '1%', isVehicleOrBase: false, _needsProductMapping: true }],
+    },
+  ];
+  const unmappedRx = buildImportedPrescriptionPayload({
+    prescriptionSchema,
+    reviewData: { extractedData: { confidenceScore: 72 }, mfgDate: '2026-12-01' },
+    cleanCode: 'RX-UNMAP-1',
+    cleanPatientName: 'Alice Patient',
+    parts: unmappedParts,
+    allMappedItems: unmappedParts[0].items,
+    nowIso: '2026-12-06T12:00:00.000Z',
+  });
+  assert.equal(unmappedRx.status, 'pending');
+  assert.equal(unmappedRx.validationStatus, 'Needs Review');
+  assert.equal(unmappedRx.isSigned, false);
+
+  const overriddenRx = buildImportedPrescriptionPayload({
+    prescriptionSchema,
+    reviewData: { extractedData: { confidenceScore: 72 }, mfgDate: '2026-12-01' },
+    cleanCode: 'RX-UNMAP-1',
+    cleanPatientName: 'Alice Patient',
+    parts: unmappedParts,
+    allMappedItems: unmappedParts[0].items,
+    humanVerifiedOverride: true,
+    sourceFileHash: 'a'.repeat(64),
+    importIdempotencyKey: 'imp_test_1',
+    nowIso: '2026-12-06T12:00:00.000Z',
+  });
+  assert.equal(overriddenRx.status, 'approved');
+  assert.equal(overriddenRx.isSigned, true);
+  assert.equal(overriddenRx.sourceFileHash, 'a'.repeat(64));
+  assert.equal(overriddenRx.importIdempotencyKey, 'imp_test_1');
+
+  const conf = assessExtractionConfidence({
+    patientName: 'Alice Patient',
+    doctorName: '',
+    mfgDate: '2026-12-01',
+    extractedData: { confidenceScore: 74 },
+    blocks: unmappedParts,
+  });
+  assert.equal(conf.needsPharmacyReview, true);
+  assert.equal(conf.fieldStatus.doctorName, 'red');
+});
+
+test('computeExtractionDiffMetrics tracks operator edits against raw Gemini output', () => {
+  const raw = {
+    confidenceScore: 88,
+    patient: { name: 'Raw OCR Name' },
+    doctor: { name: 'Dr. Raw', clinicName: 'Raw Clinic' },
+    prescriptionDate: '2026-11-01',
+    formulationBlocks: [
+      { posology: 'Apply 1 ml', volume: '60 ml', items: [{ name: 'Minoxidil', dose: '5%' }] },
+    ],
+    _aiMeta: { modelUsed: 'gemini-2.5-flash', durationMs: 4200 },
+  };
+  const edited = {
+    patientName: 'Corrected Patient Name',
+    doctorName: 'Dr. Raw',
+    clinicName: 'The Nova Clinic',
+    mfgDate: '2026-11-01',
+    blocks: [
+      { posology: 'Apply 1 ml', volume: '60 mL', items: [{ name: 'Minoxidil', dose: '5%' }] },
+    ],
+  };
+  const diff = computeExtractionDiffMetrics(raw, edited);
+  assert.equal(diff.editedFields.includes('patientName'), true);
+  assert.equal(diff.editedFields.includes('clinicName'), true);
+  assert.equal(diff.editedFields.includes('block_0_volume'), true);
+  assert.equal(diff.modelUsed, 'gemini-2.5-flash');
+  assert.equal(diff.totalEdits >= 3, true);
 });

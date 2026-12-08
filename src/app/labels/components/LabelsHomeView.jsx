@@ -22,6 +22,8 @@ import {
   SlidersHorizontal,
   ChevronDown,
   RotateCcw,
+  RefreshCw,
+  FileText,
   X,
 } from 'lucide-react';
 import CopyableId from '@/components/ui/CopyableId';
@@ -29,6 +31,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import DataTable from '@/components/ui/DataTable';
 import EmptyState from '@/components/ui/EmptyState';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
+import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import LabelsRowQuickPreview from './LabelsRowQuickPreview';
 import LabelsQuickReprintDrawer from './LabelsQuickReprintDrawer';
 import PrescriptionStatusPopover from '@/components/prescription/PrescriptionStatusPopover';
@@ -500,6 +503,9 @@ export default function LabelsHomeView({
   const [phoneDraft, setPhoneDraft] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [quickDrawerRow, setQuickDrawerRow] = useState(null);
+  const [pdfPreviewRow, setPdfPreviewRow] = useState(null);
+  const [paymentFilter, setPaymentFilter] = useState('all'); // 'all' | 'paid' | 'unpaid'
+  const [isSyncingZoho, setIsSyncingZoho] = useState(false);
   const [isBulkMarkingPrinted, setIsBulkMarkingPrinted] = useState(false);
   const [sharedRowCodes, setSharedRowCodes] = useState(() => {
     if (typeof window === 'undefined') return {};
@@ -543,18 +549,73 @@ export default function LabelsHomeView({
     return `${origin}/rx/${encodeURIComponent(cleanCode)}?view=patient&src=shared_link&lang=${langParam}${lotQs}${budQs}`;
   };
 
-  // Group visible worklist rows by patient so each patient appears once in the main table
+  // Group visible worklist rows by patient, filter by payment, and prioritize Paid + Approved
   const groupedWorklistRows = React.useMemo(() => {
     const seen = new Set();
     const rows = [];
     for (const item of paginatedWorklistItems || []) {
+      const merged = statusOverrides[item.code] ? { ...item, ...statusOverrides[item.code] } : item;
+      const isPaid = merged.paymentStatus === 'paid' || Boolean(merged.paid);
+      if (paymentFilter === 'paid' && !isPaid) continue;
+      if (paymentFilter === 'unpaid' && isPaid) continue;
+
       const key = (item.name || item.patientName || '').trim().toLowerCase() || item.id || item.code;
       if (seen.has(key)) continue;
       seen.add(key);
-      rows.push(item);
+      rows.push(merged);
     }
+    rows.sort((a, b) => {
+      const aPaid = a.paymentStatus === 'paid' || Boolean(a.paid) ? 1 : 0;
+      const bPaid = b.paymentStatus === 'paid' || Boolean(b.paid) ? 1 : 0;
+      if (bPaid !== aPaid) return bPaid - aPaid;
+      const aApp = String(a.status || a.clinicalStatus || '').toLowerCase() === 'approved' ? 1 : 0;
+      const bApp = String(b.status || b.clinicalStatus || '').toLowerCase() === 'approved' ? 1 : 0;
+      return bApp - aApp;
+    });
     return rows;
-  }, [paginatedWorklistItems]);
+  }, [paginatedWorklistItems, paymentFilter, statusOverrides]);
+
+  const handleSyncZohoPayments = async () => {
+    setIsSyncingZoho(true);
+    try {
+      const res = await fetch('/api/prescriptions/sync-zoho-payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ syncAllRecent: true }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || 'Sync failed');
+      }
+      if (Array.isArray(data.updated) && data.updated.length > 0 && setStatusOverrides) {
+        setStatusOverrides((prev) => {
+          const next = { ...prev };
+          for (const u of data.updated) {
+            if (u.code) {
+              next[u.code] = {
+                ...(next[u.code] || {}),
+                paymentStatus: 'paid',
+                paid: true,
+                zohoInvoiceNumber: u.invoiceNumber,
+                paidAmount: u.total,
+                paidCurrency: u.currency,
+              };
+            }
+          }
+          return next;
+        });
+      }
+      toast.success(
+        isEs
+          ? `Zoho Books: ${data.updatedCount || 0} prescripciones actualizadas a Pagado ✓`
+          : `Zoho Books: ${data.updatedCount || 0} prescriptions reconciled to Paid ✓`
+      );
+    } catch (err) {
+      toast.error(err?.message || (isEs ? 'Error sincronizando Zoho Books' : 'Zoho Books sync failed'));
+    } finally {
+      setIsSyncingZoho(false);
+    }
+  };
 
   const renderRefillTag = (item) => {
     const codeStr = String(item.code || '');
@@ -794,6 +855,16 @@ export default function LabelsHomeView({
                   <span>{isEs ? 'Crear Rx' : 'Create Rx'}</span>
                 </button>
               )}
+              <button
+                type="button"
+                disabled={isSyncingZoho}
+                onClick={handleSyncZohoPayments}
+                className="pls-btn-mono-secondary"
+                title={isEs ? 'Conciliar pagos de los últimos 60 días en Zoho Books' : 'Reconcile last 60 days payments with Zoho Books'}
+              >
+                <RefreshCw size={14} className={isSyncingZoho ? 'animate-spin' : undefined} />
+                <span>{isSyncingZoho ? (isEs ? 'Sincronizando...' : 'Syncing...') : 'Sync Zoho'}</span>
+              </button>
               <div style={{ position: 'relative', flexShrink: 0 }}>
                 <button
                   type="button"
@@ -1424,6 +1495,38 @@ export default function LabelsHomeView({
                 </button>
               );
             })}
+
+            <span style={{ fontSize: '0.68rem', fontWeight: 600, color: '#64748b', marginLeft: '10px', marginRight: '4px', flexShrink: 0, whiteSpace: 'nowrap' }}>
+              {isEs ? 'Pago:' : 'Payment:'}
+            </span>
+            {[
+              { id: 'all', label: isEs ? 'Todos' : 'All' },
+              { id: 'paid', label: isEs ? 'Pagado' : 'Paid' },
+              { id: 'unpaid', label: isEs ? 'Pendiente' : 'Unpaid' },
+            ].map((pf) => {
+              const active = paymentFilter === pf.id;
+              return (
+                <button
+                  key={pf.id}
+                  type="button"
+                  onClick={() => setPaymentFilter(pf.id)}
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: active ? 700 : 500,
+                    padding: '4px 9px',
+                    borderRadius: '6px',
+                    border: active ? '1px solid #16a34a' : '1px solid #e2e8f0',
+                    background: active ? '#f0fdf4' : '#ffffff',
+                    color: active ? '#16a34a' : '#475569',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {pf.label}
+                </button>
+              );
+            })}
           </div>
               </>
             );
@@ -1708,6 +1811,8 @@ export default function LabelsHomeView({
                       const mergedRx = statusOverrides[p.code]
                         ? { ...p, ...statusOverrides[p.code] }
                         : p;
+                      const isPaid = mergedRx.paymentStatus === 'paid' || Boolean(mergedRx.paid);
+                      const invNum = mergedRx.zohoInvoiceNumber || '';
                       return (
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           <PrescriptionStatusPopover
@@ -1722,6 +1827,12 @@ export default function LabelsHomeView({
                               }));
                             }}
                           />
+                          {isPaid && invNum && (
+                            <StatusBadge
+                              status="active"
+                              customLabel={`Zoho · ${invNum}`}
+                            />
+                          )}
                           {renderRefillTag(p)}
                         </div>
                       );
@@ -1755,7 +1866,8 @@ export default function LabelsHomeView({
                         p.legacyShippingApplied ||
                         (Array.isArray(p.items) && p.items.some((it) => it?.shippingTitle || it?.legacyShippingApplied))
                       );
-                      const hasPdf = Boolean(p.cloudStoragePath || p.cloudStorageUri || p.pdfUrl);
+                      const resolvedPdfUrl = p.pdfUrl || p.sourcePdfUrl || p.fileUrl || p.originalPdfUrl || p.cloudStorageUri || '';
+                      const hasPdf = Boolean(p.cloudStoragePath || resolvedPdfUrl);
 
                       return (
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
@@ -1781,9 +1893,18 @@ export default function LabelsHomeView({
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '0.68rem', color: '#64748b' }}>
                             {dateStr && <span style={{ whiteSpace: 'nowrap' }}>{dateStr}</span>}
                             {hasPdf && (
-                              <span style={{ fontSize: '0.60rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '0 4px', borderRadius: '3px', border: '1px solid #a7f3d0' }}>
-                                PDF ✓
-                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setPdfPreviewRow({ ...p, resolvedPdfUrl });
+                                }}
+                                title={isEs ? 'Abrir preview del PDF original para contrastar datos' : 'Preview original PDF to contrast data'}
+                                style={{ fontSize: '0.62rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '1px 6px', borderRadius: '4px', border: '1px solid #a7f3d0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+                              >
+                                <FileText size={10} />
+                                PDF
+                              </button>
                             )}
                           </div>
                         </div>
@@ -1829,6 +1950,15 @@ export default function LabelsHomeView({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
+                                const isPaidRow = p.paymentStatus === 'paid' || Boolean(p.paid);
+                                if (!isPaidRow) {
+                                  toast(
+                                    isEs
+                                      ? 'Aviso: Prescripción pendiente de pago. Verifica en Zoho Books antes de despachar.'
+                                      : 'Notice: Unpaid prescription. Verify payment in Zoho Books before dispatch.',
+                                    { icon: '⚠️' }
+                                  );
+                                }
                                 setQuickDrawerRow(p);
                               }}
                               title={isEs ? 'Panel rápido Zebra / A4 y lote' : 'Quick Reprint & Label Drawer'}
@@ -2313,6 +2443,57 @@ export default function LabelsHomeView({
           toast.success(isEs ? 'Receta añadida a la cola de impresión ✓' : 'Added to print queue ✓');
         }}
       />
+
+      {/* Original PDF Contrast Preview Drawer */}
+      <GcpSideDrawer
+        isOpen={Boolean(pdfPreviewRow)}
+        onClose={() => setPdfPreviewRow(null)}
+        title={
+          pdfPreviewRow
+            ? `${isEs ? 'Contrastar PDF Original' : 'Contrast Original PDF'} · ${pdfPreviewRow.name || pdfPreviewRow.patientName || pdfPreviewRow.code}`
+            : 'PDF Preview'
+        }
+        width="680px"
+      >
+        {pdfPreviewRow && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', height: '100%' }}>
+            <div style={{ background: '#f8f9fa', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px', fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '6px' }}>
+                <strong style={{ color: '#202124' }}>{pdfPreviewRow.name || pdfPreviewRow.patientName}</strong>
+                <CopyableId value={pdfPreviewRow.code || pdfPreviewRow.rxCode || ''} />
+                <StatusBadge
+                  status={pdfPreviewRow.paymentStatus === 'paid' || pdfPreviewRow.paid ? 'active' : 'pending'}
+                  customLabel={
+                    pdfPreviewRow.paymentStatus === 'paid' || pdfPreviewRow.paid
+                      ? (pdfPreviewRow.zohoInvoiceNumber ? `Paid · ${pdfPreviewRow.zohoInvoiceNumber}` : 'Paid')
+                      : 'Unpaid'
+                  }
+                />
+              </div>
+              {pdfPreviewRow.formula && (
+                <div style={{ color: '#5f6368', fontSize: '0.78rem', lineHeight: 1.45 }}>
+                  {pdfPreviewRow.formula}
+                </div>
+              )}
+            </div>
+
+            {pdfPreviewRow.resolvedPdfUrl ? (
+              <iframe
+                src={pdfPreviewRow.resolvedPdfUrl}
+                title="Prescription PDF Preview"
+                style={{ width: '100%', flex: 1, minHeight: '560px', border: '1px solid #dadce0', borderRadius: '8px' }}
+              />
+            ) : (
+              <EmptyState
+                icon={FileText}
+                title={isEs ? 'PDF archivado sin URL pública' : 'PDF archived without direct URL'}
+                subtitle={pdfPreviewRow.cloudStoragePath || ''}
+                compact
+              />
+            )}
+          </div>
+        )}
+      </GcpSideDrawer>
     </div>
   );
 }

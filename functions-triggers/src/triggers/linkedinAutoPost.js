@@ -35,6 +35,7 @@ exports.linkedinAutoPost = onDocumentWritten("blogPosts/{docId}", async (event) 
         lang: afterData.lang || 'es',
         linkedinPost: afterData.linkedinPost || '',
         hashtags: afterData.tags || [],
+        imageUrl: afterData.heroImageUrl || afterData.imageUrl || afterData.image || '',
       });
       
       console.log("Successfully posted to LinkedIn:", result.postId);

@@ -6,6 +6,8 @@ const TrustStrip = dynamic(() => import('../sections/TrustStrip'), { ssr: true }
 // Guest Components - Eager load above-the-fold
 import GuestHeroSearch from '../sections/GuestHeroSearch';
 import ResearchIntakeCTA from '../components/shared/ResearchIntakeCTA';
+import B2cServicesShowcase from '../sections/B2cServicesShowcase';
+import B2bEcosystemIntro from '../sections/B2bEcosystemIntro';
 
 // Guest Components - Lazy load
 const QuickDiscovery = dynamic(() => import('../sections/QuickDiscovery'), { ssr: true });
@@ -100,8 +102,28 @@ export const HOME_SECTIONS = {
     description: 'Call to Action que abre el ResearchDrawer para personalizar la investigación.',
     component: ResearchIntakeCTA,
     category: 'guest',
-    defaultEnabled: true,
+    defaultEnabled: false,
     defaultOrder: 1,
+    defaultVisibility: 'all',
+  },
+  B2cServicesShowcase: {
+    id: 'B2cServicesShowcase',
+    label: '🧬 Escaparate B2C — DermaHair, 24Genetics, Bloodo y Triaje',
+    description: 'Tarjetas B2C de servicios estrella y flujo visual de 3 pasos B2C -> Clínica -> Supplier.',
+    component: B2cServicesShowcase,
+    category: 'guest',
+    defaultEnabled: true,
+    defaultOrder: 1.5,
+    defaultVisibility: 'all',
+  },
+  B2bEcosystemIntro: {
+    id: 'B2bEcosystemIntro',
+    label: '🏥 Introducción B2B — Clínicas, Médicos y Suppliers',
+    description: 'Bloque dual de entrada B2B para Clínicas/Médicos y Suppliers/Farmacias.',
+    component: B2bEcosystemIntro,
+    category: 'guest',
+    defaultEnabled: true,
+    defaultOrder: 2.5,
     defaultVisibility: 'all',
   },
   GoalLifestyleStrip: {
@@ -110,7 +132,7 @@ export const HOME_SECTIONS = {
     description: 'Tira animada con objetivos de bienestar (longevidad, rendimiento, sueño…). Se desplaza automáticamente.',
     component: GoalLifestyleStrip,
     category: 'shared',
-    defaultEnabled: true,
+    defaultEnabled: false,
     defaultOrder: 2,
     defaultVisibility: 'all',
   },
@@ -120,7 +142,7 @@ export const HOME_SECTIONS = {
     description: 'Sección premium interactiva que presenta los servicios de Eterna DX y permite añadir la plataforma al carrito.',
     component: EternaDiagnosticsShowcase,
     category: 'guest',
-    defaultEnabled: true,
+    defaultEnabled: false,
     defaultOrder: 3,
     defaultVisibility: 'all',
     withTransition: true,
@@ -131,7 +153,7 @@ export const HOME_SECTIONS = {
     description: 'Colecciones curadas con 3–5 péptidos y lenguaje explicativo WHY para investigadores nuevos. Reduce la sobrecarga del catálogo.',
     component: BeginnerCollections,
     category: 'guest',
-    defaultEnabled: true,
+    defaultEnabled: false,
     defaultOrder: 4,
     defaultVisibility: 'all',
   },
@@ -152,7 +174,7 @@ export const HOME_SECTIONS = {
     description: 'Sección de registro para newsletter semanal de consejos de salud personalizados por IA. Agente: AgentNewsletterDigest. Público (invitados).',
     component: HealthNewsletterSection,
     category: 'guest',
-    defaultEnabled: true,
+    defaultEnabled: false,
     defaultOrder: 6,
     defaultVisibility: 'all',
     variant: 'dark',
@@ -163,7 +185,7 @@ export const HOME_SECTIONS = {
     description: 'CTA que dirige al usuario hacia el registro profesional o la exploración como invitado.',
     component: UserSegmentEntry,
     category: 'guest',
-    defaultEnabled: true,
+    defaultEnabled: false,
     defaultOrder: 7,
     defaultVisibility: 'all',
   },

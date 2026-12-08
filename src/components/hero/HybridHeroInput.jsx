@@ -16,13 +16,11 @@ export default function HybridHeroInput({ onSearch, onOpenAI }) {
   
   const activeRole = userProfile?.role || (isProfessional ? 'professional' : 'retail');
 
-  // Exact 5 recommendation pills from the mobile UI
+  // Compact 3 recommendation pills (single-line, zero orphan wrap)
   const SUGGESTION_PILLS = [
     'GLP-1 Research',
-    'Better Sleep',
     'Muscle Recovery',
-    'Tirzepatide vs Retatrutide',
-    'Longevity Protocol'
+    'Longevity Protocol',
   ];
 
   const handleSubmit = (val = query) => {
@@ -259,18 +257,14 @@ export default function HybridHeroInput({ onSearch, onOpenAI }) {
         )}
       </div>
 
-      {/* Suggestion Pills Strip with horizontal swipe on mobile */}
+      {/* Suggestion Pills Strip */}
       <div 
-        className="hide-scrollbar"
         style={{
           display: 'flex',
+          flexWrap: 'wrap',
           gap: '0.5rem',
-          overflowX: 'auto',
           padding: '0.85rem 0.25rem 0.25rem',
-          justifyContent: 'flex-start',
-          WebkitOverflowScrolling: 'touch',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none'
+          justifyContent: 'center',
         }}
       >
         {SUGGESTION_PILLS.map(pill => (
@@ -280,25 +274,27 @@ export default function HybridHeroInput({ onSearch, onOpenAI }) {
             onClick={() => handleSubmit(pill)}
             style={{
               background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              color: '#475569',
+              border: '1px solid #dadce0',
+              color: '#3c4043',
               borderRadius: '999px',
-              padding: '0.35rem 0.85rem',
+              padding: '0.38rem 0.9rem',
               fontSize: '0.78rem',
               fontWeight: 500,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
               flexShrink: 0,
-              boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.2s ease'
+              boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
+              transition: 'all 0.15s ease'
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#0ea5e9';
-              e.currentTarget.style.color = '#0284c7';
+              e.currentTarget.style.borderColor = '#1a73e8';
+              e.currentTarget.style.color = '#1a73e8';
+              e.currentTarget.style.background = '#f8fbff';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#e2e8f0';
-              e.currentTarget.style.color = '#475569';
+              e.currentTarget.style.borderColor = '#dadce0';
+              e.currentTarget.style.color = '#3c4043';
+              e.currentTarget.style.background = '#ffffff';
             }}
           >
             {pill}

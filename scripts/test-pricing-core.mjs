@@ -121,4 +121,27 @@ assert.equal(validatePricingBlock({ distributorUsd: 200, clinicUsd: 150 }).valid
 assert.equal(validatePricingBlock({ baseCostUsd: -1 }).valid, false, 'negative price fails validation');
 assert.equal(validatePricingBlock({ currency: 'BTC' }).valid, false, 'unsupported currency fails validation');
 
-console.log('✅ All 9 Atlas Pricing Core & Canonical Data invariants PASSED (15%+15% wholeseller, global isolation, regional overrides, simulation precedence, FX, safe market metadata, canonical collections, pricing block validation).');
+// 10. Canonical product write-time normalizer strips legacy fields and deduplicates brand casing
+{
+  const { normalizeCanonicalProductPayload } = await import('../src/lib/pricing/pricingCore.js');
+  const normalized = normalizeCanonicalProductPayload({
+    name: 'Biest Pellet 10mg',
+    brand: 'pharmapolis',
+    masterPrice: 100,
+    trade_price: 132.25,
+    canonical_price_usd: 150,
+    currency: 'eur',
+  });
+  assert.equal(normalized.brand, 'Pharmapolis');
+  assert.equal(normalized.brandKey, 'pharmapolis');
+  assert.equal(normalized.pricing.masterPrice, 100);
+  assert.equal(normalized.pricing.mediluxePrice, 115);
+  assert.equal(normalized.pricing.wholesalePrice, 132.25);
+  assert.equal(normalized.pricing.clinicPrice, 145);
+  assert.equal(normalized.pricing.currency, 'EUR');
+  assert.equal('trade_price' in normalized, false);
+  assert.equal('canonical_price_usd' in normalized, false);
+  assert.equal('masterPrice' in normalized, false);
+}
+
+console.log('✅ All 10 Atlas Pricing Core & Canonical Data invariants PASSED.');

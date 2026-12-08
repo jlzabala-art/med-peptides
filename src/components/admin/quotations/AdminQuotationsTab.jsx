@@ -12,6 +12,7 @@ import MetricCard from '../../ui/MetricCard';
 import AppActionGroup from '../../ui/AppActionGroup';
 import QuoteQuickActionDropdown from '../../ui/QuoteQuickActionDropdown';
 import KpiScopeBar from '../../ui/KpiScopeBar';
+import EntityLink from '../../ui/EntityLink';
 import DocumentShareModal from '../catalog/document-generator/DocumentShareModal';
 import QuotationQrModal from './QuotationQrModal';
 import DataQualitySentinelModal from '../data-quality/DataQualitySentinelModal';
@@ -654,25 +655,37 @@ export default function AdminQuotationsTab() {
               <span style={{ fontSize: '0.68rem', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#e0f2fe', color: '#0284c7', fontWeight: 800, border: '1px solid #bae6fd', flexShrink: 0 }}>
                 🩺 RX QUOTE REQ
               </span>
-              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                <span 
-                  onClick={handleClientClick}
-                  style={{ 
-                    fontWeight: 700, 
-                    color: clientId ? '#0284c7' : 'var(--text-main)', 
-                    fontSize: '0.88rem', 
-                    whiteSpace: 'nowrap', 
-                    overflow: 'hidden', 
-                    textOverflow: 'ellipsis',
-                    cursor: clientId ? 'pointer' : 'default'
-                  }}
-                  title={clientId ? "Click to view Patient Profile" : undefined}
-                >
-                  {row.clientName || row.patientName} {clientId && '↗'}
-                </span>
-                <span style={{ fontSize: '0.70rem', color: '#64748b' }}>
-                  Dr. {row.doctorName || row.requester?.name || 'Physician'} • Ref: {row.prescriptionCode}
-                </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+                {clientId ? (
+                  <EntityLink
+                    type="patient"
+                    id={clientId}
+                    label={row.clientName || row.patientName || 'Patient'}
+                    data={{ clientName: row.clientName }}
+                  />
+                ) : (
+                  <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {row.clientName || row.patientName}
+                  </span>
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '0.70rem', color: '#64748b' }}>
+                  {(row.doctorId || row.physicianId) ? (
+                    <EntityLink
+                      type="physician"
+                      id={row.doctorId || row.physicianId}
+                      label={`Dr. ${row.doctorName || row.requester?.name || 'Physician'}`}
+                    />
+                  ) : (
+                    <span>Dr. {row.doctorName || row.requester?.name || 'Physician'}</span>
+                  )}
+                  {row.prescriptionCode && (
+                    row.prescriptionId ? (
+                      <EntityLink type="prescription" id={row.prescriptionId} label={`Ref: ${row.prescriptionCode}`} />
+                    ) : (
+                      <span>• Ref: {row.prescriptionCode}</span>
+                    )
+                  )}
+                </div>
               </div>
             </div>
           );

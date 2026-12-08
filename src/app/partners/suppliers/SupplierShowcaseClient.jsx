@@ -506,6 +506,79 @@ export default function SupplierShowcaseClient({
           </div>
         </section>
 
+        {/* ── 2 SUPPLIER CORE WORKFLOWS (Orders + Publish Products) ── */}
+        <section
+          aria-label={isEs ? 'Flujos principales de Supplier' : 'Supplier Core Workflows'}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '14px',
+            marginBottom: '20px',
+          }}
+        >
+          <div className="sup-card" style={{ padding: '18px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: '#1967d2',
+                background: '#e8f0fe',
+                padding: '3px 9px',
+                borderRadius: '999px',
+                marginBottom: '8px',
+              }}
+            >
+              {isEs ? 'Gestión de Pedidos' : 'Order Management'}
+            </span>
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.02rem', fontWeight: 700, color: '#202124' }}>
+              {isEs ? 'Ver y Gestionar tus Pedidos (POs & RFQs)' : 'View & Manage Your Orders (POs & RFQs)'}
+            </h3>
+            <p style={{ margin: '0 0 12px', fontSize: '0.84rem', lineHeight: 1.5, color: '#5f6368' }}>
+              {isEs
+                ? 'Centraliza órdenes de compra consolidadas de clínicas, acepta RFQs, controla lotes activos y coordina envíos en cadena de frío desde tu portal.'
+                : 'Centralize consolidated clinic Purchase Orders, respond to RFQs, manage active batch lots, and coordinate cold-chain dispatch from your portal.'}
+            </p>
+            <Link
+              href="/supplier"
+              style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
+            >
+              {isEs ? 'Ir a Mis Pedidos (/supplier) →' : 'Go to My Orders (/supplier) →'}
+            </Link>
+          </div>
+
+          <div className="sup-card" style={{ padding: '18px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: '#b06000',
+                background: '#fef7e0',
+                padding: '3px 9px',
+                borderRadius: '999px',
+                marginBottom: '8px',
+              }}
+            >
+              {isEs ? 'Publicación de Catálogo' : 'Catalog Publishing'}
+            </span>
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.02rem', fontWeight: 700, color: '#202124' }}>
+              {isEs ? 'Publicar tus Productos con COA / GMP' : 'Publish Your Products with COA / GMP'}
+            </h3>
+            <p style={{ margin: '0 0 12px', fontSize: '0.84rem', lineHeight: 1.5, color: '#5f6368' }}>
+              {isEs
+                ? 'Da de alta tus SKUs farmacéuticos, diagnósticos o magistrales con tarifas Ex-Works, certificados de análisis (COA) y visibilidad por región (EU/UAE/GCC).'
+                : 'Publish pharmaceutical, diagnostic, or compounded SKUs with Ex-Works pricing, batch CoAs, and jurisdiction-gated visibility (EU/UAE/GCC).'}
+            </p>
+            <Link
+              href="/auth?tab=register&type=professional"
+              style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
+            >
+              {isEs ? 'Publicar Catálogo B2B →' : 'Publish B2B Catalog →'}
+            </Link>
+          </div>
+        </section>
+
         {/* ── 4 GCP KPI METRIC CARDS (Rule #22) ── */}
         <section id="sup-kpis" className="sup-kpi-grid" aria-label={isEs ? 'Métricas clave de tracción' : 'Key Traction Metrics'}>
           <div className="sup-card" style={{ padding: '14px 16px' }}>

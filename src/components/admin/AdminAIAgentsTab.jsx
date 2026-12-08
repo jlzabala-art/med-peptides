@@ -20,6 +20,7 @@ import PageHeader from '../ui/PageHeader';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
 import GridSkeleton from '../ui/skeletons/GridSkeleton';
 import { StatusChip, CopyableId } from '../ui';
+import AdminAIJobsHistoryPanel from './AdminAIJobsHistoryPanel';
 // Default agents are now managed in useAIAgents
 
 // ── Model badge ───────────────────────────────────────────────────────────────
@@ -413,6 +414,13 @@ export default function AdminAIAgentsTab({ isSubTab }) {
   };
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeSubView, setActiveSubView] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('view') === 'jobs') return 'jobs';
+    }
+    return 'agents';
+  });
 
   const filteredAgentEntries = useMemo(() => {
     if (!searchTerm) return Object.entries(agents);
@@ -427,12 +435,43 @@ export default function AdminAIAgentsTab({ isSubTab }) {
     <div className="anim-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {!isSubTab && (
         <PageHeader
-          title="AI Agents Topology"
-          subtitle="Manage, configure, and monitor all Atlas autonomous agents across the network."
+          title="AI Agents & Pipelines"
+          subtitle="Manage Atlas autonomous agents and inspect background AI pipeline executions."
           icon={Network}
+          viewSelector={
+            <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              {[
+                { id: 'agents', label: 'Agents Topology' },
+                { id: 'jobs', label: 'Background AI Jobs' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveSubView(tab.id)}
+                  style={{
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '6px 12px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    backgroundColor: activeSubView === tab.id ? '#ffffff' : 'transparent',
+                    color: activeSubView === tab.id ? '#003666' : '#64748b',
+                    boxShadow: activeSubView === tab.id ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          }
         />
       )}
 
+      {activeSubView === 'jobs' ? (
+        <AdminAIJobsHistoryPanel />
+      ) : (
+        <>
       <div style={{ marginBottom: '0.5rem' }}>
         <GlobalSearchBar
           value={searchTerm}
@@ -461,6 +500,8 @@ export default function AdminAIAgentsTab({ isSubTab }) {
           />
         ))}
       </div>
+        </>
+      )}
 
       {/* Router info note */}
       <div

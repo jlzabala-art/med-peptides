@@ -189,7 +189,7 @@ export function buildHormonalCreamDirections(block = {}, { usePumpUnit = false, 
   }
 
   const firstLine = `Apply ${dosePhrase} topically ${frequencyPhrase}.`;
-  return [firstLine, ...HORMONAL_CREAM_STANDARD_BULLETS].join(' ');
+  return firstLine;
 }
 
 /**

@@ -15,7 +15,7 @@ export default async function SkinHairReportPage({ searchParams }) {
   const sp = await searchParams;
   const initialSample = String(sp?.sample || '356556').trim();
   const initialMode = sp?.mode === 'medical_rx' ? 'medical_rx' : 'aesthetic_clinic';
-  const initialLang = sp?.lang === 'en' ? 'en' : 'es';
+  const initialLang = sp?.lang === 'es' ? 'es' : sp?.lang === 'en' ? 'en' : '';
 
   return (
     <SkinHairReportClient

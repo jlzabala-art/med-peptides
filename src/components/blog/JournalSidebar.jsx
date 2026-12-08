@@ -8,14 +8,14 @@ import { groupPostsByCategory, normalizeBlogCategory } from '@/config/blogCatego
 import './JournalSidebar.css';
 
 /** Mobile collapsible Table of Contents rendered above the article on < 960px. */
-export function MobileArticleToc({ headings = [], activeId }) {
+export function MobileArticleToc({ headings = [], activeId, isEs = false }) {
   const [open, setOpen] = useState(false);
   if (!headings.length) return null;
   return (
     <div className="jrn-mobile-toc">
       <button type="button" className="jrn-mobile-toc-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <BookOpen size={15} color="#1a73e8" /> In this article ({headings.length})
+          <BookOpen size={15} color="#1a73e8" /> {isEs ? 'En este artículo' : 'In this article'} ({headings.length})
         </span>
         <ChevronDown size={15} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
       </button>
@@ -57,6 +57,7 @@ export default function JournalSidebar({
   activeHeadingId = null,
   onAskAi,
   resourcesSlot = null,
+  isEs = false,
 }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -107,8 +108,8 @@ export default function JournalSidebar({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Clinical Journal…"
-            aria-label="Search Clinical Journal"
+            placeholder={isEs ? 'Buscar en Atlas Blog…' : 'Search Atlas Blog…'}
+            aria-label={isEs ? 'Buscar en Atlas Blog' : 'Search Atlas Blog'}
           />
         </form>
         {searchHits.length > 0 && (
@@ -125,7 +126,7 @@ export default function JournalSidebar({
       {/* 2. In this article (desktop TOC) */}
       {headings.length > 0 && (
         <div className="jrn-card jrn-toc-desktop">
-          <h3 className="jrn-card-title">In this article</h3>
+          <h3 className="jrn-card-title">{isEs ? 'En este artículo' : 'In this article'}</h3>
           <ul className="jrn-toc-list">
             {headings.map((h) => (
               <li key={h.id}>
@@ -145,9 +146,9 @@ export default function JournalSidebar({
       {categories.length > 0 && (
         <div className="jrn-card">
           <h3 className="jrn-card-title">
-            <span>Topics &amp; Articles</span>
+            <span>{isEs ? 'Temas y Artículos' : 'Topics & Articles'}</span>
             <Link href="/blog" className="jrn-cat-all" style={{ padding: 0 }}>
-              All ({allPosts.filter((p) => p.status !== 'draft').length})
+              {isEs ? 'Todos' : 'All'} ({allPosts.filter((p) => p.status !== 'draft').length})
             </Link>
           </h3>
           {categories.map((cat) => {
@@ -162,7 +163,7 @@ export default function JournalSidebar({
                   onClick={() => setOpenCatId(isOpen ? null : cat.id)}
                 >
                   <span>
-                    {cat.emoji} {cat.shortLabel}
+                    {cat.emoji} {isEs && cat.shortLabelEs ? cat.shortLabelEs : cat.shortLabel}
                   </span>
                   <span className="jrn-cat-count">{cat.posts.length}</span>
                   <ChevronDown size={14} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', flexShrink: 0 }} />
@@ -182,7 +183,7 @@ export default function JournalSidebar({
                     {cat.posts.length > 5 && (
                       <li>
                         <Link href={`/blog?category=${encodeURIComponent(cat.label)}`} className="jrn-cat-all">
-                          View all {cat.posts.length} articles →
+                          {isEs ? `Ver los ${cat.posts.length} artículos →` : `View all ${cat.posts.length} articles →`}
                         </Link>
                       </li>
                     )}
@@ -194,64 +195,39 @@ export default function JournalSidebar({
         </div>
       )}
 
-      {/* 4. Related articles */}
-      {related.length > 0 && (
-        <div className="jrn-card">
-          <h3 className="jrn-card-title">Related Reading</h3>
-          <div className="jrn-rel-list">
-            {related.map((rel) => (
-              <Link key={rel.slug} href={`/blog/${rel.slug}`} className="jrn-rel-item">
-                {rel.heroImageUrl ? (
-                  <img className="jrn-rel-thumb" src={rel.heroImageUrl} alt="" loading="lazy" />
-                ) : (
-                  <div className="jrn-rel-thumb" aria-hidden="true" />
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div className="jrn-rel-title">{rel.title}</div>
-                  <div className="jrn-rel-cat">{normalizeBlogCategory(rel.category).shortLabel}</div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 5. B2B CTA */}
-      <div className="jrn-cta">
-        <h4>For Clinics &amp; Physicians</h4>
-        <p>Access GMP-grade peptide monographs, clinical protocols and institutional B2B price schedules.</p>
-        <Link href="/pricing">
-          Explore B2B Price Schedules <ArrowRight size={14} />
-        </Link>
-      </div>
-
-      {/* 6. Compact ClinicAI + linked resources + subject tags */}
-      {onAskAi && (
-        <div className="jrn-card">
-          <h3 className="jrn-card-title">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#003666' }}>
-              <Sparkles size={14} /> ClinicAI Synthesis
-            </span>
-          </h3>
-          <p style={{ margin: '0 0 10px', fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.45 }}>
-            Get a clinical summary and relevant catalog protocols for this paper.
-          </p>
-          <button
-            type="button"
-            onClick={onAskAi}
-            className="gcp-btn-secondary"
-            style={{ width: '100%', justifyContent: 'center', fontSize: '0.8rem' }}
+      {/* 4. Contextual Next Steps (GCP UX — Patients & Physicians) */}
+      <div className="jrn-card" style={{ background: '#ffffff', border: '1px solid #dadce0' }}>
+        <h3 className="jrn-card-title" style={{ color: '#202124', marginBottom: 6 }}>
+          {isEs ? 'Aplicar esta Evidencia' : 'Apply This Clinical Evidence'}
+        </h3>
+        <p style={{ margin: '0 0 12px', fontSize: '0.79rem', color: '#5f6368', lineHeight: 1.5 }}>
+          {isEs
+            ? 'Conecta este tema con un triaje personalizado para pacientes o protocolos clínicos GMP para médicos.'
+            : 'Connect this topic with a personalized patient triage or GMP clinical protocols for physicians.'}
+        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Link
+            href="/discover"
+            className="gcp-btn-primary"
+            style={{ width: '100%', justifyContent: 'center', fontSize: '0.8rem', minHeight: '38px', textDecoration: 'none', background: '#1a73e8', borderColor: '#1a73e8', color: '#ffffff' }}
           >
-            Ask ClinicAI Expert <ArrowRight size={13} />
-          </button>
+            {isEs ? 'Triaje B2C y Clínicas' : '60s Triage & Clinics'} <ArrowRight size={13} />
+          </Link>
+          <Link
+            href="/partners/doctors"
+            className="gcp-btn-secondary"
+            style={{ width: '100%', justifyContent: 'center', fontSize: '0.8rem', minHeight: '38px', textDecoration: 'none' }}
+          >
+            {isEs ? 'Portal Médicos y Compounding' : 'Physicians & Compounding'}
+          </Link>
         </div>
-      )}
+      </div>
 
       {resourcesSlot}
 
       {Array.isArray(post?.tags) && post.tags.length > 0 && (
         <div className="jrn-card">
-          <h3 className="jrn-card-title">Subject Areas</h3>
+          <h3 className="jrn-card-title">{isEs ? 'Áreas Temáticas' : 'Subject Areas'}</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {post.tags.map((tag) => (
               <Link

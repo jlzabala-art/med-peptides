@@ -120,9 +120,13 @@ export default function AtlasAiFooterBar({
             </div>
             {!compact && (
               <div style={{ fontSize: '0.71rem', color: '#5f6368', marginTop: '2px' }}>
-                {isEs
-                  ? 'Consultas clínicas, dosificación y condiciones contextualizadas a esta pantalla'
-                  : 'Clinical, dosing, and commercial guidance contextualized to this screen'}
+                {pathname.startsWith('/blog')
+                  ? (isEs
+                      ? 'Resúmenes, glosario y guía contextualizada a esta lectura'
+                      : 'Summaries, plain-language explanations, and guidance for this article')
+                  : (isEs
+                      ? 'Consultas, guías y condiciones contextualizadas a esta pantalla'
+                      : 'Research, guidance, and details contextualized to this screen')}
               </div>
             )}
           </div>

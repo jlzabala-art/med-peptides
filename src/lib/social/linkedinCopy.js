@@ -34,6 +34,67 @@ export const LINKEDIN_TONES = {
 
 export const DEFAULT_TONE = 'founder';
 
+/** Rotating editorial formats so auto-published posts never feel templated. */
+export const LINKEDIN_FORMATS = [
+  {
+    id: 'myth-buster',
+    label: 'Myth-Buster',
+    structure: `Line 1: State a widespread clinical misconception in <=135 chars (plain statement, no emoji).
+Line 2: One crisp sentence explaining why it fails in practice.
+(blank line)
+3 concise evidence points (numbered 1., 2., 3.) with concrete numbers or mechanisms.
+(blank line)
+1-sentence founder takeaway for clinics.
+(blank line)
+One open question to physicians or clinic directors.`,
+  },
+  {
+    id: 'clinical-breakdown',
+    label: 'Clinical Breakdown',
+    structure: `Line 1: Lead with a concrete clinical figure or study finding in <=135 chars.
+Line 2: One sentence on why this changes patient care.
+(blank line)
+3 scannable takeaways starting with "→ ".
+(blank line)
+Source line (e.g. "Evidence tier: Phase 2/3 clinical data" or exact study reference if present in notes).
+(blank line)
+One open question inviting peer experience.`,
+  },
+  {
+    id: 'checklist',
+    label: 'Medical Director Checklist',
+    structure: `Line 1: Direct clinical hook in <=135 chars (no question mark, no emoji).
+Line 2: "3 checks before prescribing or sourcing this in clinic:"
+(blank line)
+1. [Check 1 — clinical or dosing standard]
+2. [Check 2 — biomarker or patient stratification]
+3. [Check 3 — GMP / cold-chain / COA verification]
+(blank line)
+One common pitfall to avoid.
+(blank line)
+One closing question to medical directors.`,
+  },
+  {
+    id: 'field-note',
+    label: 'Founder Field Note',
+    structure: `Write in short 1–2 line paragraphs ONLY (NO bullet points, NO arrows).
+Paragraph 1 (Line 1): Sharp first-person observation from European & UAE/GCC clinics (<=135 chars).
+Paragraph 2: What changed recently in clinical practice.
+Paragraph 3: The concrete mechanism or evidence behind it.
+Paragraph 4: Practical implication for medical directors.
+Paragraph 5: One open question to peers.`,
+  },
+];
+
+export const AI_SLOP_LEXICON = /\b(delve|landscape|game[- ]changer|revolutioniz(e|ing)|unlock(ing)?|paramount|tapestry|fast[- ]paced world|in conclusion|testament to|double[- ]edged sword)\b/i;
+
+export function pickLinkedInFormat(seed = '') {
+  const s = String(seed || '');
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  return LINKEDIN_FORMATS[hash % LINKEDIN_FORMATS.length];
+}
+
 /** Characters LinkedIn shows before the "…see more" fold (desktop ≈ 210, mobile ≈ 140). */
 export const LINKEDIN_FOLD_CHARS = 210;
 export const LINKEDIN_MAX_CHARS = 3000;
@@ -75,18 +136,20 @@ function toneInstructions(toneId) {
 }
 
 export function normaliseHashtags(tags = []) {
-  const base = Array.isArray(tags) && tags.length ? tags : ['PeptideTherapeutics', 'LongevityMedicine', 'ClinicalSupply'];
+  const base = Array.isArray(tags) && tags.length ? tags : ['PeptideTherapeutics', 'LongevityMedicine'];
   const list = [...base, 'AtlasHealth']
     .map((t) => `#${String(t).replace(/[^a-zA-Z0-9]+/g, '')}`)
     .filter((t) => t.length > 2);
-  return [...new Set(list)].slice(0, 5);
+  // LinkedIn organic reach best practice: 1–3 focused hashtags max.
+  return [...new Set(list)].slice(0, 3);
 }
 
-export function buildLinkedInCopyPrompt(post = {}, { tone = DEFAULT_TONE } = {}) {
+export function buildLinkedInCopyPrompt(post = {}, { tone = DEFAULT_TONE, formatId = null } = {}) {
   const toneCfg = LINKEDIN_TONES[tone] || LINKEDIN_TONES[DEFAULT_TONE];
   const [minLen, maxLen] = toneCfg.lengthRange;
   const hashtags = normaliseHashtags(post.tags).join(' ');
   const contextText = extractArticleText(post);
+  const format = LINKEDIN_FORMATS.find((f) => f.id === formatId) || pickLinkedInFormat(post.slug || post.title || '');
 
   return `You are ghost-writing a native English LinkedIn post for José Luis Zabala del Ojo, Founder of Atlas Health Services (atlashealth-services.com), a B2B clinical supply platform for clinics and physicians in Europe and the UAE/GCC.
 
@@ -99,27 +162,17 @@ ${contextText}
 
 ${toneInstructions(toneCfg.id)}
 
-EXACT FORMAT (plain text, use real line breaks):
-Line 1: Hook of MAX 140 characters — a surprising figure, a counter-intuitive finding or a paradigm shift that stops a physician scrolling. No emojis, no question.
-Line 2: One sentence explaining why this matters for a clinic or medical director.
-(blank line)
-A short lead-in line such as "What the evidence actually shows:"
-(blank line)
-→ Insight 1 (include a concrete number, timeframe or study detail when available)
-→ Insight 2
-→ Insight 3
-(blank line)
-1–2 lines of founder perspective: what this means in day-to-day clinical practice.
-(blank line)
-One open question inviting physicians / clinic directors to share their experience.
+FORMAT (${format.label}):
+${format.structure}
 (blank line)
 Last line: exactly these hashtags: ${hashtags}
 
 Rules:
-- English only. Total length ${minLen}–${maxLen} characters.
-- Do NOT include any URL (the article link is inserted automatically above the hashtags).
+- English only. Total length ${minLen}–${maxLen} characters. Keep paragraphs <= 2 lines for mobile readability.
+- ZERO AI-slop clichés: never use "delve", "landscape", "game-changer", "revolutionize", "unlock", "paramount", "tapestry", "in conclusion".
+- Do NOT include any URL (the direct Atlas article link is inserted automatically right above the hashtags).
 - Compliance: healthcare-professional audience only. No cure claims, no patient-directed dosing, no prices, no supplier or brand names.
-- No markdown (no **, no #headings, no bullet asterisks). Use "→" for insights.
+- No markdown (no **, no #headings, no bullet asterisks).
 - Output ONLY the final post text.`;
 }
 
@@ -160,11 +213,16 @@ export function lintLinkedInCopy(text = '') {
     },
     {
       id: 'hashtags',
-      label: '3–5 hashtags',
+      label: '1–3 focused hashtags',
       ok: (() => {
         const n = (t.match(/#[A-Za-z0-9_]+/g) || []).length;
-        return n >= 3 && n <= 5;
+        return n >= 1 && n <= 3;
       })(),
+    },
+    {
+      id: 'slop',
+      label: 'No AI-cliché phrasing',
+      ok: !AI_SLOP_LEXICON.test(t),
     },
     {
       id: 'question',

@@ -94,6 +94,10 @@ const CLINICAL_SYNONYMS = [
   { objectID: 'syn-format-vial', type: 'synonym', synonyms: ['vial', 'viales', 'lyophilized', 'liofilizado', 'ampoule'] },
   { objectID: 'syn-format-nasal', type: 'synonym', synonyms: ['nasal', 'nasal spray', 'spray nasal', 'intranasal'] },
   { objectID: 'syn-format-topical', type: 'synonym', synonyms: ['topical', 'topico', 'cream', 'crema', 'serum', 'suero', 'foam', 'espuma'] },
+  { objectID: 'syn-dermahair-24g', type: 'synonym', synonyms: ['dermahair', '24genetics', 'trichotest', 'alopecia', 'caida de cabello', 'hair loss', 'genetica', 'dna test'] },
+  { objectID: 'syn-bloodo-dbs', type: 'synonym', synonyms: ['bloodo', 'dbs', 'dried blood spot', 'gota seca', 'analitica', 'blood test', 'iso 15189', 'biomarker'] },
+  { objectID: 'syn-colway', type: 'synonym', synonyms: ['colway', 'collagen', 'colageno', 'native collagen', 'atiq'] },
+  { objectID: 'syn-pellets-es', type: 'synonym', synonyms: ['pellets hormonales', 'implante hormonal', 'reemplazo hormonal', 'terapia hormonal', 'hormona bioidentica'] },
 ];
 
 const CLINICAL_MERCHANDISING_RULES = [

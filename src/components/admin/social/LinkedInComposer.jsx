@@ -63,6 +63,8 @@ function LengthMeter({ length, tone }) {
 export default function LinkedInComposer({
   post,
   draft,
+  hooks = [],
+  hooksLoading = false,
   saveState,
   generating,
   publishing,
@@ -72,6 +74,7 @@ export default function LinkedInComposer({
   nextScheduleLabel,
   onChangeDraft,
   onGenerate,
+  onGenerateHooks,
   onPublish,
   onToggleBlog,
   onDelete,
@@ -80,6 +83,8 @@ export default function LinkedInComposer({
   // Parent remounts this component per article (key={post.id}), so initial state is enough.
   const [tone, setTone] = useState(post?.linkedinTone || DEFAULT_TONE);
   const [checksOpen, setChecksOpen] = useState(false);
+  // Always include the direct Atlas article link in the LinkedIn post body by default.
+  const [linkInFirstComment, setLinkInFirstComment] = useState(false);
 
   const text = draft ?? '';
   const checks = useMemo(() => lintLinkedInCopy(text), [text]);
@@ -98,6 +103,12 @@ export default function LinkedInComposer({
             <span>{post.category}</span>
             <span>·</span>
             <span>{post.publishDate || (post.createdAt ? new Date(post.createdAt).toLocaleDateString() : '—')}</span>
+            {typeof post.views === 'number' && post.views > 0 && (
+              <>
+                <span>·</span>
+                <span>{post.views} blog views</span>
+              </>
+            )}
             <span>·</span>
             <CopyableId value={post.slug} displayValue={post.slug.length > 28 ? `${post.slug.slice(0, 28)}…` : post.slug} />
           </div>
@@ -154,16 +165,61 @@ export default function LinkedInComposer({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className="gcp-btn-secondary smx-ai-btn"
-              disabled={generating}
-              onClick={() => onGenerate(post, { tone })}
-            >
-              {generating ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
-              {generating ? 'Writing…' : text.trim() ? 'Rewrite with AI' : 'Write with AI'}
-            </button>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="gcp-btn-secondary smx-ai-btn"
+                disabled={hooksLoading}
+                onClick={() => onGenerateHooks?.(post)}
+                title="Generate 3 opening hooks (<140 chars) and pick the strongest"
+              >
+                {hooksLoading ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
+                {hooksLoading ? 'Hooks…' : '3 Hooks'}
+              </button>
+              <button
+                type="button"
+                className="gcp-btn-secondary smx-ai-btn"
+                disabled={generating}
+                onClick={() => onGenerate(post, { tone })}
+              >
+                {generating ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
+                {generating ? 'Writing…' : text.trim() ? 'Rewrite with AI' : 'Write with AI'}
+              </button>
+            </div>
           </div>
+
+          {hooks.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 8, background: '#f5f3ff', border: '1px solid #ddd6fe' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6d28d9', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Click a hook to replace line 1:
+              </div>
+              {hooks.map((h, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    const lines = text.split('\n');
+                    lines[0] = h.hook;
+                    onChangeDraft(post.id, lines.join('\n'));
+                  }}
+                  style={{
+                    textAlign: 'left',
+                    padding: '6px 9px',
+                    borderRadius: 6,
+                    border: '1px solid #e9d5ff',
+                    background: '#fff',
+                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    color: '#1e293b',
+                    lineHeight: 1.35,
+                  }}
+                >
+                  <strong style={{ color: '#7c3aed', marginRight: 6 }}>{h.style}:</strong>
+                  {h.hook}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="smx-textarea-wrap">
             <textarea
@@ -200,10 +256,24 @@ export default function LinkedInComposer({
               </ul>
             )}
           </div>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.78rem', color: '#334155', fontWeight: 600, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={linkInFirstComment}
+              onChange={(e) => setLinkInFirstComment(e.target.checked)}
+            />
+            <span>Put article link in 1st comment (higher organic reach)</span>
+          </label>
         </div>
 
         {/* ── Preview ──────────────────────────────────────────────────────── */}
-        <LinkedInFeedPreview post={post} text={text} memberName={linkedInStatus.memberName} generating={generating} />
+        <LinkedInFeedPreview
+          post={post}
+          text={text}
+          memberName={linkedInStatus.memberName}
+          generating={generating}
+          linkInFirstComment={linkInFirstComment}
+        />
       </div>
 
       {/* ── Action bar (one primary CTA) ───────────────────────────────────── */}
@@ -234,7 +304,7 @@ export default function LinkedInComposer({
             </span>
           )}
           {linkedInStatus.connected ? (
-            <button type="button" className="gcp-btn-primary smx-publish-btn" disabled={!canPublish} onClick={() => onPublish(post)}>
+            <button type="button" className="gcp-btn-primary smx-publish-btn" disabled={!canPublish} onClick={() => onPublish(post, { linkInFirstComment })}>
               {publishing ? <Loader2 size={15} className="smx-spin" /> : <Send size={15} />}
               {publishing ? 'Publishing…' : post.linkedInShared ? 'Repost to LinkedIn' : 'Publish to LinkedIn'}
             </button>

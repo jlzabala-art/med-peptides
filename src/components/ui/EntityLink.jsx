@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useDrawer } from '../../context/DrawerContext';
-import { ExternalLink, User, FileText, Stethoscope, FlaskConical } from 'lucide-react';
+import { ExternalLink, User, FileText, Stethoscope, FlaskConical, ShoppingBag, Receipt, Building2, Package } from 'lucide-react';
 
 const TYPE_CONFIG = {
   doctor: {
@@ -39,6 +39,41 @@ const TYPE_CONFIG = {
     bg: '#f0f9ff',
     drawerType: 'patient',
     label: 'Patient'
+  },
+  order: {
+    icon: ShoppingBag,
+    color: '#c2410c',
+    bg: '#fff7ed',
+    drawerType: 'order',
+    label: 'Order'
+  },
+  quotation: {
+    icon: Receipt,
+    color: '#0f766e',
+    bg: '#f0fdfa',
+    drawerType: 'quotation',
+    label: 'Quotation'
+  },
+  quote: {
+    icon: Receipt,
+    color: '#0f766e',
+    bg: '#f0fdfa',
+    drawerType: 'quotation',
+    label: 'Quotation'
+  },
+  lead: {
+    icon: Building2,
+    color: '#b45309',
+    bg: '#fffbeb',
+    drawerType: 'lead',
+    label: 'Lead'
+  },
+  product: {
+    icon: Package,
+    color: '#003666',
+    bg: '#eff6ff',
+    drawerType: 'product',
+    label: 'Product'
   }
 };
 
@@ -51,7 +86,7 @@ const TYPE_CONFIG = {
  *   <EntityLink type="doctor" id={physicianId} label={physicianName} />
  *   <EntityLink type="prescription" id={rx.id} label={rx.protocolName} />
  */
-export default function EntityLink({ type, id, label, size = 'sm' }) {
+export default function EntityLink({ type, id, label, data = null, size = 'sm' }) {
   const { openDrawer } = useDrawer();
   const config = TYPE_CONFIG[type] || TYPE_CONFIG.patient;
   const Icon = config.icon;
@@ -63,13 +98,14 @@ export default function EntityLink({ type, id, label, size = 'sm' }) {
   const handleClick = (e) => {
     e.stopPropagation();
     e.preventDefault();
-    openDrawer(config.drawerType, id);
+    openDrawer(config.drawerType, id, data);
   };
 
   const isSm = size === 'sm';
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       title={`Open ${config.label} Profile`}
       style={{

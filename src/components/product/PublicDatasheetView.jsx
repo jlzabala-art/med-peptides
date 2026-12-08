@@ -1582,32 +1582,30 @@ export default function PublicDatasheetView({
             );
           }
         },
-        ...(pricingUrl
+        ...(isDiagnosticKit
           ? {
               secondaryAction: {
                 label: lang === 'es' ? 'Consultar' : 'Inquire',
                 onClick: handleOpenInquiry,
               },
               primaryAction: {
-                label: lang === 'es' ? 'Ver Precio Mayorista' : 'View Wholesale Price',
+                label: lang === 'es' ? 'Dossier PDF' : 'PDF Dossier',
                 onClick: () => {
                   if (typeof window !== 'undefined') {
-                    window.location.assign(pricingUrl);
+                    window.open(`/pricing/bloodo/pdf?sku=${encodeURIComponent(product?.slug || '')}&lang=${lang}&pricing=0`, '_blank', 'noopener,noreferrer');
                   }
                 },
               },
             }
           : {
               primaryAction: {
-                label: isDiagnosticKit
-                  ? (lang === 'es' ? 'Consultar Test' : 'Inquire Test')
-                  : isSpainResidency
-                    ? (lang === 'es' ? 'Consultar Programa' : 'Inquire Program')
-                    : isCompoundingService
-                      ? (lang === 'es' ? 'Consultar Formulación' : 'Inquire Formulation')
-                      : isPeptideSupplyService
-                        ? (lang === 'es' ? 'Consultar Suministro' : 'Inquire Supply')
-                        : (lang === 'es' ? 'Consultar Producto' : 'Inquire Product'),
+                label: isSpainResidency
+                  ? (lang === 'es' ? 'Consultar Programa' : 'Inquire Program')
+                  : isCompoundingService
+                    ? (lang === 'es' ? 'Consultar Formulación' : 'Inquire Formulation')
+                    : isPeptideSupplyService
+                      ? (lang === 'es' ? 'Consultar Suministro' : 'Inquire Supply')
+                      : (lang === 'es' ? 'Consultar' : 'Inquire'),
                 onClick: handleOpenInquiry,
               },
             }),
@@ -2254,9 +2252,13 @@ export default function PublicDatasheetView({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155', fontWeight: 600 }}>
               <ShieldCheck size={14} color="#003666" />
               <span>
-                {lang === 'es'
-                  ? 'Vista Clínica para Médicos · Comparte la guía educativa y de reconstitución con tu paciente:'
-                  : 'Clinician Monograph View · Share the simplified patient & reconstitution guide:'}
+                {isDiagnosticKit
+                  ? (lang === 'es'
+                      ? 'Vista para Médicos · Comparte la guía de toma de muestra DBS y bienestar:'
+                      : 'Clinician Monograph View · Share the DBS sampling & wellness guide:')
+                  : (lang === 'es'
+                      ? 'Vista Clínica para Médicos · Comparte la guía educativa y de reconstitución con tu paciente:'
+                      : 'Clinician Monograph View · Share the simplified patient & reconstitution guide:')}
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
@@ -2630,27 +2632,23 @@ export default function PublicDatasheetView({
                               <span>{lang === 'es' ? 'Ficha Imprimible (PDF)' : 'Print / PDF Monograph'}</span>
                             </button>
 
-                            {pricingUrl && (
-                              <Link
-                                href={pricingUrl}
+                            {isDiagnosticKit && (
+                              <a
+                                href={`/pricing/bloodo/pdf?sku=${encodeURIComponent(product?.slug || '')}&lang=${lang}&pricing=0`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="gcp-btn-secondary"
                                 style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '6px',
                                   padding: '5px 12px',
-                                  borderRadius: '6px',
-                                  background: '#003666',
-                                  border: '1px solid #003666',
-                                  color: '#ffffff',
                                   fontSize: '0.74rem',
-                                  fontWeight: 700,
                                   textDecoration: 'none',
-                                  boxShadow: '0 1px 2px rgba(0,54,102,0.16)',
                                 }}
-                                title={lang === 'es' ? 'Ir al tarifario mayorista ya filtrado para este producto' : 'Open pre-filtered wholesale price schedule'}
                               >
-                                <span>{lang === 'es' ? 'Ver Precio Mayorista →' : 'View Wholesale Price →'}</span>
-                              </Link>
+                                <span>{lang === 'es' ? 'Dossier Técnico PDF ↗' : 'Technical PDF Dossier ↗'}</span>
+                              </a>
                             )}
                           </div>
                         )}

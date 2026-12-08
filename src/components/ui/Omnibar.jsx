@@ -17,6 +17,7 @@ import {
   Globe,
 } from '@/lib/icons';
 import { useDrawer } from '../../context/DrawerContext';
+import { useAtlasContext } from '../../context/AtlasContextProvider';
 import { searchAlgoliaFederated } from '../../services/algoliaSearch';
 import { triggerHaptic } from '../../utils/haptics';
 import { trackSearchClick } from '../../services/algoliaInsights';
@@ -53,10 +54,11 @@ const QUICK_ACTIONS = [
 export default function Omnibar() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [algoliaResults, setAlgoliaResults] = useState({ products: [], protocols: [], users: [] });
+  const [algoliaResults, setAlgoliaResults] = useState({ products: [], protocols: [], patients: [], prescriptions: [], users: [] });
   const [searching, setSearching] = useState(false);
   const router = useRouter();
   const { openDrawer } = useDrawer();
+  const { openAtlasAi } = useAtlasContext();
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export default function Omnibar() {
     setPrevIsOpen(isOpen);
     if (isOpen) {
       setQuery('');
-      setAlgoliaResults({ products: [], protocols: [], users: [] });
+      setAlgoliaResults({ products: [], protocols: [], patients: [], prescriptions: [], users: [] });
     }
   }
 
@@ -113,8 +115,11 @@ export default function Omnibar() {
             }
           }
           setAlgoliaResults({
-            ...(results || {}),
             products: uniqueProducts.slice(0, 4),
+            protocols: (results?.protocols || []).slice(0, 4),
+            patients: (results?.patients || results?.atlas_patients || []).slice(0, 4),
+            prescriptions: (results?.prescriptions || []).slice(0, 4),
+            users: (results?.users || results?.atlas_users || []).slice(0, 4),
           });
         }
       } catch (err) {
@@ -127,7 +132,7 @@ export default function Omnibar() {
     return () => {
       isMounted = false;
       clearTimeout(timer);
-      setAlgoliaResults({ products: [], protocols: [], users: [] });
+      setAlgoliaResults({ products: [], protocols: [], patients: [], prescriptions: [], users: [] });
       setSearching(false);
     };
   }, [query]);
@@ -151,12 +156,18 @@ export default function Omnibar() {
       router.push(item.route);
     } else if (item.action === 'rx-builder') {
       openDrawer('rx-builder', 'new');
+    } else if (item.action === 'ask-atlas-ai') {
+      openAtlasAi?.({ query: item.prompt, initialPrompt: item.prompt });
     } else if (item._index === 'products') {
       router.push(`/p/${item.slug || item.id || item.objectID}`);
     } else if (item._index === 'protocols') {
       router.push(`/proto/${item.protocol_slug || item.slug || item.id || item.objectID}`);
-    } else if (item._index === 'users') {
-      router.push(`/admin/patients?id=${item.id || item.objectID}`);
+    } else if (item._index === 'atlas_patients' || item._index === 'patients') {
+      openDrawer('patient', item.id || item.objectID, item);
+    } else if (item._index === 'prescriptions') {
+      openDrawer('prescription', item.id || item.objectID, item);
+    } else if (item._index === 'users' || item._index === 'atlas_users') {
+      openDrawer('physician', item.id || item.objectID, item);
     }
     setIsOpen(false);
   };
@@ -339,6 +350,84 @@ export default function Omnibar() {
             </div>
           )}
 
+          {/* Algolia Patients (In-Place Drawer) */}
+          {algoliaResults.patients?.length > 0 && (
+            <div style={{ marginBottom: '0.75rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: '#0369a1', padding: '4px 10px', letterSpacing: '0.04em' }}>
+                👤 Patients (Open Inspector)
+              </div>
+              {algoliaResults.patients.map((pat) => (
+                <div
+                  key={pat.objectID || pat.id}
+                  onClick={() => handleSelect({ ...pat, _index: 'atlas_patients' })}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '0.6rem 0.9rem',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f9ff'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <User size={16} color="#0369a1" />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0f172a' }}>
+                        {pat.fullName || pat.name || pat.displayName || pat.email || pat.id}
+                      </span>
+                      {pat.email && (
+                        <span style={{ fontSize: '0.73rem', color: '#64748b' }}>{pat.email}</span>
+                      )}
+                    </div>
+                  </div>
+                  <ChevronRight size={14} color="#94a3b8" />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Algolia Prescriptions (In-Place Drawer) */}
+          {algoliaResults.prescriptions?.length > 0 && (
+            <div style={{ marginBottom: '0.75rem' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', color: '#2563eb', padding: '4px 10px', letterSpacing: '0.04em' }}>
+                📋 Prescriptions (Open Inspector)
+              </div>
+              {algoliaResults.prescriptions.map((rx) => (
+                <div
+                  key={rx.objectID || rx.id}
+                  onClick={() => handleSelect({ ...rx, _index: 'prescriptions' })}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '0.6rem 0.9rem',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eff6ff'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <FileText size={16} color="#2563eb" />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0f172a' }}>
+                        {rx.rxCode || rx.protocolName || rx.patientName || rx.id}
+                      </span>
+                      {(rx.patientName || rx.status) && (
+                        <span style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                          {[rx.patientName, rx.status].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <ChevronRight size={14} color="#94a3b8" />
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Quick Actions */}
           {filteredActions.length > 0 && (
             <div>
@@ -371,9 +460,34 @@ export default function Omnibar() {
             </div>
           )}
 
-          {filteredActions.length === 0 && !algoliaResults.products?.length && !algoliaResults.protocols?.length && (
+          {query.trim().length >= 2 && (
+            <div
+              onClick={() => handleSelect({ action: 'ask-atlas-ai', prompt: query.trim() })}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0.7rem 0.9rem',
+                marginTop: '0.4rem',
+                borderRadius: '10px',
+                cursor: 'pointer',
+                background: 'linear-gradient(90deg, #f5f3ff 0%, #eff6ff 100%)',
+                border: '1px solid #ddd6fe',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <Sparkles size={16} color="#7c3aed" />
+                <span style={{ fontSize: '0.86rem', fontWeight: 600, color: '#4c1d95' }}>
+                  Ask Atlas AI about &ldquo;{query.trim()}&rdquo;
+                </span>
+              </div>
+              <ChevronRight size={14} color="#7c3aed" />
+            </div>
+          )}
+
+          {filteredActions.length === 0 && !algoliaResults.products?.length && !algoliaResults.protocols?.length && !algoliaResults.patients?.length && !algoliaResults.prescriptions?.length && !query.trim() && (
             <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b', fontSize: '0.88rem' }}>
-              No matches found for "{query}".
+              No matches found for &ldquo;{query}&rdquo;.
             </div>
           )}
         </div>

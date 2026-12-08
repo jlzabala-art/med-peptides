@@ -88,6 +88,7 @@ export const GET = withApiHandler(
         linkedInError: b.linkedInError || null,
         lang: b.lang || 'en',
         pillar: b.pillar || null,
+        views: Number(b.views) || 0,
       };
     });
 

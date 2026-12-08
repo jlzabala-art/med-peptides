@@ -79,14 +79,24 @@ export default function PriceScheduleSkuTable({
     loadProducts(false);
   }, [loadProducts]);
 
-  // Distinct brand/manufacturer categories in catalog
+  // Distinct brand/manufacturer categories in catalog (case-insensitive deduplication)
   const availableBrands = useMemo(() => {
-    const set = new Set();
+    const brandMap = new Map();
+    const scoreBrandLabel = (str) => {
+      if (str !== str.toLowerCase() && str !== str.toUpperCase()) return 2; // Mixed/Title Case preferred
+      if (str === str.toUpperCase()) return 1;
+      return 0;
+    };
     products.forEach((p) => {
-      if (p.brand) set.add(p.brand);
-      else if (p.manufacturer) set.add(p.manufacturer.split(' ')[0]);
+      const raw = String(p.brand || (p.manufacturer ? p.manufacturer.split(' ')[0] : '')).trim();
+      if (!raw) return;
+      const key = raw.toLowerCase();
+      const prev = brandMap.get(key);
+      if (!prev || scoreBrandLabel(raw) > scoreBrandLabel(prev)) {
+        brandMap.set(key, raw);
+      }
     });
-    return Array.from(set).sort();
+    return Array.from(brandMap.values()).sort((a, b) => a.localeCompare(b));
   }, [products]);
 
   // Distinct clinical subcategories (e.g. Biostimulators, Fine Lines, Polynucleotides)
@@ -102,10 +112,11 @@ export default function PriceScheduleSkuTable({
     let list = products;
 
     if (selectedBrand && selectedBrand !== 'all') {
+      const targetBrand = selectedBrand.trim().toLowerCase();
       list = list.filter(
         (p) =>
-          p.brand === selectedBrand ||
-          p.manufacturer?.toLowerCase().includes(selectedBrand.toLowerCase())
+          String(p.brand || '').trim().toLowerCase() === targetBrand ||
+          p.manufacturer?.toLowerCase().includes(targetBrand)
       );
     }
 
@@ -378,22 +389,32 @@ export default function PriceScheduleSkuTable({
         width: showAdminWaterfall ? '12%' : '16%',
         sortable: true,
         sortValue: (row) => (row.inStock ? 1 : 0),
-        render: (val, row) =>
-          showAdminWaterfall ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleToggleStock(row);
-              }}
-              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-              title="Click to toggle availability in Firestore"
-            >
+        render: (val, row) => (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+            {showAdminWaterfall ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleStock(row);
+                }}
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                title={isEs ? 'Clic para cambiar disponibilidad en Firestore' : 'Click to toggle availability in Firestore'}
+              >
+                <StatusBadge status={row.inStock ? 'active' : 'draft'} />
+              </button>
+            ) : (
               <StatusBadge status={row.inStock ? 'active' : 'draft'} />
-            </button>
-          ) : (
-            <StatusBadge status={row.inStock ? 'active' : 'draft'} />
-          ),
+            )}
+            <span style={{ fontSize: 10, color: '#64748b', fontWeight: 600 }}>
+              {row.coldChain
+                ? (isEs ? '24–48h EU · 2–8°C' : '24–48h EU · 2–8°C')
+                : group?.currency === 'AED'
+                  ? (isEs ? '3–5d GCC' : '3–5d GCC')
+                  : (isEs ? '24–48h EU' : '24–48h EU')}
+            </span>
+          </div>
+        ),
       },
     ];
 
@@ -515,13 +536,18 @@ export default function PriceScheduleSkuTable({
             effectiveTier === 'clinic'
               ? (resolved.clinicPrice ?? row.pricing?.clinicPrice ?? resolved.price ?? row.price)
               : (resolved.wholesalePrice ?? row.pricing?.wholesalePrice ?? resolved.price ?? row.price);
+          const numericAmount = Number(amount);
           return (
             <div>
-              <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
-                {formatPrice(amount, group.currency)}
+              <div style={{ fontWeight: 700, fontSize: 13, color: numericAmount > 0 ? '#0f172a' : '#5f6368' }}>
+                {numericAmount > 0
+                  ? formatPrice(numericAmount, group.currency)
+                  : (isEs ? 'Bajo Pedido' : 'On Request')}
               </div>
-              <div style={{ fontSize: 10, color: '#0284c7', fontWeight: 600 }}>
-                {effectiveTier === 'clinic' ? 'Clinic Tier' : 'Wholesale Tier'}
+              <div style={{ fontSize: 10, color: numericAmount > 0 ? '#0284c7' : '#64748b', fontWeight: 600 }}>
+                {numericAmount > 0
+                  ? (effectiveTier === 'clinic' ? 'Clinic Tier' : 'Wholesale Tier')
+                  : (isEs ? 'Cotización Directa' : 'Quote Required')}
               </div>
             </div>
           );
@@ -578,10 +604,10 @@ export default function PriceScheduleSkuTable({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Live References ({filtered.length} SKUs)
+            {isEs ? `Referencias en Vivo (${filtered.length} SKUs)` : `Live References (${filtered.length} SKUs)`}
           </span>
           <span style={{ fontSize: 11, color: '#64748b' }}>
-            · Currency: <strong>{group.currency}</strong>
+            · {isEs ? 'Divisa:' : 'Currency:'} <strong>{group.currency}</strong>
           </span>
         </div>
 

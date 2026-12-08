@@ -321,33 +321,6 @@ export default function ProductDetailSidebar({
         </span>
       </div>
 
-      {pricingUrl && (
-        <div style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
-          <Link
-            href={pricingUrl}
-            style={{
-              width: '100%',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              background: '#003666',
-              color: '#ffffff',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-              textDecoration: 'none',
-              boxSizing: 'border-box',
-            }}
-          >
-            <DollarSign size={14} />
-            <span>{isEs ? 'Ver Precio Mayorista' : 'View Wholesale Price'}</span>
-            <ArrowUpRight size={13} />
-          </Link>
-        </div>
-      )}
-
       {/* Quick Section Filter (GCP / Cloud Docs style) */}
       {availableSections.length > 3 && (
         <div className="pds-toc-filter-box">

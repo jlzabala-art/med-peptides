@@ -246,6 +246,67 @@ function AiIntakeDrawerContent({ onClose }) {
   );
 }
 
+function ProtocolDrawerContent({ id, data, onClose }) {
+  const { data: docData, loading } = useFirestoreDocument('protocols', id);
+  const { openDrawer } = useDrawer();
+  const router = useRouter();
+  const protocol = docData || data || {};
+
+  if (loading && !data) {
+    return <div style={{ padding: '2rem', color: '#5f6368' }}>Loading clinical protocol...</div>;
+  }
+
+  const title = protocol.name || protocol.title || id;
+  const slug = protocol.protocol_slug || protocol.slug || id;
+
+  return (
+    <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#7c3aed', letterSpacing: '0.04em' }}>
+          Clinical Protocol
+        </div>
+        <h3 style={{ margin: '0.25rem 0 0', fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
+          {title}
+        </h3>
+        {(protocol.category || protocol.evidenceLevel) && (
+          <div style={{ fontSize: '0.8rem', color: '#5f6368', marginTop: '0.25rem' }}>
+            {[protocol.category, protocol.evidenceLevel].filter(Boolean).join(' · ')}
+          </div>
+        )}
+      </div>
+
+      {(protocol.summary || protocol.description || protocol.excerpt) && (
+        <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55, color: '#334155' }}>
+          {protocol.summary || protocol.description || protocol.excerpt}
+        </p>
+      )}
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0' }}>
+        <button
+          type="button"
+          className="gcp-btn-primary"
+          onClick={() => {
+            onClose();
+            openDrawer('rx-builder', 'new', { protocolId: id, protocolName: title });
+          }}
+        >
+          Prescribe Protocol
+        </button>
+        <button
+          type="button"
+          className="gcp-btn-secondary"
+          onClick={() => {
+            onClose();
+            router.push(`/proto/${slug}`);
+          }}
+        >
+          View Formulary Page
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function GlobalDrawerManager() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -403,6 +464,20 @@ export default function GlobalDrawerManager() {
         if (drawer.type === 'import-price-list' || drawer.type === 'scan-price-list' || drawer.type === 'import_prices') {
           return (
             <ScanPriceListWidget key={drawer.id} onClose={() => handleClose(drawer)} initialData={drawer.data} zIndex={zIndex} />
+          );
+        }
+
+        if (drawer.type === 'protocol') {
+          return (
+            <StandardDrawer
+              key={drawer.id}
+              title="Clinical Protocol Inspector"
+              isOpen={true}
+              onClose={() => handleClose(drawer)}
+              style={{ zIndex }}
+            >
+              <ProtocolDrawerContent id={drawer.resourceId} data={drawer.data} onClose={() => handleClose(drawer)} />
+            </StandardDrawer>
           );
         }
 

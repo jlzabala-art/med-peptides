@@ -212,6 +212,8 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       key={post.id}
       post={post}
       draft={drafts[post.id] ?? post.linkedinPost ?? ''}
+      hooks={ws.hooksByPost?.[post.id] || []}
+      hooksLoading={ws.hooksLoadingId === post.id}
       saveState={saveState[post.id]}
       generating={generatingIds.has(post.id)}
       publishing={publishingId === post.id || post.linkedInPublishStatus === 'publishing'}
@@ -221,6 +223,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       nextScheduleLabel={nextScheduleLabel}
       onChangeDraft={ws.updateDraft}
       onGenerate={ws.generateCopy}
+      onGenerateHooks={ws.generateHooks}
       onPublish={ws.publish}
       onToggleBlog={ws.toggleBlog}
       onDelete={(p) => ws.deletePost(p, () => setSelectedId(null))}
