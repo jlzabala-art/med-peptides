@@ -2,19 +2,43 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Check, Copy, Link as LinkIcon, Share2, Sparkles } from '@/lib/icons';
+import {
+  Bookmark,
+  Check,
+  FileDown,
+  Link as LinkIcon,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Volume2,
+} from '@/lib/icons';
 import { normalizeBlogCategory } from '@/config/blogCategories';
 import { fetchAlgoliaRecommendations, sendAlgoliaInsightsEvent } from '@/services/algolia/recommendClient';
 import BriefsSubscribeBar from './BriefsSubscribeBar';
 import './JournalSidebar.css';
 
 /**
- * ArticleContextualFooter — Replaces the generic storefront footer on /blog/[slug].
- * Provides sequential prev/next navigation within the same category, quick
- * citation/link copy + clinical standards notice, and a 1-line legal bar.
+ * ArticleContextualFooter
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Clean 2-zone post footer + Floating Blog Dock matching the platform's GCP UX:
+ * 1. Symmetric 3-column "Related Reading" grid (no internal labels or orphan boxes)
+ * 2. Compact Digest subscribe + minimal legal row
+ * 3. Floating Bottom Dock with article context, Listen, Save, PDF, Share, Standards, and Ask Atlas AI
  */
-export default function ArticleContextualFooter({ post, allPosts = [], isEs = false }) {
-  const [copied, setCopied] = useState(null); // 'link' | 'cite' | null
+export default function ArticleContextualFooter({
+  post,
+  allPosts = [],
+  isEs = false,
+  isListening = false,
+  onToggleListen = null,
+  saved = false,
+  onToggleSave = null,
+  onExportPdf = null,
+  onOpenEditorial = null,
+}) {
+  const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [recommended, setRecommended] = useState([]);
 
   useEffect(() => {
@@ -39,28 +63,53 @@ export default function ArticleContextualFooter({ post, allPosts = [], isEs = fa
     };
   }, [post?.slug, post?.category, post?.title]);
 
-  const { prevPost, nextPost } = useMemo(() => {
+  // Unified symmetric 3-column Related Reading list (combine Algolia + same-category posts)
+  const relatedCards = useMemo(() => {
+    const seen = new Set([post?.slug]);
+    const out = [];
+
+    for (const item of recommended) {
+      const slug = item.slug || item.objectID;
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug);
+      out.push({
+        key: slug,
+        href: item.url || `/blog/${slug}`,
+        title: item.title || item.name || slug,
+        category: item.category || (isEs ? 'Artículo' : 'Article'),
+      });
+      if (out.length >= 3) return out;
+    }
+
     const published = (allPosts || []).filter((p) => p && p.status !== 'draft' && p.slug);
     const currentCatId = normalizeBlogCategory(post?.category).id;
-    const sameCat = published.filter((p) => normalizeBlogCategory(p.category).id === currentCatId);
-    const pool = sameCat.length >= 2 ? sameCat : published;
-    const idx = pool.findIndex((p) => p.slug === post?.slug);
-    if (idx === -1) return { prevPost: null, nextPost: null };
-    return {
-      prevPost: idx > 0 ? pool[idx - 1] : null,
-      nextPost: idx < pool.length - 1 ? pool[idx + 1] : null,
-    };
-  }, [allPosts, post?.slug, post?.category]);
+    const ordered = [
+      ...published.filter((p) => normalizeBlogCategory(p.category).id === currentCatId),
+      ...published,
+    ];
+    for (const p of ordered) {
+      if (seen.has(p.slug)) continue;
+      seen.add(p.slug);
+      const c = normalizeBlogCategory(p.category);
+      out.push({
+        key: p.slug,
+        href: `/blog/${p.slug}`,
+        title: p.title,
+        category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
+      });
+      if (out.length >= 3) break;
+    }
+    return out;
+  }, [recommended, allPosts, post?.slug, post?.category, isEs]);
 
   const canonicalUrl = `https://www.atlashealth-services.com/blog/${post?.slug || ''}`;
-  const year = post?.publishDate ? new Date(post.publishDate).getFullYear() : new Date().getFullYear();
-  const citation = `${post?.author || 'Atlas'} (${year}). "${post?.title || ''}". Atlas Blog. ${canonicalUrl}`;
 
-  const copyText = (text, kind) => {
+  const copyLink = () => {
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(kind);
-      setTimeout(() => setCopied(null), 2200);
+    navigator.clipboard.writeText(canonicalUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+      setShareOpen(false);
     }).catch(() => {});
   };
 
@@ -81,182 +130,252 @@ export default function ArticleContextualFooter({ post, allPosts = [], isEs = fa
   };
 
   return (
-    <footer className="acf-root" aria-label="Article navigation and clinical citation">
-      <div className="acf-inner">
-        {recommended.length > 0 && (
-          <div
+    <>
+      <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 92 }}>
+        <div className="acf-inner">
+          {relatedCards.length > 0 && (
+            <div
+              style={{
+                background: '#ffffff',
+                border: '1px solid #dadce0',
+                borderRadius: '12px',
+                padding: '16px 18px',
+                marginBottom: '16px',
+              }}
+            >
+              <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>
+                {isEs ? 'Lecturas Relacionadas' : 'Related Reading'}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                {relatedCards.map((card) => (
+                  <Link
+                    key={card.key}
+                    href={card.href}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      padding: '12px 14px',
+                      borderRadius: '8px',
+                      background: '#f8f9fa',
+                      border: '1px solid #dadce0',
+                      textDecoration: 'none',
+                      color: '#202124',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.86rem', fontWeight: 700, lineHeight: 1.38, marginBottom: '6px' }}>
+                      {card.title}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: '#5f6368', fontWeight: 600 }}>
+                      {isEs ? 'Leer artículo →' : 'Read article →'}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <BriefsSubscribeBar isEs={isEs} source={`post:${post?.slug || 'unknown'}`} />
+
+          <div className="acf-legal">
+            <span>© {new Date().getFullYear()} Atlas Health Services · Atlas Blog</span>
+            <div className="acf-legal-links">
+              {post?.linkedInShared && post?.linkedInPostId && (
+                <a href={`https://www.linkedin.com/feed/update/${post.linkedInPostId}`} target="_blank" rel="noopener noreferrer">
+                  {isEs ? 'Ver en LinkedIn ↗' : 'View on LinkedIn ↗'}
+                </a>
+              )}
+              <Link href="/blog">{isEs ? 'Todos los Artículos' : 'All Articles'}</Link>
+              <Link href="/discover">{isEs ? 'Explorar' : 'Discover'}</Link>
+              <Link href="/privacy">{isEs ? 'Privacidad' : 'Privacy'}</Link>
+              <Link href="/terms">{isEs ? 'Términos' : 'Terms'}</Link>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* ── Floating Blog Context Dock (matches /p/* and /pricing/* GCP UX) ── */}
+      <div
+        role="region"
+        aria-label="Article quick actions"
+        style={{
+          position: 'fixed',
+          bottom: 14,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 90,
+          width: 'min(940px, calc(100% - 24px))',
+          background: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid #dadce0',
+          borderRadius: 14,
+          boxShadow: '0 8px 28px rgba(15, 23, 42, 0.12)',
+          padding: '8px 12px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 200px' }}>
+          <span
             style={{
-              background: '#ffffff',
-              border: '1px solid #dadce0',
-              borderRadius: '12px',
-              padding: '16px 18px',
-              marginBottom: '16px',
+              fontSize: '0.66rem',
+              fontWeight: 800,
+              color: '#1a73e8',
+              background: '#e8f0fe',
+              padding: '2px 7px',
+              borderRadius: 6,
+              letterSpacing: '0.04em',
+              flexShrink: 0,
             }}
           >
-            <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '10px' }}>
-              {isEs ? 'Lecturas Recomendadas (Algolia Recommend)' : 'Recommended Reading (Algolia Recommend)'}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-              {recommended.map((item) => (
-                <Link
-                  key={item.objectID}
-                  href={item.url || `/blog/${item.slug || item.objectID}`}
-                  style={{
-                    display: 'block',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    background: '#f8f9fa',
-                    border: '1px solid #dadce0',
-                    textDecoration: 'none',
-                    color: '#202124',
-                  }}
-                >
-                  <div style={{ fontSize: '0.84rem', fontWeight: 700, lineHeight: 1.35, marginBottom: '4px' }}>
-                    {item.title || item.name || item.objectID}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#5f6368' }}>
-                    {item.category || (isEs ? 'Artículo Clínico' : 'Clinical Article')} →
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {(prevPost || nextPost) && (
-          <nav className="acf-nav" aria-label="Adjacent articles">
-            {prevPost ? (
-              <Link href={`/blog/${prevPost.slug}`} className="acf-nav-card">
-                <span className="acf-nav-dir"><ArrowLeft size={13} /> {isEs ? 'Anterior' : 'Previous'}</span>
-                <span className="acf-nav-title">{prevPost.title}</span>
-                <span className="acf-nav-cat">{(() => { const c = normalizeBlogCategory(prevPost.category); return isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel; })()}</span>
-              </Link>
-            ) : <div />}
-
-            {nextPost && (
-              <Link href={`/blog/${nextPost.slug}`} className="acf-nav-card is-next">
-                <span className="acf-nav-dir">{isEs ? 'Siguiente' : 'Next'} <ArrowRight size={13} /></span>
-                <span className="acf-nav-title">{nextPost.title}</span>
-                <span className="acf-nav-cat">{(() => { const c = normalizeBlogCategory(nextPost.category); return isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel; })()}</span>
-              </Link>
-            )}
-          </nav>
-        )}
-
-        <div className="acf-cite">
-          <div style={{ maxWidth: '640px', lineHeight: 1.5 }}>
-            <strong style={{ color: '#202124' }}>{isEs ? 'Compartir y Estándares:' : 'Share & Editorial Note:'}</strong>{' '}
-            {isEs
-              ? 'Contenido divulgativo basado en evidencia científica. No sustituye el consejo médico.'
-              : 'Evidence-based educational content for general wellness and research. Non-diagnostic.'}
-          </div>
-          <div className="acf-cite-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(`${post?.title || 'Atlas Blog'} — ${canonicalUrl}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="acf-cite-btn"
-              style={{ textDecoration: 'none' }}
-            >
-              <Share2 size={13} />
-              WhatsApp
-            </a>
-            <a
-              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalUrl)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="acf-cite-btn"
-              style={{ textDecoration: 'none' }}
-            >
-              <Share2 size={13} />
-              LinkedIn
-            </a>
-            <button type="button" className="acf-cite-btn" onClick={() => copyText(canonicalUrl, 'link')}>
-              {copied === 'link' ? <Check size={13} color="#16a34a" /> : <LinkIcon size={13} />}
-              {copied === 'link' ? (isEs ? 'Enlace copiado' : 'Link copied') : (isEs ? 'Copiar enlace' : 'Copy link')}
-            </button>
-            <button type="button" className="acf-cite-btn" onClick={() => copyText(citation, 'cite')}>
-              {copied === 'cite' ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-              {copied === 'cite' ? (isEs ? 'Cita copiada' : 'Citation copied') : (isEs ? 'Copiar cita' : 'Copy citation')}
-            </button>
-          </div>
+            ATLAS BLOG
+          </span>
+          <span
+            style={{
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              color: '#202124',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+            title={post?.title || ''}
+          >
+            {post?.title || ''}
+          </span>
         </div>
 
-        {/* Blog-Contextual Atlas AI Box (5 free queries without registration) */}
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #dadce0',
-            borderRadius: '12px',
-            padding: '18px 20px',
-            marginBottom: '16px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '14px',
-            boxShadow: '0 1px 2px rgba(60, 64, 67, 0.08)',
-          }}
-        >
-          <div style={{ maxWidth: '640px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', fontWeight: 700, color: '#1a73e8' }}>
-                <Sparkles size={14} />
-                {isEs ? 'ASISTENTE ATLAS AI · CONTEXTO DEL ARTÍCULO' : 'ATLAS AI · ARTICLE CONTEXT'}
-              </span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#e8f0fe', color: '#1967d2' }}>
-                {isEs ? '5 consultas gratuitas sin registrarse' : '5 free queries without registration'}
-              </span>
-            </div>
-            <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#202124', marginBottom: '2px' }}>
-              {isEs
-                ? `¿Dudas sobre "${post?.title || 'este artículo'}"?`
-                : `Questions about "${post?.title || 'this article'}"?`}
-            </div>
-            <div style={{ fontSize: '0.82rem', color: '#5f6368' }}>
-              {isEs
-                ? 'Pregunta a Atlas AI sobre cualquier concepto o evidencia citada en este artículo.'
-                : 'Ask Atlas AI about any concept, mechanism, or cited study in this article.'}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', position: 'relative' }}>
+          {onToggleListen && (
             <button
               type="button"
-              onClick={handleOpenArticleAi}
-              className="gcp-btn-primary"
-              style={{ minHeight: '44px', padding: '0 16px', fontSize: '0.84rem' }}
-            >
-              <Sparkles size={14} />
-              {isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI'}
-            </button>
-            <Link
-              href="/auth?tab=register"
               className="gcp-btn-secondary"
-              style={{ minHeight: '44px', padding: '0 14px', fontSize: '0.84rem', display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}
+              onClick={onToggleListen}
+              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              {isEs ? 'Crear cuenta gratis' : 'Sign up free'}
-            </Link>
-          </div>
-        </div>
+              {isListening ? <Square size={12} /> : <Volume2 size={13} />}
+              <span>{isListening ? (isEs ? 'Detener' : 'Stop') : (isEs ? 'Escuchar' : 'Listen')}</span>
+            </button>
+          )}
+          {onToggleSave && (
+            <button
+              type="button"
+              className="gcp-btn-secondary"
+              onClick={onToggleSave}
+              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              <Bookmark size={13} fill={saved ? 'currentColor' : 'none'} />
+              <span>{saved ? (isEs ? 'Guardado' : 'Saved') : (isEs ? 'Guardar' : 'Save')}</span>
+            </button>
+          )}
+          {onExportPdf && (
+            <button
+              type="button"
+              className="gcp-btn-secondary"
+              onClick={onExportPdf}
+              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              <FileDown size={13} />
+              <span>PDF</span>
+            </button>
+          )}
+          {onOpenEditorial && (
+            <button
+              type="button"
+              className="gcp-btn-secondary"
+              onClick={onOpenEditorial}
+              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              <ShieldCheck size={13} />
+              <span>{isEs ? 'Estándares' : 'Standards'}</span>
+            </button>
+          )}
 
-        <BriefsSubscribeBar isEs={isEs} source={`post:${post?.slug || 'unknown'}`} />
-
-        <div className="acf-legal">
-          <span>© {new Date().getFullYear()} Atlas Health Services · Atlas Blog</span>
-          <div className="acf-legal-links">
-            {post?.linkedInShared && post?.linkedInPostId && (
-              <a href={`https://www.linkedin.com/feed/update/${post.linkedInPostId}`} target="_blank" rel="noopener noreferrer">
-                {isEs ? 'Ver en LinkedIn ↗' : 'View on LinkedIn ↗'}
-              </a>
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="gcp-btn-secondary"
+              onClick={() => setShareOpen((v) => !v)}
+              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              {copied ? <Check size={13} color="#16a34a" /> : <Share2 size={13} />}
+              <span>{copied ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share')}</span>
+            </button>
+            {shareOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  bottom: 'calc(100% + 8px)',
+                  background: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: 10,
+                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
+                  padding: 8,
+                  minWidth: 165,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  zIndex: 110,
+                }}
+              >
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`${post?.title || 'Atlas Blog'} — ${canonicalUrl}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareOpen(false)}
+                  style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', textDecoration: 'none', padding: '5px 8px', borderRadius: 6, background: '#f8f9fa' }}
+                >
+                  WhatsApp ↗
+                </a>
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShareOpen(false)}
+                  style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', textDecoration: 'none', padding: '5px 8px', borderRadius: 6, background: '#f8f9fa' }}
+                >
+                  LinkedIn ↗
+                </a>
+                <button
+                  type="button"
+                  onClick={copyLink}
+                  style={{
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    color: '#1a73e8',
+                    border: 'none',
+                    background: '#e8f0fe',
+                    padding: '6px 8px',
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    textAlign: 'left',
+                  }}
+                >
+                  <LinkIcon size={12} />
+                  <span>{isEs ? 'Copiar enlace' : 'Copy link'}</span>
+                </button>
+              </div>
             )}
-            <Link href="/blog">{isEs ? 'Todos los Artículos' : 'All Articles'}</Link>
-            <Link href="/discover">{isEs ? 'Explorar' : 'Discover'}</Link>
-            <Link href="/privacy">{isEs ? 'Privacidad' : 'Privacy'}</Link>
-            <Link href="/terms">{isEs ? 'Términos' : 'Terms'}</Link>
           </div>
+
+          <button
+            type="button"
+            className="gcp-btn-primary"
+            onClick={handleOpenArticleAi}
+            style={{ minHeight: 34, padding: '4px 12px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+          >
+            <Sparkles size={13} />
+            <span>{isEs ? 'Ask Atlas AI' : 'Ask Atlas AI'}</span>
+          </button>
         </div>
       </div>
-    </footer>
+    </>
   );
 }

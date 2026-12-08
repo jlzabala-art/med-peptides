@@ -756,7 +756,7 @@ useEffect(() => {
           </div>
           <h1 className="jrn-post-title" style={{ maxWidth: '100%', width: '100%' }}>{post.title}</h1>
           {post.excerpt && <p className="jrn-post-excerpt" style={{ maxWidth: '100%', width: '100%' }}>{post.excerpt}</p>}
-          <div className="jrn-post-meta" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px 16px' }}>
+          <div className="jrn-post-meta" style={{ flexWrap: 'wrap', gap: '10px 16px' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Calendar size={15} />
@@ -780,24 +780,6 @@ useEffect(() => {
                 <User size={15} />
                 {isEs ? `Por ${post.author || 'Atlas'}` : `By ${post.author || 'Atlas'}`}
               </span>
-            </div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="gcp-btn-secondary" onClick={toggleListenSummary} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                {isListening ? <Square size={12} /> : <Volume2 size={13} />}
-                <span>{isListening ? (isEs ? 'Detener' : 'Stop') : (isEs ? 'Escuchar (30s)' : 'Listen (30s)')}</span>
-              </button>
-              <button type="button" className="gcp-btn-secondary" onClick={() => toggleSaved(post.slug)} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Bookmark size={13} fill={isSaved(post.slug) ? 'currentColor' : 'none'} />
-                <span>{isSaved(post.slug) ? (isEs ? 'Guardado' : 'Saved') : (isEs ? 'Guardar' : 'Save')}</span>
-              </button>
-              <button type="button" className="gcp-btn-secondary" onClick={() => exportBlogBriefPdf(post, { isEs })} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <FileDown size={13} />
-                <span>{isEs ? 'Exportar PDF' : 'Export PDF'}</span>
-              </button>
-              <button type="button" className="gcp-btn-secondary" onClick={() => setShowEditorialDrawer(true)} style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <ShieldCheck size={13} />
-                <span>{isEs ? 'Estándares' : 'Editorial Standards'}</span>
-              </button>
             </div>
           </div>
         </div>
@@ -1321,7 +1303,17 @@ useEffect(() => {
           </div>
         </div>
       </GcpSideDrawer>
-      <ArticleContextualFooter post={post} allPosts={blogPosts} isEs={isEs} />
+      <ArticleContextualFooter
+        post={post}
+        allPosts={blogPosts}
+        isEs={isEs}
+        isListening={isListening}
+        onToggleListen={toggleListenSummary}
+        saved={isSaved(post.slug)}
+        onToggleSave={() => toggleSaved(post.slug)}
+        onExportPdf={() => exportBlogBriefPdf(post, { isEs })}
+        onOpenEditorial={() => setShowEditorialDrawer(true)}
+      />
     </div>
   );
 }
