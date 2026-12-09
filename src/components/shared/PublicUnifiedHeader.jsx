@@ -904,7 +904,7 @@ export default function PublicUnifiedHeader({
               </button>
 
               {(() => {
-                const roleHome = getRoleHome(userProfile);
+                const roleHome = getRoleHome(null, activeRole);
                 if (!user || !roleHome.isPortal) return null;
                 return (
                   <Link
