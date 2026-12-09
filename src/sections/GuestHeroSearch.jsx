@@ -114,7 +114,7 @@ export default function GuestHeroSearch({
             </Link>
           </div>
         )}
-        {/* Before profile selection: Show clean Profile Selector (no search until chosen) */}
+        {/* Before profile selection: Intro Hero explaining Atlas Health Services + Secondary Compact Profile Selector */}
         {!audience ? (
           <div style={{ padding: '4px 0 4px' }}>
             <span
@@ -126,84 +126,141 @@ export default function GuestHeroSearch({
                 borderRadius: '999px',
                 background: '#e8f0fe',
                 color: '#1967d2',
-                fontSize: '0.73rem',
+                fontSize: '0.72rem',
                 fontWeight: 700,
-                marginBottom: '12px',
+                letterSpacing: '0.03em',
+                marginBottom: '10px',
               }}
             >
-              ATLAS HEALTH SERVICES
+              {isEs ? 'ATLAS HEALTH SERVICES · PLATAFORMA DE LONGEVIDAD DE PRECISIÓN' : 'ATLAS HEALTH SERVICES · PRECISION LONGEVITY PLATFORM'}
             </span>
             <h1
               style={{
                 fontWeight: 800,
-                fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
-                margin: '0 0 8px',
+                fontSize: 'clamp(1.65rem, 3.6vw, 2.35rem)',
+                margin: '0 0 10px',
                 letterSpacing: '-0.025em',
                 color: '#202124',
                 lineHeight: 1.18,
+                maxWidth: '820px',
+                marginLeft: 'auto',
+                marginRight: 'auto',
               }}
             >
-              {isEs ? 'Selecciona tu perfil para continuar' : 'Select your profile to continue'}
+              {isEs
+                ? 'Genómica, Biomarcadores, Formulación Magistral EU GMP y Protocolos con Péptidos'
+                : 'Precision Genomics, Biomarkers, EU GMP Compounding & Peptide Workflows'}
             </h1>
             <p
               style={{
                 color: '#5f6368',
                 fontSize: '0.94rem',
-                maxWidth: '580px',
-                margin: '0 auto 20px',
-                lineHeight: 1.5,
+                maxWidth: '720px',
+                margin: '0 auto 14px',
+                lineHeight: 1.55,
               }}
             >
               {isEs
-                ? 'Elige cómo accedes a Atlas para mostrar únicamente las herramientas, buscador y flujos relevantes para ti.'
-                : 'Choose how you use Atlas so we show only the workflows, search scope, and tools relevant to your role.'}
+                ? 'Atlas Health Services conecta en un único entorno tests genéticos de bienestar (24Genomics), biomarcadores capilares (Bloodo DBS), suplementación magistral personalizada (118 activos), línea bioactiva Colway y operativa clínica verificada para médicos, pacientes, farmacias y proveedores.'
+                : 'Atlas Health Services connects wellness genetic panels (24Genomics), capillary DBS biomarkers (Bloodo), personalized EU GMP supplement compounding (118 actives), Colway bio-actives, and verified clinical workflows for physicians, patients, pharmacies, and suppliers.'}
             </p>
 
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: '14px',
-                textAlign: 'left',
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: '8px',
+                marginBottom: '20px',
               }}
             >
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setAudience(tab.id)}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      padding: '20px',
-                      borderRadius: '12px',
-                      background: '#ffffff',
-                      border: '1px solid #dadce0',
-                      boxShadow: '0 1px 2px rgba(60, 64, 67, 0.08)',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                      minHeight: '140px',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: '#1a73e8', fontWeight: 700, fontSize: '1rem' }}>
-                        <Icon size={18} />
-                        <span>{tab.label}</span>
+              {(isEs
+                ? ['Formulación Magistral EU GMP', 'Genómica & Biomarcadores DBS', 'Red Clínica y B2B Verificada']
+                : ['EU GMP Custom Compounding', 'Genomics & DBS Biomarkers', 'Verified Clinical & B2B Network']
+              ).map((pill) => (
+                <span
+                  key={pill}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '4px 11px',
+                    borderRadius: '999px',
+                    background: '#ffffff',
+                    border: '1px solid #dadce0',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    color: '#3c4043',
+                  }}
+                >
+                  <CheckCircle2 size={12} color="#16a34a" />
+                  {pill}
+                </span>
+              ))}
+            </div>
+
+            <div style={{ borderTop: '1px solid #e8eaed', paddingTop: '16px' }}>
+              <div
+                style={{
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  color: '#5f6368',
+                  marginBottom: '10px',
+                }}
+              >
+                {isEs
+                  ? 'Personaliza tu vista · Elige un perfil (opcional)'
+                  : 'Personalize your view · Choose a profile (optional)'}
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '10px',
+                  textAlign: 'left',
+                }}
+              >
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setAudience(tab.id)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        padding: '13px 15px',
+                        borderRadius: '10px',
+                        background: '#ffffff',
+                        border: '1px solid #dadce0',
+                        boxShadow: '0 1px 2px rgba(60, 64, 67, 0.05)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        minHeight: '96px',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '4px', color: '#1a73e8', fontWeight: 700, fontSize: '0.9rem' }}>
+                          <Icon size={16} />
+                          <span>{tab.label}</span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.4 }}>
+                          {tab.shortDesc}
+                        </p>
                       </div>
-                      <p style={{ margin: 0, fontSize: '0.84rem', color: '#5f6368', lineHeight: 1.48 }}>
-                        {tab.shortDesc}
-                      </p>
-                    </div>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', fontWeight: 600, color: '#1a73e8' }}>
-                      {isEs ? 'Entrar a este perfil' : 'Enter this profile'} <ArrowRight size={14} />
-                    </span>
-                  </button>
-                );
-              })}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', fontWeight: 600, color: '#1a73e8' }}>
+                        {isEs ? 'Entrar a este perfil' : 'Enter profile'} <ArrowRight size={13} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         ) : (
