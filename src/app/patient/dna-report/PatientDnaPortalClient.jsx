@@ -970,7 +970,7 @@ export default function PatientDnaPortalClient({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 auto' }}>
             <a
               href={roleHome.href}
-              title={isEs ? `Ir a ${roleHome.labelEs}` : `Go to ${roleHome.labelEn}`}
+              title={selectedLanguage === 'es' ? `Ir a ${roleHome.labelEs}` : `Go to ${roleHome.labelEn}`}
               style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: 'inherit' }}
             >
                   <div
