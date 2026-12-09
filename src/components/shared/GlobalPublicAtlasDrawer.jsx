@@ -247,6 +247,18 @@ export default function GlobalPublicAtlasDrawer() {
       };
     }
 
+    if (pathname === '/' || pathname.startsWith('/blog')) {
+      return {
+        contextType: 'catalog',
+        storageKey: pathname.startsWith('/blog/') ? `blog-${pathname.split('/').pop()}` : 'blog-home',
+        contextAnchor: {
+          sectionTitle: pathname.startsWith('/blog') ? 'Atlas Clinical Research Journal' : 'Atlas Health Services · Precision Medicine & Longevity',
+          keyActives: 'Precision Nutrition (24Genomics × GeneBites®), Trichology (TrichoTest™), Cellular Longevity (NAD+, Telomeres & Research Peptides)',
+          mechanisms: 'Evidence-based clinical education, genetic & biomarker diagnostics, and role-aware scientific guidance.',
+        },
+      };
+    }
+
     const fallbackTitle = resolveFallbackContextTitle(
       pathname,
       typeof document !== 'undefined' ? (document.title || '').split('|')[0].trim() : ''

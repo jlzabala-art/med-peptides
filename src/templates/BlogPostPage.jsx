@@ -31,7 +31,7 @@ import { useProtocols } from '../hooks/shared/useProtocols';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import JournalSidebar, { MobileArticleToc } from '@/components/blog/JournalSidebar';
 import ArticleContextualFooter from '@/components/blog/ArticleContextualFooter';
-import ClinicalTakeawayBox from '@/components/blog/ClinicalTakeawayBox';
+import ClinicalTakeawayBox, { ArticleAiPromptsBox } from '@/components/blog/ClinicalTakeawayBox';
 import InlineReferencedCompounds from '@/components/blog/InlineReferencedCompounds';
 import DataTable from '@/components/ui/DataTable';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
@@ -450,11 +450,33 @@ export default function BlogPostPage() {
     }
     return rawPost;
   }, [rawPost, isEs]);
-useEffect(() => {
-  if (slug) {
-    trackBlogView(slug);
-  }
-}, [slug]);
+  useEffect(() => {
+    if (slug) {
+      trackBlogView(slug);
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    if (!post || typeof window === 'undefined') return;
+    const bodySnippet = Array.isArray(post.body)
+      ? post.body.map((b) => b.content || (Array.isArray(b.items) ? b.items.join(' · ') : '')).filter(Boolean).join(' ').slice(0, 1400)
+      : '';
+    window.dispatchEvent(
+      new CustomEvent('set-public-atlas-context', {
+        detail: {
+          contextType: 'catalog',
+          storageKey: `blog-${post.slug}`,
+          lang: isEs ? 'es' : 'en',
+          contextAnchor: {
+            sectionTitle: post.title,
+            keyActives: Array.isArray(post.tags) && post.tags.length ? post.tags.join(', ') : (post.category || 'Atlas Blog'),
+            mechanisms: [post.excerpt || '', bodySnippet].filter(Boolean).join(' — '),
+            suggestedQuestions: Array.isArray(post.clinicalAIQuestions) ? post.clinicalAIQuestions : [],
+          },
+        },
+      })
+    );
+  }, [post, isEs]);
 
   // Find related posts from slugs
   const relatedPosts = useMemo(() => {
@@ -1071,6 +1093,8 @@ useEffect(() => {
               }
               });
             })()}
+
+            <ArticleAiPromptsBox post={post} isEs={isEs} />
 
             <InlineReferencedCompounds post={post} links={post.relatedLinks} isEs={isEs} />
 

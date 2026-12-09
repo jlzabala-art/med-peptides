@@ -269,17 +269,29 @@ export default function PublicAtlasAIDrawer({
     };
   }, [isGlobalFallback]);
 
-  // Global event listener to open drawer with pre-filled inquiry from publication cards
+  const sendMessageRef = useRef(null);
+
+  // Global event listener to open drawer with pre-filled inquiry from publication cards, header, or blog chips
   useEffect(() => {
     const handleOpen = (e) => {
       if (isGlobalFallback && typeof window !== 'undefined' && (window.__publicAtlasPageMounted > 0 || window.location.pathname.startsWith('/rx/'))) {
         return;
       }
       setInternalIsOpen(true);
-      const incomingPrompt = e.detail?.initialQuery || e.detail?.initialPrompt || e.detail?.query;
+      const incomingPrompt = e.detail?.initialQuery || e.detail?.initialPrompt || e.detail?.query || e.detail?.message;
       if (incomingPrompt) {
-        setMessage(incomingPrompt);
         setActiveTab('chat');
+        if (e.detail?.autoSend) {
+          setTimeout(() => {
+            if (typeof sendMessageRef.current === 'function') {
+              sendMessageRef.current(incomingPrompt);
+            } else {
+              setMessage(incomingPrompt);
+            }
+          }, 90);
+        } else {
+          setMessage(incomingPrompt);
+        }
       }
     };
     const handleGlobalClose = () => {
@@ -288,6 +300,9 @@ export default function PublicAtlasAIDrawer({
       if (onCloseProp) onCloseProp();
     };
     window.addEventListener('open-public-atlas-ai', handleOpen);
+    window.addEventListener('open-clinical-ai', handleOpen);
+    window.addEventListener('open-atlas-ai', handleOpen);
+    window.addEventListener('open-atlas-ai-drawer', handleOpen);
     window.addEventListener('close-public-atlas-ai', handleGlobalClose);
     const handleKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
@@ -300,6 +315,9 @@ export default function PublicAtlasAIDrawer({
     window.addEventListener('keydown', handleKey);
     return () => {
       window.removeEventListener('open-public-atlas-ai', handleOpen);
+      window.removeEventListener('open-clinical-ai', handleOpen);
+      window.removeEventListener('open-atlas-ai', handleOpen);
+      window.removeEventListener('open-atlas-ai-drawer', handleOpen);
       window.removeEventListener('close-public-atlas-ai', handleGlobalClose);
       window.removeEventListener('keydown', handleKey);
     };
@@ -666,6 +684,7 @@ export default function PublicAtlasAIDrawer({
       setIsLoading(false);
     }
   };
+  sendMessageRef.current = handleSendMessage;
 
   // ── Metric Highlight Helper (Avoids splitting slash ratios like 6/9 or 15/22.5 mg) ──
   const METRIC_REGEX = /(≥\s*\d+(?:\.\d+)?%|\d+(?:\.\d+)?%|[-−]?\d+(?:\.\d+)?\s*(?:°C|°F)|\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*(?:°C|°F)|\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*(?:mL|mg|mcg|µg)|(?<![/\d])\b\d+(?:\.\d+)?\s*(?:mL|mg|mcg|µg)\b|\bRP-HPLC\b|\bLC-MS\b|\bESI-MS\b|\b0\.9%\s+benzyl\s+alcohol\b|\bU-100\b|\b\d+\s*(?:days|months|hours|weeks|years)\b|\[PubMed:\s*\d+[^\]]*\]|\[Clinical[^\]]*\])/gi;
