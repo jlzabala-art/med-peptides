@@ -295,6 +295,11 @@ export default function SharedCatalogProductCard({
                         ) : (
                           <span style={{ color: '#16a34a', fontWeight: 600 }}>🟢 In Stock</span>
                         )}
+                        {v.warehouseStock?.uk?.available && (
+                          <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 4, padding: '1px 5px', fontSize: '0.68rem', fontWeight: 700 }}>
+                            UK Stock
+                          </span>
+                        )}
                         <span>•</span>
                         <a
                           href={`/p/${encodeURIComponent(prod.slug || prod.id)}?supplier=${resolvedSupplier}${v.dosage ? `&dose=${encodeURIComponent(v.dosage)}` : ''}${v.presentation ? `&presentation=${encodeURIComponent(v.presentation)}` : ''}${catalogContextQuery}`}
@@ -788,6 +793,11 @@ export default function SharedCatalogProductCard({
                         <span style={{ color: '#d97706', fontWeight: 600 }}>🟡 On Demand (3–7 Days)</span>
                       ) : (
                         <span style={{ color: '#16a34a', fontWeight: 600 }}>🟢 In Stock</span>
+                      )}
+                      {v.warehouseStock?.uk?.available && (
+                        <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 4, padding: '1px 5px', fontSize: '0.68rem', fontWeight: 700 }}>
+                          UK Stock
+                        </span>
                       )}
                       <span>•</span>
                       <a

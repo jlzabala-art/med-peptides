@@ -67,7 +67,9 @@ export default function VariantDetailsModal({
             const rawName = data.companyName || data.name || d.id;
             const cleanName = rawName.replace(/\s+(eur|usd|aed|r\$)$/i, '').trim();
             if (data.warehouses && data.warehouses.length > 0) {
-              dataMap[cleanName] = data.warehouses;
+              dataMap[cleanName] = data.warehouses
+                .map((wh) => (typeof wh === 'string' ? wh : (wh?.name || wh?.hubLocation || wh?.code || wh?.id || '')))
+                .filter(Boolean);
             }
             return cleanName;
           });

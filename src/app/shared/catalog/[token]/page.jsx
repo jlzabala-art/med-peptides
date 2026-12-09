@@ -741,6 +741,8 @@ export default async function SharedCatalogPage({ params }) {
         route: v.route || null, // Phase 3 route filter support
         purity: isCosmeticOrHair ? (v.purity || null) : (v.purity || data.purity || '≥ 99.0% (HPLC Verified)'),
         stock: inStock ? stockQty : 0,
+        stockType: v.warehouseStock?.uk?.available ? 'in_stock' : (v.stockType || data.stockType || null),
+        warehouseStock: v.warehouseStock || null,
         coaUrl: v.coaUrl || data.coaUrl || null,
         price: unitPrice > 0 ? Number(unitPrice.toFixed(2)) : 0,
         tier10UnitPrice: tier10UnitPrice ? Number(tier10UnitPrice.toFixed(2)) : null,

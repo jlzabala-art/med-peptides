@@ -828,12 +828,19 @@ export default function SupplierDetail({ w, onClose, onUpdate, initialVariantId 
                         { name: 'warehouses', label: 'Configured Warehouses (Comma-separated)', type: 'text', placeholder: 'e.g. Polonia, USA, HK' },
                       ]}
                       initialData={{
-                        warehouses: Array.isArray(w.warehouses) ? w.warehouses.join(', ') : '',
+                        warehouses: Array.isArray(w.warehouses)
+                          ? w.warehouses.map(item => (typeof item === 'string' ? item : (item?.name || item?.hubLocation || item?.code || item?.id || ''))).filter(Boolean).join(', ')
+                          : '',
                       }}
                       initialMode="view"
                       onSubmit={(data) => {
-                         const val = (data.warehouses || '').split(',').map(s => s.trim()).filter(Boolean);
-                         return onUpdate(w.id, { warehouses: val }).then(() => toast.success("Fulfillment configuration updated."));
+                         const labels = (data.warehouses || '').split(',').map(s => s.trim()).filter(Boolean);
+                         const existing = Array.isArray(w.warehouses) ? w.warehouses : [];
+                         const nextWarehouses = labels.map((lbl) => {
+                           const match = existing.find(e => typeof e === 'object' && (e.name === lbl || e.code === lbl || e.id === lbl || e.hubLocation === lbl));
+                           return match || { id: lbl.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: lbl, hubLocation: lbl, status: 'active' };
+                         });
+                         return onUpdate(w.id, { warehouses: nextWarehouses, hasMultiWarehouse: nextWarehouses.length > 1 }).then(() => toast.success("Fulfillment configuration updated."));
                       }}
                       submitLabel="Save Fulfillment Config"
                       customHeader={

@@ -21,10 +21,32 @@ export const SUPPLIER_HUBS = {
     region: 'EU',
     warehouses: [
       { id: 'poland', city: 'Warsaw, Poland', country: 'PL', isDefault: true },
+      { id: 'uk', city: 'London, United Kingdom', country: 'UK', isDefault: false },
+      { id: 'usa', city: 'Arizona, USA', country: 'US', isDefault: false },
       { id: 'hongkong', city: 'Hong Kong', country: 'HK', isDefault: false },
       { id: 'shenzhen', city: 'Shenzhen, China', country: 'CN', isDefault: false },
     ],
     options: [
+      {
+        id: 'uk_domestic_cold',
+        name: 'UK Domestic Cold-Chain Express (Royal Mail / DPD UK)',
+        courier: 'DPD UK / Royal Mail Special Delivery',
+        transitTime: '1–2 days',
+        isCold: true,
+        baseCost: 18,
+        defaultForCold: false,
+        warehouseId: 'uk',
+      },
+      {
+        id: 'us_domestic_priority',
+        name: 'USA Domestic Priority (USPS / FedEx)',
+        courier: 'USPS Priority / FedEx 2Day',
+        transitTime: '2–3 days',
+        isCold: false,
+        baseCost: 20,
+        defaultForAmbient: false,
+        warehouseId: 'usa',
+      },
       {
         id: 'pl_express_cold',
         name: 'Poland EU Express (Pharma-grade packaging)',
