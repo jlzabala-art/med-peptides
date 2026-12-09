@@ -422,6 +422,12 @@ export default function SupplementCompoundingShowcase() {
             padding: 0 10px;
             font-size: 0.78rem;
           }
+          .scs-trust-cell {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            padding: 10px 12px;
+          }
         }
       `}</style>
     </section>
