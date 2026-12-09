@@ -1072,6 +1072,8 @@ useEffect(() => {
               });
             })()}
 
+            <InlineReferencedCompounds post={post} links={post.relatedLinks} isEs={isEs} />
+
             <ReferencesAccordion post={post} isEs={isEs} />
 
             {/* ── Toast notification ── */}

@@ -7,10 +7,10 @@ import { Search, ChevronDown, ArrowRight, Sparkles, BookOpen } from '@/lib/icons
 import { groupPostsByCategory, normalizeBlogCategory } from '@/config/blogCategories';
 import './JournalSidebar.css';
 
-/** Mobile collapsible Table of Contents rendered above the article on < 960px. */
+/** Mobile collapsible Table of Contents rendered above the article on long guides (>= 5 sections). */
 export function MobileArticleToc({ headings = [], activeId, isEs = false }) {
   const [open, setOpen] = useState(false);
-  if (!headings.length) return null;
+  if (!headings || headings.length < 5) return null;
   return (
     <div className="jrn-mobile-toc">
       <button type="button" className="jrn-mobile-toc-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
@@ -98,26 +98,5 @@ export default function JournalSidebar({
     if (q) router.push(`/blog?q=${encodeURIComponent(q)}`);
   };
 
-  return (
-    <aside className="jrn-aside" aria-label="Article table of contents">
-      {/* Minimalist In This Article TOC (distraction-free reading) */}
-      {headings.length > 0 && (
-        <div className="jrn-card jrn-toc-desktop">
-          <h3 className="jrn-card-title">{isEs ? 'En este artículo' : 'In this article'}</h3>
-          <ul className="jrn-toc-list">
-            {headings.map((h) => (
-              <li key={h.id}>
-                <a
-                  href={`#${h.id}`}
-                  className={`jrn-toc-link ${h.level === 3 ? 'is-sub' : ''} ${activeHeadingId === h.id ? 'is-active' : ''}`}
-                >
-                  {h.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </aside>
-  );
+  return null;
 }
