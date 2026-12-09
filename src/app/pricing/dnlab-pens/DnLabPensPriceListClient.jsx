@@ -1232,7 +1232,7 @@ export default function DnLabPensClient({
       rootClassName="dnlab-page-root atlas-page-bg"
       mainClassName="dnlab-container"
       headerProps={{
-        brandHref: '/pricing',
+        brandHref: '/',
         loginRedirect: '/pricing/pens',
         lang,
         onLangChange: handleLangChange,

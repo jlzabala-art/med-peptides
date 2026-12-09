@@ -739,7 +739,7 @@ export default function BrandCollectionPage({
         onLangChange={setLang}
         copyUrl={canonicalUrl}
         shortUrl={canonicalUrl}
-        brandHref="/c/CAT-MU9L9GBN"
+        brandHref="/"
         brandTitle="Atlas Health Services Clinical & Healthcare Intelligence"
         hideTier2={true}
         hideAccountManager={true}

@@ -150,7 +150,7 @@ export default function CollectionTemplate({
           lang="en"
           copyUrl="https://www.atlashealth-services.com/collection/supplements"
           shortUrl="https://www.atlashealth-services.com/collection/supplements"
-          brandHref="/c/CAT-MU9L9GBN"
+          brandHref="/"
           brandTitle="Atlas Health Services Clinical & Healthcare Intelligence"
           hideTier2={true}
           hideAccountManager={true}
@@ -271,7 +271,7 @@ export default function CollectionTemplate({
         lang="en"
         copyUrl={typeof window !== 'undefined' ? window.location.href : 'https://www.atlashealth-services.com/collection/peptides'}
         shortUrl={typeof window !== 'undefined' ? window.location.href : 'https://www.atlashealth-services.com/collection/peptides'}
-        brandHref="/c/CAT-MU9L9GBN"
+        brandHref="/"
         brandTitle="Atlas Health Services Clinical & Healthcare Intelligence"
         hideTier2={true}
         hideAccountManager={true}

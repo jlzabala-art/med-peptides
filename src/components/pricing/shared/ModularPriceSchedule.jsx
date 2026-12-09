@@ -345,7 +345,7 @@ export default function ModularPriceSchedule({
   return (
     <div className="colway-price-root atlas-page-bg">
       <PublicUnifiedHeader
-        brandHref="/pricing"
+        brandHref="/"
         loginRedirect={loginRedirect}
         currency={currency}
         onCurrencyChange={(c) => {
