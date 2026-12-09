@@ -38,6 +38,7 @@ const GuidedSearchHints = dynamic(() => import('../sections/GuidedSearchHints'),
 const GoalEntryFlow = dynamic(() => import('../sections/GoalEntryFlow'), { ssr: true });
 const RecentlyExplored = dynamic(() => import('../sections/RecentlyExplored'), { ssr: true });
 const EternaDiagnosticsShowcase = dynamic(() => import('../sections/EternaDiagnosticsShowcase'), { ssr: true });
+const SupplementCompoundingShowcase = dynamic(() => import('../sections/SupplementCompoundingShowcase'), { ssr: true });
 const LatestArticles = dynamic(() => import('../sections/LatestArticles'), { ssr: true });
 
 // Guest Intelligence — preferences, newsletter
@@ -156,6 +157,17 @@ export const HOME_SECTIONS = {
     defaultEnabled: false,
     defaultOrder: 4,
     defaultVisibility: 'all',
+  },
+  SupplementCompoundingShowcase: {
+    id: 'SupplementCompoundingShowcase',
+    label: '🧪 Formulación Magistral de Suplementos',
+    description: 'Bloque público para diseñar suplementos personalizados en cápsulas HPMC (118 activos, EU GMP), al mismo nivel que el Blog.',
+    component: SupplementCompoundingShowcase,
+    category: 'guest',
+    defaultEnabled: true,
+    defaultOrder: 4,
+    defaultVisibility: 'all',
+    isLazy: true,
   },
   LatestArticles: {
     id: 'LatestArticles',
