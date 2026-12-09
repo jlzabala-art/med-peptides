@@ -33,6 +33,8 @@ import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { useAuth } from '@/context/AuthContext';
+import { getRoleHome } from '@/utils/roleHome';
 import { filterAdminDirectoryGroups } from '@/constants/publicAdminDirectory';
 import { useDnaGroceryList, useOfflineClinicalProfile } from '@/hooks/useDnaGroceryList';
 import {
@@ -154,6 +156,10 @@ export default function PatientDnaPortalClient({
   );
   const [bloodLabs, setBloodLabs] = useState({});
   const [liveRawSnps, setLiveRawSnps] = useState(null);
+
+  const { userProfile: dnaAuthProfile } = useAuth() || {};
+  const { role: dnaAuthRole } = useRoleAccess() || {};
+  const roleHome = getRoleHome(dnaAuthProfile || (dnaAuthRole ? { role: dnaAuthRole } : { role: 'patient' }));
 
   useEffect(() => {
     if (!sampleCode || typeof window === 'undefined') return;
@@ -329,6 +335,7 @@ export default function PatientDnaPortalClient({
   const isRtl = isRtlLanguage(selectedLanguage);
 
   // Hydrate URL deep-link params (?chapter=...&modality=...&lang=...) and today's weekday
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     let active = true;
@@ -368,6 +375,7 @@ export default function PatientDnaPortalClient({
   }, []);
 
   // Keep URL query params synchronized without triggering full Next navigation
+
   useEffect(() => {
     if (!urlHydrated || typeof window === 'undefined') return;
     try {
@@ -384,6 +392,7 @@ export default function PatientDnaPortalClient({
   const arUpgradeAttemptedRef = useRef(false);
 
   // Fetch & cache Arabic v2 clinical translation dynamically when user switches to Arabic
+
   useEffect(() => {
     const needsArFetch =
       !arData || arData?.version !== 'v2' || !Array.isArray(arData?.capsules);
@@ -536,6 +545,7 @@ export default function PatientDnaPortalClient({
   };
 
   // Auto-center active mobile chapter pill
+
   useEffect(() => {
     const bar = mobilePillBarRef.current;
     if (!bar) return;
@@ -546,6 +556,7 @@ export default function PatientDnaPortalClient({
   }, [activeChapter]);
 
   // Focus mobile search input when overlay opens
+
   useEffect(() => {
     if (isMobileSearchOpen && mobileSearchInputRef.current) {
       mobileSearchInputRef.current.focus();
@@ -553,6 +564,7 @@ export default function PatientDnaPortalClient({
   }, [isMobileSearchOpen]);
 
   // Global keyboard shortcuts & click outside handlers
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -956,32 +968,38 @@ export default function PatientDnaPortalClient({
         >
           {/* Left / Inline Start: Brand + Mobile Compact Specimen Chip */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: '1 1 auto' }}>
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '6px',
-                backgroundColor: '#1a73e8',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: '0.92rem',
-                boxShadow: '0 1px 3px rgba(26,115,232,0.3)',
-                flexShrink: 0,
-              }}
+            <a
+              href={roleHome.href}
+              title={isEs ? `Ir a ${roleHome.labelEs}` : `Go to ${roleHome.labelEn}`}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: 'inherit' }}
             >
-              A
-            </div>
-            <div className="dna-hide-mobile">
-              <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.1 }}>
-                ATLAS HEALTH SERVICES
-              </div>
-              <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', lineHeight: 1.2 }}>
-                Precision Genomics
-              </div>
-            </div>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '6px',
+                      backgroundColor: '#1a73e8',
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      fontSize: '0.92rem',
+                      boxShadow: '0 1px 3px rgba(26,115,232,0.3)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    A
+                  </div>
+                  <div className="dna-hide-mobile">
+                    <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#1a73e8', textTransform: 'uppercase', letterSpacing: '0.04em', lineHeight: 1.1 }}>
+                      ATLAS HEALTH SERVICES
+                    </div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', lineHeight: 1.2 }}>
+                      Precision Genomics
+                    </div>
+                  </div>
+            </a>
 
             <div
               className="dna-mobile-only-flex"

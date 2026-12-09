@@ -28,6 +28,7 @@ import ActiveClinicalPill from './ActiveClinicalPill';
 import B2BUniversalMenu from './B2BUniversalMenu';
 import RoleScopedNavBar from './RoleScopedNavBar';
 import BrandLogo from '../common/BrandLogo';
+import { getRoleHome } from '../../utils/roleHome';
 import DatasheetQuickSearchModal from './DatasheetQuickSearchModal';
 import GcpUserBadge from './GcpUserBadge';
 import PublicLocaleModal from './PublicLocaleModal';
@@ -901,6 +902,21 @@ export default function PublicUnifiedHeader({
               >
                 <HelpCircle size={15} />
               </button>
+
+              {(() => {
+                const roleHome = getRoleHome(userProfile);
+                if (!user || !roleHome.isPortal) return null;
+                return (
+                  <Link
+                    href={roleHome.href}
+                    className="puh-btn puh-btn-ghost hide-on-mobile-header"
+                    title={isSpanish ? roleHome.labelEs : roleHome.labelEn}
+                  >
+                    <Home size={14} />
+                    <span className="puh-btn-label">{isSpanish ? roleHome.labelEs : roleHome.labelEn}</span>
+                  </Link>
+                );
+              })()}
 
               {/* Google Cloud Console UX Standard User Badge — ALWAYS visible on every screen */}
               <GcpUserBadge
