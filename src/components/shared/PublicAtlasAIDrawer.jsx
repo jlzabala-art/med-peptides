@@ -339,6 +339,28 @@ export default function PublicAtlasAIDrawer({
       messages.length === 0 || (messages.length === 1 && messages[0]?.isAutoWelcome);
     if (isOpen && canInjectWelcome && contextAnchor?.sectionTitle) {
       const isEs = lang === 'es';
+      if (contextType === 'blog' || contextAnchor?.type === 'blog_article') {
+        const blogLines = [`### 📖 ${contextAnchor.sectionTitle}`];
+        if (contextAnchor.excerpt) {
+          blogLines.push(contextAnchor.excerpt);
+        }
+        const takeawaysList = Array.isArray(contextAnchor.takeaways) ? contextAnchor.takeaways.filter(Boolean).slice(0, 3) : [];
+        if (takeawaysList.length > 0) {
+          blogLines.push(
+            `**${isEs ? 'Ideas Clave del Artículo:' : 'Key Article Takeaways:'}**`,
+            takeawaysList.map((t) => `• ${t}`).join('\n')
+          );
+        }
+        blogLines.push(
+          `*${isEs ? 'Haz cualquier pregunta sobre este artículo, sus biomarcadores o su aplicación práctica.' : 'Ask any question about this article, its biomarkers, or practical interpretation.'}*`
+        );
+        const blogWelcome = blogLines.join('\n\n');
+        if (messages[0]?.text !== blogWelcome) {
+          setMessages([{ sender: 'bot', text: blogWelcome, isAutoWelcome: true, timestamp: new Date().toISOString() }]);
+        }
+        return;
+      }
+
       const productsList = Array.isArray(contextAnchor.products) ? contextAnchor.products.filter(Boolean) : [];
       const selectedProtocol = Array.isArray(contextAnchor.protocolSelection) ? contextAnchor.protocolSelection : [];
 
@@ -943,6 +965,9 @@ export default function PublicAtlasAIDrawer({
   ];
 
   const getDynamicSuggestions = (activeBotText = '') => {
+    if ((contextType === 'blog' || contextAnchor?.type === 'blog_article') && Array.isArray(contextAnchor?.suggestedQuestions) && contextAnchor.suggestedQuestions.length > 0) {
+      return contextAnchor.suggestedQuestions.slice(0, 3).map((q) => ({ label: q, query: q }));
+    }
     return getContextualAndPopularSuggestions({
       messages,
       contextAnchor,
@@ -1261,7 +1286,9 @@ export default function PublicAtlasAIDrawer({
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             <ShieldCheck size={11} color="#16a34a" />
             <span>
-              {contextType === 'diagnostic_test'
+              {contextType === 'blog' || contextAnchor?.type === 'blog_article'
+                ? 'Atlas Clinical Journal · Evidence-Linked Reference'
+                : contextType === 'diagnostic_test'
                 ? 'CE-IVDR Certified • ISO 15189 Laboratory Standard'
                 : contextType === 'prescription' || contextAnchor?.rxId || contextAnchor?.category === 'prescription'
                 ? 'Certified Doctor & Precision Dispensary'
@@ -1269,7 +1296,9 @@ export default function PublicAtlasAIDrawer({
             </span>
           </div>
           <span>
-            {contextType === 'diagnostic_test'
+            {contextType === 'blog' || contextAnchor?.type === 'blog_article'
+              ? (contextAnchor?.badgeLabel || 'Clinical Article')
+              : contextType === 'diagnostic_test'
               ? 'Certified Diagnostic Kit'
               : contextType === 'prescription' || contextAnchor?.rxId || contextAnchor?.category === 'prescription'
               ? 'Verified Medical Prescription'

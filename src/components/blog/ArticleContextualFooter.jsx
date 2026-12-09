@@ -165,7 +165,7 @@ export default function ArticleContextualFooter({
           query: isEs
             ? `Resume los puntos clave y explicaciones sencillas de: "${topic}"`
             : `Summarize the key takeaways and plain-language explanation of: "${topic}"`,
-          autoSend: false,
+          autoSend: true,
           displayText: topic,
         },
       })

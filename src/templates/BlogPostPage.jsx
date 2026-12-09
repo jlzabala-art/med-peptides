@@ -464,11 +464,16 @@ export default function BlogPostPage() {
     window.dispatchEvent(
       new CustomEvent('set-public-atlas-context', {
         detail: {
-          contextType: 'catalog',
+          contextType: 'blog',
           storageKey: `blog-${post.slug}`,
           lang: isEs ? 'es' : 'en',
           contextAnchor: {
+            type: 'blog_article',
+            name: post.title,
+            badgeLabel: post.category || 'Atlas Blog',
             sectionTitle: post.title,
+            excerpt: post.excerpt || '',
+            takeaways: extractClinicalTakeaways(post),
             keyActives: Array.isArray(post.tags) && post.tags.length ? post.tags.join(', ') : (post.category || 'Atlas Blog'),
             mechanisms: [post.excerpt || '', bodySnippet].filter(Boolean).join(' — '),
             suggestedQuestions: Array.isArray(post.clinicalAIQuestions) ? post.clinicalAIQuestions : [],
