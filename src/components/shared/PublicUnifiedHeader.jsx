@@ -606,14 +606,10 @@ export default function PublicUnifiedHeader({
                     {partnerName}
                   </span>
                 </div>
-              ) : surfacePolicy.canNavigateBrandHome ? (
+              ) : (
                 <Link href={brandHref || homeHref} className="puh-brand-link" title={brandTitle || "Atlas Health Services Clinical & Healthcare Intelligence"}>
                   <BrandLogo variant="light" size="compact" />
                 </Link>
-              ) : (
-                <div className="puh-brand-link" title={brandTitle || "Atlas Health Services Clinical & Healthcare Intelligence"}>
-                  <BrandLogo variant="light" size="compact" />
-                </div>
               )}
 
               {/* Rule #74: Single-row Mobile Contextual Title + 1-line Subtitle (replaces 2nd-row breadcrumb on ≤768px) */}
