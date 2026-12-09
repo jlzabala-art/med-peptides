@@ -15,10 +15,10 @@ export default function SupplementCompoundingShowcase() {
       accent: '#0d9488',
       bg: '#f0fdfa',
       tag: isEs ? 'Genética + Nutrición' : 'Genetics + Nutrition',
-      title: isEs ? 'Guiado por tu ADN (24Genomics)' : 'Guided by Your DNA (24Genomics)',
+      title: isEs ? 'Guiado por tu ADN' : 'Guided by Your DNA',
       desc: isEs
-        ? 'Consolida cofactores metilados (5-MTHF, Vitamina D3/K2, Magnesio, Zinc) según tus variantes genéticas en 1–2 cápsulas diarias.'
-        : 'Consolidate methylated cofactors (5-MTHF, Vitamin D3/K2, Magnesium, Zinc) matched to your DNA variants into 1–2 daily capsules.',
+        ? 'Consolida cofactores metilados (5-MTHF, D3/K2, Magnesio, Zinc) según tus variantes en 1–2 cápsulas.'
+        : 'Consolidate methylated cofactors (5-MTHF, D3/K2, Magnesium, Zinc) matched to your DNA variants.',
       href: '/compounding',
       cta: isEs ? 'Explorar fórmula ADN' : 'Explore DNA formula',
     },
@@ -26,11 +26,11 @@ export default function SupplementCompoundingShowcase() {
       icon: Pill,
       accent: '#1a73e8',
       bg: '#eff6ff',
-      tag: isEs ? '118 Activos Farmacopeicos' : '118 Pharmacopeial Actives',
-      title: isEs ? 'Diseña desde Cero (HPMC Vegana)' : 'Build From 118 Actives (Vegan HPMC)',
+      tag: isEs ? '118 Activos' : '118 Actives',
+      title: isEs ? 'Configurador HPMC' : '118-Active Builder',
       desc: isEs
-        ? 'Combina vitaminas, aminoácidos y antioxidantes (CoQ10, Resveratrol, Silimarina, L-Carnitina) con cálculo automático de cápsula gastrorresistente.'
-        : 'Combine vitamins, amino acids, and antioxidants (CoQ10, Resveratrol, Silymarin, L-Carnitine) with automatic acid-resistant HPMC sizing.',
+        ? 'Combina vitaminas, aminoácidos y antioxidantes con cálculo automático de cápsula vegana gastrorresistente.'
+        : 'Combine vitamins, amino acids, and antioxidants with automatic acid-resistant HPMC capsule sizing.',
       href: '/compounding',
       cta: isEs ? 'Abrir configurador' : 'Open builder',
     },
@@ -39,10 +39,10 @@ export default function SupplementCompoundingShowcase() {
       accent: '#003666',
       bg: '#f1f5f9',
       tag: isEs ? 'Objetivos Clínicos' : 'Clinical Goals',
-      title: isEs ? 'Longevidad · Digestivo · Capilar' : 'Longevity · Gut & Celiac · Hair',
+      title: isEs ? 'Longevidad · Digestivo · Capilar' : 'Longevity · Gut · Hair',
       desc: isEs
-        ? 'Puntos de partida equilibrados para recuperación mucosa, densidad capilar o energía mitocondrial, listos para revisar con tu especialista.'
-        : 'Balanced starting formulas for mucosal recovery, hair density, or cellular energy—ready to review with your specialist.',
+        ? 'Fórmulas base equilibradas para mucosa digestiva, densidad capilar o energía celular listas para revisar.'
+        : 'Balanced starting formulas for mucosal recovery, hair density, or cellular energy ready for review.',
       href: '/compounding',
       cta: isEs ? 'Ver opciones' : 'View pathways',
     },
@@ -53,8 +53,8 @@ export default function SupplementCompoundingShowcase() {
       tag: isEs ? 'Uso Diario · Viales' : 'Daily Tool · Vials',
       title: isEs ? 'Calculadora de Reconstitución' : 'Reconstitution Calculator',
       desc: isEs
-        ? 'Calcula al instante los mL de agua bacteriostática, concentración exacta y unidades en jeringa U-100 para evitar errores de dosis.'
-        : 'Instantly calculate bacteriostatic water volume, concentration, and exact U-100 syringe units to eliminate dosing errors.',
+        ? 'Calcula al instante mL de agua bacteriostática, concentración exacta y unidades en jeringa U-100.'
+        : 'Instantly calculate BAC water volume, concentration, and exact U-100 syringe units.',
       href: '/calculator',
       cta: isEs ? 'Abrir calculadora' : 'Open calculator',
     },
@@ -75,208 +75,305 @@ export default function SupplementCompoundingShowcase() {
   };
 
   return (
-    <section style={{ padding: '0 16px' }}>
-      <div
-        style={{
-          maxWidth: '1160px',
-          margin: '0 auto',
-          background: '#ffffff',
-          border: '1px solid #dadce0',
-          borderRadius: '12px',
-          padding: '24px',
-          boxShadow: '0 1px 2px rgba(60, 64, 67, 0.08)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            paddingBottom: '16px',
-            marginBottom: '18px',
-            borderBottom: '1px solid #e8eaed',
-          }}
-        >
-          <div>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                color: '#0d9488',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-              }}
-            >
+    <section className="scs-section" aria-labelledby="scs-heading">
+      <div className="scs-container">
+        <header className="scs-header">
+          <div className="scs-title-block">
+            <span className="scs-eyebrow">
               <FlaskConical size={13} aria-hidden="true" />
               {isEs ? 'Formulación Magistral · EU GMP' : 'Custom Compounding · EU GMP'}
             </span>
-            <h2 style={{ margin: '4px 0 0', fontSize: '1.35rem', fontWeight: 700, color: '#202124' }}>
+            <h2 id="scs-heading" className="scs-title">
               {isEs ? 'Suplementación Personalizada a Medida' : 'Personalized Supplement Compounding'}
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: '#5f6368' }}>
+            <p className="scs-subtitle">
               {isEs
-                ? 'Diseña tu propia fórmula diaria en cápsulas vegetales HPMC a partir de 118 activos farmacopeicos, sin excipientes innecesarios.'
+                ? 'Diseña tu fórmula diaria en cápsulas vegetales HPMC a partir de 118 activos farmacopeicos, sin excipientes innecesarios.'
                 : 'Design your all-in-one daily formula in vegan HPMC capsules from 118 pharmacopeial-grade actives—tailored to your biology.'}
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <Link
-              href="/calculator"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                minHeight: '44px',
-                padding: '0 14px',
-                borderRadius: '8px',
-                background: '#ffffff',
-                border: '1px solid #dadce0',
-                color: '#334155',
-                fontWeight: 600,
-                fontSize: '0.84rem',
-                textDecoration: 'none',
-              }}
-            >
-              <Calculator size={14} color="#1a73e8" aria-hidden="true" />
-              <span>{isEs ? 'Calculadora Viales' : 'Reconstitution Calculator'}</span>
-            </Link>
-
+          <div className="scs-actions">
             <button
               type="button"
               onClick={openCompoundingAi}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                minHeight: '44px',
-                padding: '0 14px',
-                borderRadius: '8px',
-                background: '#ffffff',
-                border: '1px solid #dadce0',
-                color: '#334155',
-                fontWeight: 600,
-                fontSize: '0.84rem',
-                cursor: 'pointer',
-              }}
+              className="gcp-btn-secondary scs-action-btn"
             >
-              <Sparkles size={14} color="#1a73e8" aria-hidden="true" />
+              <Sparkles size={14} aria-hidden="true" />
               <span>{isEs ? 'Consultar a Atlas AI' : 'Ask Atlas AI'}</span>
             </button>
 
             <Link
               href="/compounding"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                minHeight: '44px',
-                padding: '0 16px',
-                borderRadius: '8px',
-                background: '#1a73e8',
-                color: '#ffffff',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                textDecoration: 'none',
-              }}
+              className="gcp-btn-primary scs-action-btn"
+              style={{ textDecoration: 'none' }}
             >
-              {isEs ? 'Diseñar Mi Fórmula' : 'Design Your Formula'}
+              <span>{isEs ? 'Diseñar Mi Fórmula' : 'Design Your Formula'}</span>
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
-        </div>
+        </header>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '14px',
-          }}
-        >
+        <div className="scs-grid">
           {pathways.map((item) => {
             const Icon = item.icon;
             return (
-              <Link
-                key={item.title}
-                href={item.href}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  padding: '16px',
-                  borderRadius: '10px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  textDecoration: 'none',
-                  color: '#0f172a',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+              <Link key={item.title} href={item.href} className="scs-card">
+                <div className="scs-card-top">
+                  <div className="scs-card-meta">
                     <div
-                      style={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: '8px',
-                        background: item.bg,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
+                      className="scs-card-icon"
+                      style={{ background: item.bg }}
+                      aria-hidden="true"
                     >
-                      <Icon size={17} color={item.accent} />
+                      <Icon size={16} color={item.accent} />
                     </div>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: item.accent }}>
+                    <span className="scs-card-tag" style={{ color: item.accent }}>
                       {item.tag}
                     </span>
                   </div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: '0.96rem', fontWeight: 700, color: '#0f172a' }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.5, color: '#475569' }}>
-                    {item.desc}
-                  </p>
+                  <h3 className="scs-card-title">{item.title}</h3>
+                  <p className="scs-card-desc">{item.desc}</p>
                 </div>
 
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem', fontWeight: 600, color: '#1a73e8', marginTop: '4px' }}>
+                <div className="scs-card-cta">
                   <span>{item.cta}</span>
-                  <ArrowRight size={13} />
+                  <ArrowRight size={13} aria-hidden="true" />
                 </div>
               </Link>
             );
           })}
         </div>
 
-        <div
-          style={{
-            marginTop: '14px',
-            paddingTop: '12px',
-            borderTop: '1px solid #f1f5f9',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '16px',
-            fontSize: '0.75rem',
-            color: '#64748b',
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-            <ShieldCheck size={13} color="#16a34a" />
+        <footer className="scs-trust-strip">
+          <span className="scs-trust-item">
+            <ShieldCheck size={13} color="#16a34a" aria-hidden="true" />
             {isEs ? '118 activos farmacopeicos' : '118 pharmacopeial actives'}
           </span>
-          <span>•</span>
-          <span>{isEs ? 'Cápsulas vegetales HPMC gastrorresistentes' : 'Vegan acid-resistant HPMC capsules'}</span>
-          <span>•</span>
-          <span>{isEs ? 'Producción EU GMP en 48–72h' : '48–72h EU GMP batch production'}</span>
-        </div>
+          <span className="scs-trust-dot" aria-hidden="true">·</span>
+          <span className="scs-trust-item">
+            {isEs ? 'Cápsulas HPMC gastrorresistentes' : 'Acid-resistant vegan HPMC'}
+          </span>
+          <span className="scs-trust-dot" aria-hidden="true">·</span>
+          <span className="scs-trust-item">
+            {isEs ? 'Producción EU GMP en 48–72h' : '48–72h EU GMP batch production'}
+          </span>
+        </footer>
       </div>
+
+      <style jsx>{`
+        .scs-section {
+          padding: 0 16px;
+        }
+        .scs-container {
+          max-width: 1160px;
+          margin: 0 auto;
+          background: #ffffff;
+          border: 1px solid #dadce0;
+          border-radius: 12px;
+          padding: 20px 24px;
+          box-shadow: 0 1px 2px rgba(60, 64, 67, 0.08);
+        }
+        .scs-header {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 16px;
+          padding-bottom: 16px;
+          margin-bottom: 16px;
+          border-bottom: 1px solid #e8eaed;
+        }
+        .scs-title-block {
+          flex: 1 1 auto;
+          min-width: 0;
+        }
+        .scs-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          color: #0d9488;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+        }
+        .scs-title {
+          margin: 4px 0 0;
+          font-size: 1.28rem;
+          font-weight: 700;
+          color: #202124;
+          letter-spacing: -0.01em;
+        }
+        .scs-subtitle {
+          margin: 4px 0 0;
+          font-size: 0.85rem;
+          line-height: 1.45;
+          color: #5f6368;
+          max-width: 680px;
+        }
+        .scs-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+        .scs-action-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          min-height: 40px;
+          padding: 0 14px;
+          font-size: 0.82rem;
+          white-space: nowrap;
+        }
+        .scs-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .scs-card {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 16px;
+          border-radius: 10px;
+          background: #ffffff;
+          border: 1px solid #dadce0;
+          text-decoration: none;
+          color: #202124;
+          min-height: 152px;
+          transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+        }
+        .scs-card:hover {
+          border-color: #1a73e8;
+          box-shadow: 0 2px 8px rgba(26, 115, 232, 0.1);
+          transform: translateY(-1px);
+        }
+        .scs-card-top {
+          display: flex;
+          flex-direction: column;
+        }
+        .scs-card-meta {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+        .scs-card-icon {
+          width: 30px;
+          height: 30px;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .scs-card-tag {
+          font-size: 0.68rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .scs-card-title {
+          margin: 0 0 6px;
+          font-size: 0.94rem;
+          font-weight: 700;
+          color: #202124;
+          line-height: 1.3;
+        }
+        .scs-card-desc {
+          margin: 0;
+          font-size: 0.8rem;
+          line-height: 1.45;
+          color: #5f6368;
+          display: -webkit-box;
+          -webkit-line-clamp: 3;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+        .scs-card-cta {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: #1a73e8;
+        }
+        .scs-trust-strip {
+          margin-top: 14px;
+          padding-top: 12px;
+          border-top: 1px solid #f1f5f9;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px 12px;
+          font-size: 0.74rem;
+          color: #5f6368;
+        }
+        .scs-trust-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+        .scs-trust-dot {
+          color: #cbd5e1;
+        }
+        @media (max-width: 1024px) {
+          .scs-header {
+            flex-direction: column;
+            align-items: stretch;
+          }
+          .scs-actions {
+            width: 100%;
+          }
+          .scs-action-btn {
+            flex: 1 1 0;
+            min-height: 44px;
+          }
+          .scs-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 639px) {
+          .scs-section {
+            padding: 0 12px;
+          }
+          .scs-container {
+            padding: 16px;
+          }
+          .scs-title {
+            font-size: 1.12rem;
+          }
+          .scs-actions {
+            flex-direction: column;
+          }
+          .scs-action-btn {
+            width: 100%;
+          }
+          .scs-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+          }
+          .scs-card {
+            min-height: auto;
+            padding: 14px;
+          }
+          .scs-card-desc {
+            -webkit-line-clamp: 2;
+          }
+          .scs-trust-dot {
+            display: none;
+          }
+          .scs-trust-strip {
+            gap: 6px 14px;
+          }
+        }
+      `}</style>
     </section>
   );
 }
