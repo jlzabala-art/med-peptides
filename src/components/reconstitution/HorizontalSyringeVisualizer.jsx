@@ -134,8 +134,6 @@ export default function HorizontalSyringeVisualizer({
       <div style={{ width: '100%', position: 'relative' }}>
         <svg
           viewBox="0 0 760 135"
-          width="100%"
-          height="auto"
           role="img"
           aria-label={isEs ? `Jeringa U-100 cargada en ${unitsRounded} unidades (${displayVol} mL)` : `U-100 syringe drawn to ${unitsRounded} units (${displayVol} mL)`}
           style={{ display: 'block', width: '100%', height: 'auto' }}

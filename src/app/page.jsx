@@ -7,14 +7,14 @@ import { getHomeBlogSummariesServer, getHomeLayoutServer } from '../lib/homeServ
 
 export const metadata = {
   metadataBase: new URL('https://www.atlashealth-services.com'),
-  title: 'Atlas Health Services | Accredited Diagnostics, Clinical Protocols & Precision Formulations',
-  description: 'Atlas Health Services provides certified CE-IVDR capillary blood diagnostics (Bloodo DBS, LifeLab1 ISO 15189), physician clinical intake workflows, high-purity peptides, and advanced health protocols.',
+  title: 'Atlas Health Services | Genomics, Biomarker Panels, Clinical Protocols & Precision Formulations',
+  description: 'Atlas Health Services connects wellness genomics (24Genomics), capillary DBS biomarker panels (Bloodo), physician clinical intake workflows, personalized EU GMP supplement compounding, and peptide protocols.',
   alternates: {
     canonical: 'https://www.atlashealth-services.com/',
   },
   openGraph: {
-    title: 'Atlas Health Services | Accredited Diagnostics & Clinical Protocols',
-    description: 'Precision Dried Blood Spot (DBS) tests, physician prescription workflows, and medical-grade protocols backed by ISO 15189 reference laboratory standards.',
+    title: 'Atlas Health Services | Genomics, Biomarker Panels & Clinical Protocols',
+    description: 'Wellness genetic panels, Dried Blood Spot (DBS) biomarker kits, physician prescription workflows, and EU GMP personalized compounding.',
     url: 'https://www.atlashealth-services.com/',
     siteName: 'Atlas Health Services',
     type: 'website',

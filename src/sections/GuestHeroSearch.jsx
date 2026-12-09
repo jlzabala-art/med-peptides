@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
+import { useAuth } from '@/context/AuthContext';
+import { getRoleHome } from '@/utils/roleHome';
 import {
   ArrowRight,
   CheckCircle2,
@@ -24,6 +26,8 @@ export default function GuestHeroSearch({
 }) {
   const [lang] = useSyncedLanguage();
   const isEs = lang === 'es';
+  const { user, activeRole } = useAuth();
+  const workspaceHome = user && activeRole && activeRole !== 'guest' ? getRoleHome(activeRole) : null;
   const [localAudience, setLocalAudience] = useState(null);
   const audience = controlledAudience !== undefined ? controlledAudience : localAudience;
   const setAudience = onAudienceChange || setLocalAudience;
@@ -74,7 +78,43 @@ export default function GuestHeroSearch({
         className="container guest-hero-container"
         style={{ position: 'relative', zIndex: 1, textAlign: 'center', maxWidth: '1200px', margin: '0 auto' }}
       >
-        {/* Before profile selection: Show clean GCP Search + Profile Selector */}
+        {workspaceHome && (
+          <div
+            style={{
+              display: 'inline-flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px 12px',
+              padding: '6px 14px',
+              borderRadius: '999px',
+              background: '#f0fdfa',
+              border: '1px solid #99f6e4',
+              marginBottom: '12px',
+              fontSize: '0.78rem',
+              color: '#0f172a',
+            }}
+          >
+            <span style={{ fontWeight: 700, color: '#0d9488' }}>
+              {isEs ? 'Sesión activa:' : 'Signed in as:'} {String(activeRole).replace(/_/g, ' ')}
+            </span>
+            <Link
+              href={workspaceHome}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontWeight: 700,
+                color: '#003666',
+                textDecoration: 'none',
+              }}
+            >
+              <span>{isEs ? 'Ir a mi Workspace' : 'Go to my Workspace'}</span>
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+        )}
+        {/* Before profile selection: Show clean Profile Selector (no search until chosen) */}
         {!audience ? (
           <div style={{ padding: '4px 0 4px' }}>
             <span
@@ -410,7 +450,7 @@ export default function GuestHeroSearch({
                 {isEs ? 'Explorar Portal Suppliers' : 'Explore Supplier Portal'}
                 <ArrowRight size={14} />
               </Link>
-              <Link href="/contact?type=supplier" style={gcpSecondaryBtn}>
+              <Link href="/contact?type=supplier" prefetch={false} style={gcpSecondaryBtn}>
                 {isEs ? 'Aplicar como Supplier' : 'Apply as Supplier'}
               </Link>
             </div>

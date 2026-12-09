@@ -2,6 +2,8 @@ import React from 'react';
 import DnLabPensPriceListClient from '@/app/pricing/dnlab-pens/DnLabPensPriceListClient';
 import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelper';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
+import { getServerSessionUser } from '@/lib/serverSession';
+import { sanitizePricingItemForRole } from '@/lib/pricing/pricingCore';
 import { loadBioniqPens } from '@/lib/pdf/loadBioniqPens';
 import { buildPricingPageJsonLd } from '@/lib/seoPricingJsonLd';
 
@@ -41,12 +43,19 @@ export default async function AtlasPensPricingPage({ searchParams }) {
   const currency = String(resolvedSearch?.cur || resolvedSearch?.currency || 'EUR').toUpperCase();
   const validCurrency = ['EUR', 'USD', 'AED'].includes(currency) ? currency : 'EUR';
 
-  const isAdmin = await isAdminServerSession();
-  const sanitizedPens = await loadBioniqPens({
+  const [isAdmin, sessionUser] = await Promise.all([
+    isAdminServerSession(),
+    getServerSessionUser().catch(() => null),
+  ]);
+  const sessionRole = isAdmin ? 'admin' : (sessionUser?.role || 'guest');
+  const rawPens = await loadBioniqPens({
     currency: validCurrency,
     isAdmin,
     isEs: lang === 'es',
   }).catch(() => []);
+  const sanitizedPens = Array.isArray(rawPens)
+    ? rawPens.map((pen) => sanitizePricingItemForRole(pen, sessionRole))
+    : [];
 
   const jsonLd = buildPricingPageJsonLd({
     path: '/pricing/pens',

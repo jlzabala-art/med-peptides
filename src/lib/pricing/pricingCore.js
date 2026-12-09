@@ -481,3 +481,59 @@ export function normalizeCanonicalProductPayload(payload = {}) {
 
   return next;
 }
+
+const COST_ONLY_KEYS = [
+  'costPrice', 'costPriceEur', 'cost', 'landedCost', 'landedCostEur', 'calculatedLanded',
+  'masterPrice', 'supplierCost', 'supplierUnitCostUSD', 'supplierKitCostUSD',
+  'costEur', 'price_eur', 'distributorPrice', 'mediluxePrice', 'cost_tiers',
+];
+
+const WHOLESALE_ONLY_KEYS = [
+  'wholesalePrice', 'wholesalePriceEur', 'wholesellerPrice', 'calculatedWholesale',
+];
+
+/**
+ * Strips cost and wholesale pricing fields from a product/variant payload
+ * before sending it over the wire from a Server Component or API route.
+ * - admin: keeps all fields
+ * - wholeseller / wholesaler: strips cost/master/distributor, keeps wholesale
+ * - guest / retail / clinic / doctor / patient: strips cost AND wholesale
+ */
+export function sanitizePricingItemForRole(item, role = 'guest') {
+  if (!item || typeof item !== 'object') return item;
+  const normalized = normalizePricingRole(role, { role });
+  if (normalized === 'admin') return item;
+
+  const canSeeWholesale = normalized === 'wholeseller';
+  const stripKeys = canSeeWholesale
+    ? COST_ONLY_KEYS
+    : [...COST_ONLY_KEYS, ...WHOLESALE_ONLY_KEYS];
+
+  const clean = { ...item };
+  for (const key of stripKeys) {
+    delete clean[key];
+  }
+
+  if (clean.pricing && typeof clean.pricing === 'object') {
+    const cleanPricing = { ...clean.pricing };
+    delete cleanPricing.master;
+    delete cleanPricing.masterPrice;
+    delete cleanPricing.supplierCost;
+    delete cleanPricing.costPrice;
+    delete cleanPricing.cost;
+    delete cleanPricing.distributor;
+    delete cleanPricing.distributorPrice;
+    delete cleanPricing.mediluxePrice;
+    if (!canSeeWholesale) {
+      delete cleanPricing.wholesale;
+      delete cleanPricing.wholesalePrice;
+    }
+    clean.pricing = cleanPricing;
+  }
+
+  if (Array.isArray(clean.variants)) {
+    clean.variants = clean.variants.map((v) => sanitizePricingItemForRole(v, role));
+  }
+
+  return clean;
+}
