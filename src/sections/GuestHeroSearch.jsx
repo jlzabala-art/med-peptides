@@ -32,7 +32,11 @@ export default function GuestHeroSearch({
     {
       id: 'consumer',
       icon: Sparkles,
+      accent: '#7c3aed',
+      bg: '#f5f3ff',
+      border: '#ddd6fe',
       label: isEs ? 'Pacientes / B2C' : 'For Consumers (B2C)',
+      scopeLabel: isEs ? 'Longevidad, Genética, Labs y Péptidos' : 'Longevity, Genetics, Labs & Peptides',
       shortDesc: isEs
         ? 'Kits Genéticos, Labs Bloodo, Colway, Péptidos, Pellets y Prescripciones.'
         : 'Genetic Kits, Bloodo Labs, Colway, Peptides, Pellets & Prescriptions.',
@@ -40,7 +44,11 @@ export default function GuestHeroSearch({
     {
       id: 'clinic',
       icon: Stethoscope,
+      accent: '#0d9488',
+      bg: '#f0fdfa',
+      border: '#99f6e4',
       label: isEs ? 'Clínicas y Médicos' : 'For Clinics & Physicians',
+      scopeLabel: isEs ? 'Pacientes, Rx, Comunicación y Compounding' : 'Patients, Rx, Comms & Compounding',
       shortDesc: isEs
         ? 'Pacientes, Prescripciones asociadas, Comunicación clínica y Compounding.'
         : 'Patients workspace, Associated Rx, Patient Comms & Compounding.',
@@ -48,12 +56,17 @@ export default function GuestHeroSearch({
     {
       id: 'supplier',
       icon: Truck,
+      accent: '#c2410c',
+      bg: '#fff7ed',
+      border: '#fed7aa',
       label: isEs ? 'Suppliers y Farmacias' : 'For Suppliers & Pharmacies',
+      scopeLabel: isEs ? 'POs, RFQs y Trazabilidad COA / GMP' : 'POs, RFQs & COA / GMP Traceability',
       shortDesc: isEs
         ? 'Ver Pedidos (POs / RFQs) y Publicar Productos con trazabilidad COA / GMP.'
         : 'View Orders (POs / RFQs) & Publish Products with COA / GMP.',
     },
   ];
+  const activeTab = tabs.find((t) => t.id === audience) || null;
 
   return (
     <section className="hero-section hero-section--light-grid">
@@ -97,61 +110,14 @@ export default function GuestHeroSearch({
                 color: '#5f6368',
                 fontSize: '0.94rem',
                 maxWidth: '580px',
-                margin: '0 auto 16px',
+                margin: '0 auto 20px',
                 lineHeight: 1.5,
               }}
             >
               {isEs
-                ? 'Elige cómo accedes a Atlas para mostrar únicamente las herramientas y flujos relevantes para ti.'
-                : 'Choose how you use Atlas so we show only the workflows and tools relevant to your role.'}
+                ? 'Elige cómo accedes a Atlas para mostrar únicamente las herramientas, buscador y flujos relevantes para ti.'
+                : 'Choose how you use Atlas so we show only the workflows, search scope, and tools relevant to your role.'}
             </p>
-
-            {onOpenSearch && (
-              <div style={{ maxWidth: '680px', margin: '0 auto 18px' }}>
-                <button
-                  type="button"
-                  onClick={() => onOpenSearch()}
-                  style={{
-                    width: '100%',
-                    minHeight: '44px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    padding: '0 14px',
-                    background: '#f8f9fa',
-                    border: '1px solid #dadce0',
-                    borderRadius: '10px',
-                    color: '#5f6368',
-                    fontSize: '0.9rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
-                    <Search size={17} style={{ flexShrink: 0, color: '#003666' }} />
-                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {isEs
-                        ? 'Buscar péptidos, tests NAD+ / ADN, protocolos o artículos…'
-                        : 'Search peptides, NAD+ / DNA tests, protocols, or articles…'}
-                    </span>
-                  </span>
-                  <kbd
-                    style={{
-                      fontSize: '0.72rem',
-                      padding: '2px 7px',
-                      borderRadius: '6px',
-                      background: '#ffffff',
-                      border: '1px solid #dadce0',
-                      color: '#5f6368',
-                      flexShrink: 0,
-                    }}
-                  >
-                    ⌘K
-                  </kbd>
-                </button>
-              </div>
-            )}
 
             <div
               style={{
@@ -201,8 +167,66 @@ export default function GuestHeroSearch({
             </div>
           </div>
         ) : (
-          /* Once a profile is chosen: show GCP 3-Tab Switcher + Dedicated Profile Hero */
+          /* Once a profile is chosen: show Clear Active Profile Banner + GCP 3-Tab Switcher */
           <>
+            {activeTab && (
+              <div
+                data-testid="active-profile-indicator"
+                style={{
+                  display: 'inline-flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px 12px',
+                  padding: '6px 12px',
+                  borderRadius: '999px',
+                  background: activeTab.bg,
+                  border: `1px solid ${activeTab.border}`,
+                  marginBottom: '0.75rem',
+                  fontSize: '0.78rem',
+                  color: '#202124',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontWeight: 700,
+                    color: activeTab.accent,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '999px',
+                      background: activeTab.accent,
+                      display: 'inline-block',
+                    }}
+                  />
+                  {isEs ? 'Perfil activo:' : 'Active profile:'} {activeTab.label}
+                </span>
+                <span style={{ color: '#5f6368' }}>· {activeTab.scopeLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => setAudience(null)}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #dadce0',
+                    borderRadius: '999px',
+                    padding: '2px 10px',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    color: '#3c4043',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isEs ? 'Cambiar perfil' : 'Change profile'}
+                </button>
+              </div>
+            )}
+
             <div
               role="tablist"
               aria-label={isEs ? 'Selector de audiencia' : 'Audience selector'}
