@@ -389,8 +389,8 @@ export default function CalculatorClient() {
         breadcrumb={breadcrumbItems}
       />
 
-      {/* ── UNIFIED PHARMACY OPS BAR (shown seamlessly when operator has active Rx context) ── */}
-      {activeRxCode && <PharmacyOpsWorkspaceBar lang={lang} />}
+      {/* ── UNIFIED PHARMACY OPS BAR (guests see public Compounding Lab + Calculator; staff also see Labels & Rx Intake) ── */}
+      <PharmacyOpsWorkspaceBar lang={lang} />
 
       {/* ── UNIFIED CLINICAL FORMAT SWITCHER (5-Tab Continuous Suite Bar) ── */}
       <ClinicalFormatSwitcher activeFormat="calculator" lang={lang} />

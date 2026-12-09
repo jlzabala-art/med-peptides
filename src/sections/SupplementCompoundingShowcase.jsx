@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, FlaskConical, Dna, Sparkles, ShieldCheck, Pill } from '@/lib/icons';
+import { ArrowRight, FlaskConical, Dna, Sparkles, ShieldCheck, Pill, Calculator } from '@/lib/icons';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function SupplementCompoundingShowcase() {
@@ -45,6 +45,18 @@ export default function SupplementCompoundingShowcase() {
         : 'Balanced starting formulas for mucosal recovery, hair density, or cellular energy—ready to review with your specialist.',
       href: '/compounding',
       cta: isEs ? 'Ver opciones' : 'View pathways',
+    },
+    {
+      icon: Calculator,
+      accent: '#1a73e8',
+      bg: '#eff6ff',
+      tag: isEs ? 'Uso Diario · Viales' : 'Daily Tool · Vials',
+      title: isEs ? 'Calculadora de Reconstitución' : 'Reconstitution Calculator',
+      desc: isEs
+        ? 'Calcula al instante los mL de agua bacteriostática, concentración exacta y unidades en jeringa U-100 para evitar errores de dosis.'
+        : 'Instantly calculate bacteriostatic water volume, concentration, and exact U-100 syringe units to eliminate dosing errors.',
+      href: '/calculator',
+      cta: isEs ? 'Abrir calculadora' : 'Open calculator',
     },
   ];
 
@@ -114,6 +126,27 @@ export default function SupplementCompoundingShowcase() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <Link
+              href="/calculator"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                minHeight: '44px',
+                padding: '0 14px',
+                borderRadius: '8px',
+                background: '#ffffff',
+                border: '1px solid #dadce0',
+                color: '#334155',
+                fontWeight: 600,
+                fontSize: '0.84rem',
+                textDecoration: 'none',
+              }}
+            >
+              <Calculator size={14} color="#1a73e8" aria-hidden="true" />
+              <span>{isEs ? 'Calculadora Viales' : 'Reconstitution Calculator'}</span>
+            </Link>
+
             <button
               type="button"
               onClick={openCompoundingAi}

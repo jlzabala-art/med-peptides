@@ -1,5 +1,5 @@
 import { adminDb } from './firebaseAdmin';
-import { serializeFirestore } from './serializeFirestore';
+import { serializeFirestoreData } from './serializeFirestore';
 
 /**
  * Fetches lightweight blog summaries (metadata only, NO heavy body[] or full translations)
@@ -31,7 +31,7 @@ export async function getHomeBlogSummariesServer(maxItems = 24) {
       .get();
 
     const list = snap.docs
-      .map((d) => ({ slug: d.id, ...serializeFirestore(d.data()) }))
+      .map((d) => ({ slug: d.id, ...serializeFirestoreData(d.data()) }))
       .filter((p) => p.status !== 'draft');
     return list;
   } catch (err) {
@@ -48,7 +48,7 @@ export async function getHomeLayoutServer() {
   try {
     const snap = await adminDb.collection('config').doc('homeLayout').get();
     if (!snap.exists) return null;
-    return serializeFirestore(snap.data());
+    return serializeFirestoreData(snap.data());
   } catch (err) {
     console.warn('[getHomeLayoutServer] Fallback default layout:', err?.message);
     return null;

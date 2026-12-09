@@ -143,7 +143,7 @@ export default function PharmacyOpsWorkspaceBar({ lang = 'en' }) {
             padding: '4px 12px 4px 0',
           }}
         >
-          {PHARMACY_OPS_TOOLS.map((tool) => {
+          {PHARMACY_OPS_TOOLS.filter((tool) => isAdminOrStaff || (tool.id !== 'labels' && tool.id !== 'intake')).map((tool) => {
             const Icon = TOOL_ICONS[tool.id] || FlaskConical;
             const active =
               tool.href === '/labels'
