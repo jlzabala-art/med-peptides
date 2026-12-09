@@ -398,21 +398,21 @@ export default function ArticleContextualFooter({
           left: '50%',
           transform: 'translateX(-50%)',
           zIndex: 90,
-          width: 'min(860px, calc(100% - 20px))',
+          width: 'min(1020px, calc(100% - 20px))',
           background: 'rgba(255, 255, 255, 0.96)',
           backdropFilter: 'blur(10px)',
           border: '1px solid #dadce0',
           borderRadius: 12,
           boxShadow: '0 6px 22px rgba(15, 23, 42, 0.1)',
-          padding: '6px 10px',
+          padding: '6px 12px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 8,
+          gap: 10,
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 200px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 260px', paddingRight: 10, borderRight: '1px solid #e8eaed' }}>
           <span
             style={{
               fontSize: '0.66rem',
@@ -431,10 +431,12 @@ export default function ArticleContextualFooter({
             style={{
               fontSize: '0.78rem',
               fontWeight: 600,
+              lineHeight: 1.25,
               color: '#202124',
               overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
             }}
             title={post?.title || ''}
           >
@@ -459,10 +461,11 @@ export default function ArticleContextualFooter({
               type="button"
               className="gcp-btn-secondary"
               onClick={onToggleSave}
-              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              title={saved ? (isEs ? 'Guardado en favoritos' : 'Saved') : (isEs ? 'Guardar artículo' : 'Save article')}
+              aria-label={saved ? (isEs ? 'Guardado en favoritos' : 'Saved') : (isEs ? 'Guardar artículo' : 'Save article')}
+              style={{ width: 34, height: 34, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: saved ? '#1a73e8' : undefined }}
             >
-              <Bookmark size={13} fill={saved ? 'currentColor' : 'none'} />
-              <span>{saved ? (isEs ? 'Guardado' : 'Saved') : (isEs ? 'Guardar' : 'Save')}</span>
+              <Bookmark size={14} fill={saved ? 'currentColor' : 'none'} />
             </button>
           )}
           {onExportPdf && (
@@ -470,10 +473,11 @@ export default function ArticleContextualFooter({
               type="button"
               className="gcp-btn-secondary"
               onClick={onExportPdf}
-              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              title={isEs ? 'Descargar resumen PDF' : 'Download PDF'}
+              aria-label={isEs ? 'Descargar resumen PDF' : 'Download PDF'}
+              style={{ width: 34, height: 34, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              <FileDown size={13} />
-              <span>PDF</span>
+              <FileDown size={14} />
             </button>
           )}
 
@@ -482,10 +486,11 @@ export default function ArticleContextualFooter({
               type="button"
               className="gcp-btn-secondary"
               onClick={() => setShareOpen((v) => !v)}
-              style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              title={copied ? (isEs ? 'Enlace copiado' : 'Link copied') : (isEs ? 'Compartir artículo' : 'Share article')}
+              aria-label={copied ? (isEs ? 'Enlace copiado' : 'Link copied') : (isEs ? 'Compartir artículo' : 'Share article')}
+              style={{ width: 34, height: 34, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              {copied ? <Check size={13} color="#16a34a" /> : <Share2 size={13} />}
-              <span>{copied ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Compartir' : 'Share')}</span>
+              {copied ? <Check size={14} color="#16a34a" /> : <Share2 size={14} />}
             </button>
             {shareOpen && (
               <div
