@@ -1,8 +1,7 @@
 import React from 'react';
 import DnLabPensPriceListClient from '@/app/pricing/dnlab-pens/DnLabPensPriceListClient';
 import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelper';
-import { isAdminServerSession } from '@/lib/serverAdminAuth';
-import { getServerSessionUser } from '@/lib/serverSession';
+import { isAdminServerSession, getServerSessionUser } from '@/lib/serverAdminAuth';
 import { sanitizePricingItemForRole } from '@/lib/pricing/pricingCore';
 import { loadBioniqPens } from '@/lib/pdf/loadBioniqPens';
 import { buildPricingPageJsonLd } from '@/lib/seoPricingJsonLd';
