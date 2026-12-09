@@ -50,22 +50,70 @@ export default function ClinicalTakeawayBox({ post, isEs = false }) {
       </button>
 
       {open && (
-        <ul
-          style={{
-            margin: 0,
-            padding: '0 16px 14px 32px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-            fontSize: '0.9rem',
-            lineHeight: 1.5,
-            color: '#202124',
-          }}
-        >
-          {takeaways.map((point, idx) => (
-            <li key={idx}>{point}</li>
-          ))}
-        </ul>
+        <div style={{ padding: '0 16px 14px 16px' }}>
+          <ul
+            style={{
+              margin: 0,
+              padding: '0 0 0 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
+              fontSize: '0.9rem',
+              lineHeight: 1.5,
+              color: '#202124',
+            }}
+          >
+            {takeaways.map((point, idx) => (
+              <li key={idx}>{point}</li>
+            ))}
+          </ul>
+
+          {Array.isArray(post?.clinicalAIQuestions) && post.clinicalAIQuestions.length > 0 && (
+            <div
+              style={{
+                marginTop: 12,
+                paddingTop: 10,
+                borderTop: '1px solid #e2e8f0',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', marginRight: 2 }}>
+                {isEs ? 'Preguntar a Atlas AI:' : 'Ask Atlas AI:'}
+              </span>
+              {post.clinicalAIQuestions.slice(0, 3).map((q, qIdx) => (
+                <button
+                  key={qIdx}
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('open-clinical-ai', { detail: { query: q, autoSend: true } }));
+                    }
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    border: '1px solid #d2e3fc',
+                    background: '#ffffff',
+                    color: '#1a73e8',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <Sparkles size={11} />
+                  <span>{q}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
