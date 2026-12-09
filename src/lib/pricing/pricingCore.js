@@ -307,6 +307,7 @@ export function resolvePriceForSession(
   if (normalizedRole === 'admin') {
     return {
       mode: 'admin_triple',
+      canViewPrices: true,
       showTriple: true,
       role: 'admin',
       primaryTier: 'wholeseller',
@@ -317,15 +318,19 @@ export function resolvePriceForSession(
   }
 
   if (normalizedRole === 'guest' || (!user && !isSimulating)) {
-    const guestPrice = tiers.retail ?? tiers.clinic ?? null;
     return {
-      mode: 'guest_retail',
+      mode: 'locked_guest',
+      canViewPrices: false,
       showTriple: false,
       role: 'guest',
-      primaryTier: 'retail',
-      primaryPrice: guestPrice,
-      primaryLabel: 'Public / Retail',
+      primaryTier: 'locked',
+      primaryPrice: null,
+      primaryLabel: 'Sign in for pricing',
+      cost: null,
       wholeseller: null,
+      distributor: null,
+      clinic: null,
+      retail: null,
       currency: tiers.currency,
       market: tiers.market,
       countryCode: tiers.countryCode,
@@ -344,6 +349,7 @@ export function resolvePriceForSession(
     const customPrice = round2(tiers.cost * (1 + Number(userMarkup) / 100));
     return {
       mode: 'registered_role',
+      canViewPrices: true,
       showTriple: false,
       role: normalizedRole,
       primaryTier: normalizedRole,
@@ -364,6 +370,7 @@ export function resolvePriceForSession(
 
   return {
     mode: 'registered_role',
+    canViewPrices: true,
     showTriple: false,
     role: normalizedRole,
     primaryTier: normalizedRole,
@@ -492,29 +499,43 @@ const WHOLESALE_ONLY_KEYS = [
   'wholesalePrice', 'wholesalePriceEur', 'wholesellerPrice', 'calculatedWholesale',
 ];
 
+const PUBLIC_PRICE_KEYS = [
+  'clinicPrice', 'clinicPriceEur', 'retailPrice', 'retailPriceEur',
+  'price', 'unit_price', 'recommendedClinic', 'recommendedRetail',
+  'perUnit', 'perKitPriceUSD', 'kitPriceUSD',
+  'price_per_kit_10', 'price_per_kit_50', 'price_per_kit_100',
+  'price_tiers', 'tierPricing',
+];
+
 /**
- * Strips cost and wholesale pricing fields from a product/variant payload
+ * Strips cost, wholesale, and (when guest) all pricing fields from a product/variant payload
  * before sending it over the wire from a Server Component or API route.
  * - admin: keeps all fields
  * - wholeseller / wholesaler: strips cost/master/distributor, keeps wholesale
- * - guest / retail / clinic / doctor / patient: strips cost AND wholesale
+ * - registered non-wholesaler: strips cost AND wholesale
+ * - guest (unauthenticated): strips ALL pricing fields
  */
 export function sanitizePricingItemForRole(item, role = 'guest') {
   if (!item || typeof item !== 'object') return item;
-  const normalized = normalizePricingRole(role, { role });
+  const normalized = normalizePricingRole(role, role && role !== 'guest' ? { role } : null);
   if (normalized === 'admin') return item;
 
+  const isGuest = normalized === 'guest';
   const canSeeWholesale = normalized === 'wholeseller';
-  const stripKeys = canSeeWholesale
-    ? COST_ONLY_KEYS
-    : [...COST_ONLY_KEYS, ...WHOLESALE_ONLY_KEYS];
+  const stripKeys = isGuest
+    ? [...COST_ONLY_KEYS, ...WHOLESALE_ONLY_KEYS, ...PUBLIC_PRICE_KEYS]
+    : canSeeWholesale
+      ? COST_ONLY_KEYS
+      : [...COST_ONLY_KEYS, ...WHOLESALE_ONLY_KEYS];
 
   const clean = { ...item };
   for (const key of stripKeys) {
     delete clean[key];
   }
 
-  if (clean.pricing && typeof clean.pricing === 'object') {
+  if (isGuest) {
+    delete clean.pricing;
+  } else if (clean.pricing && typeof clean.pricing === 'object') {
     const cleanPricing = { ...clean.pricing };
     delete cleanPricing.master;
     delete cleanPricing.masterPrice;

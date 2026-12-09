@@ -160,7 +160,7 @@ export default function ModularPriceSchedule({
         selectedCategory,
         keyActives: documentSubtitle,
         mechanisms: isGuest
-          ? `Public Wholeseller B2B Price Schedule in ${currency} (${filteredProducts.length} SKUs).`
+          ? `Technical Catalog (${filteredProducts.length} SKUs) — sign in to view pricing.`
           : `Authorized Price Schedule in ${currency} (${filteredProducts.length} SKUs).`,
       },
       catalogInventory: filteredProducts.slice(0, 40).map((p) => ({
@@ -168,12 +168,17 @@ export default function ModularPriceSchedule({
         name: p.name,
         category: p.category,
         volume: p.volume,
-        wholesellerPrice: formatPrice(p.calculatedWholesale),
-        ...(isGuest ? {} : { clinicPrice: formatPrice(p.recommendedClinic), retailMsrp: formatPrice(p.recommendedRetail) }),
+        ...(isGuest
+          ? {}
+          : {
+              ...(isWholesaler || isAdmin ? { wholesellerPrice: formatPrice(p.calculatedWholesale) } : {}),
+              clinicPrice: formatPrice(p.recommendedClinic),
+              retailMsrp: formatPrice(p.recommendedRetail),
+            }),
       })),
       bottomBar: {
         summaryTitle: `${brandRight} · ${filteredProducts.length} SKUs`,
-        summarySubtitle: `${currency} · ${isGuest ? 'Public Wholeseller Schedule' : 'Authorized Partner Schedule'}`,
+        summarySubtitle: isGuest ? 'Technical Catalog · Sign in for pricing' : `${currency} · Authorized Partner Schedule`,
         atlasAiLabel: 'Ask Atlas AI',
         primaryAction: null,
       },
@@ -187,14 +192,17 @@ export default function ModularPriceSchedule({
 
   const getSchedulePdfBlob = useCallback(() => {
     const showClinic = !isGuest && isClinicOrDoctor;
+    const showWholesalerCol = !isGuest && (isWholesaler || isAdmin);
 
     const head = isAdmin
       ? ['#', 'SKU', 'Product', `Cost (${currency})`, `Wholeseller (${currency})`, `Distributor (${currency})`, `Clinic (${currency})`, `Retail MSRP (${currency})`]
       : isGuest
-        ? ['#', 'SKU', 'Product', `Wholeseller (${currency})`]
-        : showClinic
-          ? ['#', 'SKU', 'Product', `Wholeseller (${currency})`, `Clinic (${currency})`, `Retail MSRP (${currency})`]
-          : ['#', 'SKU', 'Product', `Wholeseller (${currency})`, `Retail MSRP (${currency})`];
+        ? ['#', 'SKU', 'Product']
+        : showWholesalerCol
+          ? ['#', 'SKU', 'Product', `Wholeseller (${currency})`, `Retail MSRP (${currency})`]
+          : showClinic
+            ? ['#', 'SKU', 'Product', `Clinic (${currency})`, `Retail MSRP (${currency})`]
+            : ['#', 'SKU', 'Product', `Retail MSRP (${currency})`];
 
     const body = filteredProducts.map((p) => {
       const sku = String(p.sku || '').replace(skuPrefixPattern, '');
@@ -210,19 +218,20 @@ export default function ModularPriceSchedule({
         ];
       }
       if (isGuest) {
-        return [...base, formatPrice(p.calculatedWholesale)];
+        return base;
+      }
+      if (showWholesalerCol) {
+        return [...base, formatPrice(p.calculatedWholesale), formatPrice(p.recommendedRetail)];
       }
       if (showClinic) {
         return [
           ...base,
-          formatPrice(p.calculatedWholesale),
           formatPrice(p.recommendedClinic),
           formatPrice(p.recommendedRetail),
         ];
       }
       return [
         ...base,
-        formatPrice(p.calculatedWholesale),
         formatPrice(p.recommendedRetail),
       ];
     });

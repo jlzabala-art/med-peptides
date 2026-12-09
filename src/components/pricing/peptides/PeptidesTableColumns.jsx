@@ -224,6 +224,9 @@ export function getPeptidesColumns({
             />
           );
         }
+        if (resolved?.canViewPrices === false || pricingRole === 'guest') {
+          return <PriceDisplay resolved={{ canViewPrices: false }} isEs={isEs} />;
+        }
         const effectiveUnit = resolved?.primaryPrice ?? val ?? row.unitPrice;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', textAlign: 'right', alignItems: 'flex-end' }}>
@@ -247,6 +250,9 @@ export function getPeptidesColumns({
       sortable: true,
       render: (_, row) => {
         const resolved = typeof resolveProduct === 'function' ? resolveProduct(row) : null;
+        if (resolved?.canViewPrices === false || pricingRole === 'guest') {
+          return <PriceDisplay resolved={{ canViewPrices: false }} isEs={isEs} />;
+        }
         const effectiveUnit = resolved?.primaryPrice ?? row.unitPrice;
         const ratio = row.unitPrice > 0 && resolved?.primaryPrice ? resolved.primaryPrice / row.unitPrice : 1;
         const p10 = Number(((row.pack10Price || (row.unitPrice * 10 * 0.85)) * ratio).toFixed(2));

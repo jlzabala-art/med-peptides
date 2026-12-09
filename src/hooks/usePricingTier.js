@@ -102,6 +102,7 @@ export function usePricingTier() {
     tierLabel: PRICING_TIER_LABELS[tier] ?? tier,
     isLoading: loading,
     isGuest: !user,
+    canViewPrices: Boolean(user && !loading),
     role,
   };
 }

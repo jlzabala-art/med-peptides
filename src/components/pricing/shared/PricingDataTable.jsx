@@ -83,7 +83,7 @@ export default function PricingDataTable({
                     {[row.volume, row.category].filter(Boolean).join(' · ')}
                   </div>
                 )}
-                {row.strengthTiers && (
+                {!isGuest && row.strengthTiers && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
                     {row.strengthTiers.lowest && (
                       <span style={{ fontSize: '0.67rem', fontWeight: 700, color: '#0f766e', background: '#f0fdfa', border: '1px solid #99f6e4', padding: '1px 6px', borderRadius: '4px' }}>
@@ -145,37 +145,72 @@ export default function PricingDataTable({
       });
     }
 
-    // Wholeseller (15% + 15%): Public default for guests, Wholesalers, and Admin
-    cols.push({
-      key: 'calculatedWholesale',
-      label: `Wholeseller (${currency})`,
-      width: isGuest ? '20%' : isAdmin ? '11%' : '15%',
-      align: 'right',
-      sortable: true,
-      render: (val, row) => {
-        const displayVal = Number((Number(val || 0) * fxRate).toFixed(2));
-        if (!isAdmin) {
-          return (
-            <span className="font-mono font-bold text-emerald-700">
-              {formatPrice(val)}
-            </span>
-          );
-        }
-        return (
-          <InlineEditableCell
-            value={displayVal}
-            type="number"
-            align="right"
-            format={() => (
+    // Wholeseller (15% + 15%): Visible ONLY to authenticated Wholesalers & Admin
+    if (!isGuest && (isWholesaler || isAdmin)) {
+      cols.push({
+        key: 'calculatedWholesale',
+        label: `Wholeseller (${currency})`,
+        width: isAdmin ? '11%' : '15%',
+        align: 'right',
+        sortable: true,
+        render: (val, row) => {
+          const displayVal = Number((Number(val || 0) * fxRate).toFixed(2));
+          if (!isAdmin) {
+            return (
               <span className="font-mono font-bold text-emerald-700">
                 {formatPrice(val)}
               </span>
-            )}
-            onSave={(newVal) => onSaveInlinePrice?.(row.id, 'wholesale', newVal)}
-          />
-        );
-      },
-    });
+            );
+          }
+          return (
+            <InlineEditableCell
+              value={displayVal}
+              type="number"
+              align="right"
+              format={() => (
+                <span className="font-mono font-bold text-emerald-700">
+                  {formatPrice(val)}
+                </span>
+              )}
+              onSave={(newVal) => onSaveInlinePrice?.(row.id, 'wholesale', newVal)}
+            />
+          );
+        },
+      });
+    }
+
+    if (isGuest) {
+      cols.push({
+        key: 'lockedPricing',
+        label: `Pricing (${currency})`,
+        width: '20%',
+        align: 'right',
+        sortable: false,
+        render: () => (
+          <Link
+            href="/login"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              background: '#f8fafc',
+              border: '1px solid #dadce0',
+              color: '#3c4043',
+              fontSize: '0.73rem',
+              fontWeight: 600,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Lock size={12} color="#1a73e8" />
+            <span>Sign in for pricing</span>
+          </Link>
+        ),
+      });
+    }
 
     // Distributor (+15%): Visible to Admin only
     if (!isGuest && isAdmin) {
@@ -277,6 +312,7 @@ export default function PricingDataTable({
     isAdmin,
     isClinicOrDoctor,
     isGuest,
+    isWholesaler,
     onSyncWorkspaceQuote,
     onSaveInlinePrice,
     router,

@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+import { Lock } from 'lucide-react';
 import { formatMoney } from '@/lib/pricing/pricingCore';
 
 /**
@@ -20,8 +22,35 @@ export default function PriceDisplay({
   formatPrice = null,
   isAdmin = false,
   isEs = false,
+  canViewPrices = true,
   variant = 'table',
 }) {
+  const isLocked = resolved?.canViewPrices === false || canViewPrices === false;
+  if (isLocked) {
+    return (
+      <Link
+        href="/login"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+          padding: '4px 10px',
+          borderRadius: '999px',
+          background: '#f8fafc',
+          border: '1px solid #dadce0',
+          color: '#3c4043',
+          fontSize: '0.73rem',
+          fontWeight: 600,
+          textDecoration: 'none',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <Lock size={12} color="#1a73e8" />
+        <span>{isEs ? 'Inicia sesión para ver precio' : 'Sign in for pricing'}</span>
+      </Link>
+    );
+  }
   const fmt = (val) => {
     if (val == null || Number.isNaN(Number(val)) || Number(val) <= 0) return '—';
     return typeof formatPrice === 'function'

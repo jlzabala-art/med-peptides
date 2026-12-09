@@ -358,38 +358,40 @@ export default function GenomicsPriceListClient({
       });
     }
 
-    // Wholeseller B2B Tier (15% + 15%: Public default for guests, Wholesalers & Admin)
-    cols.push({
-      key: 'wholesalePriceEur',
-      label: 'Wholeseller',
-      width: (canViewCost && showCostBasis) ? '15%' : '18%',
-      sortable: true,
-      render: (val, row) => {
-        const resolved = resolveProduct(row);
-        const wsPrice = resolved.wholeseller ?? val ?? row.wholesalePriceEur ?? (row.costPriceEur ? Number((row.costPriceEur * 1.3225).toFixed(2)) : null);
-        return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <span style={{ fontFamily: 'monospace', fontWeight: 750, color: '#0f766e', fontSize: '0.90rem' }}>
-              {formatPrice(wsPrice)}
-            </span>
-            {row.costPack10Eur && wsPrice && (
-              <span style={{
-                fontSize: '0.65rem',
-                fontWeight: 650,
-                color: '#065f46',
-                background: '#ecfdf5',
-                border: '1px solid #a7f3d0',
-                padding: '1px 5px',
-                borderRadius: '4px',
-                width: 'fit-content'
-              }}>
-                Pack ×10: {formatPrice(wsPrice * 0.85)} / kit
+    // Wholeseller B2B Tier (15% + 15%: Visible ONLY to authenticated Wholesalers & Admin)
+    if (!isGuest && (isWholesaler || isAdmin)) {
+      cols.push({
+        key: 'wholesalePriceEur',
+        label: 'Wholeseller',
+        width: (canViewCost && showCostBasis) ? '15%' : '18%',
+        sortable: true,
+        render: (val, row) => {
+          const resolved = resolveProduct(row);
+          const wsPrice = resolved.wholeseller ?? val ?? row.wholesalePriceEur ?? (row.costPriceEur ? Number((row.costPriceEur * 1.3225).toFixed(2)) : null);
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <span style={{ fontFamily: 'monospace', fontWeight: 750, color: '#0f766e', fontSize: '0.90rem' }}>
+                {formatPrice(wsPrice)}
               </span>
-            )}
-          </div>
-        );
-      }
-    });
+              {row.costPack10Eur && wsPrice && (
+                <span style={{
+                  fontSize: '0.65rem',
+                  fontWeight: 650,
+                  color: '#065f46',
+                  background: '#ecfdf5',
+                  border: '1px solid #a7f3d0',
+                  padding: '1px 5px',
+                  borderRadius: '4px',
+                  width: 'fit-content'
+                }}>
+                  Pack ×10: {formatPrice(wsPrice * 0.85)} / kit
+                </span>
+              )}
+            </div>
+          );
+        }
+      });
+    }
 
     // Distributor Price (+15%): Always visible to Admin & Distributors
     if (isAdmin || isDistributor) {
@@ -444,23 +446,55 @@ export default function GenomicsPriceListClient({
       });
     }
 
-    // Retail MSRP (Always visible to everyone)
-    cols.push({
-      key: 'retailPriceEur',
-      label: 'Retail MSRP',
-      width: '16%',
-      sortable: true,
-      render: (val, row) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <span style={{ fontFamily: 'monospace', fontWeight: 750, color: '#0f172a', fontSize: '0.92rem' }}>
-            {formatPrice(val ?? row.retailPriceEur)}
-          </span>
-          <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
-            Recommended Patient Price
-          </span>
-        </div>
-      )
-    });
+    // Retail MSRP (Authenticated only) or Locked Sign-in Pill for guests
+    if (!isGuest) {
+      cols.push({
+        key: 'retailPriceEur',
+        label: 'Retail MSRP',
+        width: '16%',
+        sortable: true,
+        render: (val, row) => (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <span style={{ fontFamily: 'monospace', fontWeight: 750, color: '#0f172a', fontSize: '0.92rem' }}>
+              {formatPrice(val ?? row.retailPriceEur)}
+            </span>
+            <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
+              Recommended Patient Price
+            </span>
+          </div>
+        )
+      });
+    } else {
+      cols.push({
+        key: 'lockedPricing',
+        label: 'Pricing',
+        width: '18%',
+        align: 'right',
+        sortable: false,
+        render: () => (
+          <a
+            href="/login?redirect=/pricing/24genetics"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              background: '#f8fafc',
+              border: '1px solid #dadce0',
+              color: '#3c4043',
+              fontSize: '0.73rem',
+              fontWeight: 600,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Lock size={12} color="#1a73e8" />
+            <span>Sign in for pricing</span>
+          </a>
+        )
+      });
+    }
 
     cols.push({
       key: 'actions',
@@ -468,9 +502,11 @@ export default function GenomicsPriceListClient({
       width: '120px',
       align: 'right',
       render: (_val, row) => {
-        const displayUnit = isClinicOrDoctor || isWholesaler
-          ? Number(row.clinicPriceEur ?? row.retailPriceEur ?? 0)
-          : Number(row.retailPriceEur ?? 0);
+        const displayUnit = isGuest
+          ? 0
+          : isClinicOrDoctor || isWholesaler
+            ? Number(row.clinicPriceEur ?? row.retailPriceEur ?? 0)
+            : Number(row.retailPriceEur ?? 0);
         return (
           <PriceScheduleRowActions
             item={row}
@@ -485,7 +521,7 @@ export default function GenomicsPriceListClient({
     });
 
     return cols;
-  }, [formatPrice, isClinicOrDoctor, isWholesaler, canViewCost, showCostBasis, searchQuery]);
+  }, [formatPrice, isGuest, isClinicOrDoctor, isWholesaler, canViewCost, showCostBasis, searchQuery]);
 
   // Master-Detail Expandable View (Rule #4 — Google Cloud UX)
   const renderExpandedRow = useCallback((row) => (
@@ -689,15 +725,21 @@ export default function GenomicsPriceListClient({
           item={row}
           currency={currency}
           unitPrice={
-            isClinicOrDoctor || isWholesaler
-              ? Number(row.clinicPriceEur ?? row.retailPriceEur ?? 0)
-              : Number(row.retailPriceEur ?? 0)
+            isGuest
+              ? 0
+              : isClinicOrDoctor || isWholesaler
+                ? Number(row.clinicPriceEur ?? row.retailPriceEur ?? 0)
+                : Number(row.retailPriceEur ?? 0)
           }
-          formattedPrice={formatPrice(
-            isClinicOrDoctor || isWholesaler
-              ? (row.clinicPriceEur ?? row.retailPriceEur ?? 0)
-              : (row.retailPriceEur ?? 0)
-          )}
+          formattedPrice={
+            isGuest
+              ? ''
+              : formatPrice(
+                  isClinicOrDoctor || isWholesaler
+                    ? (row.clinicPriceEur ?? row.retailPriceEur ?? 0)
+                    : (row.retailPriceEur ?? 0)
+                )
+          }
           categoryLabel="24Genetics Genomics"
           onAddToQuote={(r) => handleAddToCart(r, '1x')}
         />

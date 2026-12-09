@@ -208,7 +208,7 @@ function PelletMobileCard({
           <div className="pellet-mcard-price-label">
             <span>{isEs ? 'Unidad' : 'Single Unit'}</span>
           </div>
-          <div className="pellet-mcard-price-val">{formatPrice(unitEur)}</div>
+          <div className="pellet-mcard-price-val">{unitEur > 0 ? formatPrice(unitEur) : (isEs ? 'Inicia sesión' : 'Sign in')}</div>
           {singleQty > 0 ? (
             <div className="pellet-mcard-stepper">
               <button type="button" onClick={() => onUpdateQuantity(row.id, 'single', -1)} aria-label="Decrease single">
@@ -239,7 +239,7 @@ function PelletMobileCard({
               -10%
             </span>
           </div>
-          <div className="pellet-mcard-price-val">{formatPrice(packEur)}</div>
+          <div className="pellet-mcard-price-val">{packEur > 0 ? formatPrice(packEur) : (isEs ? 'Inicia sesión' : 'Sign in')}</div>
           {packQty > 0 ? (
             <div className="pellet-mcard-stepper pack">
               <button type="button" onClick={() => onUpdateQuantity(row.id, 'pack10', -1)} aria-label="Decrease pack">
@@ -330,7 +330,7 @@ export default function PelletsPriceListClient({
   initialKpiStats = null,
 }) {
   const { viewMode, handleViewModeChange } = usePricingViewMode();
-  const { pricingRole, resolve: resolveProduct } = usePricing();
+  const { pricingRole, canViewPrices, resolve: resolveProduct } = usePricing();
   const workspace = usePublicWorkspace();
   const { is } = useRoleAccess();
   const isAdmin = is('admin');
@@ -703,16 +703,22 @@ export default function PelletsPriceListClient({
       align: 'right',
       render: (_, row) => {
         const resolved = resolveProduct(row);
-        const eur = resolved.primaryPrice ?? row.pricing?.wholesalePriceEur ?? row.pricing?.price_eur ?? row.pricing?.costPriceEur ?? 0;
+        const eur = canViewPrices ? (resolved.primaryPrice ?? 0) : 0;
         const currentQty = cartItems[row.id]?.single || 0;
         const isKit = row.category === 'Trocar Kits' || row.hormoneType === 'instrument';
         const durMatch = String(row.duration || '').match(/(\d+(?:\.\d+)?)\s*(?:to|-|a)\s*(\d+(?:\.\d+)?)/i);
         const avgMonths = !isKit ? (durMatch ? (parseFloat(durMatch[1]) + parseFloat(durMatch[2])) / 2 : 4.5) : null;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-            <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
-              {formatPrice(eur)}
-            </span>
+            {canViewPrices ? (
+              <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
+                {formatPrice(eur)}
+              </span>
+            ) : (
+              <a href="/login?redirect=/pricing/pellets" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}>
+                {isEs ? 'Inicia sesión' : 'Sign in for pricing'}
+              </a>
+            )}
             {avgMonths && eur > 0 && (
               <span style={{ fontSize: '0.65rem', fontWeight: 650, color: '#0f766e' }}>
                 ~{formatPrice(eur / avgMonths)}{isEs ? '/mes' : '/mo'}
@@ -772,16 +778,24 @@ export default function PelletsPriceListClient({
       render: (_, row) => {
         const resolved = resolveProduct(row);
         const baseWholesale = row.pricing?.wholesalePriceEur || row.pricing?.price_eur || row.pricing?.costPriceEur || 0;
-        const eur = resolved.primaryPrice ?? baseWholesale;
+        const eur = canViewPrices ? (resolved.primaryPrice ?? 0) : 0;
         const ratio = baseWholesale > 0 && resolved.primaryPrice ? resolved.primaryPrice / baseWholesale : 1;
-        const pack10Eur = row.pricing?.pack10PriceEur ? Number((row.pricing.pack10PriceEur * ratio).toFixed(2)) : (eur * 10 * 0.90); // 10% institutional discount
+        const pack10Eur = canViewPrices
+          ? (row.pricing?.pack10PriceEur ? Number((row.pricing.pack10PriceEur * ratio).toFixed(2)) : (eur * 10 * 0.90))
+          : 0;
         const currentQty = cartItems[row.id]?.pack10 || 0;
         return (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#16a34a' }}>
-                {formatPrice(pack10Eur)}
-              </span>
+              {canViewPrices ? (
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#16a34a' }}>
+                  {formatPrice(pack10Eur)}
+                </span>
+              ) : (
+                <a href="/login?redirect=/pricing/pellets" style={{ fontSize: '0.72rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}>
+                  {isEs ? 'Inicia sesión' : 'Sign in'}
+                </a>
+              )}
               <span style={{
                 fontSize: '0.64rem',
                 fontWeight: 700,
@@ -1374,9 +1388,9 @@ export default function PelletsPriceListClient({
                 </span>
                 <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>·</span>
                 <span style={{ color: '#003666', fontWeight: 700 }}>
-                  {kpiPriceStats.minUnit > 0
+                  {canViewPrices && kpiPriceStats.minUnit > 0
                     ? `${formatPrice(kpiPriceStats.minUnit)}–${formatPrice(kpiPriceStats.maxUnit)}`
-                    : '—'}
+                    : (isEs ? 'Tarifa protegida' : 'Sign in for pricing')}
                 </span>
                 <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>·</span>
                 <span style={{ color: '#16a34a', fontWeight: 700 }}>-10% Pack ×10</span>
@@ -1448,15 +1462,15 @@ export default function PelletsPriceListClient({
 
                 <div className="pellets-kpi-card">
                   <span className="pellets-kpi-card-label">
-                    {isEs ? 'Rango Tarifario B2B' : 'Wholesale Price Range'}
+                    {isEs ? 'Rango Tarifario' : 'Authorized Price Range'}
                   </span>
                   <span className="pellets-kpi-card-val">
-                    {kpiPriceStats.minUnit > 0
+                    {canViewPrices && kpiPriceStats.minUnit > 0
                       ? `${formatPrice(kpiPriceStats.minUnit)} – ${formatPrice(kpiPriceStats.maxUnit)}`
-                      : '—'}
+                      : (isEs ? 'Inicia sesión' : 'Sign in for pricing')}
                   </span>
                   <span className="pellets-kpi-card-sub">
-                    {isEs ? 'Tarifa mayorista oficial' : 'Official wholesale tariff'}
+                    {canViewPrices ? (isEs ? 'Tarifa según perfil' : 'Role-based schedule') : (isEs ? 'Requiere cuenta verificada' : 'Verified account required')}
                   </span>
                 </div>
 
@@ -1468,9 +1482,9 @@ export default function PelletsPriceListClient({
                     {isEs ? '-10% Descuento Volumen' : '-10% Volume Discount'}
                   </span>
                   <span className="pellets-kpi-card-sub">
-                    {kpiPriceStats.minPack10 > 0
+                    {canViewPrices && kpiPriceStats.minPack10 > 0
                       ? (isEs ? `Desde ${formatPrice(kpiPriceStats.minPack10)} / caja ×10` : `From ${formatPrice(kpiPriceStats.minPack10)} / 10-pack box`)
-                      : '—'}
+                      : (isEs ? 'Disponible al iniciar sesión' : 'Available after sign-in')}
                   </span>
                 </div>
 

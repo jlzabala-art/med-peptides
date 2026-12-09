@@ -145,6 +145,7 @@ export function usePricing({ currency = 'EUR', fxRate = 1, market: marketOverrid
     isLoading: loading,
     isAdmin,
     isGuest,
+    canViewPrices: !isGuest,
     isSimulating,
     pricingRole,
     market,

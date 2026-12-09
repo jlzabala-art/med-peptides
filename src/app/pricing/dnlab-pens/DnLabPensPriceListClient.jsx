@@ -396,12 +396,13 @@ export default function DnLabPensClient({
   const lang = workspace?.lang || localLang || 'en';
   const isEs = lang === 'es';
   const currency = workspace?.currency || initialCurrency || 'USD';
-  const { isAdmin, isGuest: isPenGuest, pricingRole, resolve: resolvePenPricing } = usePricing({ currency });
+  const { isAdmin, isGuest: isPenGuest, canViewPrices, pricingRole, resolve: resolvePenPricing } = usePricing({ currency });
   const { can } = useRoleAccess();
   const canPrescribe = can('create:prescriptions');
 
   const resolvePenUnitPrice = useCallback(
     (item, variant = null) => {
+      if (!canViewPrices || isPenGuest || pricingRole === 'guest') return 0;
       const target = variant || item?.variants?.[0] || item || {};
       const eurMult = FX_RATES_FROM_EUR[currency] || 1;
       const resolved = resolvePenPricing(target);
@@ -415,7 +416,7 @@ export default function DnLabPensClient({
       );
       return fallbackEur > 0 ? Math.round((fallbackEur * eurMult + Number.EPSILON) * 100) / 100 : 0;
     },
-    [resolvePenPricing, isAdmin, pricingRole, currency]
+    [resolvePenPricing, isAdmin, isPenGuest, canViewPrices, pricingRole, currency]
   );
 
   const handleLangChange = useCallback(

@@ -55,12 +55,12 @@ export default function PublicWholesalePricingBanner({
         <Lock size={15} style={{ flexShrink: 0, color: '#1d4ed8' }} />
         <span>
           <strong>
-            {isEs ? 'Tarifa Pública de Referencia' : 'Public Reference Pricing'}
+            {isEs ? 'Tarifas Protegidas · Inicia Sesión' : 'Sign-In Required for Pricing'}
           </strong>{' '}
           —{' '}
           {isEs
-            ? 'Los precios mostrados corresponden a nuestra tarifa pública estándar (PVP). Inicia sesión con la cuenta de tu empresa o clínica para ver tus tarifas personalizadas.'
-            : 'Displayed rates correspond to our standard public retail schedule. Sign in with your company or clinic account to view personalized pricing and contract terms for your organization.'}
+            ? 'Las especificaciones técnicas y protocolos están abiertos para consulta. Inicia sesión con tu cuenta verificada para ver precios.'
+            : 'Technical specifications and clinical protocols are open to browse. Sign in with your verified account to view pricing.'}
         </span>
       </div>
       <a
