@@ -5,8 +5,9 @@ import HomeView from '../templates/HomeView';
 import { useAuth } from '../context/AuthContext';
 import { useUIStore } from '../stores/uiStore';
 import { useRouter } from 'next/navigation';
+import { HomeBootstrapProvider } from '../context/HomeBootstrapContext';
 
-export default function HomeClientWrapper({ initialProducts = [] }) {
+export default function HomeClientWrapper({ initialProducts = [], initialBlogPosts = null, initialHomeLayout = null }) {
   const { isProfessional, userProfile, activeRole } = useAuth();
   const { setSearchQuery, setSearchInitialTab, setActiveModal, searchQuery } = useUIStore();
   const router = useRouter();
@@ -119,20 +120,22 @@ export default function HomeClientWrapper({ initialProducts = [] }) {
   };
 
   return (
-    <HomeView 
-      isProfessional={isProfessional}
-      userProfile={userProfile}
-      onSelectCategory={handleCategorySelect}
-      onSelectProduct={handleProductSelect}
-      products={initialProducts}
-      onOpenSearch={(q, tab) => {
-        if (q !== undefined) setSearchQuery(q);
-        if (tab) setSearchInitialTab(tab);
-        setActiveModal('search');
-      }}
-      onOpenCart={() => setActiveModal('cart')}
-      searchQuery={searchQuery}
-      setSearchQuery={setSearchQuery}
-    />
+    <HomeBootstrapProvider initialBlogPosts={initialBlogPosts} initialLayoutDoc={initialHomeLayout}>
+      <HomeView 
+        isProfessional={isProfessional}
+        userProfile={userProfile}
+        onSelectCategory={handleCategorySelect}
+        onSelectProduct={handleProductSelect}
+        products={initialProducts}
+        onOpenSearch={(q, tab) => {
+          if (q !== undefined) setSearchQuery(q);
+          if (tab) setSearchInitialTab(tab);
+          setActiveModal('search');
+        }}
+        onOpenCart={() => setActiveModal('cart')}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+      />
+    </HomeBootstrapProvider>
   );
 }

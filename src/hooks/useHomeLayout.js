@@ -42,6 +42,7 @@ import {
 import * as fb from '../firebase';
 const db = fb?.db;
 import { useAuth } from '../context/AuthContext';
+import { useHomeBootstrap } from '../context/HomeBootstrapContext';
 import { HOME_SECTIONS } from '../config/homeLayoutRegistry';
 import pkg from "../../package.json";
 const APP_VERSION = pkg.version;
@@ -136,14 +137,46 @@ const DEFAULT_LAYOUT = {
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
+const sanitize = (data) => JSON.parse(JSON.stringify(data));
+
+function mergeLayoutDoc(data) {
+  const mergedLayout = {};
+  let hasMissing = false;
+  const allAdded = [];
+
+  ALL_ROLES.forEach((role) => {
+    let existingData = data?.[role];
+    if (!existingData) {
+      if (PRO_ROLES.includes(role)) existingData = data?.professional || [];
+      else existingData = data?.guest || [];
+    }
+    const defaultSecs = PRO_ROLES.includes(role) ? DEFAULT_PRO_SECTIONS : DEFAULT_GUEST_SECTIONS;
+    const { merged, added } = mergeWithDefaults(existingData, defaultSecs, role);
+    mergedLayout[role] = merged;
+    if (added.length > 0) {
+      hasMissing = true;
+      allAdded.push(...added);
+    }
+  });
+
+  return { mergedLayout, hasMissing, allAdded };
+}
+
 export function useHomeLayout() {
-  const [layout, setLayout]             = useState(DEFAULT_LAYOUT);
-  const [loading, setLoading]           = useState(true);
+  const { initialLayoutDoc } = useHomeBootstrap() || {};
+  const [layout, setLayout] = useState(() =>
+    initialLayoutDoc ? mergeLayoutDoc(initialLayoutDoc).mergedLayout : DEFAULT_LAYOUT
+  );
+  const [loading, setLoading] = useState(() => !initialLayoutDoc);
   const [error, setError]               = useState(null);
   const [newSectionsAdded, setNewSectionsAdded] = useState(false); // Phase 2 notice flag
   const { user, isAdmin } = useAuth();
 
   useEffect(() => {
+    if (!isAdmin && initialLayoutDoc) {
+      return undefined;
+    }
+
     const cached = readCache();
     if (cached) {
       setLayout(cached);
@@ -250,8 +283,7 @@ export function useHomeLayout() {
       .sort((a, b) => a.order - b.order)
       .map((s, idx) => ({ ...s, order: idx }));
 
-  /** Strip undefined values so Firestore never rejects the payload. */
-  const sanitize = (data) => JSON.parse(JSON.stringify(data));
+  /** Strip undefined values (handled at module scope). */
 
   /**
    * Validate the layout configuration before saving.

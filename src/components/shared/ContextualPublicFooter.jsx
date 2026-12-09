@@ -77,11 +77,11 @@ export default function ContextualPublicFooter({ initialLang = '', variant = 'ho
             <Link href="/blog" style={footerLink}>
               {isEs ? 'Academia Científica' : 'Scientific Academy'}
             </Link>
-            <Link href="/quality" style={footerLink}>
+            <Link href="/regulatory" style={footerLink}>
               {isEs ? 'Calidad ISO 15189 / GMP' : 'ISO 15189 & GMP Quality'}
             </Link>
             <Link href="/faq" style={footerLink}>FAQ</Link>
-            <Link href="/legal" style={footerLink}>
+            <Link href="/terms" style={footerLink}>
               {isEs ? 'Aviso Legal y Privacidad' : 'Legal & Privacy'}
             </Link>
           </div>

@@ -3,6 +3,7 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import ContextualPublicFooter from '@/components/shared/ContextualPublicFooter';
 import HomePageClient from './HomePageClient';
 import { getFeaturedProductsServer } from '../repositories/productRepository';
+import { getHomeBlogSummariesServer, getHomeLayoutServer } from '../lib/homeServerData';
 
 export const metadata = {
   metadataBase: new URL('https://www.atlashealth-services.com'),
@@ -24,7 +25,11 @@ import { sanitizeForClient } from '../utils/sanitizeForClient';
 import { sanitizePublicProduct } from '../repositories/publicDataSanitizer';
 
 export default async function HomePage() {
-  const catalog = await getFeaturedProductsServer();
+  const [catalog, initialBlogPosts, initialHomeLayout] = await Promise.all([
+    getFeaturedProductsServer(),
+    getHomeBlogSummariesServer(24),
+    getHomeLayoutServer(),
+  ]);
   const safeCatalog = (catalog || []).map(p => sanitizePublicProduct(p, p.variants || []));
   const serializedCatalog = sanitizeForClient(safeCatalog);
   
@@ -33,7 +38,11 @@ export default async function HomePage() {
       <PublicUnifiedHeader />
       <main style={{ flex: 1 }}>
         <Suspense fallback={null}>
-          <HomePageClient initialProducts={serializedCatalog} />
+          <HomePageClient
+            initialProducts={serializedCatalog}
+            initialBlogPosts={initialBlogPosts}
+            initialHomeLayout={initialHomeLayout}
+          />
         </Suspense>
       </main>
       <Suspense fallback={null}>

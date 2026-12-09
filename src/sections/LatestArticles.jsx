@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, Dna, Sparkles, Microscope } from '@/lib/icons';
 import React, { useMemo, useState } from 'react';
 import { useBlogPosts } from '../hooks/useBlogPosts';
+import { useHomeBootstrap } from '@/context/HomeBootstrapContext';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 import BlogCard from '../components/blog/BlogCard';
 
@@ -50,7 +51,8 @@ const FEATURED_SLUGS = new Set([
 ]);
 
 export default function LatestArticles() {
-  const { posts: blogPosts } = useBlogPosts();
+  const { initialBlogPosts } = useHomeBootstrap();
+  const { posts: blogPosts } = useBlogPosts(false, initialBlogPosts);
   const [lang] = useSyncedLanguage();
   const isEs = lang === 'es';
   const [activeTopic, setActiveTopic] = useState('all');
