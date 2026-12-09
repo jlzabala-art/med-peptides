@@ -828,6 +828,18 @@ useEffect(() => {
             )}
 
             {(() => {
+              if (!Array.isArray(post?.body) || post.body.length === 0) {
+                if (typeof post?.content === 'string' && post.content.trim()) {
+                  return (
+                    <div
+                      className="blog-html-content"
+                      style={{ fontSize: '1.08rem', lineHeight: 1.78, color: '#1e293b' }}
+                      dangerouslySetInnerHTML={{ __html: post.content }}
+                    />
+                  );
+                }
+                return null;
+              }
               const seenGlossaryTerms = new Set();
               return post.body.map((section, idx) => {
               switch (section.type) {
