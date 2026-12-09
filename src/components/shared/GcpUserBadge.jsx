@@ -576,6 +576,7 @@ export default function GcpUserBadge({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
+                minHeight: '40px',
                 padding: '6px 8px',
                 borderRadius: '4px',
                 fontSize: '0.76rem',
@@ -588,7 +589,31 @@ export default function GcpUserBadge({
               onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
             >
               <LayoutDashboard size={14} color="#1a73e8" />
-              <span>{isEs ? 'Mi Consola Principal' : 'Primary Console'}</span>
+              <span>{isEs ? 'Mi Portal / Home' : 'My Portal Home'}</span>
+            </Link>
+
+            <Link
+              href="/"
+              onClick={() => setIsOpen(false)}
+              role="menuitem"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                minHeight: '40px',
+                padding: '6px 8px',
+                borderRadius: '4px',
+                fontSize: '0.76rem',
+                fontWeight: 600,
+                color: '#334155',
+                textDecoration: 'none',
+                transition: 'background 0.12s ease'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#f1f5f9'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+            >
+              <Globe size={14} color="#5f6368" />
+              <span>{isEs ? 'Web Pública y Blog' : 'Public Research Site'}</span>
             </Link>
 
             {/* Doctor Portal Link if doctor or admin */}

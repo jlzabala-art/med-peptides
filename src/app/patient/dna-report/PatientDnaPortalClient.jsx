@@ -1761,6 +1761,10 @@ export default function PatientDnaPortalClient({
           title={patientName}
           storageKey="atlas_rail_dna_portal"
           showMobilePill={false}
+          backAction={{
+            label: selectedLanguage === 'es' ? roleHome.labelEs : roleHome.labelEn,
+            onClick: () => router.push(roleHome.href),
+          }}
           navTitle={
             !isNutritionistView
               ? selectedLanguage === 'es'

@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Search, X, Clock, Compass, ChevronRight, FileText, FlaskConical, Sparkles, ShieldCheck } from 'lucide-react';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
+import { useAuth } from '@/context/AuthContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { getRoleHome } from '@/utils/roleHome';
 import { filterAdminDirectoryGroups } from '@/constants/publicAdminDirectory';
 import { searchAlgoliaFederated, searchQuerySuggestions } from '@/services/algoliaSearch';
 import { trackSearchClick } from '@/services/algoliaInsights';
@@ -69,8 +71,10 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
   const router = useRouter();
   const pathname = usePathname() || '/';
   const { recentItems } = useAtlasContext();
+  const { user, userProfile } = useAuth() || {};
   const { is } = useRoleAccess();
   const isAdminUser = is('admin');
+  const roleHome = getRoleHome(userProfile);
   const isEs = typeof document !== 'undefined' && document.documentElement?.lang === 'es';
 
   const resolveDefaultScope = (path, adminFlag) => {
@@ -317,6 +321,35 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
             <X size={18} />
           </button>
         </div>
+
+        {/* Pinned Role-Aware Home & Quick Environment Jump (GCP Console Style) */}
+        {query.trim().length < 2 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '7px 14px', borderBottom: '1px solid #f1f5f9', background: '#ffffff', flexWrap: 'wrap' }}>
+            {user && roleHome.isPortal && (
+              <button
+                type="button"
+                onClick={() => { setIsOpen(false); router.push(roleHome.href); }}
+                style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid #1a73e8', background: '#e8f0fe', color: '#1a73e8', fontSize: '0.73rem', fontWeight: 700, cursor: 'pointer' }}
+              >
+                {isEs ? `← Ir a ${roleHome.labelEs}` : `← Go to ${roleHome.labelEn}`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => { setIsOpen(false); router.push('/'); }}
+              style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid #dadce0', background: '#f8fafc', color: '#334155', fontSize: '0.73rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              {isEs ? 'Inicio Público (/)' : 'Public Home (/)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setIsOpen(false); router.push('/blog'); }}
+              style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid #dadce0', background: '#f8fafc', color: '#334155', fontSize: '0.73rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Atlas Blog
+            </button>
+          </div>
+        )}
 
         {/* Context-Aware Scope Switcher Pills (Admin Only) vs. Page-Scoped Indicator (Non-Admin) */}
         {isAdminUser ? (
