@@ -81,7 +81,7 @@ export async function GET(request) {
       }
     };
 
-    const productsSnap = await adminDb.collection('products').get();
+    const productsSnap = await adminDb.collection('products').limit(500).get();
 
     for (const productDoc of productsSnap.docs) {
       const data = productDoc.data();

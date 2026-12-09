@@ -60,11 +60,11 @@ export default function VariantDetailsModal({
     if (isOpen) {
       const fetchSuppliers = async () => {
         try {
-          const snap = await getDocs(collection(db, 'wholesellers'));
+          const snap = await getDocs(collection(db, 'suppliers'));
           const dataMap = {};
           const list = snap.docs.map((d) => {
             const data = d.data();
-            const rawName = data.companyName || data.name || d.id;
+            const rawName = data.companyName || data.displayName || data.name || d.id;
             const cleanName = rawName.replace(/\s+(eur|usd|aed|r\$)$/i, '').trim();
             if (data.warehouses && data.warehouses.length > 0) {
               dataMap[cleanName] = data.warehouses

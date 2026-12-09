@@ -43,8 +43,8 @@ export async function POST(request) {
     }
 
     if (!clientData) {
-      // Fallback search by email / company
-      const usersSnap = await dbAdmin.collection('users').get();
+      // Fallback bounded search for legacy client account (never scan unbounded users collection)
+      const usersSnap = await dbAdmin.collection('users').limit(100).get();
       const found = usersSnap.docs.find(d => {
         const dData = d.data();
         return (dData.email && dData.email.toLowerCase().includes('magenta')) ||

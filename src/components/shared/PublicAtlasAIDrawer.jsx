@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { trackSearchClick } from '@/services/algoliaInsights';
+import { buildBlogWelcomeMessage, ATLAS_CATALOG_TOPICS } from './atlasDrawerHelpers';
 import {
   Sparkles,
   Send,
@@ -340,22 +341,8 @@ export default function PublicAtlasAIDrawer({
     if (isOpen && canInjectWelcome && contextAnchor?.sectionTitle) {
       const isEs = lang === 'es';
       if (contextType === 'blog' || contextAnchor?.type === 'blog_article') {
-        const blogLines = [`### 📖 ${contextAnchor.sectionTitle}`];
-        if (contextAnchor.excerpt) {
-          blogLines.push(contextAnchor.excerpt);
-        }
-        const takeawaysList = Array.isArray(contextAnchor.takeaways) ? contextAnchor.takeaways.filter(Boolean).slice(0, 3) : [];
-        if (takeawaysList.length > 0) {
-          blogLines.push(
-            `**${isEs ? 'Ideas Clave del Artículo:' : 'Key Article Takeaways:'}**`,
-            takeawaysList.map((t) => `• ${t}`).join('\n')
-          );
-        }
-        blogLines.push(
-          `*${isEs ? 'Haz cualquier pregunta sobre este artículo, sus biomarcadores o su aplicación práctica.' : 'Ask any question about this article, its biomarkers, or practical interpretation.'}*`
-        );
-        const blogWelcome = blogLines.join('\n\n');
-        if (messages[0]?.text !== blogWelcome) {
+        const blogWelcome = buildBlogWelcomeMessage(contextAnchor, lang);
+        if (blogWelcome && messages[0]?.text !== blogWelcome) {
           setMessages([{ sender: 'bot', text: blogWelcome, isAutoWelcome: true, timestamp: new Date().toISOString() }]);
         }
         return;
@@ -955,14 +942,7 @@ export default function PublicAtlasAIDrawer({
     { label: 'Micro-Unit Syringe Math', query: 'How to calculate individual syringe units for each titration phase?', keys: ['unit', 'calculat', 'syringe', 'dose'] },
   ];
 
-  const CATALOG_TOPICS = [
-    { label: 'Metabolic Formulations', query: 'Which high-purity formulations are designed for metabolic and glycemic research?', keys: ['metabolic', 'glycemic', 'weight'] },
-    { label: 'In-Stock Immediate Dispatch', query: 'Which research compounds are currently verified in stock for immediate dispatch?', keys: ['stock', 'dispatch', 'ship', 'available'] },
-    { label: 'Verified Synthesis Standard', query: 'What is the dual-stage RP-HPLC synthesis standard and release testing criteria?', keys: ['standard', 'synthesis', 'purity', 'release', 'quality'] },
-    { label: 'Research Volume Tiers', query: 'What multi-vial research volume tiers and bulk study discounts are supported?', keys: ['volume', 'tier', 'bulk', 'multi-vial'] },
-    { label: 'Cellular Repair Peptides', query: 'What cellular repair and wound healing peptides are cataloged?', keys: ['repair', 'tissue', 'healing', 'bpc', 'tb-500'] },
-    { label: 'Neuro & Longevity Monograph', query: 'What nootropic and cellular longevity peptides are available in the repository?', keys: ['neuro', 'longevity', 'semax', 'selank', 'epithalon'] },
-  ];
+  const CATALOG_TOPICS = ATLAS_CATALOG_TOPICS;
 
   const getDynamicSuggestions = (activeBotText = '') => {
     if ((contextType === 'blog' || contextAnchor?.type === 'blog_article') && Array.isArray(contextAnchor?.suggestedQuestions) && contextAnchor.suggestedQuestions.length > 0) {
