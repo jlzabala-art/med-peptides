@@ -565,7 +565,7 @@ export default function PeptidesPriceListClient({
     }
   };
 
-  const { isAdmin, pricingRole, market: sessionMarket, isSimulating, resolve: resolveProduct } = usePricing();
+  const { isAdmin, canViewPrices, pricingRole, market: sessionMarket, isSimulating, resolve: resolveProduct } = usePricing();
 
   // Sync shipping corridor automatically when Admin simulates a Market or logged-in user has a regional market
   useEffect(() => {
@@ -1061,6 +1061,7 @@ export default function PeptidesPriceListClient({
                       currency={currency}
                       currencySymbol={currencySymbol}
                       lang={lang}
+                      canViewPrices={canViewPrices && pricingRole !== 'guest'}
                       onOpenSpecs={setSelectedSpecsProduct}
                       onOpenAi={(prod) => {
                         setAiContextProduct(prod);
@@ -1115,6 +1116,7 @@ export default function PeptidesPriceListClient({
                     currency,
                     currencySymbol,
                     lang,
+                    canViewPrices: canViewPrices && pricingRole !== 'guest',
                     onOpenSpecs: setSelectedSpecsProduct,
                     onOpenAi: (prod) => {
                       setAiContextProduct(prod);

@@ -32,7 +32,8 @@ export default function PeptideMobileCard({
   onOpenSpecs,
   onOpenAi,
   onFilterByPeptide,
-  onInquire
+  onInquire,
+  canViewPrices = true,
 }) {
   const [isClinicalExpanded, setIsClinicalExpanded] = useState(false);
   const isEs = lang === 'es';
@@ -278,7 +279,13 @@ export default function PeptideMobileCard({
               {isEs ? 'Vial Individual (1x)' : 'Single Vial (1x)'}
             </div>
             <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#202124', fontFamily: 'monospace', marginTop: '2px', whiteSpace: 'nowrap' }}>
-              {formatPrice ? formatPrice(row.unitPrice) : `$${row.unitPrice}`}
+              {canViewPrices
+                ? (formatPrice ? formatPrice(row.unitPrice) : `$${row.unitPrice}`)
+                : (
+                  <a href="/login?redirect=/pricing/peptides" style={{ fontSize: '0.73rem', fontFamily: 'inherit', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}>
+                    {isEs ? 'Inicia sesión' : 'Sign in for pricing'}
+                  </a>
+                )}
             </div>
             <div style={{ fontSize: '0.62rem', color: '#5f6368', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {isEs ? 'por vial estéril' : 'per sterile vial'}
@@ -383,10 +390,18 @@ export default function PeptideMobileCard({
               </span>
             </div>
             <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#15803d', fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap' }}>
-              {formatPrice ? formatPrice(p10) : `$${p10.toFixed(2)}`}
+              {canViewPrices
+                ? (formatPrice ? formatPrice(p10) : `$${p10.toFixed(2)}`)
+                : (
+                  <a href="/login?redirect=/pricing/peptides" style={{ fontSize: '0.73rem', fontFamily: 'inherit', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}>
+                    {isEs ? 'Inicia sesión' : 'Sign in'}
+                  </a>
+                )}
             </div>
             <div style={{ fontSize: '0.62rem', color: '#166534', fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              ({formatPrice ? formatPrice(perUnit) : `$${perUnit.toFixed(2)}`}/vial)
+              {canViewPrices
+                ? `(${formatPrice ? formatPrice(perUnit) : `$${perUnit.toFixed(2)}`}/vial)`
+                : (isEs ? 'Tarifa protegida' : 'Verified account required')}
             </div>
           </div>
 

@@ -563,29 +563,55 @@ export default function PricingDataTable({
                 </div>
 
                 <div className="card-pricing-strip">
-                  <div className="price-item highlight">
-                    <span className="price-item-label">Wholeseller ({currency})</span>
-                    <span className="price-item-val font-mono text-emerald-700 font-bold">
-                      {formatPrice(p.calculatedWholesale)}
-                    </span>
-                  </div>
-
-                  {!isGuest && isClinicOrDoctor && (
-                    <div className="price-item">
-                      <span className="price-item-label">Recommended Clinic</span>
-                      <span className="price-item-val font-mono">
-                        {formatPrice(p.recommendedClinic)}
-                      </span>
+                  {isGuest ? (
+                    <div className="price-item" style={{ gridColumn: '1 / -1' }}>
+                      <Link
+                        href="/login"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          background: '#f8fafc',
+                          border: '1px solid #dadce0',
+                          color: '#3c4043',
+                          fontSize: '0.73rem',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <Lock size={12} color="#1a73e8" />
+                        <span>Sign in for pricing</span>
+                      </Link>
                     </div>
-                  )}
+                  ) : (
+                    <>
+                      {(isWholesaler || isAdmin) && (
+                        <div className="price-item highlight">
+                          <span className="price-item-label">Wholeseller ({currency})</span>
+                          <span className="price-item-val font-mono text-emerald-700 font-bold">
+                            {formatPrice(p.calculatedWholesale)}
+                          </span>
+                        </div>
+                      )}
 
-                  {!isGuest && (
-                    <div className="price-item">
-                      <span className="price-item-label">Retail MSRP</span>
-                      <span className="price-item-val font-mono font-bold text-slate-800">
-                        {formatPrice(p.recommendedRetail)}
-                      </span>
-                    </div>
+                      {isClinicOrDoctor && (
+                        <div className="price-item">
+                          <span className="price-item-label">Recommended Clinic</span>
+                          <span className="price-item-val font-mono">
+                            {formatPrice(p.recommendedClinic)}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="price-item">
+                        <span className="price-item-label">Retail MSRP</span>
+                        <span className="price-item-val font-mono font-bold text-slate-800">
+                          {formatPrice(p.recommendedRetail)}
+                        </span>
+                      </div>
+                    </>
                   )}
                 </div>
 
