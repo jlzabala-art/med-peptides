@@ -2,63 +2,20 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, FlaskConical, Dna, Sparkles, ShieldCheck, Pill, Calculator } from '@/lib/icons';
+import {
+  ArrowRight,
+  FlaskConical,
+  Dna,
+  Sparkles,
+  Calculator,
+  Layers,
+  ShieldCheck,
+} from '@/lib/icons';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function SupplementCompoundingShowcase() {
   const [lang] = useSyncedLanguage();
   const isEs = lang === 'es';
-
-  const pathways = [
-    {
-      icon: Dna,
-      accent: '#0d9488',
-      bg: '#f0fdfa',
-      tag: isEs ? 'Genética + Nutrición' : 'Genetics + Nutrition',
-      title: isEs ? 'Guiado por tu ADN' : 'Guided by Your DNA',
-      desc: isEs
-        ? 'Consolida cofactores metilados (5-MTHF, D3/K2, Magnesio, Zinc) según tus variantes en 1–2 cápsulas.'
-        : 'Consolidate methylated cofactors (5-MTHF, D3/K2, Magnesium, Zinc) matched to your DNA variants.',
-      href: '/compounding',
-      cta: isEs ? 'Explorar fórmula ADN' : 'Explore DNA formula',
-    },
-    {
-      icon: Pill,
-      accent: '#1a73e8',
-      bg: '#eff6ff',
-      tag: isEs ? '118 Activos' : '118 Actives',
-      title: isEs ? 'Configurador HPMC' : '118-Active Builder',
-      desc: isEs
-        ? 'Combina vitaminas, aminoácidos y antioxidantes con cálculo automático de cápsula vegana gastrorresistente.'
-        : 'Combine vitamins, amino acids, and antioxidants with automatic acid-resistant HPMC capsule sizing.',
-      href: '/compounding',
-      cta: isEs ? 'Abrir configurador' : 'Open builder',
-    },
-    {
-      icon: Sparkles,
-      accent: '#003666',
-      bg: '#f1f5f9',
-      tag: isEs ? 'Objetivos Clínicos' : 'Clinical Goals',
-      title: isEs ? 'Longevidad · Digestivo · Capilar' : 'Longevity · Gut · Hair',
-      desc: isEs
-        ? 'Fórmulas base equilibradas para mucosa digestiva, densidad capilar o energía celular listas para revisar.'
-        : 'Balanced starting formulas for mucosal recovery, hair density, or cellular energy ready for review.',
-      href: '/compounding',
-      cta: isEs ? 'Ver opciones' : 'View pathways',
-    },
-    {
-      icon: Calculator,
-      accent: '#1a73e8',
-      bg: '#eff6ff',
-      tag: isEs ? 'Uso Diario · Viales' : 'Daily Tool · Vials',
-      title: isEs ? 'Calculadora de Reconstitución' : 'Reconstitution Calculator',
-      desc: isEs
-        ? 'Calcula al instante mL de agua bacteriostática, concentración exacta y unidades en jeringa U-100.'
-        : 'Instantly calculate BAC water volume, concentration, and exact U-100 syringe units.',
-      href: '/calculator',
-      cta: isEs ? 'Abrir calculadora' : 'Open calculator',
-    },
-  ];
 
   const openCompoundingAi = () => {
     if (typeof window === 'undefined') return;
@@ -74,303 +31,353 @@ export default function SupplementCompoundingShowcase() {
     );
   };
 
+  const pillars = [
+    {
+      id: 'compounding',
+      icon: FlaskConical,
+      accent: '#0d9488',
+      bg: '#f0fdfa',
+      borderTop: '#0d9488',
+      eyebrow: isEs ? 'Formulación Magistral · EU GMP' : 'Custom Compounding · EU GMP',
+      title: isEs ? 'Suplementación Personalizada a Medida' : 'Personalized Supplement Compounding',
+      desc: isEs
+        ? 'Diseña tu fórmula diaria en cápsulas vegetales HPMC gastrorresistentes a partir de 118 activos farmacopeicos, guiada por ADN o desde cero.'
+        : 'Design your daily formula in acid-resistant vegan HPMC capsules from 118 pharmacopeial actives—DNA-guided or built from scratch.',
+      chips: isEs
+        ? ['118 Activos Farmacopeicos', 'Cápsulas HPMC · 48–72h']
+        : ['118 Pharmacopeial Actives', 'Vegan HPMC · 48–72h'],
+      primary: {
+        label: isEs ? 'Diseñar Mi Fórmula' : 'Design Your Formula',
+        href: '/compounding',
+      },
+      secondary: {
+        label: isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI',
+        onClick: openCompoundingAi,
+      },
+    },
+    {
+      id: 'genomics-bloodo',
+      icon: Dna,
+      accent: '#1a73e8',
+      bg: '#eff6ff',
+      borderTop: '#1a73e8',
+      eyebrow: isEs ? 'Genética & Biomarcadores · DNA + DBS' : 'Genomics & Biomarkers · DNA + DBS',
+      title: isEs ? 'Catálogo 24Genomics & Bloodo' : '24Genomics & Bloodo Catalog',
+      desc: isEs
+        ? 'Accede al catálogo completo de tests genéticos de bienestar (Nutrigenómica, Salud, Deporte, Pharma) y paneles capilares DBS Bloodo (NAD+, Vitamina D).'
+        : 'Explore the complete catalog of wellness genetic panels (Nutrigenomics, Health, Sport, Pharma) and Bloodo DBS biomarker kits (NAD+, Vitamin D).',
+      chips: isEs
+        ? ['Paneles 24Genomics', 'Kits Capilares Bloodo DBS']
+        : ['24Genomics DNA Panels', 'Bloodo DBS Home Kits'],
+      primary: {
+        label: isEs ? 'Catálogo 24Genomics' : '24Genomics Catalog',
+        href: '/pricing/24genetics',
+      },
+      secondary: {
+        label: isEs ? 'Catálogo Bloodo' : 'Bloodo Catalog',
+        href: '/pricing/bloodo',
+      },
+    },
+    {
+      id: 'colway',
+      icon: Layers,
+      accent: '#7c3aed',
+      bg: '#f5f3ff',
+      borderTop: '#7c3aed',
+      eyebrow: isEs ? 'Colágeno Nativo & Nutracéuticos' : 'Native Collagen & Nutraceuticals',
+      title: isEs ? 'Catálogo Bioactivo Colway' : 'Colway Bio-Active Portfolio',
+      desc: isEs
+        ? 'Explora las líneas de colágeno nativo bioactivo, cuidado dérmico y soporte capilar profesional con fichas técnicas y especificaciones completas.'
+        : 'Browse native bio-active collagen formulations, dermal care, and professional hair matrix solutions with full technical specifications.',
+      chips: isEs
+        ? ['Colágeno Nativo Bioactivo', 'Línea Dérmica & Capilar']
+        : ['Native Bio-Active Collagen', 'Dermal & Hair Matrix'],
+      primary: {
+        label: isEs ? 'Explorar Colway' : 'Explore Colway Catalog',
+        href: '/pricing/colway',
+      },
+      secondary: {
+        label: isEs ? 'Colway Capilar' : 'Colway Hair',
+        href: '/pricing/colway-hair',
+      },
+    },
+    {
+      id: 'reconstitution',
+      icon: Calculator,
+      accent: '#003666',
+      bg: '#f1f5f9',
+      borderTop: '#003666',
+      eyebrow: isEs ? 'Cálculo Clínico & Viales' : 'Dosing & Reconstitution Studio',
+      title: isEs ? 'Reconstitución de Péptidos' : 'Peptide Reconstitution Calculator',
+      desc: isEs
+        ? 'Calcula al instante el volumen de agua bacteriostática (mL), la concentración resultante y las unidades exactas en jeringa U-100 o pluma.'
+        : 'Instantly calculate bacteriostatic water volume (mL), final concentration, and exact U-100 syringe or pen dosing marks.',
+      chips: isEs
+        ? ['Guía Jeringa U-100', 'Protocolos 27 Plumas']
+        : ['U-100 Syringe Guide', '27-Pen Protocols'],
+      primary: {
+        label: isEs ? 'Abrir Calculadora' : 'Open Calculator',
+        href: '/calculator',
+      },
+      secondary: {
+        label: isEs ? 'Guía de Plumas' : 'Pen Dosing Guide',
+        href: '/pricing/pens',
+      },
+    },
+  ];
+
   return (
-    <section className="scs-section" aria-labelledby="scs-heading">
-      <div className="scs-container">
-        <header className="scs-header">
-          <div className="scs-title-block">
-            <span className="scs-eyebrow">
-              <FlaskConical size={13} aria-hidden="true" />
-              {isEs ? 'Formulación Magistral · EU GMP' : 'Custom Compounding · EU GMP'}
+    <section className="scs-hub-section" aria-labelledby="scs-hub-heading">
+      <div className="scs-hub-inner">
+        <div className="scs-hub-header">
+          <div>
+            <span className="scs-hub-eyebrow">
+              <ShieldCheck size={13} aria-hidden="true" />
+              {isEs ? 'Ecosistema Abierto · Acceso Directo' : 'Open Ecosystem · Direct Access'}
             </span>
-            <h2 id="scs-heading" className="scs-title">
-              {isEs ? 'Suplementación Personalizada a Medida' : 'Personalized Supplement Compounding'}
+            <h2 id="scs-hub-heading" className="scs-hub-title">
+              {isEs ? 'Herramientas y Catálogos Principales' : 'Core Tools & Product Catalogs'}
             </h2>
-            <p className="scs-subtitle">
-              {isEs
-                ? 'Diseña tu fórmula diaria en cápsulas vegetales HPMC a partir de 118 activos farmacopeicos, sin excipientes innecesarios.'
-                : 'Design your all-in-one daily formula in vegan HPMC capsules from 118 pharmacopeial-grade actives—tailored to your biology.'}
-            </p>
           </div>
+          <p className="scs-hub-subtitle">
+            {isEs
+              ? 'Formulación magistral, genética y biomarcadores, línea Colway y cálculo de reconstitución en un solo acceso.'
+              : 'Custom compounding, genetic & biomarker panels, Colway bio-actives, and peptide reconstitution in one unified workspace.'}
+          </p>
+        </div>
 
-          <div className="scs-actions">
-            <button
-              type="button"
-              onClick={openCompoundingAi}
-              className="gcp-btn-secondary scs-action-btn"
-            >
-              <Sparkles size={14} aria-hidden="true" />
-              <span>{isEs ? 'Consultar a Atlas AI' : 'Ask Atlas AI'}</span>
-            </button>
-
-            <Link
-              href="/compounding"
-              className="gcp-btn-primary scs-action-btn"
-              style={{ textDecoration: 'none' }}
-            >
-              <span>{isEs ? 'Diseñar Mi Fórmula' : 'Design Your Formula'}</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-        </header>
-
-        <div className="scs-grid">
-          {pathways.map((item) => {
-            const Icon = item.icon;
+        <div className="scs-hub-grid">
+          {pillars.map((pillar) => {
+            const Icon = pillar.icon;
             return (
-              <Link key={item.title} href={item.href} className="scs-card">
-                <div className="scs-card-top">
-                  <div className="scs-card-meta">
+              <article
+                key={pillar.id}
+                className="scs-pillar-card"
+                style={{ borderTopColor: pillar.borderTop }}
+              >
+                <div className="scs-pillar-body">
+                  <div className="scs-pillar-top">
                     <div
-                      className="scs-card-icon"
-                      style={{ background: item.bg }}
+                      className="scs-pillar-icon"
+                      style={{ background: pillar.bg }}
                       aria-hidden="true"
                     >
-                      <Icon size={16} color={item.accent} />
+                      <Icon size={18} color={pillar.accent} />
                     </div>
-                    <span className="scs-card-tag" style={{ color: item.accent }}>
-                      {item.tag}
+                    <span className="scs-pillar-eyebrow" style={{ color: pillar.accent }}>
+                      {pillar.eyebrow}
                     </span>
                   </div>
-                  <h3 className="scs-card-title">{item.title}</h3>
-                  <p className="scs-card-desc">{item.desc}</p>
+
+                  <h3 className="scs-pillar-title">{pillar.title}</h3>
+                  <p className="scs-pillar-desc">{pillar.desc}</p>
+
+                  <div className="scs-pillar-chips">
+                    {pillar.chips.map((chip) => (
+                      <span key={chip} className="scs-pillar-chip">
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="scs-card-cta">
-                  <span>{item.cta}</span>
-                  <ArrowRight size={13} aria-hidden="true" />
+                <div className="scs-pillar-actions">
+                  <Link
+                    href={pillar.primary.href}
+                    className="gcp-btn-primary scs-pillar-btn"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    <span>{pillar.primary.label}</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+
+                  {pillar.secondary.href ? (
+                    <Link
+                      href={pillar.secondary.href}
+                      className="gcp-btn-secondary scs-pillar-btn"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <span>{pillar.secondary.label}</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={pillar.secondary.onClick}
+                      className="gcp-btn-secondary scs-pillar-btn"
+                    >
+                      <Sparkles size={13} aria-hidden="true" />
+                      <span>{pillar.secondary.label}</span>
+                    </button>
+                  )}
                 </div>
-              </Link>
+              </article>
             );
           })}
         </div>
-
-        <footer className="scs-trust-strip">
-          <span className="scs-trust-item">
-            <ShieldCheck size={13} color="#16a34a" aria-hidden="true" />
-            {isEs ? '118 activos farmacopeicos' : '118 pharmacopeial actives'}
-          </span>
-          <span className="scs-trust-dot" aria-hidden="true">·</span>
-          <span className="scs-trust-item">
-            {isEs ? 'Cápsulas HPMC gastrorresistentes' : 'Acid-resistant vegan HPMC'}
-          </span>
-          <span className="scs-trust-dot" aria-hidden="true">·</span>
-          <span className="scs-trust-item">
-            {isEs ? 'Producción EU GMP en 48–72h' : '48–72h EU GMP batch production'}
-          </span>
-        </footer>
       </div>
 
       <style jsx>{`
-        .scs-section {
+        .scs-hub-section {
           padding: 0 16px;
         }
-        .scs-container {
+        .scs-hub-inner {
           max-width: 1160px;
           margin: 0 auto;
-          background: #ffffff;
-          border: 1px solid #dadce0;
-          border-radius: 12px;
-          padding: 20px 24px;
-          box-shadow: 0 1px 2px rgba(60, 64, 67, 0.08);
         }
-        .scs-header {
+        .scs-hub-header {
           display: flex;
+          flex-wrap: wrap;
           align-items: flex-end;
           justify-content: space-between;
-          gap: 16px;
-          padding-bottom: 16px;
-          margin-bottom: 16px;
-          border-bottom: 1px solid #e8eaed;
+          gap: 8px 20px;
+          margin-bottom: 14px;
         }
-        .scs-title-block {
-          flex: 1 1 auto;
-          min-width: 0;
-        }
-        .scs-eyebrow {
+        .scs-hub-eyebrow {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           font-size: 0.72rem;
           font-weight: 700;
           color: #0d9488;
           text-transform: uppercase;
           letter-spacing: 0.04em;
         }
-        .scs-title {
-          margin: 4px 0 0;
-          font-size: 1.28rem;
+        .scs-hub-title {
+          margin: 2px 0 0;
+          font-size: 1.25rem;
           font-weight: 700;
           color: #202124;
           letter-spacing: -0.01em;
         }
-        .scs-subtitle {
-          margin: 4px 0 0;
-          font-size: 0.85rem;
-          line-height: 1.45;
+        .scs-hub-subtitle {
+          margin: 0;
+          font-size: 0.84rem;
           color: #5f6368;
-          max-width: 680px;
+          max-width: 520px;
+          line-height: 1.45;
         }
-        .scs-actions {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-        }
-        .scs-action-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          min-height: 40px;
-          padding: 0 14px;
-          font-size: 0.82rem;
-          white-space: nowrap;
-        }
-        .scs-grid {
+        .scs-hub-grid {
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 12px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
         }
-        .scs-card {
+        .scs-pillar-card {
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 12px;
-          padding: 16px;
-          border-radius: 10px;
+          gap: 16px;
           background: #ffffff;
           border: 1px solid #dadce0;
-          text-decoration: none;
-          color: #202124;
-          min-height: 152px;
+          border-top-width: 3px;
+          border-radius: 12px;
+          padding: 20px;
+          box-shadow: 0 1px 2px rgba(60, 64, 67, 0.08);
           transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
         }
-        .scs-card:hover {
-          border-color: #1a73e8;
-          box-shadow: 0 2px 8px rgba(26, 115, 232, 0.1);
+        .scs-pillar-card:hover {
+          box-shadow: 0 4px 12px rgba(60, 64, 67, 0.12);
           transform: translateY(-1px);
         }
-        .scs-card-top {
+        .scs-pillar-body {
           display: flex;
           flex-direction: column;
         }
-        .scs-card-meta {
+        .scs-pillar-top {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
           margin-bottom: 10px;
         }
-        .scs-card-icon {
-          width: 30px;
-          height: 30px;
+        .scs-pillar-icon {
+          width: 34px;
+          height: 34px;
           border-radius: 8px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
         }
-        .scs-card-tag {
-          font-size: 0.68rem;
+        .scs-pillar-eyebrow {
+          font-size: 0.7rem;
           font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 0.03em;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
+          letter-spacing: 0.04em;
         }
-        .scs-card-title {
+        .scs-pillar-title {
           margin: 0 0 6px;
-          font-size: 0.94rem;
+          font-size: 1.06rem;
           font-weight: 700;
           color: #202124;
           line-height: 1.3;
         }
-        .scs-card-desc {
-          margin: 0;
-          font-size: 0.8rem;
-          line-height: 1.45;
+        .scs-pillar-desc {
+          margin: 0 0 12px;
+          font-size: 0.83rem;
+          line-height: 1.5;
           color: #5f6368;
           display: -webkit-box;
-          -webkit-line-clamp: 3;
+          -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
-        .scs-card-cta {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          font-size: 0.78rem;
-          font-weight: 600;
-          color: #1a73e8;
-        }
-        .scs-trust-strip {
-          margin-top: 14px;
-          padding-top: 12px;
-          border-top: 1px solid #f1f5f9;
+        .scs-pillar-chips {
           display: flex;
           flex-wrap: wrap;
-          align-items: center;
-          gap: 8px 12px;
-          font-size: 0.74rem;
-          color: #5f6368;
+          gap: 6px;
         }
-        .scs-trust-item {
+        .scs-pillar-chip {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
+          padding: 3px 9px;
+          border-radius: 999px;
+          background: #f8f9fa;
+          border: 1px solid #e8eaed;
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: #3c4043;
         }
-        .scs-trust-dot {
-          color: #cbd5e1;
+        .scs-pillar-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-top: 12px;
+          border-top: 1px solid #f1f3f4;
         }
-        @media (max-width: 1024px) {
-          .scs-header {
-            flex-direction: column;
-            align-items: stretch;
-          }
-          .scs-actions {
-            width: 100%;
-          }
-          .scs-action-btn {
-            flex: 1 1 0;
-            min-height: 44px;
-          }
-          .scs-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        .scs-pillar-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          min-height: 40px;
+          padding: 0 14px;
+          font-size: 0.81rem;
+          white-space: nowrap;
+        }
+        @media (max-width: 899px) {
+          .scs-hub-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
           }
         }
         @media (max-width: 639px) {
-          .scs-section {
+          .scs-hub-section {
             padding: 0 12px;
           }
-          .scs-container {
-            padding: 16px;
-          }
-          .scs-title {
+          .scs-hub-title {
             font-size: 1.12rem;
           }
-          .scs-actions {
-            flex-direction: column;
+          .scs-pillar-card {
+            padding: 16px;
+            gap: 12px;
           }
-          .scs-action-btn {
-            width: 100%;
+          .scs-pillar-actions {
+            flex-wrap: wrap;
           }
-          .scs-grid {
-            grid-template-columns: 1fr;
-            gap: 10px;
-          }
-          .scs-card {
-            min-height: auto;
-            padding: 14px;
-          }
-          .scs-card-desc {
-            -webkit-line-clamp: 2;
-          }
-          .scs-trust-dot {
-            display: none;
-          }
-          .scs-trust-strip {
-            gap: 6px 14px;
+          .scs-pillar-btn {
+            flex: 1 1 calc(50% - 4px);
+            min-height: 44px;
+            padding: 0 10px;
+            font-size: 0.78rem;
           }
         }
       `}</style>
