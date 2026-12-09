@@ -15,6 +15,7 @@ import {
 import toast from 'react-hot-toast';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { trackConversion } from '@/services/algoliaInsights';
 import { buildPriceActionPayload } from './priceActionHelpers';
 import './PriceScheduleActions.css';
@@ -40,6 +41,8 @@ export default function PriceScheduleRowActions({
 }) {
   const workspace = usePublicWorkspace();
   const { openAtlasAi } = useAtlasContext();
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
   const [menuOpen, setMenuOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -185,7 +188,7 @@ export default function PriceScheduleRowActions({
             </button>
           )}
 
-          {typeof onPrescribe === 'function' && (
+          {canPrescribe && typeof onPrescribe === 'function' && (
             <button
               type="button"
               className="ps-action-menu-item"

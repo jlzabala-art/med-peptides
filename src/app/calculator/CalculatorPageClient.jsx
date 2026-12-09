@@ -20,6 +20,7 @@ import MetricCard from '@/components/ui/MetricCard';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import {
   useAlgoliaPeptideSelector,
   filterAndDeduplicatePatientPeptides,
@@ -251,6 +252,8 @@ export default function CalculatorClient() {
       )}&lang=${lang}`,
     [selectedProduct?.name, recon.doseDisplayValue, recon.doseUnit, lang]
   );
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
 
   const handleCopyDosingLine = useCallback(() => {
     const pName = selectedProduct?.name || 'Peptide';
@@ -429,11 +432,11 @@ export default function CalculatorClient() {
             { label: isEs ? 'Resultado' : 'Output', value: activeActionSummary },
             { label: isEs ? 'Rendimiento' : 'Yield', value: `~${recon.totalDoses || 0}` },
           ]}
-          primaryAction={{
+          primaryAction={canPrescribe ? {
             label: isEs ? 'Prescribir Cálculo' : 'Prescribe Calculation',
             icon: FileText,
             onClick: () => router.push(prescribeHref),
-          }}
+          } : undefined}
           secondaryActions={[
             {
               label: isEs ? 'Copiar Pauta' : 'Copy Dosing Line',
@@ -648,23 +651,25 @@ export default function CalculatorClient() {
                 <Copy size={13} color="#5f6368" />
                 <span>{isEs ? 'Copiar Pauta' : 'Copy Dosing Line'}</span>
               </button>
-              <Link
-                href={prescribeHref}
-                className="gcp-btn-secondary"
-                style={{
-                  minHeight: '34px',
-                  padding: '5px 11px',
-                  borderRadius: '6px',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {isEs ? 'Prescribir este cálculo →' : 'Prescribe This Calculation →'}
-              </Link>
+              {canPrescribe && (
+                <Link
+                  href={prescribeHref}
+                  className="gcp-btn-secondary"
+                  style={{
+                    minHeight: '34px',
+                    padding: '5px 11px',
+                    borderRadius: '6px',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {isEs ? 'Prescribir este cálculo →' : 'Prescribe This Calculation →'}
+                </Link>
+              )}
             </div>
           </div>
 

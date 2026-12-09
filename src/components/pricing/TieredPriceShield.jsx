@@ -453,8 +453,8 @@ export default function TieredPriceShield({
   // 3. Authenticated user's Firebase role/pricingChannel
   // 4. Shared catalog URL parameter (?tier=...) or persisted shared catalog context
   // 5. Verified B2B preview
-  // 6. Default visitor role without login ('wholesaler' — shows Wholeseller price = Cost + 15% + 15%)
-  let activeTierKey = 'wholesaler';
+  // 6. Default visitor role without login ('retail' — Wholeseller tier is restricted to registered wholesalers/admins)
+  let activeTierKey = 'retail';
   if (isAdmin && adminSimulationTier) {
     activeTierKey = adminSimulationTier;
   } else if (liveSyncedContext?.tier) {
@@ -466,11 +466,13 @@ export default function TieredPriceShield({
     else if (isPatient && !isAdmin) activeTierKey = 'retail';
     else if (isAdmin) activeTierKey = 'wholesaler';
   } else if (urlContext?.tier) {
-    activeTierKey = urlContext.tier;
+    activeTierKey = urlContext.tier === 'wholesaler' ? 'retail' : urlContext.tier;
   } else if (catalogContext?.priceSource) {
-    activeTierKey = normalizeRoleTierKey(catalogContext.priceSource) || 'wholesaler';
+    const mappedSource = normalizeRoleTierKey(catalogContext.priceSource);
+    activeTierKey = (mappedSource && mappedSource !== 'wholesaler') ? mappedSource : 'retail';
   } else if (localPreview?.role) {
-    activeTierKey = normalizeRoleTierKey(localPreview.role) || 'wholesaler';
+    const mappedPreview = normalizeRoleTierKey(localPreview.role);
+    activeTierKey = (mappedPreview && mappedPreview !== 'wholesaler') ? mappedPreview : 'retail';
   }
 
   const markupPercent = Number(
@@ -485,7 +487,7 @@ export default function TieredPriceShield({
     : 1;
   const effectiveCurrency = syncedCurrency || urlContext?.currency || currency || 'EUR';
 
-  const currentAmountRaw = tiers ? (tiers[activeTierKey] ?? tiers.wholesaler ?? tiers.clinic ?? 0) : 0;
+  const currentAmountRaw = tiers ? (tiers[activeTierKey] ?? tiers.retail ?? tiers.clinic ?? 0) : 0;
   const currentAmount = Math.round(currentAmountRaw * markupFactor * 100) / 100;
 
   React.useEffect(() => {

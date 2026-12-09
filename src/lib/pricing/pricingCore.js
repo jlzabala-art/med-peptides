@@ -288,7 +288,7 @@ export function normalizePricingRole(role, user = null, { isSimulating = false }
   }
   if (['patient', 'retail', 'b2c'].includes(raw)) return 'retail';
 
-  return user ? 'wholeseller' : 'guest';
+  return user ? 'retail' : 'guest';
 }
 
 /**
@@ -317,14 +317,15 @@ export function resolvePriceForSession(
   }
 
   if (normalizedRole === 'guest' || (!user && !isSimulating)) {
+    const guestPrice = tiers.retail ?? tiers.clinic ?? null;
     return {
-      mode: 'guest_wholeseller',
+      mode: 'guest_retail',
       showTriple: false,
       role: 'guest',
-      primaryTier: 'wholeseller',
-      primaryPrice: tiers.wholeseller,
-      primaryLabel: 'Wholeseller',
-      wholeseller: tiers.wholeseller,
+      primaryTier: 'retail',
+      primaryPrice: guestPrice,
+      primaryLabel: 'Public / Retail',
+      wholeseller: null,
       currency: tiers.currency,
       market: tiers.market,
       countryCode: tiers.countryCode,
@@ -355,11 +356,11 @@ export function resolvePriceForSession(
   const tierMap = {
     distributor: { price: tiers.distributor, label: 'Distributor (+15%)' },
     wholeseller: { price: tiers.wholeseller, label: 'Wholeseller' },
-    clinic: { price: tiers.clinic ?? tiers.wholeseller, label: 'Clinic / Doctor Rate' },
-    retail: { price: tiers.retail ?? tiers.clinic ?? tiers.wholeseller, label: 'Patient / Retail Rate' },
+    clinic: { price: tiers.clinic ?? null, label: 'Clinic / Doctor Rate' },
+    retail: { price: tiers.retail ?? tiers.clinic ?? null, label: 'Patient / Retail Rate' },
   };
 
-  const selected = tierMap[normalizedRole] || tierMap.wholeseller;
+  const selected = tierMap[normalizedRole] || tierMap.retail;
 
   return {
     mode: 'registered_role',
@@ -368,6 +369,7 @@ export function resolvePriceForSession(
     primaryTier: normalizedRole,
     primaryPrice: selected.price,
     primaryLabel: selected.label,
+    wholeseller: normalizedRole === 'wholeseller' ? tiers.wholeseller : null,
     currency: tiers.currency,
     market: tiers.market,
     countryCode: tiers.countryCode,

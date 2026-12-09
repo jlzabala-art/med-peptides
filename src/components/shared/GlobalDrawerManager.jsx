@@ -7,6 +7,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import StandardDrawer from '../ui/StandardDrawer';
 import { useFirestoreDocument } from '../../hooks/data/useFirestoreDocument';
 import { useDrawer } from '../../context/DrawerContext';
+import { useRoleAccess } from '../../hooks/useRoleAccess';
 import PrescriptionIntakeWorkspace from '../../features/prescriptions/components/PrescriptionIntakeWorkspace';
 import B2BCartDrawer from '../admin/orders/B2BCartDrawer';
 import ScanPriceListWidget from '../admin/ScanPriceListWidget';
@@ -249,6 +250,8 @@ function AiIntakeDrawerContent({ onClose }) {
 function ProtocolDrawerContent({ id, data, onClose }) {
   const { data: docData, loading } = useFirestoreDocument('protocols', id);
   const { openDrawer } = useDrawer();
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
   const router = useRouter();
   const protocol = docData || data || {};
 
@@ -282,16 +285,18 @@ function ProtocolDrawerContent({ id, data, onClose }) {
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid #e2e8f0' }}>
-        <button
-          type="button"
-          className="gcp-btn-primary"
-          onClick={() => {
-            onClose();
-            openDrawer('rx-builder', 'new', { protocolId: id, protocolName: title });
-          }}
-        >
-          Prescribe Protocol
-        </button>
+        {canPrescribe && (
+          <button
+            type="button"
+            className="gcp-btn-primary"
+            onClick={() => {
+              onClose();
+              openDrawer('rx-builder', 'new', { protocolId: id, protocolName: title });
+            }}
+          >
+            Prescribe Protocol
+          </button>
+        )}
         <button
           type="button"
           className="gcp-btn-secondary"

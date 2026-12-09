@@ -359,15 +359,15 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
           currency: activeCurrency,
           currencySymbol: activeCurrencySymbol,
           totalUnits,
-          priceTier: 'wholesale',
-          priceTierLabel: 'Verified Wholesale Schedule',
-          priceSource: 'wholeseller',
+          priceTier: pricingRole === 'wholeseller' ? 'wholesale' : (pricingRole || 'retail'),
+          priceTierLabel: pricingRole === 'wholeseller' ? 'Verified Wholesale Schedule' : 'Public / Clinical Request',
+          priceSource: pricingRole === 'wholeseller' ? 'wholeseller' : 'retail',
           priceMarkupPercent: 15,
           referralCode: finalReferralCode || 'CAT-RX-7482',
           catalogId: 'CAT-RX-7482',
           collection: activeCollection,
           paymentMethod: 'payment_link_24h',
-          source: 'wholesaler_vials_public'
+          source: 'vials_catalog'
         })
       });
 
@@ -1025,7 +1025,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
                           return (
                             <PriceDisplay
                               resolved={resolved}
-                              wholeseller={resolved.wholeseller ?? vial.unitPrice}
+                              wholeseller={resolved.wholeseller}
                               formatPrice={fmtVial}
                               isAdmin
                               variant="compact"

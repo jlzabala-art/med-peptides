@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import {
   Dna,
   ShieldCheck,
@@ -117,6 +118,8 @@ export default function EternaGenomicsDetail({
 
   const [snpSearch, setSnpSearch] = useState('');
   const [selectedPillarFilter, setSelectedPillarFilter] = useState('all');
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
 
   // Interactive B2B Clinical Console & B2C Patient Mobile Demo State
   const demoIframeRef = useRef(null);
@@ -1571,7 +1574,7 @@ export default function EternaGenomicsDetail({
                       style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                       onClick={() => setIsInquiryDrawerOpen(true)}
                     >
-                      <span>{isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol'}</span>
+                      <span>{canPrescribe ? (isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol') : (isEs ? 'Solicitar Valoración' : 'Request Assessment')}</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>
@@ -1602,7 +1605,7 @@ export default function EternaGenomicsDetail({
                       style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                       onClick={() => setIsInquiryDrawerOpen(true)}
                     >
-                      <span>{isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol'}</span>
+                      <span>{canPrescribe ? (isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol') : (isEs ? 'Solicitar Valoración' : 'Request Assessment')}</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>
@@ -1633,7 +1636,7 @@ export default function EternaGenomicsDetail({
                       style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                       onClick={() => setIsInquiryDrawerOpen(true)}
                     >
-                      <span>{isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol'}</span>
+                      <span>{canPrescribe ? (isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol') : (isEs ? 'Solicitar Valoración' : 'Request Assessment')}</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>
@@ -1664,7 +1667,7 @@ export default function EternaGenomicsDetail({
                       style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                       onClick={() => setIsInquiryDrawerOpen(true)}
                     >
-                      <span>{isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol'}</span>
+                      <span>{canPrescribe ? (isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol') : (isEs ? 'Solicitar Valoración' : 'Request Assessment')}</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>
@@ -1695,7 +1698,7 @@ export default function EternaGenomicsDetail({
                       style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                       onClick={() => setIsInquiryDrawerOpen(true)}
                     >
-                      <span>{isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol'}</span>
+                      <span>{canPrescribe ? (isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol') : (isEs ? 'Solicitar Valoración' : 'Request Assessment')}</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>
@@ -1726,7 +1729,7 @@ export default function EternaGenomicsDetail({
                       style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                       onClick={() => setIsInquiryDrawerOpen(true)}
                     >
-                      <span>{isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol'}</span>
+                      <span>{canPrescribe ? (isEs ? 'Prescribir Protocolo' : 'Prescribe Protocol') : (isEs ? 'Solicitar Valoración' : 'Request Assessment')}</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>

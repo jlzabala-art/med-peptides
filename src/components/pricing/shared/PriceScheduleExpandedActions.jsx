@@ -11,6 +11,7 @@ import {
 import toast from 'react-hot-toast';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { buildPriceActionPayload } from './priceActionHelpers';
 import './PriceScheduleActions.css';
 
@@ -36,6 +37,8 @@ export default function PriceScheduleExpandedActions({
 }) {
   const { openAtlasAi } = useAtlasContext();
   const workspace = usePublicWorkspace();
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
   const effectiveLang = (lang || workspace?.lang || 'en').toLowerCase();
   const isEs = effectiveLang === 'es';
 
@@ -85,7 +88,7 @@ export default function PriceScheduleExpandedActions({
         <span>{isEs ? 'Preguntar a Atlas AI' : 'Ask AI'}</span>
       </button>
 
-      {typeof onPrescribe === 'function' && (
+      {canPrescribe && typeof onPrescribe === 'function' && (
         <button
           type="button"
           className="ps-expanded-btn"

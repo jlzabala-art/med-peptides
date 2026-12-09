@@ -13,6 +13,7 @@ import '../../styles/publicProtocolsCatalog.css';
 import '../../components/product/PublicDatasheetView.css';
 import PublicInstitutionalInquiryDrawer from '../shared/PublicInstitutionalInquiryDrawer';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import ProtocolQrModal from './ProtocolQrModal';
 import PublicUnifiedHeader from '../shared/PublicUnifiedHeader';
 import ClinicalFormatSwitcher from '../pricing/shared/ClinicalFormatSwitcher';
@@ -87,6 +88,8 @@ export default function PublicProtocolsCatalogView({ initialProtocols = [] }) {
 
   const t = getProtocolTranslations(lang);
   const isEs = lang === 'es';
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
 
   // Active Atlas AI Bridge: allows Atlas AI to apply protocol filters or open comparison directly
   useEffect(() => {
@@ -486,23 +489,25 @@ export default function PublicProtocolsCatalogView({ initialProtocols = [] }) {
                                 >
                                   {compareSlugs.includes(proto.cleanSlug) ? '✓ Compare' : '+ Compare'}
                                 </button>
-                                <Link
-                                  href={`/rx/intake?proto=${encodeURIComponent(proto.cleanSlug)}&lang=${lang}`}
-                                  className="gcp-btn-secondary"
-                                  style={{
-                                    padding: '4px 10px',
-                                    borderRadius: '6px',
-                                    border: '1px solid #dadce0',
-                                    background: '#ffffff',
-                                    color: '#3c4043',
-                                    fontSize: '0.71rem',
-                                    fontWeight: 650,
-                                    textDecoration: 'none',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  {isEs ? 'Prescribir' : 'Prescribe'}
-                                </Link>
+                                {canPrescribe && (
+                                  <Link
+                                    href={`/rx/intake?proto=${encodeURIComponent(proto.cleanSlug)}&lang=${lang}`}
+                                    className="gcp-btn-secondary"
+                                    style={{
+                                      padding: '4px 10px',
+                                      borderRadius: '6px',
+                                      border: '1px solid #dadce0',
+                                      background: '#ffffff',
+                                      color: '#3c4043',
+                                      fontSize: '0.71rem',
+                                      fontWeight: 650,
+                                      textDecoration: 'none',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {isEs ? 'Prescribir' : 'Prescribe'}
+                                  </Link>
+                                )}
                               </div>
                             ),
                           },

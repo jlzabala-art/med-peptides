@@ -216,7 +216,7 @@ export function getPeptidesColumns({
           return (
             <PriceDisplay
               resolved={resolved}
-              wholeseller={resolved.wholeseller ?? val ?? row.unitPrice}
+              wholeseller={resolved.wholeseller}
               formatPrice={formatPrice}
               isAdmin
               isEs={isEs}

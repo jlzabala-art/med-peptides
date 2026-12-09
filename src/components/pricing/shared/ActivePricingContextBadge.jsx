@@ -11,7 +11,7 @@ const ROLE_DISPLAY = Object.freeze({
   wholeseller: { en: 'Wholeseller B2B', es: 'Wholeseller B2B' },
   clinic: { en: 'Clinic / Doctor', es: 'Clínica / Médico' },
   retail: { en: 'Retail / Patient', es: 'PVP / Paciente' },
-  guest: { en: 'Public Wholeseller', es: 'Wholeseller Público' },
+  guest: { en: 'Public / Retail', es: 'Público / PVP' },
 });
 
 /**
@@ -33,7 +33,7 @@ export default function ActivePricingContextBadge({
   const marketMeta = getPricingMarketMeta(activeMarket);
   const effectiveKey = forceGuest ? 'guest' : pricingRole;
   const showSimulating = Boolean(isSimulating && !forceGuest);
-  const roleMeta = ROLE_DISPLAY[effectiveKey] || ROLE_DISPLAY.wholeseller;
+  const roleMeta = ROLE_DISPLAY[effectiveKey] || ROLE_DISPLAY.guest;
 
   return (
     <div

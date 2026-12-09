@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import ClinicalGanttTimeline from '../../../components/protocol/ClinicalGanttTimeline';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { resolveProtocolClinicalEvidence } from '@/constants/protocolClinicalEvidence';
 import PublicClinicalJsonLd from '@/components/shared/PublicClinicalJsonLd';
 import { 
@@ -791,6 +792,9 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
     }
   }, []);
 
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
+
   useRegisterAtlasContext(
     {
       contextAnchor: {
@@ -812,15 +816,19 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
           label: lang === 'es' ? 'Consultar' : 'Inquire',
           onClick: () => setIsInquiryDrawerOpen(true),
         },
-        primaryAction: {
-          label: lang === 'es' ? 'Prescribir / Subir Receta ➔' : 'Prescribe / E-Rx Intake ➔',
-          onClick: () => {
-            window.location.href = `/rx/intake?refProtocol=${encodeURIComponent(slug)}`;
-          },
-        },
+        ...(canPrescribe
+          ? {
+              primaryAction: {
+                label: lang === 'es' ? 'Prescribir / Subir Receta ➔' : 'Prescribe / E-Rx Intake ➔',
+                onClick: () => {
+                  window.location.href = `/rx/intake?refProtocol=${encodeURIComponent(slug)}`;
+                },
+              },
+            }
+          : {}),
       },
     },
-    [displayName, protocol?.slug, protocol?.protocol_slug, slug, displayDuration, phases.length, lang, tocSections, effectiveActiveSection]
+    [displayName, protocol?.slug, protocol?.protocol_slug, slug, displayDuration, phases.length, lang, tocSections, effectiveActiveSection, canPrescribe]
   );
 
   return (

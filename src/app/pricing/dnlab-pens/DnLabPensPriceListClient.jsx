@@ -39,6 +39,7 @@ import PricingHeroActions from '@/components/pricing/shared/PricingHeroActions';
 import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWholesalePricingBanner';
 import PriceScheduleRowActions from '@/components/pricing/shared/PriceScheduleRowActions';
 import { usePricing } from '@/hooks/usePricing';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import PriceScheduleExpandedActions from '@/components/pricing/shared/PriceScheduleExpandedActions';
 import PenDialVisualizer from '@/components/reconstitution/PenDialVisualizer';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
@@ -362,14 +363,16 @@ function PenEditorialCard({
             />
           </button>
 
-          {/* Secondary Action 2 (Monochrome): Prescribe / Clinical Order */}
-          <button
-            type="button"
-            className="gcp-btn-secondary atlas-pen-ec-btn atlas-pen-ec-btn-mono"
-            onClick={() => onPrescribe?.(row)}
-          >
-            <span>{isEs ? 'Prescribir' : 'Prescribe'}</span>
-          </button>
+          {/* Secondary Action 2 (Monochrome): Prescribe / Clinical Order (doctor/admin only) */}
+          {typeof onPrescribe === 'function' && (
+            <button
+              type="button"
+              className="gcp-btn-secondary atlas-pen-ec-btn atlas-pen-ec-btn-mono"
+              onClick={() => onPrescribe(row)}
+            >
+              <span>{isEs ? 'Prescribir' : 'Prescribe'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -394,32 +397,25 @@ export default function DnLabPensClient({
   const isEs = lang === 'es';
   const currency = workspace?.currency || initialCurrency || 'USD';
   const { isAdmin, isGuest: isPenGuest, pricingRole, resolve: resolvePenPricing } = usePricing({ currency });
+  const { can } = useRoleAccess();
+  const canPrescribe = can('create:prescriptions');
 
   const resolvePenUnitPrice = useCallback(
     (item, variant = null) => {
       const target = variant || item?.variants?.[0] || item || {};
       const eurMult = FX_RATES_FROM_EUR[currency] || 1;
-      const baseEur = Number(
-        target?.wholesalePriceEur ??
-          target?.wholesalePrice ??
-          item?.wholesalePriceEur ??
-          item?.wholesalePrice ??
-          0
-      );
-      if ((isPenGuest || pricingRole === 'guest') && baseEur > 0) {
-        return Math.round((baseEur * eurMult + Number.EPSILON) * 100) / 100;
-      }
       const resolved = resolvePenPricing(target);
-      const raw = Number(
-        resolved?.primaryPrice ??
-          target?.clinicPrice ??
-          item?.clinicPrice ??
-          0
-      );
+      const raw = Number(resolved?.primaryPrice ?? 0);
       if (raw > 0) return raw;
-      return baseEur > 0 ? Math.round((baseEur * eurMult + Number.EPSILON) * 100) / 100 : 0;
+      const canSeeWholesale = isAdmin || pricingRole === 'wholeseller';
+      const fallbackEur = Number(
+        canSeeWholesale
+          ? (target?.wholesalePriceEur ?? target?.wholesalePrice ?? item?.wholesalePriceEur ?? item?.wholesalePrice ?? 0)
+          : (target?.retailPriceEur ?? target?.retailPrice ?? target?.clinicPriceEur ?? target?.clinicPrice ?? item?.retailPriceEur ?? item?.clinicPrice ?? 0)
+      );
+      return fallbackEur > 0 ? Math.round((fallbackEur * eurMult + Number.EPSILON) * 100) / 100 : 0;
     },
-    [resolvePenPricing, isPenGuest, pricingRole, currency]
+    [resolvePenPricing, isAdmin, pricingRole, currency]
   );
 
   const handleLangChange = useCallback(
@@ -1093,10 +1089,10 @@ export default function DnLabPensClient({
                 currency={currency}
                 unitPrice={resolvePenUnitPrice(row, currentVariant)}
                 categoryLabel="Peptide Pens"
-                onPrescribe={(r) => {
+                onPrescribe={canPrescribe ? (r) => {
                   setSelectedItemForInquiry(r);
                   setIsInquiryDrawerOpen(true);
-                }}
+                } : undefined}
                 onOpenCalculator={() => {
                   if (typeof window !== 'undefined') window.location.href = calcHref;
                 }}
@@ -1198,10 +1194,10 @@ export default function DnLabPensClient({
             currency={currency}
             unitPrice={resolvePenUnitPrice(row)}
             categoryLabel="Peptide Pens"
-            onPrescribe={(r) => {
+            onPrescribe={canPrescribe ? (r) => {
               setSelectedItemForInquiry(r);
               setIsInquiryDrawerOpen(true);
-            }}
+            } : undefined}
           />
         ),
       },
@@ -1606,10 +1602,10 @@ export default function DnLabPensClient({
                           setExpandedCards((prev) => ({ ...prev, [row.id]: !prev[row.id] }))
                         }
                         renderDetailPanel={renderDetailPanel}
-                        onPrescribe={(item) => {
+                        onPrescribe={canPrescribe ? (item) => {
                           setSelectedItemForInquiry(item);
                           setIsInquiryDrawerOpen(true);
-                        }}
+                        } : undefined}
                         unitPrice={resolvePenUnitPrice(row, row.variants?.[activeVarIdx] || row.variants?.[0])}
                         currencySymbol={CURRENCY_SYMBOLS[currency] || '€'}
                         isEs={isEs}

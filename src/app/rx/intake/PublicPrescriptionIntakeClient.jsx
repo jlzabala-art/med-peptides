@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, Tags, FileText, Upload, ShieldCheck, Sparkles, Database } from 'lucide-react';
+import { CheckCircle2, Tags, FileText, Upload, ShieldCheck, Sparkles, Database, Lock } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PharmacyOpsWorkspaceBar from '@/components/shared/PharmacyOpsWorkspaceBar';
@@ -24,6 +27,9 @@ import '@/styles/publicDesignSystem.css';
 export default function PublicPrescriptionIntakeClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, loading: authLoading } = useAuth();
+  const { can } = useRoleAccess();
+  const canPrescribe = Boolean(user) && can('create:prescriptions');
   const refDoctor = (searchParams?.get('refDoctor') || searchParams?.get('doc') || '').trim();
   const [lang, setLang] = useState('en');
   const isEs = lang === 'es';
@@ -76,6 +82,51 @@ export default function PublicPrescriptionIntakeClient() {
 
       <PharmacyOpsWorkspaceBar lang={lang} />
 
+      {!authLoading && !canPrescribe ? (
+        <main style={{ flex: 1, maxWidth: '640px', width: '100%', margin: '0 auto', padding: '48px 16px 64px' }}>
+          <div style={{
+            background: '#ffffff',
+            border: '1px solid #dadce0',
+            borderRadius: '12px',
+            padding: '28px 24px',
+            textAlign: 'center',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+          }}>
+            <div style={{
+              width: '48px', height: '48px', borderRadius: '999px',
+              background: '#f0fdfa', color: '#0d9488',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              marginBottom: '12px',
+            }}>
+              <Lock size={22} />
+            </div>
+            <h1 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#202124', margin: '0 0 8px' }}>
+              {isEs ? 'Acceso exclusivo para médicos verificados' : 'Verified Physician Access Required'}
+            </h1>
+            <p style={{ fontSize: '0.88rem', color: '#5f6368', lineHeight: 1.55, margin: '0 0 20px' }}>
+              {isEs
+                ? 'La emisión e importación de recetas médicas solo está disponible para cuentas registradas con perfil médico o clínico autorizado.'
+                : 'Prescription intake and issuing are strictly restricted to signed-in accounts with an authorized physician or clinic profile.'}
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <Link
+                href="/login?redirect=/rx/intake"
+                className="gcp-btn-primary"
+                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                {isEs ? 'Iniciar sesión como médico' : 'Sign in as Physician'}
+              </Link>
+              <Link
+                href="/compounding"
+                className="gcp-btn-secondary"
+                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                {isEs ? 'Ir a Compounding Lab' : 'Open Compounding Lab'}
+              </Link>
+            </div>
+          </div>
+        </main>
+      ) : (
       <main style={{ flex: 1, maxWidth: '1040px', width: '100%', margin: '0 auto', padding: '12px 16px 64px' }}>
         <PageHeader
           title={isEs ? 'Nuevo Intake e Importación de Receta' : 'New Prescription Intake & Import'}
@@ -273,6 +324,7 @@ export default function PublicPrescriptionIntakeClient() {
           }}
         />
       </main>
+      )}
 
       <RxQuickViewDrawer
         isOpen={Boolean(quickDrawerCode)}
