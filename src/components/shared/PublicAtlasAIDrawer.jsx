@@ -693,7 +693,9 @@ export default function PublicAtlasAIDrawer({
       setIsLoading(false);
     }
   };
-  sendMessageRef.current = handleSendMessage;
+  useEffect(() => {
+    sendMessageRef.current = handleSendMessage;
+  });
 
   // ── Metric Highlight Helper (Avoids splitting slash ratios like 6/9 or 15/22.5 mg) ──
   const METRIC_REGEX = /(≥\s*\d+(?:\.\d+)?%|\d+(?:\.\d+)?%|[-−]?\d+(?:\.\d+)?\s*(?:°C|°F)|\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*(?:°C|°F)|\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*(?:mL|mg|mcg|µg)|(?<![/\d])\b\d+(?:\.\d+)?\s*(?:mL|mg|mcg|µg)\b|\bRP-HPLC\b|\bLC-MS\b|\bESI-MS\b|\b0\.9%\s+benzyl\s+alcohol\b|\bU-100\b|\b\d+\s*(?:days|months|hours|weeks|years)\b|\[PubMed:\s*\d+[^\]]*\]|\[Clinical[^\]]*\])/gi;
@@ -724,33 +726,16 @@ export default function PublicAtlasAIDrawer({
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                color: '#0284c7',
-                backgroundColor: '#eff6ff',
-                border: '1px solid #bae6fd',
-                borderRadius: '6px',
-                padding: '1px 7px',
-                margin: '1px 3px',
-                textDecoration: 'none',
-                fontWeight: 700,
-                fontSize: '0.80rem',
-                verticalAlign: 'baseline',
+                display: 'inline',
+                color: '#1a73e8',
+                textDecoration: 'underline',
+                textUnderlineOffset: '2px',
+                textDecorationColor: 'rgba(26, 115, 232, 0.4)',
+                fontWeight: 600,
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#e0f2fe';
-                e.currentTarget.style.borderColor = '#7dd3fc';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#eff6ff';
-                e.currentTarget.style.borderColor = '#bae6fd';
               }}
             >
-              <ExternalLink size={11} color="#0284c7" />
-              <span>{label}</span>
+              {label} ↗
             </a>
           );
         }
@@ -945,7 +930,7 @@ export default function PublicAtlasAIDrawer({
   const CATALOG_TOPICS = ATLAS_CATALOG_TOPICS;
 
   const getDynamicSuggestions = (activeBotText = '') => {
-    if ((contextType === 'blog' || contextAnchor?.type === 'blog_article') && Array.isArray(contextAnchor?.suggestedQuestions) && contextAnchor.suggestedQuestions.length > 0) {
+    if ((contextType === 'blog' || contextAnchor?.type === 'blog_article' || contextAnchor?.type === 'home') && Array.isArray(contextAnchor?.suggestedQuestions) && contextAnchor.suggestedQuestions.length > 0) {
       return contextAnchor.suggestedQuestions.slice(0, 3).map((q) => ({ label: q, query: q }));
     }
     return getContextualAndPopularSuggestions({
@@ -962,11 +947,13 @@ export default function PublicAtlasAIDrawer({
     if (!txt) return null;
     // Sanitize markdown links: preserve only safe internal public platform routes, strip external or private links
     const sanitized = txt.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
-      const isSafePublic = /^\/(proto(\/.*)?|p(\/.*)?|catalog|calculator|what-are-peptides)(\?.*)?$/.test(url);
+      const isSafePublic = /^\/(proto(\/.*)?|p(\/.*)?|pricing(\/.*)?|compounding|blog(\/.*)?|discover|contact|catalog|calculator|what-are-peptides)(\?.*)?$/.test(url);
       return isSafePublic ? `[${label}](${url})` : label;
     });
     const rawLines = sanitized.split('\n').map(l => l.trim()).filter(Boolean);
 
+    const isBlogContext = contextType === 'blog' || contextAnchor?.type === 'blog_article';
+    const isHomeContext = contextType === 'home' || contextAnchor?.type === 'home';
     const isDiagContext = contextType === 'diagnostic_test' || contextAnchor?.category === 'Diagnostic Kits';
     const isCorpContext = contextType === 'corporate_residency' || contextAnchor?.category === 'Corporate Services';
     const isProtoContext = contextType === 'protocol_guide' || contextAnchor?.phases;
@@ -975,6 +962,10 @@ export default function PublicAtlasAIDrawer({
 
     const microHeaderTitle = isPensContext
       ? (lang === 'es' ? 'DOSIFICACIÓN U-100 Y FORMULARIO DE BOLÍGRAFOS' : 'U-100 PRE-FILLED PEN DOSING & FORMULARY')
+      : isBlogContext
+      ? (lang === 'es' ? 'RESUMEN EDITORIAL Y EVIDENCIA' : 'ARTICLE SUMMARY & EVIDENCE')
+      : isHomeContext
+      ? (lang === 'es' ? 'ECOSISTEMA ATLAS HEALTH' : 'ATLAS ECOSYSTEM OVERVIEW')
       : isDiagContext
       ? (lang === 'es' ? 'ESPECIFICACIONES DE BIOMARCADORES CLÍNICOS' : 'VERIFIED CLINICAL BIOMARKER SPECIFICATIONS')
       : isCorpContext
@@ -987,8 +978,12 @@ export default function PublicAtlasAIDrawer({
 
     const microHeaderSubtitle = isPensContext
       ? '100 clicks = 1 mL'
+      : isBlogContext
+      ? (contextAnchor?.category || 'Atlas Journal')
+      : isHomeContext
+      ? (lang === 'es' ? 'Guía de Plataforma' : 'Platform Guide')
       : isDiagContext
-      ? 'CE-IVDR Diagnostic Test'
+      ? 'CE-IVDR Biomarker Kit'
       : isCorpContext
       ? 'Spanish Law 14/2013'
       : isProtoDirContext
@@ -1385,6 +1380,10 @@ export default function PublicAtlasAIDrawer({
                     ? (lang === 'es' ? `Asistente para tu tratamiento #${contextAnchor?.rxId || ''}` : `Assistant for your treatment #${contextAnchor?.rxId || ''}`)
                     : isPensFormulary
                     ? (lang === 'es' ? 'Copiloto Clínico U-100 • Diseño de Protocolos y Evidencia' : 'U-100 Clinical Dosing & Protocol Copilot • 27 Pens')
+                    : contextType === 'blog' || contextAnchor?.type === 'blog_article'
+                    ? (lang === 'es' ? 'Atlas Clinical Journal • Asistente de Artículo' : 'Atlas Clinical Journal • Article Assistant')
+                    : contextType === 'home' || contextAnchor?.type === 'home'
+                    ? (lang === 'es' ? 'Asistente Atlas • Compounding, Genómica y Catálogos' : 'Atlas Health Assistant • Compounding, Genomics & Catalogs')
                     : contextType === 'protocols_directory' || contextAnchor?.type === 'protocols_catalog'
                     ? 'Clinical Pathway Copilot • Protocol Registry SSOT'
                     : 'Verified Analytical Support • Monograph Specifications'}
@@ -2185,7 +2184,7 @@ export default function PublicAtlasAIDrawer({
                                       position: entIdx + 1,
                                       eventName: 'Public Atlas AI Grounded Card Clicked',
                                     });
-                                    onClose?.();
+                                    handleClose();
                                   }}
                                   style={{
                                     display: 'inline-flex',
@@ -2842,6 +2841,14 @@ export default function PublicAtlasAIDrawer({
                   ? (lang === 'es'
                       ? 'Asistente acotado únicamente a tu prescripción actual'
                       : 'Assistant scoped strictly to your current prescription')
+                  : (contextType === 'blog' || contextAnchor?.type === 'blog_article')
+                  ? (lang === 'es'
+                      ? 'Atlas Clinical Journal • Referencia Educativa Bilingüe'
+                      : 'Atlas Clinical Journal • Educational Reference')
+                  : (contextType === 'home' || contextAnchor?.type === 'home')
+                  ? (lang === 'es'
+                      ? 'Atlas Health Services • Guía Interactiva del Ecosistema'
+                      : 'Atlas Health Services • Interactive Platform Guide')
                   : lang === 'es'
                   ? 'Bilingüe EN / ES • Especificaciones Analíticas Verificadas • Sesión Clínica Confidencial'
                   : 'Verified Analytical & Clinical Specifications • Confidential Research Session'}

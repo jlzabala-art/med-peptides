@@ -12,6 +12,7 @@ import MoleculeParticles from '../components/MoleculeParticles';
 import useGuestPreferences from '../hooks/useGuestPreferences';
 import ClinicalFormatSwitcher from '../components/pricing/shared/ClinicalFormatSwitcher';
 import HomeQuickIntentStrip from '../components/home/HomeQuickIntentStrip';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
 /**
  * HomeView — unified homepage router for all 8 roles.
@@ -29,6 +30,28 @@ export default function HomeView({
 }) {
   const { activeRole, isProfessional, user } = useAuth();
   const { layout, loading } = useHomeLayout();
+
+  useRegisterAtlasContext(
+    {
+      contextAnchor: {
+        type: 'home',
+        sectionTitle: 'Atlas Health Services Ecosystem',
+        welcomeIntro:
+          'Ask about EU GMP personalized supplement compounding (118 actives), 24Genomics & Bloodo biomarker panels, Colway bio-actives, or peptide reconstitution.',
+        suggestedQuestions: [
+          'How does personalized EU GMP supplement compounding work?',
+          'What is included in 24Genomics & Bloodo panels?',
+          'How do I use the Peptide Reconstitution Calculator?',
+        ],
+      },
+      bottomBar: {
+        summaryTitle: 'Atlas Health Services',
+        summarySubtitle: 'Compounding · 24Genomics & Bloodo · Colway · Calculator',
+        atlasAiLabel: 'Ask Atlas AI',
+      },
+    },
+    []
+  );
   
   // Use forcedRole if provided (for dedicated landing pages), otherwise activeRole
   const renderRole = forcedRole || activeRole;

@@ -80,17 +80,18 @@ export default function GuestHeroSearch({
       >
         {workspaceHome && (
           <div
+            data-testid="home-workspace-launcher"
             style={{
               display: 'inline-flex',
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '8px 12px',
-              padding: '6px 14px',
-              borderRadius: '999px',
+              gap: '8px 10px',
+              padding: '8px 14px',
+              borderRadius: '12px',
               background: '#f0fdfa',
               border: '1px solid #99f6e4',
-              marginBottom: '12px',
+              marginBottom: '14px',
               fontSize: '0.78rem',
               color: '#0f172a',
             }}
@@ -100,18 +101,35 @@ export default function GuestHeroSearch({
             </span>
             <Link
               href={workspaceHome}
+              className="gcp-btn-primary"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                fontWeight: 700,
-                color: '#003666',
+                minHeight: '30px',
+                padding: '0 10px',
+                fontSize: '0.75rem',
                 textDecoration: 'none',
               }}
             >
-              <span>{isEs ? 'Ir a mi Workspace' : 'Go to my Workspace'}</span>
+              <span>{isEs ? 'Mi Workspace' : 'My Workspace'}</span>
               <ArrowRight size={13} />
             </Link>
+            {(['doctor', 'medical_director', 'clinic', 'admin'].includes(activeRole)) && (
+              <Link href="/rx/intake" style={{ fontWeight: 600, color: '#003666', textDecoration: 'none' }}>
+                {isEs ? 'Importar Rx' : 'Rx Intake'}
+              </Link>
+            )}
+            {(['wholesaler', 'wholeseller'].includes(activeRole)) && (
+              <Link href="/wholesaler/commissions" style={{ fontWeight: 600, color: '#003666', textDecoration: 'none' }}>
+                {isEs ? 'Comisiones' : 'Commissions'}
+              </Link>
+            )}
+            {activeRole === 'patient' && (
+              <Link href="/patient/dna-report" style={{ fontWeight: 600, color: '#003666', textDecoration: 'none' }}>
+                {isEs ? 'Mi ADN' : 'DNA Report'}
+              </Link>
+            )}
           </div>
         )}
         {/* Before profile selection: Intro Hero explaining Atlas Health Services + Secondary Compact Profile Selector */}
@@ -466,6 +484,9 @@ export default function GuestHeroSearch({
               <Link href="/partners/doctors" style={gcpPrimaryBtn}>
                 {isEs ? 'Explorar Solución para Médicos' : 'Explore Doctor Solution'}
                 <ArrowRight size={14} />
+              </Link>
+              <Link href="/login?redirect=/doctor" style={gcpSecondaryBtn}>
+                {isEs ? 'Acceder al Portal Médico →' : 'Sign in to Physician Portal →'}
               </Link>
               <Link href="/auth?tab=register&type=professional&role=Healthcare%20Provider" style={gcpSecondaryBtn}>
                 {isEs ? 'Solicitar Acceso Clínico' : 'Request Clinic Access'}

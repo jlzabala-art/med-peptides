@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useUIStore } from '../stores/uiStore';
 import { useRouter } from 'next/navigation';
 import { HomeBootstrapProvider } from '../context/HomeBootstrapContext';
+import { getRoleHome } from '../utils/roleHome';
 
 export default function HomeClientWrapper({ initialProducts = [], initialBlogPosts = null, initialHomeLayout = null }) {
   const { isProfessional, userProfile, activeRole } = useAuth();
@@ -19,27 +20,12 @@ export default function HomeClientWrapper({ initialProducts = [], initialBlogPos
       if (params.get('public') === '1' || params.get('browse') === '1') return;
     }
 
-    // Auto-route authenticated users to their corresponding operational portal
-    const roleRoutes = {
-      admin: '/admin',
-      doctor: '/doctor',
-      medical_director: '/doctor',
-      fagron_doctor: '/doctor',
-      wholesaler: '/wholesaler',
-      wholeseller: '/wholesaler',
-      supplier: '/supplier',
-      clinic: '/clinic',
-      pharmacy: '/pharmacy',
-      compounding_pharmacy: '/pharmacy',
-      patient: '/patient',
-      pending: '/auth?tab=register',
-    };
-
-    const targetRoute = roleRoutes[activeRole];
-    if (targetRoute) {
+    // Auto-route authenticated users to their corresponding operational portal via SSOT getRoleHome
+    const targetRoute = getRoleHome(userProfile, activeRole);
+    if (targetRoute && targetRoute !== '/') {
       router.replace(targetRoute);
     }
-  }, [activeRole, router]);
+  }, [activeRole, userProfile, router]);
 
   const handleCategorySelect = (cat) => {
     // Next.js routing logic for categories
@@ -72,13 +58,7 @@ export default function HomeClientWrapper({ initialProducts = [], initialBlogPos
     if (cat === 'API Materials' || cat === 'API Dashboard' || cat === 'Wholesale') return router.push('/api-dashboard');
     if (cat === 'Admin') return router.push('/admin');
     if (cat === 'Dashboard') {
-      const dashboardPath = (activeRole === 'admin') ? '/admin'
-        : (activeRole === 'doctor' || activeRole === 'medical_director') ? '/doctor'
-        : (activeRole === 'wholesaler' || activeRole === 'wholeseller') ? '/wholesaler'
-        : activeRole === 'supplier' ? '/supplier'
-        : activeRole === 'clinic' ? '/clinic'
-        : '/patient';
-      return router.push(dashboardPath);
+      return router.push(getRoleHome(userProfile, activeRole));
     }
     if (cat === 'Settings') return router.push('/settings');
     if (cat === 'Legal') return router.push('/legal');
