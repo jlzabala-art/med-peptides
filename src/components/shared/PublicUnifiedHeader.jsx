@@ -607,7 +607,7 @@ export default function PublicUnifiedHeader({
                   </span>
                 </div>
               ) : surfacePolicy.canNavigateBrandHome ? (
-                <Link href={brandHref || "/c/CAT-MU9L9GBN"} className="puh-brand-link" title={brandTitle || "Atlas Health Services Clinical & Healthcare Intelligence"}>
+                <Link href={brandHref || homeHref} className="puh-brand-link" title={brandTitle || "Atlas Health Services Clinical & Healthcare Intelligence"}>
                   <BrandLogo variant="light" size="compact" />
                 </Link>
               ) : (
