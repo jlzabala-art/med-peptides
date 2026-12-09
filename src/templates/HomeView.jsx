@@ -41,7 +41,7 @@ export default function HomeView({
             try {
               const analytics = getAnalytics(app);
               logEvent(analytics, `home_view_${renderRole}`);
-            } catch {}
+            } catch { /* analytics unavailable */ }
           }
         }).catch(() => {});
       }).catch(() => {});
@@ -61,8 +61,8 @@ export default function HomeView({
   }), []);
 
   usePageMeta({
-    title: 'Atlas Health | Premium Research Peptides & Research Protocols',
-    description: 'Atlas Health provides high-purity research peptides and advanced research protocols for scientific professionals. Global logistics and verified analytical standards.',
+    title: 'Atlas Health Services | Genomics, Biomarker Panels, Clinical Protocols & Precision Formulations',
+    description: 'Atlas Health Services connects wellness genomics (24Genomics), capillary DBS biomarker panels (Bloodo), physician clinical intake workflows, personalized EU GMP supplement compounding, and peptide protocols.',
     canonicalUrl: 'https://www.atlashealth-services.com/',
     structuredData
   });
@@ -180,7 +180,7 @@ export default function HomeView({
     <div style={{ position: 'relative', background: '#f8f9fa' }}>
       {isProfessional && <ClinicalFormatSwitcher activeFormat="" />}
       <MoleculeParticles />
-      <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '24px' }}>
+      <div className="home-seq" style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '20px', paddingBottom: '32px' }}>
         {sections.map((section, idx) => (
           <React.Fragment key={section.id}>
             <HomeSectionRenderer

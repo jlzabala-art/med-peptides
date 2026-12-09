@@ -214,6 +214,20 @@ export default function SupplementCompoundingShowcase() {
             );
           })}
         </div>
+
+        <div className="scs-trust-strip" role="list" aria-label={isEs ? 'Estándares operativos' : 'Operational standards'}>
+          {[
+            { value: '118', label: isEs ? 'Activos Farmacopeicos' : 'Pharmacopeial Actives' },
+            { value: '27', label: isEs ? 'Protocolos en Pluma U-100' : 'Pre-filled Pen Protocols' },
+            { value: 'EU GMP', label: isEs ? 'Lotes en 48–72h' : '48–72h Batch Standard' },
+            { value: 'RP-HPLC', label: isEs ? 'Verificación COA ≥99%' : '≥99% COA Verification' },
+          ].map((stat) => (
+            <div key={stat.value} role="listitem" className="scs-trust-cell">
+              <strong className="scs-trust-val">{stat.value}</strong>
+              <span className="scs-trust-lbl">{stat.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <style jsx>{`
@@ -353,10 +367,39 @@ export default function SupplementCompoundingShowcase() {
           font-size: 0.81rem;
           white-space: nowrap;
         }
+        .scs-trust-strip {
+          margin-top: 14px;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .scs-trust-cell {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          background: #ffffff;
+          border: 1px solid #dadce0;
+          border-radius: 10px;
+        }
+        .scs-trust-val {
+          font-size: 0.88rem;
+          font-weight: 800;
+          color: #003666;
+          white-space: nowrap;
+        }
+        .scs-trust-lbl {
+          font-size: 0.76rem;
+          color: #5f6368;
+          line-height: 1.25;
+        }
         @media (max-width: 899px) {
           .scs-hub-grid {
             grid-template-columns: 1fr;
             gap: 12px;
+          }
+          .scs-trust-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
         @media (max-width: 639px) {
