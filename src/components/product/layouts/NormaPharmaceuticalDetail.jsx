@@ -44,6 +44,7 @@ import ShareProductMonographDrawer from '@/components/admin/catalog/drawers/Shar
 import PublicDatasheetTableOfContents from '@/components/product/PublicDatasheetTableOfContents';
 import CopyableId from '@/components/ui/CopyableId';
 import { getNormaProductBySlug } from '@/data/normaHellasRegistry';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import './NormaPharmaceuticalDetail.css';
 
 export default function NormaPharmaceuticalDetail({
@@ -57,6 +58,7 @@ export default function NormaPharmaceuticalDetail({
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
   const [isDoctorUnlocked, setIsDoctorUnlocked] = useState(false);
+  const hidePricing = useHidePricing();
 
   const isEs = lang === 'es';
 
@@ -838,7 +840,7 @@ export default function NormaPharmaceuticalDetail({
               )}
 
               {/* ── TAB 6: B2B COMMERCIAL SCHEDULE ── */}
-              {activeTab === 'b2b' && (
+              {!hidePricing && activeTab === 'b2b' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <div className="norma-card">
                     <div className="norma-card-title">
@@ -926,7 +928,7 @@ export default function NormaPharmaceuticalDetail({
               { id: 'administration', icon: Syringe, label: isEs ? '3. Guía de Inyección' : '3. Administration Guide' },
               { id: 'monitoring', icon: HeartPulse, label: isEs ? '4. Biomarcadores & Seguridad' : '4. Physician Surveillance' },
               { id: 'coa', icon: Award, label: isEs ? '5. Analítica de Lote & COA' : '5. Certified Batch COA' },
-              { id: 'b2b', icon: Building2, label: isEs ? '6. Tarifas B2B & Suministro' : '6. B2B Hospital Allocation' }
+              ...(!hidePricing ? [{ id: 'b2b', icon: Building2, label: isEs ? '6. Tarifas B2B & Suministro' : '6. B2B Hospital Allocation' }] : [])
             ]}
           >
             {/* Pharmaceutical Specifications Summary Card inside Sidebar */}

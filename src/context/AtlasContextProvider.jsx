@@ -31,7 +31,8 @@ const AtlasContext = createContext({
 
 export function AtlasContextProvider({ children }) {
   const pathname = usePathname() || '/';
-  const [screenContext, setScreenContext] = useState(null);
+  const [registeredContext, setRegisteredContext] = useState(null);
+  const screenContext = registeredContext?.pathname === pathname ? registeredContext.value : null;
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [aiPayload, setAiPayload] = useState(null);
   const [portalMeta, setPortalMeta] = useState(null);
@@ -47,19 +48,12 @@ export function AtlasContextProvider({ children }) {
     }
   });
 
-  // Reset route-bound screen context when navigating to a new page,
-  // while preserving active AI drawer continuity.
-  useEffect(() => {
-    setScreenContext(null);
-  }, [pathname]);
-
   const registerContext = useCallback(
     (ctx) => {
       if (!ctx) return;
-      setScreenContext((prev) => ({
-        ...(prev || {}),
-        ...ctx,
-        updatedAt: Date.now(),
+      setRegisteredContext((prev) => ({
+        pathname,
+        value: { ...(prev?.pathname === pathname ? prev.value : {}), ...ctx, updatedAt: Date.now() },
       }));
 
       const itemTitle = ctx.title || ctx.contextAnchor?.sectionTitle;
@@ -86,7 +80,7 @@ export function AtlasContextProvider({ children }) {
   );
 
   const clearContext = useCallback(() => {
-    setScreenContext(null);
+    setRegisteredContext(null);
   }, []);
 
   const clearRecentItems = useCallback(() => {
@@ -101,7 +95,7 @@ export function AtlasContextProvider({ children }) {
   const openAtlasAi = useCallback((overrideCtx = null) => {
     const initialPrompt = overrideCtx?.initialPrompt || overrideCtx?.query || null;
     if (overrideCtx) {
-      setScreenContext((prev) => ({ ...(prev || {}), ...overrideCtx, updatedAt: Date.now() }));
+      registerContext(overrideCtx);
       setAiPayload(overrideCtx);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('set-public-atlas-context', { detail: overrideCtx }));
@@ -112,7 +106,7 @@ export function AtlasContextProvider({ children }) {
       const detail = initialPrompt ? { initialPrompt, context: overrideCtx } : overrideCtx || null;
       window.dispatchEvent(new CustomEvent('open-public-atlas-ai', { detail }));
     }
-  }, []);
+  }, [registerContext]);
 
   const closeAtlasAi = useCallback(() => {
     setIsAiOpen(false);

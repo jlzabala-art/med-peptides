@@ -158,7 +158,7 @@ export default function PublicUnifiedHeader({
   const appSwitcherRef = useRef(null);
   const workspace = usePublicWorkspace();
   const { screenContext } = useAtlasContext();
-  const { user, activeRole } = useAuth();
+  const { user, userProfile, activeRole } = useAuth();
   const effectiveLang = workspace?.lang || lang || 'en';
   const isSpanish = effectiveLang === 'es';
 
@@ -900,7 +900,7 @@ export default function PublicUnifiedHeader({
               </button>
 
               {(() => {
-                const roleHome = getRoleHome(null, activeRole);
+                const roleHome = getRoleHome(userProfile, activeRole);
                 if (!user || !roleHome.isPortal) return null;
                 return (
                   <Link

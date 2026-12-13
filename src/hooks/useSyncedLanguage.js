@@ -33,8 +33,8 @@ export function useSyncedLanguage(initialLang = '') {
   const i18nLang = normalizeLang(i18n?.language);
   const [localOverride, setLocalOverride] = useState('');
 
-  const explicit = urlLang || propLang;
-  const lang = localOverride || explicit || workspaceLang || i18nLang || 'en';
+  const explicit = urlLang;
+  const lang = localOverride || explicit || workspaceLang || propLang || i18nLang || 'en';
 
   useEffect(() => {
     if (explicit) {

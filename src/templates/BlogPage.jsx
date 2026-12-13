@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { FileText, Layers, Clock, Calendar, LayoutGrid, List, Zap, Flame, Sparkles, Activity, ShieldCheck, Brain, Moon, Building2, Bookmark, ArrowRight } from '@/lib/icons';
 
 const CATEGORY_ICONS = {
@@ -20,6 +20,8 @@ import { useBlogPosts } from '../hooks/useBlogPosts';
 import { useSavedBlogPosts } from '../hooks/useSavedBlogPosts';
 import BlogCard from '../components/blog/BlogCard';
 import BriefsSubscribeBar from '../components/blog/BriefsSubscribeBar';
+import BlogPagination, { BLOG_PAGE_SIZES } from '../components/blog/BlogPagination';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { BLOG_CATEGORIES, normalizeBlogCategory } from '../config/blogCategories';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import PageHeroCard from '@/components/ui/PageHeroCard';
@@ -60,14 +62,30 @@ export default function BlogPage({ initialPosts = null }) {
   const [scopeMode, setScopeMode] = useState('filtered');
   const { posts: blogPosts, loading } = useBlogPosts(false, initialPosts);
 
+  // ── Pagination (GCP pager on desktop, progressive "Load more" on mobile) ──
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(BLOG_PAGE_SIZES[0]);
+  const [mobileVisible, setMobileVisible] = useState(BLOG_PAGE_SIZES[0]);
+  const gridTopRef = useRef(null);
+  const urlHydrated = useRef(false);
+
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     const cat = sp.get('category');
     const q = sp.get('q');
+    const pg = parseInt(sp.get('page') || '', 10);
+    const size = parseInt(sp.get('size') || '', 10);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (cat) setActiveCategory(normalizeBlogCategory(cat).id);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     if (q) setSearchQuery(q);
+     
+    if (BLOG_PAGE_SIZES.includes(size)) { setPageSize(size); setMobileVisible(size); }
+     
+    if (pg > 1) setPage(pg);
+    // Defer so the filter-reset effect below does not wipe the URL page on first mount
+    setTimeout(() => { urlHydrated.current = true; }, 0);
   }, []);
 
   const categoryCounts = useMemo(() => {
@@ -107,6 +125,44 @@ export default function BlogPage({ initialPosts = null }) {
     }
     return list;
   }, [blogPosts, searchQuery, activeCategory, savedSlugs, audienceLevel, sortBy]);
+
+  // Reset to first page whenever the result set changes (filters, search, sort)
+  useEffect(() => {
+    if (!urlHydrated.current) return;
+     
+    setPage(1);
+     
+    setMobileVisible(pageSize);
+  }, [searchQuery, activeCategory, audienceLevel, sortBy, pageSize]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const pagedPosts = useMemo(() => {
+    if (isMobile) return filteredPosts.slice(0, mobileVisible);
+    const start = (safePage - 1) * pageSize;
+    return filteredPosts.slice(start, start + pageSize);
+  }, [filteredPosts, isMobile, mobileVisible, safePage, pageSize]);
+
+  // Sync page/size to URL (shareable, survives reload) without adding history entries
+  useEffect(() => {
+    if (!urlHydrated.current || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (!isMobile && safePage > 1) url.searchParams.set('page', String(safePage));
+    else url.searchParams.delete('page');
+    if (pageSize !== BLOG_PAGE_SIZES[0]) url.searchParams.set('size', String(pageSize));
+    else url.searchParams.delete('size');
+    window.history.replaceState(window.history.state, '', url.toString());
+  }, [safePage, pageSize, isMobile]);
+
+  const goToPage = useCallback((p) => {
+    setPage(Math.max(1, Math.min(p, totalPages)));
+    const el = gridTopRef.current;
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+  }, [totalPages]);
 
   const activeChips = useMemo(() => {
     if (activeCategory === 'All') return [];
@@ -361,6 +417,8 @@ export default function BlogPage({ initialPosts = null }) {
           </div>
         </div>
 
+        <div ref={gridTopRef} aria-hidden="true" style={{ height: 0, margin: '-12px 0 0' }} />
+
         {!loading && filteredPosts.length === 0 ? (
           <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10 }}>
             <EmptyState
@@ -379,7 +437,7 @@ export default function BlogPage({ initialPosts = null }) {
                 : { padding: 0, gap: 24 }
             }
           >
-            {filteredPosts.map((post) => (
+            {pagedPosts.map((post) => (
               <BlogCard
                 key={post.slug}
                 post={post}
@@ -391,6 +449,20 @@ export default function BlogPage({ initialPosts = null }) {
               />
             ))}
           </div>
+        )}
+
+        {filteredPosts.length > 0 && (
+          <BlogPagination
+            isMobile={isMobile}
+            totalItems={filteredPosts.length}
+            page={safePage}
+            pageSize={pageSize}
+            visibleCount={mobileVisible}
+            onPageChange={goToPage}
+            onPageSizeChange={(s) => setPageSize(s)}
+            onLoadMore={() => setMobileVisible((v) => v + pageSize)}
+            isEs={isEs}
+          />
         )}
 
         <BriefsSubscribeBar isEs={isEs} source="atlas-blog" />

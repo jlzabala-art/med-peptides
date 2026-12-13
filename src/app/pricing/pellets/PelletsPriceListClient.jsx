@@ -75,7 +75,7 @@ function PelletMobileCard({
   const isInCart = singleQty > 0 || packQty > 0;
 
   const slug = row.slug || row.id;
-  const specsUrl = `/p/${slug}`;
+  const specsUrl = `/p/${slug}?lang=${isEs ? 'es' : 'en'}`;
 
   return (
     <div className={`pellet-mcard${isInCart ? ' in-cart' : ''}`}>
@@ -445,6 +445,8 @@ export default function PelletsPriceListClient({
         if (item.hormoneType !== 'progesterone') return false;
       } else if (selectedCategory === 'synergy') {
         if (item.hormoneType !== 'synergy') return false;
+      } else if (selectedCategory === 'gestrinone') {
+        if (item.hormoneType !== 'gestrinone' && item.hormoneFamily !== 'gestrinone') return false;
       } else if (selectedCategory === 'trocar') {
         if (item.category !== 'Trocar Kits' && item.hormoneType !== 'instrument') return false;
       } else if (selectedCategory === 'other') {
@@ -562,12 +564,13 @@ export default function PelletsPriceListClient({
   // Category counts (prefer server-computed facet counts; fallback to normalized calculation)
   const categoryCounts = useMemo(() => {
     if (initialCategoryCounts) return initialCategoryCounts;
-    const counts = { all: initialProducts.length, estrogen: 0, androgen: 0, progesterone: 0, synergy: 0, trocar: 0, other: 0 };
+    const counts = { all: initialProducts.length, estrogen: 0, androgen: 0, progesterone: 0, synergy: 0, gestrinone: 0, trocar: 0, other: 0 };
     initialProducts.forEach(p => {
       if (p.hormoneType === 'estrogen' || p.hormoneType === 'biest') counts.estrogen++;
       else if (p.hormoneType === 'androgen') counts.androgen++;
       else if (p.hormoneType === 'progesterone') counts.progesterone++;
       else if (p.hormoneType === 'synergy') counts.synergy++;
+      else if (p.hormoneType === 'gestrinone' || p.hormoneFamily === 'gestrinone') counts.gestrinone++;
       else if (p.category === 'Trocar Kits' || p.hormoneType === 'instrument') counts.trocar++;
       else counts.other++;
     });
@@ -604,7 +607,7 @@ export default function PelletsPriceListClient({
               )}
               {isPellet ? (
                 <Link
-                  href={`/p/${row.slug}`}
+                  href={workspace?.buildWorkspaceHref ? workspace.buildWorkspaceHref(`/p/${row.slug}`) : `/p/${row.slug}?lang=${lang}`}
                   style={{
                     color: '#003666',
                     fontWeight: 700,
@@ -873,6 +876,8 @@ export default function PelletsPriceListClient({
           </span>
           <span>•</span>
           <span><strong>{isEs ? 'Esterilidad:' : 'Sterility:'}</strong> E-Beam SAL 10⁻⁶</span>
+          <span>•</span>
+          <span><strong>{isEs ? 'Almacenaje:' : 'Storage:'}</strong> 15–25 °C</span>
           {row.trocarSize && (
             <>
               <span>•</span>
@@ -1006,6 +1011,7 @@ export default function PelletsPriceListClient({
       { id: 'androgen', label: isEs ? 'Testosterona (T)' : 'Testosterone (T)', icon: Syringe, badge: categoryCounts.androgen },
       { id: 'progesterone', label: isEs ? 'Progesterona (P4)' : 'Progesterone (P4)', icon: Syringe, badge: categoryCounts.progesterone },
       { id: 'synergy', label: isEs ? 'T + Anastrozol' : 'T + Anastrozole', icon: Sparkles, badge: categoryCounts.synergy },
+      ...(categoryCounts.gestrinone > 0 ? [{ id: 'gestrinone', label: isEs ? 'Gestrinona' : 'Gestrinone', icon: Activity, badge: categoryCounts.gestrinone }] : []),
       { id: 'trocar', label: isEs ? 'Kits de Trócar' : 'Trocar Kits', icon: Activity, badge: categoryCounts.trocar },
     ];
     if (categoryCounts.other > 0) {
@@ -1297,6 +1303,7 @@ export default function PelletsPriceListClient({
                   { id: 'androgen', label: isEs ? 'Testosterona' : 'Testosterone', count: categoryCounts.androgen },
                   { id: 'progesterone', label: isEs ? 'Progesterona' : 'Progesterone', count: categoryCounts.progesterone },
                   { id: 'synergy', label: 'T + Anastrozole', count: categoryCounts.synergy },
+                  ...(categoryCounts.gestrinone > 0 ? [{ id: 'gestrinone', label: isEs ? 'Gestrinona' : 'Gestrinone', count: categoryCounts.gestrinone }] : []),
                   { id: 'trocar', label: isEs ? 'Trócares' : 'Trocars', count: categoryCounts.trocar },
                   ...(categoryCounts.other > 0 ? [{ id: 'other', label: isEs ? 'Otras' : 'Other', count: categoryCounts.other }] : []),
                 ].map((cat) => (

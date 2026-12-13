@@ -346,6 +346,7 @@ async function fetchTargetedBrandProducts(brandSlug) {
           const data = d.data();
           if (data.status === 'archived' || data.status === 'hidden' || data.isActive === false) return;
           if (data.productType === 'raw_material' || data.category === 'raw_material') return;
+          if (data.type === 'pellet' || data.productType === 'pellet' || data.isPellet === true || data.is_pellet === true) return;
 
           const variants = Array.isArray(data.variants) ? data.variants : [];
           const nplabVariants = variants.filter(v => {

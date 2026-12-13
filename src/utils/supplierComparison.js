@@ -72,6 +72,7 @@ function extractLegacyCost(doc = {}) {
     doc?.pricing?.master?.perUnit,
     doc?.pricing?.costPriceEur,
     doc?.costPriceEur,
+    doc?.costEur,
     doc?.cost_tiers?.cost_1,
     doc?.cost_1,
     doc?.cost,

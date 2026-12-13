@@ -266,7 +266,7 @@ export default function ModularPriceSchedule({
       head,
       body,
     });
-  }, [isAdmin, isGuest, isClinicOrDoctor, pricingRole, sessionMarket, currency, filteredProducts, skuPrefixPattern, formatPrice, brandLeft, brandRight, documentSubtitle, documentRef, user]);
+  }, [isAdmin, isGuest, isClinicOrDoctor, isWholesaler, pricingRole, sessionMarket, currency, filteredProducts, skuPrefixPattern, formatPrice, brandLeft, brandRight, documentSubtitle, documentRef, user]);
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined' && navigator.clipboard) {

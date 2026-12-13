@@ -1,12 +1,107 @@
 const SUPPLIER_TEXT_REGEX = /\b(lotusland(\s+limited)?|lotus\s*land|pharmapolis(\s+compounding\s+pharmacy)?(\s+bulgaria)?|np\s*labs?|dn\s*labs?|fagron|bioblend|ilapo|internationale\s+ludwigs[- ]arzneimittel)\b/gi;
 
+function isNpLabsSupplierHint(value) {
+  const s = String(value || '').toLowerCase().trim();
+  if (!s) return false;
+  return (
+    s.includes('nplab') ||
+    s.includes('np-lab') ||
+    s.includes('np lab') ||
+    s === 'npl'
+  );
+}
+
+/**
+ * Returns true if a product record belongs exclusively to NP LABS (inactive supplier).
+ * Used to exclude NP LABS from public pellet pricing, public product pages, and PDFs,
+ * while keeping `nplabPelletsRegistry.js` intact for internal price comparison benchmarks.
+ */
+export function isNpLabsExclusiveRecord(product) {
+  if (!product || typeof product !== 'object') return false;
+  const id = String(product.id || '').toLowerCase().trim();
+  const slug = String(product.slug || '').toLowerCase().trim();
+  const sku = String(product.sku || '').toLowerCase().trim();
+
+  if (id.startsWith('nplab-') || slug.startsWith('nplab-') || sku.startsWith('sku-nplab-')) {
+    return true;
+  }
+
+  if (
+    isNpLabsSupplierHint(product.supplierId) ||
+    isNpLabsSupplierHint(product.supplier) ||
+    isNpLabsSupplierHint(product.supplierName) ||
+    isNpLabsSupplierHint(product.brand) ||
+    isNpLabsSupplierHint(product.manufacturer)
+  ) {
+    return true;
+  }
+
+  const supplierIds = Array.isArray(product.supplierIds) ? product.supplierIds.filter(Boolean) : [];
+  if (supplierIds.length > 0 && supplierIds.every((s) => isNpLabsSupplierHint(s))) {
+    return true;
+  }
+
+  const suppliers = Array.isArray(product.suppliers) ? product.suppliers.filter(Boolean) : [];
+  if (suppliers.length > 0 && suppliers.every((s) => isNpLabsSupplierHint(s))) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Removes NP LABS variants, supplierOffers, and supplierIds from a multi-supplier product
+ * before rendering it in public pricing, public product pages, or PDFs.
+ */
+export function stripNpLabsFromProduct(product) {
+  if (!product || typeof product !== 'object') return product;
+  const next = { ...product };
+
+  if (Array.isArray(next.variants)) {
+    next.variants = next.variants.filter((v) => {
+      if (!v || typeof v !== 'object') return true;
+      const vid = String(v.id || '').toLowerCase();
+      const vsku = String(v.sku || '').toLowerCase();
+      if (vid.startsWith('nplab-') || vsku.startsWith('sku-nplab-')) return false;
+      if (isNpLabsSupplierHint(v.supplierId) || isNpLabsSupplierHint(v.supplier) || isNpLabsSupplierHint(v.supplierName)) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  if (Array.isArray(next.supplierOffers)) {
+    next.supplierOffers = next.supplierOffers.filter((offer) => {
+      if (!offer || typeof offer !== 'object') return true;
+      return !isNpLabsSupplierHint(offer.supplierId) && !isNpLabsSupplierHint(offer.supplierName) && !isNpLabsSupplierHint(offer.supplier);
+    });
+  }
+
+  if (Array.isArray(next.supplierIds)) {
+    next.supplierIds = next.supplierIds.filter((s) => !isNpLabsSupplierHint(s));
+  }
+  if (Array.isArray(next.suppliers)) {
+    next.suppliers = next.suppliers.filter((s) => !isNpLabsSupplierHint(s));
+  }
+
+  return next;
+}
+
+export function filterActivePublicPellets(products = []) {
+  if (!Array.isArray(products)) return [];
+  return products
+    .filter((p) => p && !isNpLabsExclusiveRecord(p))
+    .map((p) => stripNpLabsFromProduct(p));
+}
+
 export function scrubSupplierText(val) {
   if (typeof val !== 'string') return val;
   return val
     .replace(/\s*·\s*(Lotusland|Lotus\s*Land|Pharmapolis|NP\s*Labs?|DN\s*Labs?|Fagron|BioBlend|ilapo|Internationale\s+Ludwigs[- ]Arzneimittel)[^·]*/gi, '')
     .replace(SUPPLIER_TEXT_REGEX, 'EU GMP Facility')
     .replace(/\(\s*Bulgaria\s*\)/gi, '(EU)')
-    .replace(/\bBulgaria\b/gi, 'EU')
+    .replace(/\b(Bulgaria|Plovdiv|Sofia)\b/gi, 'Europe')
+    .replace(/pharmapolis\.bg|pharmapolisplovdiv@gmail\.com/gi, 'atlashealth-services.com')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
@@ -70,6 +165,7 @@ export function sanitizePublicProductForViewer(product, { isAdmin = false } = {}
   if (sanitized.shortDescription) sanitized.shortDescription = scrubSupplierText(sanitized.shortDescription);
   if (sanitized.description) sanitized.description = scrubSupplierText(sanitized.description);
   if (sanitized.clinicalFocus) sanitized.clinicalFocus = scrubSupplierText(sanitized.clinicalFocus);
+  if (sanitized.stockStatus) sanitized.stockStatus = scrubSupplierText(sanitized.stockStatus);
 
   if (Array.isArray(sanitized.variants)) {
     sanitized.variants = sanitized.variants.map((v) => {

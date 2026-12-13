@@ -5,7 +5,7 @@ import ProtectedRoute from '../../components/auth/ProtectedRoute';
 
 export default function DoctorLayout({ children }) {
   return (
-    <ProtectedRoute requiredRole="doctor">
+    <ProtectedRoute allowedRoles={['doctor', 'medical_director']}>
       <DoctorDashboard>
         {children}
       </DoctorDashboard>

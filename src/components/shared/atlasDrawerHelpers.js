@@ -37,3 +37,13 @@ export const ATLAS_CATALOG_TOPICS = [
   { label: 'Cellular Repair Peptides', query: 'What cellular repair and wound healing peptides are cataloged?', keys: ['repair', 'tissue', 'healing', 'bpc', 'tb-500'] },
   { label: 'Neuro & Longevity Monograph', query: 'What nootropic and cellular longevity peptides are available in the repository?', keys: ['neuro', 'longevity', 'semax', 'selank', 'epithalon'] },
 ];
+
+export function resolvePublicAtlasLink(value) {
+  if (!/^\/(?!\/)/.test(value) || /[\\\s\p{Cc}]/u.test(value)) return null;
+
+  const url = new URL(value, 'https://atlas.invalid');
+  const publicPath = /^\/(?:proto(?:\/.*)?|p(?:\/.*)?|pricing(?:\/.*)?|compounding|blog(?:\/.*)?|discover|contact|catalog|calculator|what-are-peptides)\/?$/;
+  if (!publicPath.test(url.pathname) || /%(?:2f|5c)/i.test(url.pathname)) return null;
+
+  return url.pathname + url.search + url.hash;
+}

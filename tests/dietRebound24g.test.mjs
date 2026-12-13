@@ -51,19 +51,7 @@ const FAGRON_EXCLUSIVE_GENES = [
   'SH2B1',
 ];
 
-test('24Genomics engine strictly excludes all Fagron NutriGen-exclusive genes from source & outputs', () => {
-  const engineSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/data/genomics/dietReboundEngine24g.js'),
-    'utf8'
-  );
-  for (const gene of FAGRON_EXCLUSIVE_GENES) {
-    assert.equal(
-      new RegExp(`\\b${gene}\\b`).test(engineSrc),
-      false,
-      `dietReboundEngine24g.js must never reference Fagron-exclusive gene ${gene}`
-    );
-  }
-
+test('24Genomics panel outputs exclude markers supplied only by optional raw data', () => {
   const normalized = normalize24gGenotypes({
     FTO_rs9939609: 'AC',
     IRS1_rs1801278: 'TT',
@@ -75,18 +63,31 @@ test('24Genomics engine strictly excludes all Fagron NutriGen-exclusive genes fr
   for (const gene of FAGRON_EXCLUSIVE_GENES) {
     assert.equal(gene in normalized, false);
   }
+  const diet = evaluate24gDietEffectiveness(normalized);
+  const rebound = evaluate24gWeightReboundRisk(normalized);
+  const panelMarkers = diet.diets.flatMap((item) => item.markers.map((marker) => marker.gene));
+  for (const gene of FAGRON_EXCLUSIVE_GENES) {
+    assert.equal(panelMarkers.includes(gene), false);
+    assert.doesNotMatch(rebound.summaryClinical, new RegExp(`\\b${gene}\\b`));
+  }
+  const rawGsa24Snps = { rs17300539: 'GG', rs5082: 'CC' };
+  const enhancedDiet = evaluate24gDietEffectiveness(normalized, { rawGsa24Snps });
+  const enhancedRebound = evaluate24gWeightReboundRisk(normalized, { rawGsa24Snps });
+  assert.match(enhancedRebound.summaryClinical, /ADIPOQ/);
+  assert.ok(enhancedDiet.diets.some((item) => item.markers.some((marker) => marker.gene === 'APOA2')));
 });
 
-test('Hossam G000943554: produces expected Mediterranean > Low-Carb > Low-Calorie > Low-Fat ranking and High Rebound Risk', () => {
+test('Hossam G000943554: produces expected Mediterranean > High-Protein > Low-Carb > Low-Calorie > Low-Fat ranking and High Rebound Risk', () => {
   const diet = evaluate24gDietEffectiveness(DEFAULT_HOSSAM_GENOTYPES);
   const rebound = evaluate24gWeightReboundRisk(DEFAULT_HOSSAM_GENOTYPES);
 
   assert.equal(diet.byId.mediterranean.scorePercent, 90);
+  assert.equal(diet.byId.highProtein.scorePercent, 78);
   assert.equal(diet.byId.lowCarb.scorePercent, 72);
   assert.equal(diet.byId.lowCalorie.scorePercent, 62);
   assert.equal(diet.byId.lowFat.scorePercent, 36);
   assert.equal(diet.recommendedDiet.primary.id, 'mediterranean');
-  assert.equal(diet.recommendedDiet.bestRestrictive.id, 'lowCarb');
+  assert.equal(diet.recommendedDiet.bestRestrictive.id, 'highProtein');
   assert.equal(diet.recommendedDiet.avoidedDiet.id, 'lowFat');
 
   assert.equal(rebound.riskPercent, 88);
@@ -121,7 +122,7 @@ test('evaluateNutrigenomicProfile integrates 24Genomics Diet Effectiveness & Wei
   const plan = evaluateNutrigenomicProfile({ sampleCode: 'G000943554' });
   assert.ok(plan.dietEffectivenessProfile);
   assert.ok(plan.weightReboundProfile);
-  assert.equal(plan.dietEffectivenessProfile.diets.length, 4);
+  assert.equal(plan.dietEffectivenessProfile.diets.length, 5);
   for (const d of plan.dietEffectivenessProfile.diets) {
     assert.ok(d.scorePercent >= 15 && d.scorePercent <= 95);
   }

@@ -19,6 +19,7 @@ import {
   applyInstitutionalFooters,
 } from '@/lib/pdf/atlasClinicalFormularyKit';
 import { enrichAndOrderPellets } from '@/lib/pdf/hormonePelletClinicalResolver';
+import { filterActivePublicPellets } from '@/lib/supplierSanitizer';
 
 /**
  * Renders Vol. III (EU GMP Subcutaneous Hormone Pellets & Surgical Trocars)
@@ -38,6 +39,7 @@ export function renderPelletsVolumeIntoDoc(
     issuedDate = new Date().toISOString().slice(0, 10),
   } = {}
 ) {
+  const activeProducts = filterActivePublicPellets(products);
   const cleanRef = String(documentRef || 'ATL-FORM-PEL-2026').replace(/^PHARM-/i, 'ATL-');
 
   const formatMoney = (val) => formatPdfMoney(val, currencySymbol, formatPrice);
@@ -97,7 +99,7 @@ export function renderPelletsVolumeIntoDoc(
           : isEs
             ? 'ALCANCE CLÍNICO'
             : 'CLINICAL SCOPE',
-        value: includePricing ? `${products.length} SKUs · ${currency}` : `${products.length} ${isEs ? 'Formulaciones' : 'Formulations'}`,
+        value: includePricing ? `${activeProducts.length} SKUs · ${currency}` : `${activeProducts.length} ${isEs ? 'Formulaciones' : 'Formulations'}`,
         sub: includePricing
           ? isEs
             ? 'Blíster monodosis y Pack x10'
@@ -130,15 +132,15 @@ export function renderPelletsVolumeIntoDoc(
             ],
       },
       {
-        heading: isEs ? 'Composición y Selección de Trócar' : 'Matrix Composition & Trocar Sizing',
+        heading: isEs ? 'Composición, Almacenaje y Selección de Trócar' : 'Matrix Composition, Storage & Trocar Sizing',
         items: isEs
           ? [
-              'Cilindro microcristalino comprimido libre de aglutinantes sintéticos (<0.5% ácido esteárico farmacéutico); blíster doble barrera estéril.',
-              'Trócar 3.2 mm: 17-beta Estradiol <=30 mg, Bi-Est, Progesterona, Gestrinona y Testosterona <=50 mg · Trócar 4.5 mm: Testosterona >=62.5 mg y Estradiol >=37.5 mg.',
+              'Cilindro microcristalino sin aglutinantes sintéticos (<0.5% ácido esteárico); blíster estéril conservado a temperatura ambiente (15-25 °C, sin cadena de frío).',
+              'Trócar 3.2 mm: E2 <=30 mg, Bi-Est, P4, Gestrinona y T <=50 mg · Trócar 4.5 mm: T >=62.5 mg (bloques TRT varón: 600-1,200 mg totales) y E2 >=37.5 mg.',
             ]
           : [
-              'Compressed microcrystalline cylinder free of synthetic binders (<0.5% pharmaceutical stearic acid) in sterile double-barrier single blister.',
-              '3.2 mm Trocar: 17-beta Estradiol <=30 mg, Bi-Est, Progesterone, Gestrinone & Testosterone <=50 mg · 4.5 mm Trocar: Testosterone >=62.5 mg & Estradiol >=37.5 mg.',
+              'Binder-free compressed microcrystalline cylinder (<0.5% pharmaceutical stearic acid) in sterile blister; stored at controlled ambient 15-25 °C (no cold chain).',
+              '3.2 mm Trocar: E2 <=30 mg, Bi-Est, P4, Gestrinone & T <=50 mg · 4.5 mm Trocar: T >=62.5 mg (male TRT stacks: 600-1,200 mg total) & E2 >=37.5 mg.',
             ],
       },
     ],
@@ -155,7 +157,7 @@ export function renderPelletsVolumeIntoDoc(
   }
 
   // ── 4. Normalize, Enrich & Group Products by Hormone Family (SSOT Resolver) ──
-  const normalizedPellets = enrichAndOrderPellets(products, { isEs });
+  const normalizedPellets = enrichAndOrderPellets(activeProducts, { isEs });
   const estrogenItems = normalizedPellets.filter((p) => p.hormoneFamily === 'estrogen' || p.hormoneFamily === 'biest');
   const androgenItems = normalizedPellets.filter((p) => p.hormoneFamily === 'androgen');
   const progestItems = normalizedPellets.filter((p) => p.hormoneFamily === 'progesterone');
@@ -373,14 +375,14 @@ export function renderPelletsVolumeIntoDoc(
         title: isEs ? 'Calendario de Monitorización Analítica' : 'Laboratory Monitoring Schedule',
         bullets: isEs
           ? [
-              'Basal (pre-implante): Estradiol, Testosterona total/libre, FSH/LH, SHBG, hemograma completo, perfil lipídico, función hepática y PSA (varones).',
-              'Control de meseta (semanas 4-6): verificación de ventana sérica terapéutica y correlación sintomática.',
-              'Seguridad: progesterona micronizada obligatoria en mujeres con útero intacto bajo terapia estrogénica; vigilar hematocrito (<54%) y E2 en TRT masculina.',
+              'Basal (pre-implante): E2, T total/libre, FSH/LH, SHBG, hemograma, perfil lipídico, función hepática, PSA (varones) y excluir embarazo en Gestrinona.',
+              'Control de meseta (semanas 4-6): validar T femenina 100-200 ng/dL, T masculina 500-900 ng/dL (E2 20-35 pg/mL con IA) y E2 femenino 50-150 pg/mL.',
+              'Seguridad: en útero intacto con estrógeno es obligatoria progesterona micronizada oral (100-200 mg/noche) o DIU-LNG (el pellet SQ P4 es solo adyuvante); vigilar hematocrito (<52-54%).',
             ]
           : [
-              'Baseline (pre-implant): Estradiol, Total/Free Testosterone, FSH/LH, SHBG, CBC/hematocrit, lipid panel, hepatic enzymes, and PSA (males).',
-              'Steady-state check (weeks 4-6): confirm therapeutic serum window and correlate with clinical symptom trajectory.',
-              'Safety: concomitant bioidentical progesterone is mandatory in women with an intact uterus on estrogen therapy; monitor hematocrit (<54%) and E2 in male TRT.',
+              'Baseline (pre-implant): E2, Total/Free T, FSH/LH, SHBG, CBC/Hct, lipid panel, hepatic enzymes, PSA (males), and pregnancy exclusion for Gestrinone.',
+              'Steady-state check (weeks 4-6): confirm female T 100-200 ng/dL, male T 500-900 ng/dL (E2 20-35 pg/mL with AI), and female E2 50-150 pg/mL.',
+              'Safety: intact uterus on systemic estrogen requires oral micronized progesterone (100-200 mg nightly) or LNG-IUD (SQ P4 pellets are adjunctive only); monitor Hct (<52-54%).',
             ],
       },
     ],
@@ -416,6 +418,7 @@ export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
   } = opts;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const issuedDate = new Date().toISOString().slice(0, 10);
+  const activeProducts = filterActivePublicPellets(products);
   const cleanRef = String(documentRef || 'ATL-FORM-PEL-2026').replace(/^PHARM-/i, 'ATL-');
 
   doc.setProperties({
@@ -432,9 +435,13 @@ export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
     creator: 'Atlas Health Clinical Formulary Engine',
   });
 
+  const publicUrl = includePricing
+    ? 'https://www.atlashealth-services.com/pricing/pellets'
+    : 'https://www.atlashealth-services.com/guides/hormone-pellets-implantation';
+
   const skipPages = [];
   if (includeCover) {
-    const qrDataUrl = await generateQrDataUrl('https://www.atlashealth-services.com/pricing/pellets');
+    const qrDataUrl = await generateQrDataUrl(publicUrl);
     drawFullBleedEditorialCover(doc, {
       collectionTag: 'ATLAS CLINICAL FORMULARY COLLECTION',
       volumeLabel: isEs ? 'VOLUMEN III · IMPLANTES SUBCUTÁNEOS EU GMP' : 'VOLUME III · EU GMP SUBCUTANEOUS IMPLANTS',
@@ -458,7 +465,9 @@ export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
         { k: isEs ? 'LIBERACIÓN' : 'RELEASE KINETICS', v: isEs ? 'Orden Cero · 3.5-6 Meses' : 'Zero-Order · 3.5-6 Months' },
       ],
       qrDataUrl,
-      qrUrlLabel: 'atlashealth-services.com/pricing/pellets',
+      qrUrlLabel: includePricing
+        ? 'atlashealth-services.com/pricing/pellets'
+        : 'atlashealth-services.com/guides/hormone-pellets-implantation',
       isEs,
     });
     skipPages.push(1);
@@ -473,6 +482,7 @@ export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
       currency: opts.currency || 'EUR',
       isEs,
       includePricing,
+      activeVolumes: ['pellets'],
     });
   }
 
@@ -483,7 +493,7 @@ export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
   ]);
 
   applyInstitutionalFooters(doc, {
-    rightUrl: 'https://www.atlashealth-services.com/pricing/pellets',
+    rightUrl: publicUrl,
     isEs,
     includePricing,
     skipPages,

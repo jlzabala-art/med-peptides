@@ -5,8 +5,9 @@ import { ShoppingBag, Check, Plus, Minus, Lock } from 'lucide-react';
 import { useB2BOrder } from '@/hooks/useB2BOrder';
 import { useAuth } from '@/context/AuthContext';
 import { triggerHaptic } from '@/utils/haptics';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 
-export default function InlineOrderButton({
+function InlineOrderButtonInner({
   product,
   variant = null,
   isEs = true,
@@ -165,4 +166,11 @@ export default function InlineOrderButton({
       )}
     </div>
   );
+}
+
+
+export default function InlineOrderButton(props) {
+  const hidePricing = useHidePricing();
+  if (hidePricing) return null;
+  return <InlineOrderButtonInner {...props} />;
 }

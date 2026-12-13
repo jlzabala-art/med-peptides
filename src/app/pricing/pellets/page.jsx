@@ -5,7 +5,7 @@ import { toProductViewModel } from '@/utils/productViewModel';
 import PelletsPriceListClient from './PelletsPriceListClient';
 import { buildBilingualMetadata, normalizeMetaLang } from '@/utils/metadataHelper';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
-import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
+import { sanitizePublicProductForViewer, filterActivePublicPellets, isNpLabsExclusiveRecord } from '@/lib/supplierSanitizer';
 import { buildPricingPageJsonLd } from '@/lib/seoPricingJsonLd';
 import { enrichAndOrderPellets } from '@/lib/pdf/hormonePelletClinicalResolver';
 
@@ -144,6 +144,7 @@ export default async function PelletsPricingPage({ searchParams }) {
         for (const doc of snap.docs) {
           const data = doc.data() || {};
           if (data.status === 'archived' || data.status === 'hidden') continue;
+          if (isNpLabsExclusiveRecord({ ...data, id: doc.id })) continue;
           const lookupSlug = String(data.slug || doc.id).toLowerCase();
           const lookupSku = String(data.sku || '').toLowerCase();
           const fallback = staticByKey.get(lookupSlug) || staticByKey.get(String(doc.id).toLowerCase()) || staticByKey.get(lookupSku) || {};
@@ -177,6 +178,8 @@ export default async function PelletsPricingPage({ searchParams }) {
     mergedPellets = staticPellets;
   }
 
+  mergedPellets = filterActivePublicPellets(mergedPellets);
+
   const isAdmin = await isAdminServerSession();
   const pellets = JSON.parse(JSON.stringify(mergedPellets)).map((p) =>
     sanitizePublicProductForViewer(p, { isAdmin })
@@ -185,10 +188,7 @@ export default async function PelletsPricingPage({ searchParams }) {
   const enrichedOrdered = enrichAndOrderPellets([...pellets, ...TROCAR_KITS], { isEs: false });
   const allProducts = enrichedOrdered.map((item) => {
     const vm = toProductViewModel(item, { tier: 'wholesale', targetCurrency: initialCurrency });
-    const normalizedType =
-      vm.hormoneFamily === 'gestrinone'
-        ? 'other'
-        : vm.hormoneFamily || (vm.category === 'Trocar Kits' ? 'instrument' : 'androgen');
+    const normalizedType = vm.hormoneFamily || (vm.category === 'Trocar Kits' ? 'instrument' : 'androgen');
     return {
       ...vm,
       itemNumber: vm.atlasRefCode || vm.itemNumber,
@@ -203,6 +203,7 @@ export default async function PelletsPricingPage({ searchParams }) {
     androgen: 0,
     progesterone: 0,
     synergy: 0,
+    gestrinone: 0,
     trocar: 0,
     other: 0,
   };
@@ -212,6 +213,7 @@ export default async function PelletsPricingPage({ searchParams }) {
     else if (p.hormoneType === 'androgen') serverCategoryCounts.androgen++;
     else if (p.hormoneType === 'progesterone') serverCategoryCounts.progesterone++;
     else if (p.hormoneType === 'synergy') serverCategoryCounts.synergy++;
+    else if (p.hormoneType === 'gestrinone') serverCategoryCounts.gestrinone++;
     else if (p.category === 'Trocar Kits' || p.hormoneType === 'instrument') serverCategoryCounts.trocar++;
     else serverCategoryCounts.other++;
 

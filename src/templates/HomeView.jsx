@@ -33,6 +33,8 @@ export default function HomeView({
 
   useRegisterAtlasContext(
     {
+      contextType: 'home',
+      storageKey: 'public-home',
       contextAnchor: {
         type: 'home',
         sectionTitle: 'Atlas Health Services Ecosystem',

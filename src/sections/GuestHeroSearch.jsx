@@ -26,8 +26,9 @@ export default function GuestHeroSearch({
 }) {
   const [lang] = useSyncedLanguage();
   const isEs = lang === 'es';
-  const { user, activeRole } = useAuth();
-  const workspaceHome = user && activeRole && activeRole !== 'guest' ? getRoleHome(activeRole) : null;
+  const { user, userProfile, activeRole } = useAuth();
+  const roleHome = getRoleHome(userProfile, activeRole);
+  const workspaceHome = user && activeRole !== 'guest' && roleHome.isPortal ? roleHome.href : null;
   const [localAudience, setLocalAudience] = useState(null);
   const audience = controlledAudience !== undefined ? controlledAudience : localAudience;
   const setAudience = onAudienceChange || setLocalAudience;
@@ -115,14 +116,9 @@ export default function GuestHeroSearch({
               <span>{isEs ? 'Mi Workspace' : 'My Workspace'}</span>
               <ArrowRight size={13} />
             </Link>
-            {(['doctor', 'medical_director', 'clinic', 'admin'].includes(activeRole)) && (
+            {(['doctor', 'physician', 'medical_director', 'fagron_doctor', 'clinic', 'admin'].includes(activeRole)) && (
               <Link href="/rx/intake" style={{ fontWeight: 600, color: '#003666', textDecoration: 'none' }}>
                 {isEs ? 'Importar Rx' : 'Rx Intake'}
-              </Link>
-            )}
-            {(['wholesaler', 'wholeseller'].includes(activeRole)) && (
-              <Link href="/wholesaler/commissions" style={{ fontWeight: 600, color: '#003666', textDecoration: 'none' }}>
-                {isEs ? 'Comisiones' : 'Commissions'}
               </Link>
             )}
             {activeRole === 'patient' && (

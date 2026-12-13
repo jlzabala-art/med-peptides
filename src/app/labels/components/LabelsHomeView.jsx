@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import CopyableId from '@/components/ui/CopyableId';
+import PageHeader from '@/components/ui/PageHeader';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DataTable from '@/components/ui/DataTable';
 import EmptyState from '@/components/ui/EmptyState';
@@ -493,6 +494,8 @@ export default function LabelsHomeView({
   globalUnprintedCount = 0,
   worklistSourceCount = 0,
   onResetFilters,
+  embedded = false,
+  kioskHref = '/labels',
 }) {
   const { role } = useRoleAccess();
   const [statusOverrides, setStatusOverrides] = useState({});
@@ -675,8 +678,171 @@ export default function LabelsHomeView({
     setWorklistPage?.(1);
   };
 
+  const worklistToolbarActions = (
+    <div className="pls-gcp-toolbar-actions">
+      {onOpenImport && (
+        <button
+          type="button"
+          onClick={onOpenImport}
+          className="pls-btn-mono-secondary"
+        >
+          <Upload size={14} />
+          <span>{isEs ? 'Importar Receta' : 'Import Rx'}</span>
+        </button>
+      )}
+      {onOpenManualRx && (
+        <button
+          type="button"
+          onClick={onOpenManualRx}
+          className="pls-btn-mono-secondary"
+        >
+          <FilePlus2 size={14} />
+          <span>{isEs ? 'Crear Rx' : 'Create Rx'}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={isSyncingZoho}
+        onClick={handleSyncZohoPayments}
+        className="pls-btn-mono-secondary"
+        title={isEs ? 'Conciliar pagos de los últimos 60 días en Zoho Books' : 'Reconcile last 60 days payments with Zoho Books'}
+      >
+        <RefreshCw size={14} className={isSyncingZoho ? 'animate-spin' : undefined} />
+        <span>{isSyncingZoho ? (isEs ? 'Sincronizando...' : 'Syncing...') : 'Sync Zoho'}</span>
+      </button>
+      <div style={{ position: 'relative', flexShrink: 0 }}>
+        <button
+          type="button"
+          onClick={() => setManualsMenuOpen((v) => !v)}
+          title={isEs ? 'Manuales operativos en PDF (EN)' : 'Operations User Manuals (PDF)'}
+          className="pls-btn-mono-secondary"
+          style={manualsMenuOpen ? { background: '#f1f5f9', color: '#1a73e8' } : undefined}
+        >
+          <BookOpen size={14} />
+          <span>{isEs ? 'Manuales ▾' : 'Manuals ▾'}</span>
+        </button>
+        {manualsMenuOpen && (
+          <div
+            onMouseLeave={() => setManualsMenuOpen(false)}
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: 'calc(100% + 6px)',
+              zIndex: 90,
+              minWidth: '320px',
+              background: '#ffffff',
+              border: '1px solid #dadce0',
+              borderRadius: '8px',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
+              padding: '6px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '2px',
+            }}
+          >
+            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 8px' }}>
+              {isEs ? 'Guías Operativas (PDF · EN)' : 'Operations Manuals (PDF · EN)'}
+            </div>
+            {[
+              {
+                title: '1. Share Treatment Guide via WhatsApp',
+                sub: 'Send patient guide link after parcel delivery',
+                href: '/manuals/Atlas-Labels-Share-User-Manual-EN.pdf',
+              },
+              {
+                title: '2. Print Bottle & Box Labels (Delivery & QR)',
+                sub: 'Lot/BUD, A4/thermal print & SCAN FOR REFILL QR',
+                href: '/manuals/Atlas-Delivery-Labels-QR-Manual-EN.pdf',
+              },
+              {
+                title: '3. Prepare Customs & Courier Labels (Shipping)',
+                sub: 'Domestic UAE & GCC/EU international dispatch',
+                href: '/manuals/Atlas-Shipping-Customs-Manual-EN.pdf',
+              },
+              {
+                title: '4. Import Rx, Update Status & Country Filter',
+                sub: 'Upload Rx, 1-click lifecycle & doctor country filter',
+                href: '/manuals/Atlas-Rx-Intake-Lifecycle-Filters-Manual-EN.pdf',
+              },
+            ].map((m) => (
+              <a
+                key={m.href}
+                href={m.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setManualsMenuOpen(false)}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '6px',
+                  textDecoration: 'none',
+                  color: '#202124',
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                }}
+              >
+                <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <span>{m.title}</span>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 400, color: '#5f6368' }}>{m.sub}</span>
+                </span>
+                <ExternalLink size={12} color="#1a73e8" style={{ flexShrink: 0 }} />
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+      {embedded && (
+        <a
+          href={kioskHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pls-btn-mono-secondary"
+          title={isEs ? 'Abrir versión independiente en pantalla completa (/labels)' : 'Open standalone fullscreen kiosk version (/labels)'}
+          style={{ textDecoration: 'none' }}
+        >
+          <ExternalLink size={14} />
+          <span>{isEs ? 'Modo Quiosco' : 'Kiosk View'}</span>
+        </a>
+      )}
+      {unprintedCodes.length > 0 && (
+        <button
+          type="button"
+          onClick={() => handleAddMultipleToQueue(unprintedCodes)}
+          className="gcp-btn-primary"
+          style={{
+            padding: '7px 13px',
+            fontSize: '0.76rem',
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Layers size={14} />
+          <span>
+            {isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="pls-gcp-home">
+    <div
+      className="pls-gcp-home"
+      style={embedded ? { padding: '0 1.5rem 1.5rem', maxWidth: '100%' } : undefined}
+    >
+      {embedded && (
+        <PageHeader
+          title={isEs ? 'Estudio de Etiquetas y Recetas' : 'Label Studio & Rx'}
+          subtitle={isEs
+            ? 'Gestiona recetas, revisa refills, abre su ficha clínica o carga el lote pendiente en 1 clic.'
+            : 'Manage prescriptions, review refills, open clinical dossiers, or queue unprinted labels in 1 click.'}
+          panel="admin"
+          actions={worklistToolbarActions}
+        />
+      )}
       {/* Golden Rule #22: Explicit KPI Scope Indicator + Scope Switcher */}
       <div className="pls-kpi-scope-bar">
         <div className="pls-kpi-scope-badge">
@@ -817,158 +983,27 @@ export default function LabelsHomeView({
       {/* Full-Width Prescriptions Worklist (Balanced Single-Column GCP Layout) */}
       <div style={{ width: '100%' }}>
         <section className="pls-gcp-card" style={{ width: '100%' }}>
-          <div className="pls-gcp-card-header">
-            <div style={{ minWidth: 0, flex: '1 1 300px' }}>
-              <h2 className="pls-gcp-card-title">
-                <Search size={17} color="#1a73e8" />
-                <span>
-                  {isEs
-                    ? 'Centro de Prescripciones y Etiquetado'
-                    : 'Prescriptions & Dispensing Worklist'}
-                </span>
-              </h2>
-              <p className="pls-gcp-card-subtitle">
-                {isEs
-                  ? 'Gestiona recetas, revisa refills, abre su ficha clínica o carga el lote pendiente en 1 clic.'
-                  : 'Manage prescriptions, review refills, open clinical dossiers, or queue unprinted labels in 1 click.'}
-              </p>
-            </div>
-
-            <div className="pls-gcp-toolbar-actions">
-              {onOpenImport && (
-                <button
-                  type="button"
-                  onClick={onOpenImport}
-                  className="pls-btn-mono-secondary"
-                >
-                  <Upload size={14} />
-                  <span>{isEs ? 'Importar Receta' : 'Import Rx'}</span>
-                </button>
-              )}
-              {onOpenManualRx && (
-                <button
-                  type="button"
-                  onClick={onOpenManualRx}
-                  className="pls-btn-mono-secondary"
-                >
-                  <FilePlus2 size={14} />
-                  <span>{isEs ? 'Crear Rx' : 'Create Rx'}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={isSyncingZoho}
-                onClick={handleSyncZohoPayments}
-                className="pls-btn-mono-secondary"
-                title={isEs ? 'Conciliar pagos de los últimos 60 días en Zoho Books' : 'Reconcile last 60 days payments with Zoho Books'}
-              >
-                <RefreshCw size={14} className={isSyncingZoho ? 'animate-spin' : undefined} />
-                <span>{isSyncingZoho ? (isEs ? 'Sincronizando...' : 'Syncing...') : 'Sync Zoho'}</span>
-              </button>
-              <div style={{ position: 'relative', flexShrink: 0 }}>
-                <button
-                  type="button"
-                  onClick={() => setManualsMenuOpen((v) => !v)}
-                  title={isEs ? 'Manuales operativos en PDF (EN)' : 'Operations User Manuals (PDF)'}
-                  className="pls-btn-mono-secondary"
-                  style={manualsMenuOpen ? { background: '#f1f5f9', color: '#1a73e8' } : undefined}
-                >
-                  <BookOpen size={14} />
-                  <span>{isEs ? 'Manuales ▾' : 'Manuals ▾'}</span>
-                </button>
-                {manualsMenuOpen && (
-                  <div
-                    onMouseLeave={() => setManualsMenuOpen(false)}
-                    style={{
-                      position: 'absolute',
-                      right: 0,
-                      top: 'calc(100% + 6px)',
-                      zIndex: 90,
-                      minWidth: '320px',
-                      background: '#ffffff',
-                      border: '1px solid #dadce0',
-                      borderRadius: '8px',
-                      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
-                      padding: '6px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '2px',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 8px' }}>
-                      {isEs ? 'Guías Operativas (PDF · EN)' : 'Operations Manuals (PDF · EN)'}
-                    </div>
-                    {[
-                      {
-                        title: '1. Share Treatment Guide via WhatsApp',
-                        sub: 'Send patient guide link after parcel delivery',
-                        href: '/manuals/Atlas-Labels-Share-User-Manual-EN.pdf',
-                      },
-                      {
-                        title: '2. Print Bottle & Box Labels (Delivery & QR)',
-                        sub: 'Lot/BUD, A4/thermal print & SCAN FOR REFILL QR',
-                        href: '/manuals/Atlas-Delivery-Labels-QR-Manual-EN.pdf',
-                      },
-                      {
-                        title: '3. Prepare Customs & Courier Labels (Shipping)',
-                        sub: 'Domestic UAE & GCC/EU international dispatch',
-                        href: '/manuals/Atlas-Shipping-Customs-Manual-EN.pdf',
-                      },
-                      {
-                        title: '4. Import Rx, Update Status & Country Filter',
-                        sub: 'Upload Rx, 1-click lifecycle & doctor country filter',
-                        href: '/manuals/Atlas-Rx-Intake-Lifecycle-Filters-Manual-EN.pdf',
-                      },
-                    ].map((m) => (
-                      <a
-                        key={m.href}
-                        href={m.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setManualsMenuOpen(false)}
-                        style={{
-                          padding: '8px 10px',
-                          borderRadius: '6px',
-                          textDecoration: 'none',
-                          color: '#202124',
-                          fontSize: '0.76rem',
-                          fontWeight: 600,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '10px',
-                        }}
-                      >
-                        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span>{m.title}</span>
-                          <span style={{ fontSize: '0.68rem', fontWeight: 400, color: '#5f6368' }}>{m.sub}</span>
-                        </span>
-                        <ExternalLink size={12} color="#1a73e8" style={{ flexShrink: 0 }} />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {unprintedCodes.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleAddMultipleToQueue(unprintedCodes)}
-                  className="gcp-btn-primary"
-                  style={{
-                    padding: '7px 13px',
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <Layers size={14} />
+          {!embedded && (
+            <div className="pls-gcp-card-header">
+              <div style={{ minWidth: 0, flex: '1 1 300px' }}>
+                <h2 className="pls-gcp-card-title">
+                  <Search size={17} color="#1a73e8" />
                   <span>
-                    {isEs ? `Cargar ${unprintedCodes.length} pendientes` : `Queue ${unprintedCodes.length} Unprinted`}
+                    {isEs
+                      ? 'Centro de Prescripciones y Etiquetado'
+                      : 'Prescriptions & Dispensing Worklist'}
                   </span>
-                </button>
-              )}
+                </h2>
+                <p className="pls-gcp-card-subtitle">
+                  {isEs
+                    ? 'Gestiona recetas, revisa refills, abre su ficha clínica o carga el lote pendiente en 1 clic.'
+                    : 'Manage prescriptions, review refills, open clinical dossiers, or queue unprinted labels in 1 click.'}
+                </p>
+              </div>
+
+              {worklistToolbarActions}
             </div>
-          </div>
+          )}
 
           {/* Prominent Google Cloud Console Command Search Bar (Golden Rule #7) */}
           <div

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, FlaskConical } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 
-const COMPOUND_MATCHERS = [
+export const COMPOUND_MATCHERS = [
   { re: /\bbpc[\s-]?157\b/i, label: 'BPC-157', url: '/p/bpc-157', kind: 'Monograph' },
   { re: /\btb[\s-]?500\b|thymosin\s*beta[\s-]?4/i, label: 'TB-500 (Thymosin Beta-4)', url: '/p/tb-500', kind: 'Monograph' },
   { re: /\bretatrutide\b/i, label: 'Retatrutide', url: '/p/retatrutide', kind: 'Monograph' },

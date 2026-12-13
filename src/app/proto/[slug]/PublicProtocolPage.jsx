@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import ClinicalGanttTimeline from '../../../components/protocol/ClinicalGanttTimeline';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { resolveProtocolClinicalEvidence } from '@/constants/protocolClinicalEvidence';
 import PublicClinicalJsonLd from '@/components/shared/PublicClinicalJsonLd';
@@ -75,6 +76,7 @@ import ProductSectionFooterNav from '@/components/product/ProductSectionFooterNa
 
 export default function PublicProtocolPage({ protocol, slug, baseUrl, similarProtocols = [] }) {
   const workspace = usePublicWorkspace?.() || null;
+  const hidePricing = useHidePricing();
   const evidenceProfile = useMemo(() => resolveProtocolClinicalEvidence(protocol), [protocol]);
   const [lang, setLang] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -967,7 +969,7 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
                   <span>{copiedBlueprint ? (lang === 'es' ? 'Copiado ✓' : 'Copied ✓') : (lang === 'es' ? 'Copiar Blueprint Clínico' : 'Copy Clinical Blueprint')}</span>
                 </button>
 
-                {typeof workspace?.addRfqItem === 'function' && (
+                {!hidePricing && typeof workspace?.addRfqItem === 'function' && (
                   <button
                     type="button"
                     onClick={() => {

@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { LayoutGrid, Table2 } from 'lucide-react';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 
 const UNIFIED_CATALOG_TRACKS = [
   { id: 'compendium', labelEn: '3-in-1 Compendium', labelEs: 'Compendio 3-en-1', collectionHref: '/pricing/compendium', pricingHref: '/pricing/compendium' },
@@ -42,12 +43,25 @@ export default function CatalogPricingBridgeBar({
   lang = 'en',
   onViewModeChange = null
 }) {
+  const workspace = usePublicWorkspace();
   const isEs = lang === 'es';
   const currentId = normalizeTrackId(slug);
   const currentTrack = UNIFIED_CATALOG_TRACKS.find((t) => t.id === currentId) || UNIFIED_CATALOG_TRACKS[0];
 
-  const catalogUrl = currentTrack?.collectionHref || '/pricing/peptides?view=cards';
-  const pricingUrl = currentTrack?.pricingHref || '/pricing/peptides';
+  const withWorkspaceParams = (rawPath) => {
+    if (!rawPath) return rawPath;
+    if (typeof workspace?.buildWorkspaceHref !== 'function') return rawPath;
+    const [base, qs] = String(rawPath).split('?');
+    const extra = {};
+    if (qs) {
+      const sp = new URLSearchParams(qs);
+      sp.forEach((v, k) => { extra[k] = v; });
+    }
+    return workspace.buildWorkspaceHref(base, extra);
+  };
+
+  const catalogUrl = withWorkspaceParams(currentTrack?.collectionHref || '/pricing/peptides?view=cards');
+  const pricingUrl = withWorkspaceParams(currentTrack?.pricingHref || '/pricing/peptides');
 
   return (
     <div
@@ -97,7 +111,8 @@ export default function CatalogPricingBridgeBar({
         >
           {UNIFIED_CATALOG_TRACKS.map((track) => {
             const isActive = track.id === currentId;
-            const href = activeMode === 'pricing' ? track.pricingHref : track.collectionHref;
+            const rawHref = activeMode === 'pricing' ? track.pricingHref : track.collectionHref;
+            const href = withWorkspaceParams(rawHref);
             return (
               <Link
                 key={track.id}

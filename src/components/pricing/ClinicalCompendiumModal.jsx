@@ -10,6 +10,7 @@ export default function ClinicalCompendiumModal({
   initialPeptides = null,
   initialPens = null,
   initialPellets = null,
+  initialVolume = 'all',
   currency = 'USD',
   lang = 'en',
 }) {
@@ -21,9 +22,16 @@ export default function ClinicalCompendiumModal({
   });
   const [isLoaded, setIsLoaded] = useState(false);
 
-  const [includePeptides, setIncludePeptides] = useState(true);
-  const [includePens, setIncludePens] = useState(true);
-  const [includePellets, setIncludePellets] = useState(true);
+  const [includePeptides, setIncludePeptides] = useState(initialVolume === 'all' || initialVolume === 'peptides');
+  const [includePens, setIncludePens] = useState(initialVolume === 'all' || initialVolume === 'pens');
+  const [includePellets, setIncludePellets] = useState(initialVolume === 'all' || initialVolume === 'pellets');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setIncludePeptides(initialVolume === 'all' || initialVolume === 'peptides');
+    setIncludePens(initialVolume === 'all' || initialVolume === 'pens');
+    setIncludePellets(initialVolume === 'all' || initialVolume === 'pellets');
+  }, [isOpen, initialVolume]);
   const [includePricing, setIncludePricing] = useState(false); // Non-commercial Scientific Dossier by default
   const [recipientDraft, setRecipientDraft] = useState('');
   const [recipientName, setRecipientName] = useState('');
@@ -59,17 +67,34 @@ export default function ClinicalCompendiumModal({
     };
   }, [isOpen, isLoaded, currency, initialPeptides, initialPens, initialPellets]);
 
+  const activeVols = [
+    includePeptides ? 'peptides' : null,
+    includePens ? 'pens' : null,
+    includePellets ? 'pellets' : null,
+  ].filter(Boolean);
+  const selectedCount = activeVols.length;
+  const volSlugMap = { peptides: 'Vol1_Peptides', pens: 'Vol2_Pens', pellets: 'Vol3_Pellets' };
+  const volLabelEs = { peptides: 'Vol. I · Péptidos 10R', pens: 'Vol. II · Plumas 3 mL', pellets: 'Vol. III · Pellets Hormonales' };
+  const volLabelEn = { peptides: 'Vol. I · 10R Peptides', pens: 'Vol. II · 3 mL Pens', pellets: 'Vol. III · Hormone Pellets' };
+  const scopeSlug = selectedCount === 3
+    ? (includePricing ? (isEs ? 'Compendio_Clinico' : 'Clinical_Compendium') : (isEs ? 'Dossier_Maestro' : 'Master_Scientific_Dossier'))
+    : activeVols.map((v) => volSlugMap[v]).join('_');
+
   const today = new Date().toISOString().slice(0, 10);
   const cleanRecSlug = recipientName
     ? `_${recipientName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 28)}`
     : '';
-  const downloadName = includePricing
-    ? isEs
-      ? `Atlas_Health_Compendio_Clinico${cleanRecSlug}_${currency}.pdf`
-      : `Atlas_Health_Clinical_Compendium${cleanRecSlug}_${currency}.pdf`
-    : isEs
-      ? `Atlas_Health_Dossier_Maestro${cleanRecSlug}_${today}.pdf`
-      : `Atlas_Health_Master_Scientific_Dossier${cleanRecSlug}_${today}.pdf`;
+  const downloadName = `Atlas_Health_${scopeSlug}${cleanRecSlug}_${includePricing ? currency : today}.pdf`;
+
+  const modalTitle = selectedCount === 1
+    ? (isEs ? volLabelEs[activeVols[0]] : volLabelEn[activeVols[0]])
+    : selectedCount === 2
+      ? activeVols.map((v) => (isEs ? volLabelEs[v] : volLabelEn[v])).join(' + ')
+      : (isEs ? 'Atlas Clinical Compendium (3-en-1)' : 'Atlas Clinical Compendium (3-in-1)');
+
+  const countLabel = selectedCount === 1
+    ? (isEs ? '1 volumen' : '1 volume')
+    : `${selectedCount} ${isEs ? 'volúmenes' : 'volumes'}`;
 
   const getPdfBlob = useCallback(async () => {
     if (!isLoaded) {
@@ -237,8 +262,6 @@ export default function ClinicalCompendiumModal({
     </div>
   );
 
-  const selectedCount = [includePeptides, includePens, includePellets].filter(Boolean).length;
-
   return (
     <DocumentPreviewModal
       isOpen={isOpen}
@@ -247,8 +270,8 @@ export default function ClinicalCompendiumModal({
       getPdfBlob={getPdfBlob}
       downloadName={downloadName}
       headerControls={headerControls}
-      title={isEs ? 'Atlas Clinical Compendium (3-en-1)' : 'Atlas Clinical Compendium (3-in-1)'}
-      subtitle={`${selectedCount} ${isEs ? 'volúmenes' : 'volumes'} · ${
+      title={modalTitle}
+      subtitle={`${countLabel} · ${
         includePricing ? currency : isEs ? 'Sin precios' : 'Non-commercial'
       }${recipientName ? ` · ${recipientName}` : ''}`}
     />

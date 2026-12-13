@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { resolveCanonicalProductTitle } from '../src/lib/clinical/prescriptionRulesEngine.js';
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -20,8 +21,9 @@ test('Rule #71: PharmapolisLabelSvg enforces global pharmacy label standards', (
   assert.match(src, /\(\?:recommended|recomendad/, 'Must strip recommendation parentheticals');
 
   // 4. Must upgrade generic titles to TrichoSol / Oral Capsules
-  assert.ok(src.includes('isGenericTopicalTitle'), 'Must upgrade generic topical title to Tricho vehicle');
-  assert.ok(src.includes("'Oral Capsules'"), 'Must upgrade generic oral treatment to Oral Capsules');
+  assert.match(src, /const productTitle = resolveCanonicalProductTitle\(/);
+  assert.equal(resolveCanonicalProductTitle('Topical treatment', 'TrichoSol'), 'TrichoSol');
+  assert.equal(resolveCanonicalProductTitle('Oral treatment'), 'Oral Capsules');
 
   // 5. Must protect transdermal creams from false vaginal classification
   assert.ok(src.includes('isExplicitTransdermal'), 'Must guard against transdermal-to-vaginal misclassification');
@@ -29,8 +31,8 @@ test('Rule #71: PharmapolisLabelSvg enforces global pharmacy label standards', (
   // 6. Must not render ▶ or ✔ before SCAN FOR REFILL, must strip Part N, and must upgrade Topical Wash / Treatment Solution to Tricho*
   assert.equal(src.includes('▶ SCAN FOR REFILL'), false, 'Must not render ▶ before SCAN FOR REFILL');
   assert.equal(src.includes('✔ SCAN FOR REFILL'), false, 'Must not render ✔ before SCAN FOR REFILL');
-  assert.ok(src.includes('solution|wash|foam'), 'Must upgrade Topical Wash / Treatment Solution to TrichoWash / TrichoSol');
-  assert.ok(src.includes("'TrichoWash Shampoo 250ml'"), 'Must normalize TrichoWash product name to TrichoWash Shampoo 250ml');
+  assert.equal(resolveCanonicalProductTitle('Topical Wash', 'TrichoWash'), 'TrichoWash Shampoo 250ml');
+  assert.equal(resolveCanonicalProductTitle('Topical treatment solution', 'TrichoSol'), 'TrichoSol');
   assert.ok(src.includes('summarizeApplicationInstructions'), 'Must summarize additional application instructions into posology');
 
   // 7. Must convert mL to pump(s) for transdermal cream / pump dispensers in posology

@@ -33,6 +33,7 @@ import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import { getTeletestProductBySlug } from '@/data/teletestRegistry';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import './TeletestDiagnosticDetail.css';
 
 export default function TeletestDiagnosticDetail({
@@ -47,6 +48,7 @@ export default function TeletestDiagnosticDetail({
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+  const hidePricing = useHidePricing();
 
   const isEs = lang === 'es';
 
@@ -259,25 +261,29 @@ export default function TeletestDiagnosticDetail({
 
             {/* Price & CTA Action Bar */}
             <div className="tlt-cta-block">
-              <div className="tlt-price-row">
-                <div>
-                  <span className="tlt-price-val">{cleanPrice}</span>
-                  <span className="tlt-price-sub">{isEs ? "IVA e informe incluidos" : "VAT & Certified Lab Analysis Included"}</span>
+              {!hidePricing && (
+                <div className="tlt-price-row">
+                  <div>
+                    <span className="tlt-price-val">{cleanPrice}</span>
+                    <span className="tlt-price-sub">{isEs ? "IVA e informe incluidos" : "VAT & Certified Lab Analysis Included"}</span>
+                  </div>
+                  <span className="tlt-tier-badge">
+                    {isEs ? "Elegible para Clínicas & Prescripción B2B" : "Clinical Practice & B2B Packs Available"}
+                  </span>
                 </div>
-                <span className="tlt-tier-badge">
-                  {isEs ? "Elegible para Clínicas & Prescripción B2B" : "Clinical Practice & B2B Packs Available"}
-                </span>
-              </div>
+              )}
 
               <div className="tlt-btn-row">
-                <button
-                  type="button"
-                  className="tlt-btn-primary"
-                  onClick={() => setIsInquiryDrawerOpen(true)}
-                >
-                  <Package size={17} />
-                  <span>{isEs ? "Solicitar Kit Diagnóstico" : "Order Diagnostic Kit"}</span>
-                </button>
+                {!hidePricing && (
+                  <button
+                    type="button"
+                    className="tlt-btn-primary"
+                    onClick={() => setIsInquiryDrawerOpen(true)}
+                  >
+                    <Package size={17} />
+                    <span>{isEs ? "Solicitar Kit Diagnóstico" : "Order Diagnostic Kit"}</span>
+                  </button>
+                )}
 
                 {testData.sampleReportUrl && (
                   <button

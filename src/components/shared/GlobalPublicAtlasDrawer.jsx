@@ -20,7 +20,6 @@ export default function GlobalPublicAtlasDrawer() {
   const pathname = usePathname() || '/';
   const [hasPageDrawer, setHasPageDrawer] = useState(false);
   const { screenContext } = useAtlasContext();
-  const [customContext, setCustomContext] = useState(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -32,22 +31,8 @@ export default function GlobalPublicAtlasDrawer() {
     return () => window.removeEventListener('public-atlas-mount-change', syncMountState);
   }, []);
 
-  useEffect(() => {
-    setCustomContext(null);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleContext = (e) => {
-      if (e?.detail) setCustomContext(e.detail);
-    };
-    window.addEventListener('set-public-atlas-context', handleContext);
-    return () => window.removeEventListener('set-public-atlas-context', handleContext);
-  }, []);
-
   const routeContext = useMemo(() => {
-    const activeCtx = screenContext || customContext;
-    if (activeCtx) return activeCtx;
+    if (screenContext?.contextAnchor) return screenContext;
 
     if (pathname.startsWith('/pricing/pellets')) {
       return {
@@ -273,7 +258,7 @@ export default function GlobalPublicAtlasDrawer() {
         mechanisms: `Contextual Atlas Health Services clinical & commercial guidance for ${fallbackTitle}.`,
       },
     };
-  }, [pathname, customContext, screenContext]);
+  }, [pathname, screenContext]);
 
   const hasSpecializedCopilot =
     pathname.startsWith('/pricing/peptides') ||

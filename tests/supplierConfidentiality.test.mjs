@@ -2,9 +2,77 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { sanitizePublicProductForViewer, scrubSupplierText } from '../src/lib/supplierSanitizer.js';
+import {
+  sanitizePublicProductForViewer,
+  scrubSupplierText,
+  isNpLabsExclusiveRecord,
+  stripNpLabsFromProduct,
+  filterActivePublicPellets,
+} from '../src/lib/supplierSanitizer.js';
+import { buildPelletComparisonRows } from '../src/utils/pelletComparison.js';
+import { enrichAndOrderPellets } from '../src/lib/pdf/hormonePelletClinicalResolver.js';
 
 const ROOT = process.cwd();
+
+test('NP LABS Pellet Exclusion & Comparison Benchmarking Rules', () => {
+  const nplabPellet = {
+    id: 'nplab-testosterone-100mg-pellet',
+    sku: 'SKU-NPLAB-PEL-T-100',
+    name: 'NP LABS Testosterone 100 mg Pellet',
+    supplierId: 'supplier-nplabs',
+    brand: 'NP LABS',
+    type: 'pellet',
+  };
+
+  const pharmapolisPellet = {
+    id: 'testosterone-100mg-pellet',
+    sku: 'SKU-PHARM-PEL-T-100',
+    name: '17β-Testosterone 100 mg Pellet',
+    supplierId: 'supplier-pharmapolis',
+    type: 'pellet',
+    variants: [
+      { id: 'v1', sku: 'SKU-PHARM-PEL-T-100-V1', supplierId: 'supplier-pharmapolis' },
+      { id: 'nplab-v2', sku: 'SKU-NPLAB-PEL-T-100-V2', supplierId: 'supplier-nplabs' },
+    ],
+  };
+
+  // 1. Exclusive NP LABS detection
+  assert.equal(isNpLabsExclusiveRecord(nplabPellet), true);
+  assert.equal(isNpLabsExclusiveRecord(pharmapolisPellet), false);
+
+  // 2. Active public pellet filtering
+  const filtered = filterActivePublicPellets([nplabPellet, pharmapolisPellet]);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, 'testosterone-100mg-pellet');
+  assert.equal(filtered[0].variants.length, 1);
+  assert.equal(filtered[0].variants[0].id, 'v1');
+
+  // 3. PDF enricher defaults to excluding NP LABS pellets
+  const enriched = enrichAndOrderPellets([nplabPellet, pharmapolisPellet]);
+  assert.equal(enriched.length, 1);
+  assert.equal(enriched[0].id, 'testosterone-100mg-pellet');
+
+  // 4. Pellet comparison helper preserves NP LABS for supplier cost benchmarking
+  const comparisonRows = buildPelletComparisonRows([
+    {
+      ...pharmapolisPellet,
+      variants: undefined,
+      canonicalKey: 'testosterone-100mg-pellet',
+      costEur: 50,
+      isPellet: true,
+    },
+    {
+      ...nplabPellet,
+      canonicalKey: 'testosterone-100mg-pellet',
+      costEur: 55,
+      isPellet: true,
+    },
+  ]);
+  assert.ok(comparisonRows.length > 0);
+  const row100 = comparisonRows.find((r) => r.canonicalKey === 'testosterone-100mg-pellet');
+  assert.ok(row100);
+  assert.equal(row100.nplabsCostEur, 55);
+});
 
 test('Rule #73: sanitizePublicProductForViewer strips all supplier leaks for non-admin viewers', () => {
   const rawPellet = {
@@ -52,10 +120,13 @@ test('Rule #73 CI Guard: public navigation, metadata, guides & PDF generators ne
   const publicFilesToAudit = [
     'src/constants/pricingTaxonomy.js',
     'src/app/pricing/pellets/page.jsx',
+    'src/app/pricing/pellets/PelletsPriceListClient.jsx',
     'src/app/pricing/bhrt/page.jsx',
     'src/app/pricing/hormones/page.jsx',
     'src/app/pricing/pens/page.jsx',
     'src/lib/pdf/pelletsPriceSchedulePdf.js',
+    'src/lib/pdf/atlasClinicalCompendiumPdf.js',
+    'src/components/product/layouts/HormonePelletDetail.jsx',
     'src/app/guides/hormone-pellets-implantation/PelletImplantationGuideClient.jsx',
     'src/components/shared/GlobalBottomStickyBar.jsx',
   ];
@@ -67,7 +138,7 @@ test('Rule #73 CI Guard: public navigation, metadata, guides & PDF generators ne
       .replace(/^\s*\/\/.*$/gm, '')
       .replace(/^\s*import\s+.*$/gm, '');
 
-  const forbiddenVisiblePattern = /\b(Pharmapolis\s+Bulgaria|Pharmapolis\s+Compounding\s+Pharmacy|Pharmapolis\s+HRT|NP\s+Lab\s+Hormones|NP\s+LABS\s+Hormones|DNLab\s+Pens\s+Schedule)\b/;
+  const forbiddenVisiblePattern = /\b(Pharmapolis\s+Bulgaria|Pharmapolis\s+Compounding\s+Pharmacy|Pharmapolis\s+HRT|NP\s+Lab\s+Hormones|NP\s+LABS\s+Hormones|DNLab\s+Pens\s+Schedule|Plovdiv)\b/i;
 
   for (const relPath of publicFilesToAudit) {
     const absPath = path.join(ROOT, relPath);
@@ -76,6 +147,15 @@ test('Rule #73 CI Guard: public navigation, metadata, guides & PDF generators ne
       forbiddenVisiblePattern.test(content),
       false,
       `Supplier leak detected in ${relPath}`
+    );
+  }
+
+  for (const regPath of ['src/data/pharmapolisPelletsRegistry.js', 'src/data/pharmapolisHormonesRegistry.js']) {
+    const content = stripComments(fs.readFileSync(path.join(ROOT, regPath), 'utf8'));
+    assert.equal(
+      /\b(Bulgaria|Plovdiv)\b/i.test(content),
+      false,
+      `Country/city leak detected in ${regPath}`
     );
   }
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import { Lock, Unlock, ShieldCheck, Eye, Sparkles } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -343,7 +344,7 @@ export function normalizeRoleTierKey(rawRoleOrTier) {
   return null;
 }
 
-export default function TieredPriceShield({
+function TieredPriceShieldInner({
   product,
   currency = 'EUR',
   onUnlockRequest,
@@ -733,4 +734,11 @@ export default function TieredPriceShield({
       </div>
     </div>
   );
+}
+
+
+export default function TieredPriceShield(props) {
+  const hidePricing = useHidePricing();
+  if (hidePricing) return null;
+  return <TieredPriceShieldInner {...props} />;
 }

@@ -21,9 +21,9 @@ export default function HomeClientWrapper({ initialProducts = [], initialBlogPos
     }
 
     // Auto-route authenticated users to their corresponding operational portal via SSOT getRoleHome
-    const targetRoute = getRoleHome(userProfile, activeRole);
-    if (targetRoute && targetRoute !== '/') {
-      router.replace(targetRoute);
+    const { href } = getRoleHome(userProfile, activeRole);
+    if (href !== '/') {
+      router.replace(href);
     }
   }, [activeRole, userProfile, router]);
 
@@ -58,7 +58,7 @@ export default function HomeClientWrapper({ initialProducts = [], initialBlogPos
     if (cat === 'API Materials' || cat === 'API Dashboard' || cat === 'Wholesale') return router.push('/api-dashboard');
     if (cat === 'Admin') return router.push('/admin');
     if (cat === 'Dashboard') {
-      return router.push(getRoleHome(userProfile, activeRole));
+      return router.push(getRoleHome(userProfile, activeRole).href);
     }
     if (cat === 'Settings') return router.push('/settings');
     if (cat === 'Legal') return router.push('/legal');

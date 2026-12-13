@@ -32,14 +32,15 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import JournalSidebar, { MobileArticleToc } from '@/components/blog/JournalSidebar';
 import ArticleContextualFooter from '@/components/blog/ArticleContextualFooter';
 import ClinicalTakeawayBox, { ArticleAiPromptsBox } from '@/components/blog/ClinicalTakeawayBox';
-import InlineReferencedCompounds from '@/components/blog/InlineReferencedCompounds';
+import ArticleRelatedCatalog from '@/components/blog/ArticleRelatedCatalog';
 import DataTable from '@/components/ui/DataTable';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import { normalizeBlogCategory, getB2BNextStepForCategory, deriveEvidenceLevel } from '@/config/blogCategories';
 import { exportBlogBriefPdf, extractClinicalTakeaways } from '@/utils/exportBlogBriefPdf';
 import ReferencesAccordion from '@/components/blog/ReferencesAccordion';
 import '../styles/blog.css';
-import { ArrowLeft, Calendar, Clock, User, Tag, Share2, Sparkles, ChevronRight, BookOpen, ArrowRight, Check, Copy, X, Link as LinkIcon, Plus, ShoppingCart, Bookmark, FileDown, Volume2, Square, Hash, ShieldCheck } from '@/lib/icons';
+import { ArrowLeft, Calendar, Clock, User, Tag, Share2, Sparkles, ChevronRight, BookOpen, ArrowRight, Check, Copy, X, Link as LinkIcon, ShoppingCart, Bookmark, FileDown, Volume2, Square, Hash, ShieldCheck } from '@/lib/icons';
+import { withBlogReferral } from '@/utils/blogReferral';
 
 const INLINE_GLOSSARY = {
   atp: 'Adenosine triphosphate (ATP) is the primary energy currency your cells use for repair, movement, and signaling.',
@@ -181,11 +182,9 @@ const renderParagraph = (text, complicatedWords = [], seenTerms = null) => {
   });
 };
 
-// InteractiveResourceCard component: renders a detailed card for products, supplements or protocols
+// InteractiveResourceCard component: renders a clean educational card (no pricing, no Order button)
 const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
   const { products, supplements } = useStaticData();
-  const router = useRouter();
-  const [added, setAdded] = useState(false);
 
   // Extract slug from URL
   const slug = link.url ? link.url.split('/').pop() : '';
@@ -199,25 +198,18 @@ const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
   let item = null;
   let categoryLabel = 'Featured Product';
   let detailStr = '';
-  let priceStr = '';
 
   if (isProduct) {
     item = products.find(p => p.slug === slug);
     if (item) {
       categoryLabel = item.category;
-      detailStr = `${item.dosage} • ${item.quantity}`;
-      const kitPrice = item.variants?.[0]?.pricing?.retail?.kit;
-      const unitPrice = item.variants?.[0]?.pricing?.retail?.perUnit;
-      const billingUnit = item.variants?.[0]?.pricing?.retail?.kitBillingUnit || 'kit';
-      priceStr = kitPrice ? `$${kitPrice}/${billingUnit}` : unitPrice ? `$${unitPrice}/vial` : '';
+      detailStr = [item.dosage, item.quantity].filter(Boolean).join(' • ');
     }
   } else if (isSupplement) {
     item = supplements.find(s => s.slug === slug);
     if (item) {
       categoryLabel = item.category;
-      detailStr = `${item.dosage} • ${item.quantity}`;
-      const price = item.pricing?.retail?.perUnit;
-      priceStr = price ? `$${price}` : '';
+      detailStr = [item.dosage, item.quantity].filter(Boolean).join(' • ');
     }
   } else if (isProtocol && protocols?.length > 0) {
     // Look up protocol by slug or title from fetched protocols
@@ -233,37 +225,16 @@ const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
     if (item) {
       categoryLabel = 'Clinical Protocol';
       detailStr = (item.duration_weeks ? `${item.duration_weeks} Weeks` : item.summary?.duration) || 'Multi-phase';
-      priceStr = item.expectedResults?.weightLoss || item.expectedResults?.metric || '';
     }
   }
 
-  const handleAddToCart = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!item) return;
-
-    const target = {
-      ...item,
-      productType: isProduct ? 'peptide' : 'supplement',
-      selectedVariant: item.variants?.[0] || { variantId: item.slug + '-default', label: item.dosage, pricing: item.pricing },
-      selectedQuantity: 1
-    };
-
-    window.dispatchEvent(
-      new CustomEvent('add-to-cart-direct', {
-        detail: { product: target, delta: 1 },
-      })
-    );
-
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
-  };
+  const targetHref = withBlogReferral(link.url || '#');
 
   if (!item) {
     // Fallback to simple link card if data not found
     return (
       <Link
-        href={link.url || '#'}
+        href={targetHref}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -320,7 +291,7 @@ const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
             margin: 0,
             lineHeight: '1.25'
           }}>
-          <Link href={link.url || '#'} style={{ color: 'inherit', textDecoration: 'none' }} onMouseOver={e => e.currentTarget.style.color = accentColor} onMouseOut={e => e.currentTarget.style.color = 'inherit'}>
+          <Link href={targetHref} style={{ color: 'inherit', textDecoration: 'none' }} onMouseOver={e => e.currentTarget.style.color = accentColor} onMouseOut={e => e.currentTarget.style.color = 'inherit'}>
               {isProtocol ? item.title : item.name}
             </Link>
           </h4>
@@ -362,68 +333,30 @@ const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
               {detailStr}
             </span>
           )}
-          {priceStr && (
-            <span style={{ fontSize: '0.85rem', fontWeight: '800', color: 'var(--primary)', marginTop: '1px' }}>
-              {priceStr}
-            </span>
-          )}
         </div>
 
-        <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-          {!isProtocol ? (
-            <button
-              onClick={handleAddToCart}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0.4rem 0.7rem',
-                borderRadius: '6px',
-                border: 'none',
-                background: added ? 'var(--color-success)' : 'var(--primary)',
-                color: 'var(--color-bg-surface)',
-                fontWeight: '700',
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                gap: '3px',
-                boxShadow: '0 2px 5px rgba(0,54,102,0.1)'
-              }}
-            >
-              {added ? (
-                <>
-                  <Check size={11} />
-                  <span>Added</span>
-                </>
-              ) : (
-                <>
-                  <Plus size={11} />
-                  <span>Order</span>
-                </>
-              )}
-            </button>
-          ) : null}
-
-          <Link
-            href={link.url}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '0.4rem',
-              borderRadius: '6px',
-              border: '1px solid var(--border)',
-              background: 'var(--color-bg-surface)',
-              color: 'var(--text-main)',
-              transition: 'all 0.15s',
-              height: '28px',
-              width: '28px'
-            }}
-            title={isProtocol ? "View Protocol Blueprint" : "Read Monograph"}
-          >
-            <ChevronRight size={14} />
-          </Link>
-        </div>
+        <Link
+          href={targetHref}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0.35rem 0.65rem',
+            borderRadius: '6px',
+            border: '1px solid var(--border)',
+            background: 'var(--color-bg-surface)',
+            color: 'var(--text-main)',
+            fontSize: '0.74rem',
+            fontWeight: 600,
+            textDecoration: 'none',
+            gap: '4px',
+            transition: 'all 0.15s',
+          }}
+          title={isProtocol ? 'View Protocol Blueprint' : 'Read Monograph'}
+        >
+          <span>{isProtocol ? 'View protocol' : 'View details'}</span>
+          <ChevronRight size={14} />
+        </Link>
       </div>
     </div>
   );
@@ -437,9 +370,6 @@ export default function BlogPostPage() {
   const isEs = workspace?.lang === 'es';
   const { posts: blogPosts, loading } = useBlogPosts();
   const { isSaved, toggleSaved } = useSavedBlogPosts();
-
-  // Register minimal Atlas AI context (Regla #69)
-  useRegisterAtlasContext({ label: 'Blog Article', page: `blog/${slug || ''}`, hidden: false }, [slug]);
 
   // Find current post and overlay Spanish translation if available & selected
   const rawPost = useMemo(() => blogPosts.find((p) => p.slug === slug), [slug, blogPosts]);
@@ -456,32 +386,32 @@ export default function BlogPostPage() {
     }
   }, [slug]);
 
-  useEffect(() => {
-    if (!post || typeof window === 'undefined') return;
+  const atlasContext = useMemo(() => {
+    const base = { label: 'Blog Article', page: `blog/${slug || ''}`, hidden: false };
+    if (!post) return base;
     const bodySnippet = Array.isArray(post.body)
       ? post.body.map((b) => b.content || (Array.isArray(b.items) ? b.items.join(' · ') : '')).filter(Boolean).join(' ').slice(0, 1400)
       : '';
-    window.dispatchEvent(
-      new CustomEvent('set-public-atlas-context', {
-        detail: {
-          contextType: 'blog',
-          storageKey: `blog-${post.slug}`,
-          lang: isEs ? 'es' : 'en',
-          contextAnchor: {
-            type: 'blog_article',
-            name: post.title,
-            badgeLabel: post.category || 'Atlas Blog',
-            sectionTitle: post.title,
-            excerpt: post.excerpt || '',
-            takeaways: extractClinicalTakeaways(post),
-            keyActives: Array.isArray(post.tags) && post.tags.length ? post.tags.join(', ') : (post.category || 'Atlas Blog'),
-            mechanisms: [post.excerpt || '', bodySnippet].filter(Boolean).join(' — '),
-            suggestedQuestions: Array.isArray(post.clinicalAIQuestions) ? post.clinicalAIQuestions : [],
-          },
-        },
-      })
-    );
-  }, [post, isEs]);
+    return {
+      ...base,
+      contextType: 'blog',
+      storageKey: `blog-${slug}`,
+      lang: isEs ? 'es' : 'en',
+      contextAnchor: {
+        type: 'blog_article',
+        name: post.title,
+        category: post.category,
+        badgeLabel: post.category || 'Atlas Blog',
+        sectionTitle: post.title,
+        excerpt: post.excerpt || '',
+        takeaways: extractClinicalTakeaways(post),
+        keyActives: Array.isArray(post.tags) && post.tags.length ? post.tags.join(', ') : (post.category || 'Atlas Blog'),
+        mechanisms: [post.excerpt || '', bodySnippet].filter(Boolean).join(' — '),
+        suggestedQuestions: Array.isArray(post.clinicalAIQuestions) ? post.clinicalAIQuestions : [],
+      },
+    };
+  }, [post, slug, isEs]);
+  useRegisterAtlasContext(atlasContext, [atlasContext]);
 
   // Find related posts from slugs
   const relatedPosts = useMemo(() => {
@@ -1101,9 +1031,10 @@ export default function BlogPostPage() {
 
             <ArticleAiPromptsBox post={post} isEs={isEs} />
 
-            <InlineReferencedCompounds post={post} links={post.relatedLinks} isEs={isEs} />
-
             <ReferencesAccordion post={post} isEs={isEs} />
+
+            {/* Related products (max 3) + protocols (max 3) — never shows prices */}
+            <ArticleRelatedCatalog post={post} isEs={isEs} />
 
             {/* ── Toast notification ── */}
             {shareToast && (

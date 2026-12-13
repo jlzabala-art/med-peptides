@@ -918,9 +918,23 @@ export function drawPelletZeroOrderCurveDiagram(doc, { startY = 30, isEs = false
  * Draws the 3-Modality Clinical Decision Matrix (Vials vs. Pens vs. Pellets)
  * for the Master Clinical Compendium executive opening page.
  */
-export function drawModalityDecisionMatrix(doc, { startY = 30, isEs = false } = {}) {
+export function drawModalityDecisionMatrix(
+  doc,
+  { startY = 30, isEs = false, activeVolumes = ['peptides', 'pens', 'pellets'] } = {}
+) {
+  const activeSet = new Set(Array.isArray(activeVolumes) && activeVolumes.length ? activeVolumes : ['peptides', 'pens', 'pellets']);
+  const volCols = [
+    { key: 'peptides', idx: 1 },
+    { key: 'pens', idx: 2 },
+    { key: 'pellets', idx: 3 },
+  ].filter((c) => activeSet.has(c.key));
+  const keepIndices = [0, ...volCols.map((c) => c.idx)];
+
   const marginX = 12;
-  const colW = [36, 50, 50, 50]; // sum = 186mm
+  const totalW = 186;
+  const labelW = 36;
+  const volW = (totalW - labelW) / Math.max(1, volCols.length);
+  const colW = [labelW, ...volCols.map(() => volW)];
 
   let y = ensurePageSpace(doc, startY, 56, 16);
 
@@ -936,25 +950,27 @@ export function drawModalityDecisionMatrix(doc, { startY = 30, isEs = false } = 
   );
   y += 4.2;
 
-  const headers = isEs
+  const allHeaders = isEs
     ? ['Criterio Clínico', 'Vol. I · Viales Liofilizados', 'Vol. II · Plumas Multidosis', 'Vol. III · Pellets EU GMP']
     : ['Clinical Criterion', 'Vol. I · Lyophilized Vials', 'Vol. II · Multi-Dose Pens', 'Vol. III · EU GMP Pellets'];
+  const headers = keepIndices.map((i) => allHeaders[i]);
 
-  const rows = isEs
+  const allRows = isEs
     ? [
         ['Forma Galénica', 'Polvo liofilizado estéril 10R (reconstitución en consulta)', 'Cartucho líquido 2-3 mL listo para usar (100 clics/mL)', 'Cilindro cristalino bioidéntico subcutáneo (trócar 3.2/4.5 mm)'],
         ['Farmacocinética', 'Pulsátil o prolongada según péptido (t1/2 15 min - 7 d)', 'Idéntica al principio activo; máxima precisión volumétrica', 'Liberación continua de orden cero (3.5 - 6 meses)'],
         ['Adherencia', 'Requiere técnica de reconstitución y jeringa', 'Muy alta: micro-dosificación rápida sin reconstituir', 'Máxima: 2-3 procedimientos ambulatorios al año'],
-        ['Almacenamiento', '-20 °C liofilizado / 2-8 °C reconstituido', 'Cadena de frío continua 2-8 °C (BUD 30 d)', 'Temperatura ambiente controlada · Blíster estéril SAL 10^-6'],
+        ['Almacenamiento', '-20 °C liofilizado / 2-8 °C reconstituido', 'Cadena de frío continua 2-8 °C (BUD 30 d)', 'Temperatura ambiente controlada (15-25 °C) · SAL 10^-6'],
         ['Indicación Ideal', 'Protocolos combinados, volumen clínico y máxima flexibilidad', 'Autoadministración del paciente y titulación fina', 'BHRT/TRT sostenida sin picos ni primer paso hepático'],
       ]
     : [
         ['Galenic Form', 'Sterile 10R lyophilized cake (clinic reconstitution)', 'Ready-to-use 2-3 mL cartridge (100 clicks = 1 mL)', 'Binder-free crystalline implant (3.2 / 4.5 mm trocar)'],
         ['Pharmacokinetics', 'Pulsatile or extended per peptide (t1/2 15 min - 7 d)', 'Matches active API; high volumetric dosing accuracy', 'Continuous zero-order release plateau (3.5 - 6 mo)'],
         ['Patient Adherence', 'Requires reconstitution & syringe draw technique', 'Very high: click-dial micro-dosing without mixing', 'Highest: 2-3 brief in-office procedures per year'],
-        ['Storage Profile', '-20 °C lyophilized / 2-8 °C reconstituted', 'Continuous 2-8 °C cold-chain (30-day BUD)', 'Controlled ambient · Sterile double blister SAL 10^-6'],
+        ['Storage Profile', '-20 °C lyophilized / 2-8 °C reconstituted', 'Continuous 2-8 °C cold-chain (30-day BUD)', 'Controlled ambient (15-25 °C) · Sterile blister SAL 10^-6'],
         ['Ideal Clinical Use', 'Multi-peptide clinic protocols & high-volume supply', 'Patient self-administration & fine titration schedules', 'Sustained BHRT/TRT with 0% hepatic first-pass bypass'],
       ];
+  const rows = allRows.map((r) => keepIndices.map((i) => r[i]));
 
   // Header row
   const headH = 8.0;
@@ -1008,6 +1024,7 @@ export function drawInstitutionalBackCover(
     documentRef = 'ATL-COMP-2026',
     issuedDate = new Date().toISOString().slice(0, 10),
     qrCards = [],
+    introText = '',
   } = {}
 ) {
   const pageW = doc.internal.pageSize.getWidth();
@@ -1039,9 +1056,11 @@ export function drawInstitutionalBackCover(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.6);
   doc.setTextColor(203, 213, 225);
-  const intro = isEs
-    ? 'Escanee cualquiera de los códigos QR para consultar monografías completas, calculadora de reconstitución, simulador interactivo de dial mecánico (clics) y disponibilidad actualizada en tiempo real.'
-    : 'Scan any QR code below to access interactive monographs, peptide reconstitution calculator, click-dial pen simulator, and live institutional availability.';
+  const intro = introText
+    ? introText
+    : isEs
+      ? 'Escanee cualquiera de los códigos QR para consultar monografías completas, calculadora de reconstitución, simulador interactivo de dial mecánico (clics) y disponibilidad actualizada en tiempo real.'
+      : 'Scan any QR code below to access interactive monographs, peptide reconstitution calculator, click-dial pen simulator, and live institutional availability.';
   doc.text(doc.splitTextToSize(intro, pageW - 44), 24, 62, { lineHeightFactor: 1.45 });
 
   // QR Cards Grid (up to 3)
@@ -1612,7 +1631,7 @@ export function drawClinicalProtocolChooser(doc, { startY = 30, isEs = false } =
         {
           tag: 'TERAPIA HORMONAL BIOIDÉNTICA (BHRT)',
           color: FORMULARY_PALETTE.amber,
-          body: 'Pellets subcutáneos EU GMP (Testosterona, Estradiol, Estriol, Progesterona, DHEA) con liberación de orden cero durante 3.5-6 meses sin primer paso hepático.',
+          body: 'Pellets subcutáneos EU GMP (17-beta Estradiol, Bi-Est, Testosterona, Progesterona, Gestrinona) con liberación de orden cero durante 3.5-6 meses sin primer paso hepático.',
         },
       ]
     : [
@@ -1634,7 +1653,7 @@ export function drawClinicalProtocolChooser(doc, { startY = 30, isEs = false } =
         {
           tag: 'BIOIDENTICAL HORMONE THERAPY (BHRT)',
           color: FORMULARY_PALETTE.amber,
-          body: 'EU GMP subcutaneous pellets (Testosterone, Estradiol, Estriol, Progesterone, DHEA) providing zero-order 3.5-6 month release with zero hepatic first-pass.',
+          body: 'EU GMP subcutaneous pellets (17-beta Estradiol, Bi-Est, Testosterone, Progesterone, Gestrinone) providing zero-order 3.5-6 month release with zero hepatic first-pass.',
         },
       ];
 
@@ -1688,24 +1707,64 @@ export function drawB2BOrderingGuideBox(
     currency = 'EUR',
     isEs = false,
     includePricing = true,
+    activeVolumes = ['peptides', 'pens', 'pellets'],
   } = {}
 ) {
   const pageW = doc.internal.pageSize.getWidth();
   const marginX = 12;
   const boxW = pageW - marginX * 2;
+  const vols = Array.isArray(activeVolumes) && activeVolumes.length ? activeVolumes : ['peptides', 'pens', 'pellets'];
+  const hasPep = vols.includes('peptides');
+  const hasPen = vols.includes('pens');
+  const hasPel = vols.includes('pellets');
+  const isSingle = vols.length === 1;
+
+  const refPrefixes = [
+    hasPep ? 'ATL-V1-xxx' : null,
+    hasPen ? 'ATL-V2-xxx' : null,
+    hasPel ? 'ATL-V3-xxx' : null,
+  ].filter(Boolean);
+  const refListStr = refPrefixes.length === 1
+    ? refPrefixes[0]
+    : `${refPrefixes.slice(0, -1).join(', ')} ${isEs ? 'o' : 'or'} ${refPrefixes[refPrefixes.length - 1]}`;
+
+  const singlePathMap = {
+    peptides: includePricing ? 'atlashealth-services.com/pricing/peptides' : 'atlashealth-services.com/guides/peptide-reconstitution-dosing',
+    pens: includePricing ? 'atlashealth-services.com/pricing/pens' : 'atlashealth-services.com/proto',
+    pellets: includePricing ? 'atlashealth-services.com/pricing/pellets' : 'atlashealth-services.com/guides/hormone-pellets-implantation',
+  };
+  const accessUrl = isSingle
+    ? singlePathMap[vols[0]]
+    : (includePricing ? 'atlashealth-services.com/pricing/compendium' : 'atlashealth-services.com/proto');
+
+  const logisticsLineEs = isSingle && hasPel
+    ? '3. Logística y conservación: despacho EU Hub en 2-4 días laborables; almacenamiento a temperatura ambiente controlada (15-25 °C, sin cadena de frío) con CoA por lote.'
+    : !hasPel
+      ? '3. Logística y trazabilidad: despacho en 2-4 días laborables con cadena de frío térmica 2-8 °C (péptidos / plumas) y Certificado de Análisis (CoA) por lote.'
+      : '3. Logística y trazabilidad: entrega EU Hub en 2-4 días laborables; cadena de frío 2-8 °C (péptidos/plumas) y ambiente controlado 15-25 °C (pellets) con CoA por lote.';
+
+  const logisticsLineEn = isSingle && hasPel
+    ? '3. Dispatch & Storage: EU Hub dispatch in 2-4 business days; controlled ambient storage (15-25 °C, no cold chain required) with batch CoA.'
+    : !hasPel
+      ? '3. Cold-Chain & Batch Traceability: dispatch in 2-4 business days under 2-8 °C thermal cold-chain logistics (peptides/pens) with batch CoA.'
+      : '3. Cold-Chain & Batch Traceability: EU Hub dispatch in 2-4 business days; 2-8 °C cold-chain (peptides/pens) and 15-25 °C ambient (pellets) with batch CoA.';
 
   const steps = isEs
     ? [
-        '1. Selección por código Atlas: indique la referencia exacta (ATL-V1-xxx, ATL-V2-xxx o ATL-V3-xxx) y cantidad (unidad o Pack x10).',
-        `2. Condiciones Ex-Works (${currency}): las tarifas publicadas son Ex-Works; el porte exacto se añade en factura proforma según país de destino.`,
-        '3. Logística y trazabilidad: entrega EU Hub (Plumas y Pellets) en 2-4 días laborables; envíos en frío 2-8 °C (péptidos/plumas) con CoA por lote.',
-        '4. Emisión de pedido / proforma: escanee el QR de la contraportada o acceda a atlashealth-services.com/pricing/compendium.',
+        `1. Selección por código Atlas: indique la referencia exacta (${refListStr}) y cantidad (${hasPel && isSingle ? 'unidad o Pack x10' : 'unidad, caja o Pack x10'}).`,
+        includePricing
+          ? `2. Condiciones Ex-Works (${currency}): las tarifas publicadas son Ex-Works; el porte exacto se añade en factura proforma según país de destino.`
+          : '2. Suministro exclusivo profesional: formulaciones dispensadas únicamente a clínicas licenciadas y médicos prescriptores autorizados.',
+        logisticsLineEs,
+        `4. ${includePricing ? 'Emisión de pedido / proforma' : 'Referencia clínica digital'}: escanee el QR de la contraportada o acceda a ${accessUrl}.`,
       ]
     : [
-        '1. Order by Atlas Ref. Code: specify the exact reference (ATL-V1-xxx, ATL-V2-xxx, or ATL-V3-xxx) and quantity (single unit or Pack x10).',
-        `2. Ex-Works (${currency}) Terms: listed schedules are Ex-Works; destination courier fees are quoted and confirmed on the proforma invoice.`,
-        '3. Cold-Chain & Batch Traceability: EU Hub dispatch (Pens & Pellets) in 2-4 business days; 2-8 °C thermal logistics with batch CoA.',
-        '4. Instant Proforma / Inquiry: scan the back-cover QR or open atlashealth-services.com/pricing/compendium.',
+        `1. Order by Atlas Ref. Code: specify the exact reference (${refListStr}) and quantity (${hasPel && isSingle ? 'single unit or Pack x10' : 'unit, box, or Pack x10'}).`,
+        includePricing
+          ? `2. Ex-Works (${currency}) Terms: listed schedules are Ex-Works; destination courier fees are quoted and confirmed on the proforma invoice.`
+          : '2. Licensed Clinical Supply: formulations supplied strictly to accredited medical clinics and licensed prescribing physicians.',
+        logisticsLineEn,
+        `4. ${includePricing ? 'Instant Proforma / Inquiry' : 'Digital Clinical Reference'}: scan the back-cover QR or open ${accessUrl}.`,
       ];
 
   const totalH = 12 + steps.length * 6.5;

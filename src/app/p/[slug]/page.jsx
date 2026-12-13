@@ -1,11 +1,13 @@
 /* eslint-disable react-refresh/only-export-components -- Next.js App Router: metadata exports must live in page/layout files */
 import React from 'react';
+import { PricingVisibilityProvider } from '@/context/PricingVisibilityContext';
+import { isBlogReferral } from '@/utils/blogReferral';
 import { notFound, redirect } from 'next/navigation';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { processProductVariants } from '../../../utils/productVariantProcessing';
 import { sanitizePublicProduct } from '../../../repositories/publicDataSanitizer';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
-import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
+import { sanitizePublicProductForViewer, isNpLabsExclusiveRecord, stripNpLabsFromProduct } from '@/lib/supplierSanitizer';
 import { deriveCanonicalIdentity } from '../../../utils/canonicalProductRegistry';
 import PublicDatasheetView from '../../../components/product/PublicDatasheetView';
 import AestheticInjectableDetail from '../../../components/product/layouts/AestheticInjectableDetail';
@@ -238,7 +240,7 @@ async function getPublicProduct(slug, supplierFilter = null) {
     return null;
   }
 
-  const raw = { id: doc.id, ...doc.data() };
+  let raw = { id: doc.id, ...doc.data() };
   raw.slug = raw.slug || doc.id || slug;
 
   // 🔄 Transparent redirection for archived duplicates / alias documents
@@ -250,9 +252,18 @@ async function getPublicProduct(slug, supplierFilter = null) {
     return null;
   }
 
-  // 🛡️ Clinical Guardrail: Public Monograph & Reconstitution is strictly for Peptides & Allowed Specialized Domains
+  // 🛡️ Inactive Supplier Guard: Exclude NP LABS pellets from public product pages (kept only for internal price comparison)
   const rawType = (raw.type || raw.product_type || raw.primaryType || '').toLowerCase();
   const rawCategory = (raw.category || raw.categoryId || raw.therapeutic_category || '').toLowerCase();
+  const isPelletRecord = rawType === 'pellet' || raw.isPellet === true || raw.is_pellet === true || rawCategory.includes('pellet');
+  if (isPelletRecord && isNpLabsExclusiveRecord(raw)) {
+    return null;
+  }
+  if (isPelletRecord) {
+    raw = stripNpLabsFromProduct(raw);
+  }
+
+  // 🛡️ Clinical Guardrail: Public Monograph & Reconstitution is strictly for Peptides & Allowed Specialized Domains
   const isTelstarEquipment = rawType === 'lab_equipment' || rawCategory === 'equipment' || target.startsWith('telstar-');
   const isNonPeptide = !isTelstarEquipment && (rawType === 'device' || rawType === 'supply' || rawCategory.includes('device') || rawCategory.includes('syringe'));
   if (isNonPeptide) return null;
@@ -262,6 +273,9 @@ async function getPublicProduct(slug, supplierFilter = null) {
   if (!rawVariants) {
     const varSnap = await doc.ref.collection('variants').get().catch(() => null);
     rawVariants = (varSnap?.docs || []).map(v => ({ id: v.id, ...v.data() }));
+  }
+  if (isPelletRecord && Array.isArray(rawVariants)) {
+    rawVariants = stripNpLabsFromProduct({ variants: rawVariants }).variants || [];
   }
 
   function matchSupplier(v, targetFilter) {
@@ -684,7 +698,7 @@ async function getAssociatedProtocols(productId, productSlug, productName) {
   }
 }
 
-export default async function PublicProductRoute({ params, searchParams }) {
+async function PublicProductRouteInner({ params, searchParams }) {
   const resolvedParams = await params;
   const resolvedSearchParams = await searchParams;
   const slug = resolvedParams?.slug;
@@ -708,7 +722,8 @@ export default async function PublicProductRoute({ params, searchParams }) {
   const supplierFilter = isAdmin ? (resolvedSearchParams?.supplier || resolvedSearchParams?.supplierId || null) : null;
   const initialFormat = resolvedSearchParams?.format || resolvedSearchParams?.presentation || null;
   const initialStrength = resolvedSearchParams?.dose || resolvedSearchParams?.strength || null;
-  const initialLang = String(resolvedSearchParams?.lang || '').toLowerCase() === 'es' ? 'es' : 'en';
+  const rawLangParam = String(resolvedSearchParams?.lang || '').toLowerCase();
+  const initialLang = rawLangParam === 'es' ? 'es' : rawLangParam === 'en' ? 'en' : null;
   const initialViewMode = String(resolvedSearchParams?.view || '').toLowerCase() === 'patient' ? 'patient' : 'doctor';
   const initialBatch = resolvedSearchParams?.batch || resolvedSearchParams?.vialCode || null;
   const initialPhase = resolvedSearchParams?.phase || null;
@@ -960,5 +975,16 @@ export default async function PublicProductRoute({ params, searchParams }) {
         collectionHref={collectionHref}
       />
     </>
+  );
+}
+
+// Blog referrals (?from=blog) never display prices or order controls
+export default async function PublicProductRoute(props) {
+  const resolvedSearch = await props.searchParams;
+  const content = await PublicProductRouteInner(props);
+  return (
+    <PricingVisibilityProvider hidden={isBlogReferral(resolvedSearch)}>
+      {content}
+    </PricingVisibilityProvider>
   );
 }

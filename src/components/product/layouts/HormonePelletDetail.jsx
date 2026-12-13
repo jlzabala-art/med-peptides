@@ -51,6 +51,8 @@ import ShareProductMonographDrawer from '@/components/admin/catalog/drawers/Shar
 import CopyableId from '@/components/ui/CopyableId';
 import InteractiveTrocarPelletGuide from '@/components/product/InteractiveTrocarPelletGuide';
 import { getPharmapolisPelletBySlug } from '@/data/pharmapolisPelletsRegistry';
+import { scrubSupplierText } from '@/lib/supplierSanitizer';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import './HormonePelletDetail.css';
 
 const TABS = [
@@ -128,6 +130,7 @@ export default function HormonePelletDetail({
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'pharmacokinetics' | 'procedure' | 'monitoring' | 'specifications' | 'evidence' | 'b2b'
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
+  const hidePricing = useHidePricing();
 
   const isEs = lang === 'es';
 
@@ -141,16 +144,22 @@ export default function HormonePelletDetail({
 
   const canonicalUrl = useMemo(() => `${_baseUrl}/p/${slug}`, [slug, _baseUrl]);
 
-  // Merge authoritative registry data with Firestore/page props
+  // Merge authoritative registry data with Firestore/page props (scrubbing any supplier/country origin leaks)
   const p = useMemo(() => {
     const fromRegistry = getPharmapolisPelletBySlug(slug) || getPharmapolisPelletBySlug(product?.id) || getPharmapolisPelletBySlug(product?.slug) || {};
-    return {
+    const merged = {
       ...fromRegistry,
       ...product,
       composition: { ...(fromRegistry?.composition || {}), ...(product?.composition || {}) },
       galenicSpecs: { ...(fromRegistry?.galenicSpecs || {}), ...(product?.galenicSpecs || {}) },
       clinicalDossier: { ...(fromRegistry?.clinicalDossier || {}), ...(product?.clinicalDossier || {}) },
       pricing: { ...(fromRegistry?.pricing || {}), ...(product?.pricing || {}) }
+    };
+    return {
+      ...merged,
+      shortDescription: scrubSupplierText(merged.shortDescription || ''),
+      description: scrubSupplierText(merged.description || ''),
+      clinicalFocus: scrubSupplierText(merged.clinicalFocus || ''),
     };
   }, [slug, product]);
 
@@ -167,23 +176,28 @@ export default function HormonePelletDetail({
     return raw.replace(/\s*·\s*(Pharmapolis|NP Labs?|DN Lab|EU GMP Compounding Network)[^·]*/i, '').trim();
   }, [p.commercialName, p.canonicalName, p.name]);
 
-  const currentTabIndex = useMemo(() => {
-    const idx = TABS.findIndex((t) => t.id === activeTab);
-    return idx >= 0 ? idx : 0;
-  }, [activeTab]);
+  const visibleTabs = useMemo(
+    () => (hidePricing ? TABS.filter((t) => t.id !== 'b2b') : TABS),
+    [hidePricing]
+  );
 
-  const currentTabObj = TABS[currentTabIndex];
+  const currentTabIndex = useMemo(() => {
+    const idx = visibleTabs.findIndex((t) => t.id === activeTab);
+    return idx >= 0 ? idx : 0;
+  }, [activeTab, visibleTabs]);
+
+  const currentTabObj = visibleTabs[currentTabIndex];
 
   const handlePrevTab = () => {
     if (currentTabIndex > 0) {
-      setActiveTab(TABS[currentTabIndex - 1].id);
+      setActiveTab(visibleTabs[currentTabIndex - 1].id);
       document.getElementById('monograph-content-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   const handleNextTab = () => {
-    if (currentTabIndex < TABS.length - 1) {
-      setActiveTab(TABS[currentTabIndex + 1].id);
+    if (currentTabIndex < visibleTabs.length - 1) {
+      setActiveTab(visibleTabs[currentTabIndex + 1].id);
       document.getElementById('monograph-content-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
@@ -442,7 +456,7 @@ export default function HormonePelletDetail({
 
           {/* Mobile Navigation Pills (Visible only on mobile screens <= 960px) */}
           <div className="pellet-mobile-nav-bar">
-            {TABS.map((tab) => {
+            {visibleTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
@@ -466,7 +480,7 @@ export default function HormonePelletDetail({
           <div className="pellet-section-indicator-bar">
             <div className="pellet-section-indicator-left">
               <span className="pellet-section-pill">
-                {isEs ? `Sección ${currentTabIndex + 1} de ${TABS.length}` : `Section ${currentTabIndex + 1} of ${TABS.length}`}
+                {isEs ? `Sección ${currentTabIndex + 1} de ${visibleTabs.length}` : `Section ${currentTabIndex + 1} of ${visibleTabs.length}`}
               </span>
               <span className="pellet-section-current-title">
                 {isEs ? currentTabObj.titleEs : currentTabObj.titleEn}
@@ -488,7 +502,7 @@ export default function HormonePelletDetail({
               <button
                 type="button"
                 onClick={handleNextTab}
-                disabled={currentTabIndex === TABS.length - 1}
+                disabled={currentTabIndex === visibleTabs.length - 1}
                 className="pellet-section-nav-btn"
                 title={isEs ? 'Siguiente sección' : 'Next section'}
               >
@@ -931,7 +945,7 @@ export default function HormonePelletDetail({
           )}
 
           {/* ── TAB 7: B2B TARIFFS & CLINICAL SUPPLY ── */}
-          {activeTab === 'b2b' && (
+          {!hidePricing && activeTab === 'b2b' && (
             <div className="pellet-tab-card">
               <h2 className="pellet-tab-title">
                 <Building2 size={18} color="#003666" />
@@ -952,7 +966,7 @@ export default function HormonePelletDetail({
                   <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#003666', margin: '4px 0' }}>
                     €{pricing.costPriceEur ? pricing.costPriceEur.toFixed(2) : '50.00'}
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>EU GMP Cleanroom Plovdiv</div>
+                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>European Union · EU GMP Cleanroom Facility</div>
                 </div>
 
                 <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '14px', textAlign: 'center' }}>
@@ -1012,7 +1026,8 @@ export default function HormonePelletDetail({
 
         {/* Right Column: Sticky Sidebar */}
         <div className="pellet-sidebar">
-          {/* Action & Pricing Card */}
+          {/* Action & Pricing Card (hidden when arriving from blog) */}
+          {!hidePricing && (
           <div className="pellet-sidebar-card">
             <div className="pellet-sidebar-header">
               <Package size={14} />
@@ -1050,6 +1065,7 @@ export default function HormonePelletDetail({
               <span>{isEs ? 'Compartir Monografía' : 'Share Monograph'}</span>
             </button>
           </div>
+          )}
 
           {/* Navigation Sections in Sidebar */}
           <div id="monograph-sidebar-nav" className="pellet-sidebar-card pellet-sidebar-nav-card">
@@ -1059,7 +1075,7 @@ export default function HormonePelletDetail({
             </div>
 
             <div className="pellet-sidebar-nav-list">
-              {TABS.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (

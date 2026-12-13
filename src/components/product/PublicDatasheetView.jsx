@@ -118,6 +118,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
 import { resolveProductPricingUrl } from '@/lib/products/productTypeResolver';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 
 export default function PublicDatasheetView({
   product,
@@ -246,6 +247,7 @@ export default function PublicDatasheetView({
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
   const [adminSimulationTier, setAdminSimulationTier] = useState(null);
   const [resolvedRolePricing, setResolvedRolePricing] = useState(null);
+  const hidePricing = useHidePricing();
   const requestedLangs = useRef(new Set());
 
   const primaryProtocol = useMemo(() => {
@@ -391,12 +393,17 @@ export default function PublicDatasheetView({
       }
 
       const handleGlobalLang = (e) => {
-        if (e.detail && SUPPORTED_LANGUAGES.some(l => l.code === e.detail)) {
-          setLang(e.detail);
+        const nextLang = typeof e?.detail === 'string' ? e.detail : e?.detail?.lang;
+        if (nextLang && SUPPORTED_LANGUAGES.some(l => l.code === nextLang)) {
+          setLang(nextLang);
         }
       };
       window.addEventListener('atlas_lang_change', handleGlobalLang);
-      return () => window.removeEventListener('atlas_lang_change', handleGlobalLang);
+      window.addEventListener('atlas-language-changed', handleGlobalLang);
+      return () => {
+        window.removeEventListener('atlas_lang_change', handleGlobalLang);
+        window.removeEventListener('atlas-language-changed', handleGlobalLang);
+      };
     }
   }, [initialLang]);
 
@@ -1513,7 +1520,7 @@ export default function PublicDatasheetView({
   }, [activeSection, tocSections]);
 
   const pricingUrl = useMemo(() => {
-    if (isCorporateService || isSpainResidency || isCompoundingService || isPeptideSupplyService) {
+    if (hidePricing || isCorporateService || isSpainResidency || isCompoundingService || isPeptideSupplyService) {
       return null;
     }
     return resolveProductPricingUrl(product, {
@@ -1524,6 +1531,7 @@ export default function PublicDatasheetView({
       lang,
     });
   }, [
+    hidePricing,
     product,
     slug,
     activeFormat?.id,
@@ -1647,10 +1655,15 @@ export default function PublicDatasheetView({
       params.set('lang', lang);
     }
 
+    // 6. Preserve blog referral flag so pricing stays hidden across reloads/format changes
+    if (hidePricing) {
+      params.set('from', 'blog');
+    }
+
     const q = params.toString();
     const canonicalDomain = 'https://www.atlashealth-services.com';
     return `${canonicalDomain}/p/${slug}${q ? `?${q}` : ''}`;
-  }, [slug, selectedStrength?.name, selectedStrengthId, activeFormat?.id, activeFormatId, activeSupplierId, supplierName, effectiveBatchCode, lang, isAdminViewer]);
+  }, [slug, selectedStrength?.name, selectedStrengthId, activeFormat?.id, activeFormatId, activeSupplierId, supplierName, effectiveBatchCode, lang, isAdminViewer, hidePricing]);
 
   // 🔄 Synchronize browser address bar with unique product identity parameters (Golden UX Rule)
   useEffect(() => {
@@ -2298,7 +2311,7 @@ export default function PublicDatasheetView({
                 <span>{lang === 'es' ? 'QR Paciente' : 'Patient QR'}</span>
               </button>
               <a
-                href={`/p/${encodeURIComponent(slug)}?view=patient`}
+                href={hidePricing ? `/p/${encodeURIComponent(slug)}?view=patient&from=blog` : `/p/${encodeURIComponent(slug)}?view=patient`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="gcp-btn-primary"
@@ -2791,34 +2804,36 @@ export default function PublicDatasheetView({
                             </div>
                           </div>
 
-                          {/* 4. Base Dock: Tiered Price Shield & Unified Order Control */}
-                          <div className="pds-square-price-dock">
-                            <TieredPriceShield
-                              product={product}
-                              currency={currency}
-                              compact={false}
-                              embedded={true}
-                              isEs={lang === 'es'}
-                              onUnlockRequest={() => setIsUnlockModalOpen(true)}
-                              adminSimulationTier={adminSimulationTier}
-                              onSelectAdminSimulationTier={setAdminSimulationTier}
-                              onResolvedRoleChange={setResolvedRolePricing}
-                            />
-
-                            {/* 1-Click Order Button */}
-                            <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
-                              <InlineOrderButton
+                          {/* 4. Base Dock: Tiered Price Shield & Unified Order Control (hidden when arriving from blog) */}
+                          {!hidePricing && (
+                            <div className="pds-square-price-dock">
+                              <TieredPriceShield
                                 product={product}
-                                variant={selectedStrength || product.variants?.[0] || null}
-                                isEs={lang === 'es'}
+                                currency={currency}
                                 compact={false}
-                                role={resolvedRolePricing?.tierKey || activeRole || 'wholesaler'}
-                                priceOverride={resolvedRolePricing?.unitPrice || null}
-                                brandSlug={product?.brandSlug || (isDiagnosticKit ? 'bloodo' : 'peptides')}
+                                embedded={true}
+                                isEs={lang === 'es'}
                                 onUnlockRequest={() => setIsUnlockModalOpen(true)}
+                                adminSimulationTier={adminSimulationTier}
+                                onSelectAdminSimulationTier={setAdminSimulationTier}
+                                onResolvedRoleChange={setResolvedRolePricing}
                               />
+
+                              {/* 1-Click Order Button */}
+                              <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
+                                <InlineOrderButton
+                                  product={product}
+                                  variant={selectedStrength || product.variants?.[0] || null}
+                                  isEs={lang === 'es'}
+                                  compact={false}
+                                  role={resolvedRolePricing?.tierKey || activeRole || 'wholesaler'}
+                                  priceOverride={resolvedRolePricing?.unitPrice || null}
+                                  brandSlug={product?.brandSlug || (isDiagnosticKit ? 'bloodo' : 'peptides')}
+                                  onUnlockRequest={() => setIsUnlockModalOpen(true)}
+                                />
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       ) : null
                     }
@@ -2872,39 +2887,41 @@ export default function PublicDatasheetView({
                             </div>
                           </div>
 
-                          {/* ── Mobile Tiered Price Shield & Order Action (Google Cloud UX) ── */}
-                          <div style={{
-                            background: '#ffffff',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            padding: '10px',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-                          }}>
-                            <TieredPriceShield
-                              product={product}
-                              currency={currency}
-                              compact={false}
-                              embedded={true}
-                              isEs={lang === 'es'}
-                              onUnlockRequest={() => setIsUnlockModalOpen(true)}
-                              adminSimulationTier={adminSimulationTier}
-                              onSelectAdminSimulationTier={setAdminSimulationTier}
-                              onResolvedRoleChange={setResolvedRolePricing}
-                            />
-
-                            <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
-                              <InlineOrderButton
+                          {/* ── Mobile Tiered Price Shield & Order Action (hidden when arriving from blog) ── */}
+                          {!hidePricing && (
+                            <div style={{
+                              background: '#ffffff',
+                              borderRadius: '10px',
+                              border: '1px solid #e2e8f0',
+                              padding: '10px',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                            }}>
+                              <TieredPriceShield
                                 product={product}
-                                variant={selectedStrength || product.variants?.[0] || null}
-                                isEs={lang === 'es'}
+                                currency={currency}
                                 compact={false}
-                                role={resolvedRolePricing?.tierKey || activeRole || 'wholesaler'}
-                                priceOverride={resolvedRolePricing?.unitPrice || null}
-                                brandSlug={product?.brandSlug || (isDiagnosticKit ? 'bloodo' : 'peptides')}
+                                embedded={true}
+                                isEs={lang === 'es'}
                                 onUnlockRequest={() => setIsUnlockModalOpen(true)}
+                                adminSimulationTier={adminSimulationTier}
+                                onSelectAdminSimulationTier={setAdminSimulationTier}
+                                onResolvedRoleChange={setResolvedRolePricing}
                               />
+
+                              <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
+                                <InlineOrderButton
+                                  product={product}
+                                  variant={selectedStrength || product.variants?.[0] || null}
+                                  isEs={lang === 'es'}
+                                  compact={false}
+                                  role={resolvedRolePricing?.tierKey || activeRole || 'wholesaler'}
+                                  priceOverride={resolvedRolePricing?.unitPrice || null}
+                                  brandSlug={product?.brandSlug || (isDiagnosticKit ? 'bloodo' : 'peptides')}
+                                  onUnlockRequest={() => setIsUnlockModalOpen(true)}
+                                />
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       ) : null
                     }
@@ -3009,7 +3026,7 @@ export default function PublicDatasheetView({
                         selectedStrength={selectedStrength}
                         packUnits={packUnits}
                         setPackUnits={setPackUnits}
-                        realKitSavings={realKitSavings}
+                        realKitSavings={hidePricing ? null : realKitSavings}
                         displaySupplierName={displaySupplierName}
                         matrixRows={matrixRows}
                         getReconstitutionVolume={getReconstitutionVolume}
@@ -3062,7 +3079,7 @@ export default function PublicDatasheetView({
                       selectedStrength={selectedStrength}
                       packUnits={packUnits}
                       setPackUnits={setPackUnits}
-                      realKitSavings={realKitSavings}
+                      realKitSavings={hidePricing ? null : realKitSavings}
                       displaySupplierName={displaySupplierName}
                       matrixRows={matrixRows}
                       getReconstitutionVolume={getReconstitutionVolume}

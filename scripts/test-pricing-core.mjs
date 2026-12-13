@@ -33,9 +33,25 @@ const sampleProduct = {
   },
 };
 
-// 1. Wholeseller = 15% + 15% (×1.3225) on Global market
+// 1a. Guest / Unauthenticated -> Locked pricing on Global market
 {
   const res = resolvePriceForSession(sampleProduct, { user: null, role: 'guest', market: 'global' });
+  assert.equal(res.mode, 'locked_guest');
+  assert.equal(res.canViewPrices, false);
+  assert.equal(res.primaryTier, 'locked');
+  assert.equal(res.primaryPrice, null);
+  assert.equal(res.isMarketOverride, false);
+  assert.equal(res.market, 'global');
+}
+
+// 1b. Authenticated Wholeseller = 15% + 15% (×1.3225) on Global market
+{
+  const res = resolvePriceForSession(sampleProduct, {
+    user: { role: 'wholeseller' },
+    role: 'wholeseller',
+    market: 'global',
+  });
+  assert.equal(res.canViewPrices, true);
   assert.equal(res.primaryTier, 'wholeseller');
   assert.equal(res.primaryPrice, 132.25);
   assert.equal(res.isMarketOverride, false);

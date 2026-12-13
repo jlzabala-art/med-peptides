@@ -14,7 +14,7 @@ import { fetchCollectionProductsAction } from '@/actions/vialsCatalogActions';
 import { getAllPharmapolisPellets } from '@/data/pharmapolisPelletsRegistry';
 import { loadBioniqPens } from '@/lib/pdf/loadBioniqPens';
 import { toProductViewModel } from '@/utils/productViewModel';
-import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
+import { sanitizePublicProductForViewer, filterActivePublicPellets, isNpLabsExclusiveRecord } from '@/lib/supplierSanitizer';
 import { enrichAndSortPeptideVials } from '@/constants/peptideCategories';
 import { enrichAndOrderPellets } from '@/lib/pdf/hormonePelletClinicalResolver';
 
@@ -88,6 +88,7 @@ export async function loadCompendiumDatasets({ currency = 'EUR', isEs = false } 
         for (const doc of snap.docs) {
           const data = doc.data() || {};
           if (data.status === 'archived' || data.status === 'hidden') continue;
+          if (isNpLabsExclusiveRecord({ ...data, id: doc.id })) continue;
           const key = String(data.slug || doc.id).toLowerCase();
           const fallback = staticByKey.get(key) || staticByKey.get(String(doc.id).toLowerCase()) || {};
           const merged = {
@@ -108,6 +109,7 @@ export async function loadCompendiumDatasets({ currency = 'EUR', isEs = false } 
     }
   }
   if (mergedPellets.length === 0) mergedPellets = staticPellets;
+  mergedPellets = filterActivePublicPellets(mergedPellets);
 
   const rawPellets = [...mergedPellets, ...COMPENDIUM_TROCAR_KITS].map((item, idx) => {
     const sanitized = sanitizePublicProductForViewer(

@@ -48,6 +48,16 @@ export async function GET(request) {
     const includePens = !volumeSet || volumeSet.has('pens') || volumeSet.has('all');
     const includePellets = !volumeSet || volumeSet.has('pellets') || volumeSet.has('all');
 
+    const activeVols = [
+      includePeptides ? 'peptides' : null,
+      includePens ? 'pens' : null,
+      includePellets ? 'pellets' : null,
+    ].filter(Boolean);
+    const isSingleVol = activeVols.length === 1;
+    const volTitleEs = { peptides: 'Péptidos 10R (Vol. I)', pens: 'Plumas 3 mL (Vol. II)', pellets: 'Pellets Hormonales EU GMP (Vol. III)' };
+    const volTitleEn = { peptides: '10R Peptides (Vol. I)', pens: '3 mL Pens (Vol. II)', pellets: 'EU GMP Hormone Pellets (Vol. III)' };
+    const volSlugMap = { peptides: 'Vol1_Peptides', pens: 'Vol2_Pens', pellets: 'Vol3_Pellets' };
+
     const userAgent = request.headers.get('user-agent') || '';
     const isSocialCrawler =
       searchParams.get('preview') === '1' ||
@@ -56,20 +66,27 @@ export async function GET(request) {
 
     if (isSocialCrawler) {
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
-      const selfUrl = `${baseUrl}/pricing/compendium/pdf?lang=${lang}&currency=${currency}&pricing=${includePricing ? '1' : '0'}${recipientName ? `&to=${encodeURIComponent(recipientName)}` : ''}`;
+      const selfUrl = `${baseUrl}/pricing/compendium/pdf?lang=${lang}&currency=${currency}&pricing=${includePricing ? '1' : '0'}${volumesParam ? `&volumes=${encodeURIComponent(volumesParam)}` : ''}${recipientName ? `&to=${encodeURIComponent(recipientName)}` : ''}`;
       const ogImageUrl = `${baseUrl}/api/og?topic=compendium&lang=${lang}&cur=${currency}${recipientName ? `&to=${encodeURIComponent(recipientName)}` : ''}`;
+
+      const scopeEs = activeVols.map((v) => volTitleEs[v]).join(' + ');
+      const scopeEn = activeVols.map((v) => volTitleEn[v]).join(' + ');
 
       const ogTitle = isEs
         ? recipientName
-          ? `Compendio Clínico Atlas (PDF) para ${recipientName} · Tarifas EXW (${currency})`
-          : `Vademécum Clínico Atlas 2026 (PDF) · Péptidos, Plumas 3 mL y Pellets (${currency})`
+          ? `${isSingleVol ? scopeEs : `Compendio Clínico Atlas`} (PDF) para ${recipientName}${includePricing ? ` · Tarifas EXW (${currency})` : ''}`
+          : isSingleVol
+            ? `Formulario Clínico Atlas 2026 (PDF) · ${scopeEs}${includePricing ? ` (${currency})` : ''}`
+            : `Vademécum Clínico Atlas 2026 (PDF) · ${scopeEs}${includePricing ? ` (${currency})` : ''}`
         : recipientName
-          ? `Atlas Clinical Compendium (PDF) for ${recipientName} · EXW Fees (${currency})`
-          : `Atlas Clinical Compendium 2026 (PDF) · Peptides, 3 mL Pens & Pellets (${currency})`;
+          ? `${isSingleVol ? scopeEn : 'Atlas Clinical Compendium'} (PDF) for ${recipientName}${includePricing ? ` · EXW Fees (${currency})` : ''}`
+          : isSingleVol
+            ? `Atlas Clinical Formulary 2026 (PDF) · ${scopeEn}${includePricing ? ` (${currency})` : ''}`
+            : `Atlas Clinical Compendium 2026 (PDF) · ${scopeEn}${includePricing ? ` (${currency})` : ''}`;
 
       const ogDesc = isEs
-        ? `Descarga directa del dossier maestro en PDF (21 págs.): Péptidos 10R, 25 plumas multidosis 3 mL + 6 bundles terapéuticos y pellets hormonales EU GMP. Pureza ≥99% RP-HPLC · COA por lote (${includePricing ? `Tarifa ${currency}` : 'Edición Científica'}).`
-        : `Direct 21-page master PDF dossier: 10R lyophilized peptides, 25 multi-dose 3 mL pens + 6 therapeutic bundles, and EU GMP hormone pellets. ≥99% RP-HPLC purity · Batch COA (${includePricing ? `${currency} EXW Schedule` : 'Scientific Edition'}).`;
+        ? `Descarga directa del dossier clínico en PDF: ${scopeEs}. Pureza ≥99% RP-HPLC · Esterilidad SAL 10^-6 · COA por lote (${includePricing ? `Tarifa ${currency}` : 'Edición Científica'}).`
+        : `Direct PDF clinical dossier download: ${scopeEn}. ≥99% RP-HPLC purity · Sterility SAL 10^-6 · Batch COA (${includePricing ? `${currency} EXW Schedule` : 'Scientific Edition'}).`;
 
       const html = `<!doctype html>
 <html lang="${lang}">
@@ -124,9 +141,10 @@ export async function GET(request) {
     const cleanRecSlug = recipientName
       ? `_${recipientName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24)}`
       : '';
-    const filename = isEs
-      ? `Atlas_Health_Compendio_Clinico_3en1${cleanRecSlug}_${includePricing ? currency : 'SCI'}.pdf`
-      : `Atlas_Health_Master_Clinical_Compendium${cleanRecSlug}_${includePricing ? currency : 'SCI'}.pdf`;
+    const scopeTag = activeVols.length === 3
+      ? (isEs ? 'Compendio_Clinico_3en1' : 'Master_Clinical_Compendium')
+      : activeVols.map((v) => volSlugMap[v]).join('_');
+    const filename = `Atlas_Health_${scopeTag}${cleanRecSlug}_${includePricing ? currency : 'SCI'}.pdf`;
 
     return new NextResponse(pdfBuffer, {
       status: 200,

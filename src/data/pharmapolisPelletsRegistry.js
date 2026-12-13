@@ -1,7 +1,7 @@
 /**
  * pharmapolisPelletsRegistry.js
  * ─────────────────────────────────────────────────────────────────────────────
- * Comprehensive Official Pharmapolis (Bulgaria EU GMP) Subcutaneous Hormone Pellets
+ * Comprehensive Official European (EU GMP) Subcutaneous Hormone Pellets
  * Price Schedule & Clinical Monograph Registry.
  *
  * All 39 Subcutaneous Pellet Formulations across 5 Hormone Families + 2 Trocar Kits.
@@ -14,15 +14,15 @@ export const PHARMAPOLIS_SUPPLIER_DOC = {
   name: 'Pharmapolis Compounding Pharmacy',
   legalName: 'Pharmapolis Ltd.',
   brand: 'Pharmapolis',
-  country: 'BG',
-  countryName: 'Bulgaria',
-  city: 'Plovdiv',
+  country: 'EU',
+  countryName: 'European Union',
+  city: 'EU GMP Facility',
   certification: 'EU GMP / ISO 9001 / European Pharmacopoeia (Ph. Eur.)',
   regulatoryBadge: 'EU GMP Certified Compounding Pharmacy',
   leadTimeDays: 3,
   description: 'European center of excellence in individualized bioidentical hormone replacement therapy (BHRT), subcutaneous hormone pellet micro-manufacturing, and clinical compounding under validated EU GMP conditions.',
   contact: {
-    portal: 'https://pharmapolis.bg',
+    portal: 'https://www.atlashealth-services.com',
     distribution: 'Atlas Health Services Commercial Division'
   },
   sterilityStandard: 'Terminal E-Beam / Gamma Sterilization (Validated SAL 10⁻⁶)',
@@ -83,11 +83,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "150 - 350 ng/dL",
+    "targetSerum": "100 - 200 ng/dL",
     "duration": "3.5 to 5 months",
     "role": "Ultra-low titration / female sensitive",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (12.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3.5 to 5 months.",
-    "description": "The Pharmapolis 12.5 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 12.5 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -107,7 +107,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "150 - 350 ng/dL",
+      "targetSerumLevel": "100 - 200 ng/dL",
       "averageDurationMonths": "3.5 to 5 months",
       "releaseDuration": "3.5 to 5 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -132,7 +132,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 150 - 350 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 100 - 200 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -217,11 +217,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "150 - 350 ng/dL",
+    "targetSerum": "100 - 200 ng/dL",
     "duration": "3.5 to 5 months",
     "role": "Micro-titration androgen dose",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (18 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3.5 to 5 months.",
-    "description": "The Pharmapolis 18 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 18 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -241,7 +241,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "150 - 350 ng/dL",
+      "targetSerumLevel": "100 - 200 ng/dL",
       "averageDurationMonths": "3.5 to 5 months",
       "releaseDuration": "3.5 to 5 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -266,7 +266,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 150 - 350 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 100 - 200 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -351,11 +351,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "150 - 350 ng/dL",
+    "targetSerum": "100 - 200 ng/dL",
     "duration": "3.5 to 5 months",
     "role": "Conservative female physiological dose",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (25 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3.5 to 5 months.",
-    "description": "The Pharmapolis 25 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 25 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -375,7 +375,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "150 - 350 ng/dL",
+      "targetSerumLevel": "100 - 200 ng/dL",
       "averageDurationMonths": "3.5 to 5 months",
       "releaseDuration": "3.5 to 5 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -400,7 +400,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 150 - 350 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 100 - 200 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -485,11 +485,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "150 - 350 ng/dL",
+    "targetSerum": "100 - 200 ng/dL",
     "duration": "3.5 to 5 months",
     "role": "Female moderate androgen support",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (37.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3.5 to 5 months.",
-    "description": "The Pharmapolis 37.5 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 37.5 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -509,7 +509,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "150 - 350 ng/dL",
+      "targetSerumLevel": "100 - 200 ng/dL",
       "averageDurationMonths": "3.5 to 5 months",
       "releaseDuration": "3.5 to 5 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -534,7 +534,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 150 - 350 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 100 - 200 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -619,11 +619,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "150 - 350 ng/dL",
+    "targetSerum": "100 - 200 ng/dL",
     "duration": "3.5 to 5 months",
     "role": "Standard therapeutic female androgen synergy",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (50 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3.5 to 5 months.",
-    "description": "The Pharmapolis 50 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 50 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -643,7 +643,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "150 - 350 ng/dL",
+      "targetSerumLevel": "100 - 200 ng/dL",
       "averageDurationMonths": "3.5 to 5 months",
       "releaseDuration": "3.5 to 5 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -668,7 +668,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 150 - 350 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 100 - 200 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -753,11 +753,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "400 - 850 ng/dL",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL",
+    "duration": "4.5 to 6 months",
     "role": "Upper female therapeutic / athlete dose",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (62.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 62.5 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 62.5 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -777,9 +777,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "400 - 850 ng/dL",
+      "targetSerumLevel": "500 - 900 ng/dL",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -802,7 +802,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 400 - 850 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -887,11 +887,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "400 - 850 ng/dL",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL",
+    "duration": "4.5 to 6 months",
     "role": "Male fractional initiation / female maximum",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (75 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 75 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 75 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -911,9 +911,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "400 - 850 ng/dL",
+      "targetSerumLevel": "500 - 900 ng/dL",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -936,7 +936,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 400 - 850 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1021,11 +1021,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "400 - 850 ng/dL",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL",
+    "duration": "4.5 to 6 months",
     "role": "Male fractional titration",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (87.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 87.5 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 87.5 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1045,9 +1045,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "400 - 850 ng/dL",
+      "targetSerumLevel": "500 - 900 ng/dL",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -1070,7 +1070,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 400 - 850 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1155,11 +1155,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "400 - 850 ng/dL",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL",
+    "duration": "4.5 to 6 months",
     "role": "High-demand / male TRT building block",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (100 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 100 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 100 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1179,9 +1179,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "400 - 850 ng/dL",
+      "targetSerumLevel": "500 - 900 ng/dL",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -1204,7 +1204,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 400 - 850 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1289,11 +1289,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "400 - 850 ng/dL",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL",
+    "duration": "4.5 to 6 months",
     "role": "Male TRT primary dose",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (137.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 137.5 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 137.5 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1313,9 +1313,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "400 - 850 ng/dL",
+      "targetSerumLevel": "500 - 900 ng/dL",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -1338,7 +1338,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 400 - 850 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1423,11 +1423,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "androgen",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "400 - 850 ng/dL",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL",
+    "duration": "4.5 to 6 months",
     "role": "High-output male androgen replacement",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone (200 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 200 mg Testosterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 200 mg Testosterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1447,9 +1447,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "400 - 850 ng/dL",
+      "targetSerumLevel": "500 - 900 ng/dL",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -1472,7 +1472,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 400 - 850 ng/dL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1557,11 +1557,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Micro-dose estrogen initiation",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (6 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 6 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 6 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1581,7 +1581,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -1606,7 +1606,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1691,11 +1691,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Low-dose vasomotor relief",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (10 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 10 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 10 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1715,7 +1715,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -1740,7 +1740,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1825,11 +1825,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Conservative standard initiation dose",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (12.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 12.5 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 12.5 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1849,7 +1849,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -1874,7 +1874,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -1959,11 +1959,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Intermediate menopausal titration",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (15 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 15 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 15 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -1983,7 +1983,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2008,7 +2008,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2093,11 +2093,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Balanced physiological dose",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (18 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 18 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 18 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2117,7 +2117,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2142,7 +2142,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2227,11 +2227,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Standard therapeutic mid-follicular plateau",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (20 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 20 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 20 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2251,7 +2251,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2276,7 +2276,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2361,11 +2361,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Active symptomatic stabilization",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (22 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 22 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 22 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2385,7 +2385,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2410,7 +2410,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2495,11 +2495,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "50 - 150 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Full standard therapeutic dose & bone preservation",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (25 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 25 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 25 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2519,7 +2519,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "50 - 150 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2544,7 +2544,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 150 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2629,11 +2629,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "80 - 200 pg/mL (monitor E2)",
     "duration": "4.5 to 6 months",
     "role": "High metabolic clearance titration",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (30 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 30 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 30 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2653,7 +2653,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "80 - 200 pg/mL (monitor E2)",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2678,7 +2678,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 80 - 200 pg/mL (monitor E2))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2763,11 +2763,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "4.5 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "80 - 200 pg/mL (monitor E2)",
     "duration": "4.5 to 6 months",
     "role": "Surgical menopause / bilateral oophorectomy",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (37.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 37.5 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 37.5 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2787,7 +2787,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "80 - 200 pg/mL (monitor E2)",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2812,7 +2812,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 80 - 200 pg/mL (monitor E2))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -2897,11 +2897,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "4.5 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "80 - 200 pg/mL (monitor E2)",
     "duration": "4.5 to 6 months",
-    "role": "Advanced severe osteopenia stabilization",
+    "role": "High-dose: severe osteopenia (monitor E2)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (50 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 50 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 50 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -2921,7 +2921,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "80 - 200 pg/mL (monitor E2)",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -2946,7 +2946,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 80 - 200 pg/mL (monitor E2))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -3031,11 +3031,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "estrogen",
     "targetGender": "female",
     "trocarSize": "4.5 mm",
-    "targetSerum": "50 - 110 pg/mL",
+    "targetSerum": "80 - 200 pg/mL (monitor E2)",
     "duration": "4.5 to 6 months",
-    "role": "Refractory vasomotor suppression",
+    "role": "High-dose: refractory vasomotor (monitor E2)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical 17β-Estradiol (75 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 75 mg 17β-Estradiol subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 75 mg 17β-Estradiol subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3055,7 +3055,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "50 - 110 pg/mL",
+      "targetSerumLevel": "80 - 200 pg/mL (monitor E2)",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -3080,7 +3080,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 50 - 110 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 80 - 200 pg/mL (monitor E2))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -3167,9 +3167,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Conservative luteal phase balance",
+    "role": "Conservative luteal phase balance (adjunctive SQ)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (25 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 25 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 25 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3197,7 +3197,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (25 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -3301,9 +3301,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Low-dose endometrial protection",
+    "role": "Low-dose luteal & neurosteroid support",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (37.5 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 37.5 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 37.5 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3331,7 +3331,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (37.5 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -3435,9 +3435,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Standard endometrial safety implant",
+    "role": "Standard bioidentical P4 luteal implant",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (50 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 50 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 50 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3465,7 +3465,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (50 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -3569,9 +3569,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Enhanced progestogenic tone",
+    "role": "Moderate-density P4 luteal & mood support",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (75 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 75 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 75 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3599,7 +3599,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (75 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -3703,9 +3703,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "High-density progesterone implant",
+    "role": "Moderate-density P4 luteal & mood support",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (100 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 100 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 100 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3733,7 +3733,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (100 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -3837,9 +3837,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Continuous endometrial counter-balance",
+    "role": "High-density P4 support (intact uterus needs oral P4)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (125 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 125 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 125 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -3867,7 +3867,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (125 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -3971,9 +3971,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Estrogen dominance suppression",
+    "role": "High-density P4 support (intact uterus needs oral P4)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (150 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 150 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 150 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4001,7 +4001,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (150 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -4105,9 +4105,9 @@ export const PHARMAPOLIS_PELLETS = {
     "trocarSize": "3.2 mm",
     "targetSerum": "5 - 15 ng/mL",
     "duration": "3 to 5 months",
-    "role": "Maximum bioidentical progesterone support",
+    "role": "High-density P4 support (intact uterus needs oral P4)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Progesterone (200 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 3 to 5 months.",
-    "description": "The Pharmapolis 200 mg Progesterone subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 200 mg Progesterone subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4135,7 +4135,7 @@ export const PHARMAPOLIS_PELLETS = {
     "clinicalDossier": {
       "targetPatientProfile": "Patients requiring sustained, non-fluctuating bioidentical hormone optimization with verified laboratory deficiency and preference for long-acting subdermal compliance.",
       "recommendedPosology": "1 pellet (200 mg) implanted subcutaneously every 3 to 5 months based on symptom trajectory and trough serum telemetry.",
-      "endometrialSafetyProtocol": "Clinical monitoring of complete blood count, lipid profile, and target hormone levels.",
+      "endometrialSafetyProtocol": "Subcutaneous progesterone pellets provide adjunctive luteal/neurosteroid support only; in women with an intact uterus receiving systemic estrogen, oral micronized progesterone (100-200 mg nightly) or LNG-IUD remains mandatory for endometrial protection.",
       "insertionProcedure": {
         "site": "Subcutaneous adipose plane of upper gluteal region, 4–5 cm lateral to midline or lower abdomen below belt line.",
         "anesthesia": "2.0 mL of 2% Lidocaine with Epinephrine 1:100,000.",
@@ -4237,11 +4237,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "synergy",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "500 - 900 ng/dL (E2 < 30 pg/mL)",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
+    "duration": "4.5 to 6 months",
     "role": "Male TRT + Aromatase inhibition base",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone + Anastrozole (100/4 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 100/4 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 100/4 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4261,9 +4261,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "500 - 900 ng/dL (E2 < 30 pg/mL)",
+      "targetSerumLevel": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -4286,7 +4286,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 < 30 pg/mL))."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 20 - 35 pg/mL))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -4371,11 +4371,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "synergy",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "500 - 900 ng/dL (E2 < 30 pg/mL)",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
+    "duration": "4.5 to 6 months",
     "role": "Anti-aromatase titration TRT",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone + Anastrozole (137.5/4 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 137.5/4 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 137.5/4 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4395,9 +4395,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "500 - 900 ng/dL (E2 < 30 pg/mL)",
+      "targetSerumLevel": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -4420,7 +4420,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 < 30 pg/mL))."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 20 - 35 pg/mL))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -4505,11 +4505,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "synergy",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "500 - 900 ng/dL (E2 < 30 pg/mL)",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
+    "duration": "4.5 to 6 months",
     "role": "High-dose TRT + mild aromatase control",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone + Anastrozole (200/4 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 200/4 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 200/4 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4529,9 +4529,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "500 - 900 ng/dL (E2 < 30 pg/mL)",
+      "targetSerumLevel": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -4554,7 +4554,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 < 30 pg/mL))."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 20 - 35 pg/mL))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -4639,11 +4639,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "synergy",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "500 - 900 ng/dL (E2 < 30 pg/mL)",
-    "duration": "5 to 6 months",
+    "targetSerum": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
+    "duration": "4.5 to 6 months",
     "role": "High-dose TRT + moderate aromatase control",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone + Anastrozole (200/8 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 200/8 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 200/8 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4663,9 +4663,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "500 - 900 ng/dL (E2 < 30 pg/mL)",
+      "targetSerumLevel": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -4688,7 +4688,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 < 30 pg/mL))."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 20 - 35 pg/mL))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -4773,11 +4773,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "synergy",
     "targetGender": "male",
     "trocarSize": "4.5 mm",
-    "targetSerum": "500 - 900 ng/dL (E2 < 30 pg/mL)",
-    "duration": "5 to 6 months",
-    "role": "High-aromatizer suppression TRT synergy",
+    "targetSerum": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
+    "duration": "4.5 to 6 months",
+    "role": "Refractory high-aromatizer TRT (strict E2 monitoring)",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Testosterone + Anastrozole (200/20 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 5 to 6 months.",
-    "description": "The Pharmapolis 200/20 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 200/20 mg Testosterone + Anastrozole subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4797,9 +4797,9 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "500 - 900 ng/dL (E2 < 30 pg/mL)",
+      "targetSerumLevel": "500 - 900 ng/dL (E2 20 - 35 pg/mL)",
       "averageDurationMonths": "5 to 6 months",
-      "releaseDuration": "5 to 6 months",
+      "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
     },
     "clinicalDossier": {
@@ -4822,7 +4822,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 < 30 pg/mL))."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 500 - 900 ng/dL (E2 20 - 35 pg/mL))."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -4907,11 +4907,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "biest",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "40 - 90 pg/mL",
+    "targetSerum": "40 - 100 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Balanced E2/E3 bioidentical titration",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Biest 50:50 (10 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 10 mg Biest 50:50 subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 10 mg Biest 50:50 subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -4931,7 +4931,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "40 - 90 pg/mL",
+      "targetSerumLevel": "40 - 100 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -4956,7 +4956,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 40 - 90 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 40 - 100 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -5041,11 +5041,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "biest",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "40 - 90 pg/mL",
+    "targetSerum": "40 - 100 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Moderate dual-estrogen therapy",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Biest 50:50 (15 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 15 mg Biest 50:50 subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 15 mg Biest 50:50 subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -5065,7 +5065,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "40 - 90 pg/mL",
+      "targetSerumLevel": "40 - 100 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -5090,7 +5090,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 40 - 90 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 40 - 100 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",
@@ -5175,11 +5175,11 @@ export const PHARMAPOLIS_PELLETS = {
     "hormoneType": "biest",
     "targetGender": "female",
     "trocarSize": "3.2 mm",
-    "targetSerum": "40 - 90 pg/mL",
+    "targetSerum": "40 - 100 pg/mL",
     "duration": "4.5 to 6 months",
     "role": "Full therapeutic Biest implant",
     "shortDescription": "Official EU GMP pharmaceutical-grade bioidentical Biest 50:50 (20 mg) subcutaneous pellet implant. Engineered as a high-density, binder-free crystalline cylinder for zero-order release over 4.5 to 6 months.",
-    "description": "The Pharmapolis 20 mg Biest 50:50 subcutaneous pellet is compounded in Bulgaria under strict European GMP conditions. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
+    "description": "The Pharmapolis 20 mg Biest 50:50 subcutaneous pellet is compounded in Europe by certified EU GMP compounding facilities. Terminal E-Beam sterilization (SAL 10⁻⁶) guarantees absolute sterility with continuous capillary micro-dissolution into systemic circulation.",
     "objective": "Sustained physiological endocrine plateau, zero-order release kinetics, prevention of peak-and-trough metabolic fluctuations, and optimal clinical tissue receptivity.",
     "goals": [
       "Continuous Zero-Order Pharmacokinetic Absorption",
@@ -5199,7 +5199,7 @@ export const PHARMAPOLIS_PELLETS = {
       "releaseProfile": "Zero-order steady subcutaneous micro-dissolution",
       "tmax": "24 to 72 hours",
       "steadyStatePlateau": "Day 7 through Month 5",
-      "targetSerumLevel": "40 - 90 pg/mL",
+      "targetSerumLevel": "40 - 100 pg/mL",
       "averageDurationMonths": "4.5 to 6 months",
       "releaseDuration": "4.5 to 6 months",
       "elimination": "Hepatic conjugation (glucuronides/sulfates); minimal renal and fecal elimination"
@@ -5224,7 +5224,7 @@ export const PHARMAPOLIS_PELLETS = {
         },
         {
           "timeline": "Week 4 - 6 (Peak Serum Check)",
-          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 40 - 90 pg/mL)."
+          "labs": "Serum hormone level check (verify steady-state therapeutic absorption within target window: 40 - 100 pg/mL)."
         },
         {
           "timeline": "Month 3.5 - 5 (Trough & Re-implantation Assessment)",

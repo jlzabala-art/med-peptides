@@ -7,11 +7,14 @@
  *   - Vol. III PDF Generator (pelletsPriceSchedulePdf.js)
  *   - /pricing/pellets UI schedule
  *
- * Resolves:
+ * Clinical alignment (2026 BHRT / TRT consensus):
  *   1. Exact hormone family separation (Gestrinone separated from bioidentical Testosterone)
  *   2. Anatomically accurate Trocar diameter rules (Testosterone >=62.5mg & Estradiol >=37.5mg -> 4.5mm)
- *   3. Clinical indication & therapeutic serum windows with ZERO empty / "-" placeholders
- *   4. Clean English & Spanish clinical localization + non-colliding ATL-V3-XXX codes
+ *   3. Accurate clinical target serum windows (Female T 100-200 ng/dL; Male TRT 500-900 ng/dL;
+ *      E2 50-150 pg/mL standard / 80-200 pg/mL high-dose; T+Anastrozole E2 20-35 pg/mL)
+ *   4. Accurate Progesterone P4 positioning (adjunctive luteal/neurosteroid support; oral micronized P4
+ *      100-200 mg nightly or LNG-IUD remains mandatory for endometrial protection in intact-uterus E2 therapy)
+ *   5. Ascending numerical sorting by (primary strength mg, secondary anastrozole mg)
  */
 
 const ROLE_TRANSLATIONS_ES = {
@@ -20,12 +23,14 @@ const ROLE_TRANSLATIONS_ES = {
   'Conservative female physiological dose': 'Dosis fisiológica conservadora femenina',
   'Female moderate androgen support': 'Soporte androgénico moderado femenino',
   'Standard therapeutic female androgen synergy': 'Dosis estándar femenina en sinergia BHRT',
-  'Upper female therapeutic / athlete dose': 'Dosis terapéutica superior femenina / deporte',
+  'Upper female therapeutic / athlete dose': 'Fracción masculina / dosis máx. femenina bajo control',
+  'Male fractional TRT initiation (multi-pellet stack)': 'Inicio fraccionado TRT masculina (stack multi-pellet)',
   'Male fractional initiation / female maximum': 'Inicio fraccionado varón / máximo femenino',
-  'Male fractional titration': 'Titulación fraccionada masculina',
-  'High-demand / male TRT building block': 'Bloque base TRT masculina de alta demanda',
-  'Male TRT primary dose': 'Dosis primaria estándar en TRT masculina',
-  'High-output male androgen replacement': 'Reemplazo androgénico masculino de alto requerimiento',
+  'Male fractional titration': 'Titulación fraccionada masculina (multi-pellet)',
+  'Primary male TRT androgen building block': 'Bloque unitario base TRT masculina (multi-pellet)',
+  'High-demand / male TRT building block': 'Bloque unitario TRT masculina de alta demanda',
+  'Male TRT primary dose': 'Bloque primario estándar en TRT masculina',
+  'High-output male androgen replacement': 'Bloque unitario TRT masculina de alto requerimiento',
   'Micro-dose estrogen initiation': 'Inicio estrogénico en microdosis',
   'Low-dose vasomotor relief': 'Alivio vasomotor en dosis baja',
   'Conservative standard initiation dose': 'Dosis inicial estándar conservadora',
@@ -36,26 +41,24 @@ const ROLE_TRANSLATIONS_ES = {
   'Full standard therapeutic dose & bone preservation': 'Dosis plena y preservación de masa ósea',
   'High metabolic clearance titration': 'Titulación para aclaramiento metabólico elevado',
   'Surgical menopause / bilateral oophorectomy': 'Menopausia quirúrgica / ooforectomía bilateral',
-  'Advanced severe osteopenia stabilization': 'Estabilización de osteopenia severa avanzada',
-  'Refractory vasomotor suppression': 'Supresión de síndrome vasomotor refractario',
-  'Conservative luteal phase balance': 'Equilibrio lúteo conservador (P4)',
-  'Low-dose endometrial protection': 'Protección endometrial en dosis baja',
-  'Standard endometrial safety implant': 'Implante estándar de protección endometrial',
-  'Enhanced progestogenic tone': 'Refuerzo de tono progestagénico',
-  'High-density progesterone implant': 'Implante de progesterona de alta densidad',
-  'Continuous endometrial counter-balance': 'Contrarregulación endometrial continua',
-  'Estrogen dominance suppression': 'Supresión de dominancia estrogénica',
-  'Maximum bioidentical progesterone support': 'Soporte máximo de progesterona bioidéntica',
+  'Advanced severe osteopenia stabilization': 'Dosis alta: osteopenia severa (vigilar E2)',
+  'Refractory vasomotor suppression': 'Dosis alta: síndrome vasomotor refractario (vigilar E2)',
+  'Conservative luteal phase balance (adjunctive SQ)': 'Soporte lúteo conservador (adyuvante SQ)',
+  'Low-dose luteal & neurosteroid support': 'Soporte lúteo y neuroesteroideo dosis baja',
+  'Standard bioidentical P4 luteal implant': 'Implante estándar P4 (soporte lúteo / sueño)',
+  'Moderate-density P4 luteal & mood support': 'Soporte progestagénico moderado (adyuvante)',
+  'High-density P4 support (intact uterus needs oral P4)': 'Alta carga P4 (útero intacto requiere P4 oral)',
   'Male TRT + Aromatase inhibition base': 'TRT masculina + inhibición basal de aromatasa',
   'Anti-aromatase titration TRT': 'TRT con titulación anti-aromatasa',
   'High-dose TRT + mild aromatase control': 'TRT dosis alta + control suave de aromatasa',
   'High-dose TRT + moderate aromatase control': 'TRT dosis alta + control moderado de aromatasa',
-  'High-aromatizer suppression TRT synergy': 'Sinergia TRT para pacientes hiper-aromatizadores',
+  'Refractory high-aromatizer TRT (strict E2 monitoring)': 'TRT hiper-aromatizador refractario (vigilar E2)',
   'Balanced E2/E3 bioidentical titration': 'Titulación bioidéntica dual equilibrada E2/E3',
   'Moderate dual-estrogen therapy': 'Terapia estrogénica dual moderada E2/E3',
   'Full therapeutic Biest implant': 'Implante terapéutico completo Bi-Est (E2/E3)',
 };
 
+const LEGACY_PROGEST_ROLE_RE = /endometrial|estrogen dominance/i;
 const FAMILY_ORDER = ['estrogen', 'biest', 'androgen', 'progesterone', 'synergy', 'gestrinone', 'instrument'];
 
 export function parsePelletStrengthMg(pellet = {}) {
@@ -64,6 +67,12 @@ export function parsePelletStrengthMg(pellet = {}) {
   }
   const src = `${pellet.strength || ''} ${pellet.name || ''}`;
   const m = src.match(/(\d+(?:\.\d+)?)\s*(?:\/\s*\d+(?:\.\d+)?)?\s*mg/i);
+  return m ? parseFloat(m[1]) : 0;
+}
+
+export function parseSecondaryAnastrozoleMg(pellet = {}) {
+  const src = `${pellet.strength || ''} ${pellet.name || ''}`;
+  const m = src.match(/\d+(?:\.\d+)?\s*\/\s*(\d+(?:\.\d+)?)\s*mg/i);
   return m ? parseFloat(m[1]) : 0;
 }
 
@@ -107,7 +116,27 @@ export function resolveTrocarDiameter(family, strengthMg, rawTrocar = '') {
   return '3.2 mm';
 }
 
-function resolveDefaultPelletRole(family, strengthMg, rawRole, targetGender, isEs) {
+function resolveDefaultPelletRole(family, strengthMg, anastrozoleMg, rawRole, targetGender, isEs) {
+  if (family === 'progesterone' && (!rawRole || LEGACY_PROGEST_ROLE_RE.test(rawRole))) {
+    if (strengthMg <= 25) return isEs ? 'Soporte lúteo conservador (adyuvante SQ)' : 'Conservative luteal phase balance (adjunctive SQ)';
+    if (strengthMg <= 37.5) return isEs ? 'Soporte lúteo y neuroesteroideo dosis baja' : 'Low-dose luteal & neurosteroid support';
+    if (strengthMg <= 50) return isEs ? 'Implante estándar P4 (soporte lúteo / sueño)' : 'Standard bioidentical P4 luteal implant';
+    if (strengthMg <= 100) return isEs ? 'Soporte progestagénico moderado (adyuvante)' : 'Moderate-density P4 luteal & mood support';
+    return isEs ? 'Alta carga P4 (útero intacto requiere P4 oral)' : 'High-density P4 support (intact uterus needs oral P4)';
+  }
+
+  if (family === 'synergy' && anastrozoleMg >= 20) {
+    return isEs
+      ? 'TRT hiper-aromatizador refractario (vigilar E2)'
+      : 'Refractory high-aromatizer TRT (strict E2 monitoring)';
+  }
+
+  if (family === 'androgen' && strengthMg === 62.5 && targetGender !== 'female') {
+    return isEs
+      ? 'Inicio fraccionado TRT masculina (stack multi-pellet)'
+      : 'Male fractional TRT initiation (multi-pellet stack)';
+  }
+
   if (rawRole && ROLE_TRANSLATIONS_ES[rawRole]) {
     return isEs ? ROLE_TRANSLATIONS_ES[rawRole] : rawRole;
   }
@@ -122,7 +151,7 @@ function resolveDefaultPelletRole(family, strengthMg, rawRole, targetGender, isE
   }
 
   if (family === 'gestrinone') {
-    if (strengthMg <= 10) return isEs ? 'Inicio en endometriosis leve / conservación ovárica' : 'Low-dose endometriosis & ovulatory suppression start';
+    if (strengthMg <= 10) return isEs ? 'Inicio en endometriosis leve (excluir embarazo)' : 'Low-dose endometriosis start (exclude pregnancy)';
     if (strengthMg <= 25) return isEs ? 'Control estándar de endometriosis y dismenorrea' : 'Standard endometriosis & pelvic pain control';
     if (strengthMg <= 40) return isEs ? 'Supresión de miomatosis y adenomiosis sintomática' : 'Uterine fibroid & adenomyosis regression dose';
     return isEs ? 'Alta potencia antigonadotrópica y supresión endometrial' : 'High-potency antigonadotropic endometrial suppression';
@@ -134,7 +163,8 @@ function resolveDefaultPelletRole(family, strengthMg, rawRole, targetGender, isE
     if (strengthMg <= 15) return isEs ? 'Titulación menopáusica conservadora / intermedia' : 'Conservative / intermediate menopausal titration';
     if (strengthMg <= 20) return isEs ? 'Meseta terapéutica estándar (fase folicular media)' : 'Standard therapeutic mid-follicular plateau';
     if (strengthMg <= 25) return isEs ? 'Dosis plena y preservación de densidad ósea' : 'Full therapeutic dose & bone mineral preservation';
-    return isEs ? 'Supresión vasomotora y menopausia quirúrgica' : 'High-clearance titration / surgical menopause';
+    if (strengthMg <= 37.5) return isEs ? 'Menopausia quirúrgica / alto aclaramiento (vigilar E2)' : 'Surgical menopause / high clearance (monitor E2)';
+    return isEs ? 'Dosis alta: osteopenia/vasomotor refractario (vigilar E2)' : 'High-dose: refractory vasomotor/osteopenia (monitor E2)';
   }
 
   if (family === 'biest') {
@@ -147,14 +177,14 @@ function resolveDefaultPelletRole(family, strengthMg, rawRole, targetGender, isE
     if (strengthMg <= 12.5) return isEs ? 'Titulación ultrabaja / sensibilidad femenina' : 'Ultra-low titration / female sensitive';
     if (strengthMg <= 25) return isEs ? 'Dosis fisiológica conservadora femenina' : 'Conservative female physiological dose';
     if (strengthMg <= 50) return isEs ? 'Soporte androgénico estándar en BHRT femenina' : 'Standard female BHRT androgen support';
-    if (strengthMg <= 87.5) return isEs ? 'Titulación fraccionada masculina / máximo femenino' : 'Male fractional titration / upper female therapeutic';
-    if (strengthMg <= 137.5) return isEs ? 'Dosis primaria estándar en TRT masculina' : 'Primary male TRT androgen building block';
-    return isEs ? 'Reemplazo androgénico masculino de alto requerimiento' : 'High-output male TRT androgen replacement';
+    if (strengthMg <= 87.5) return isEs ? 'Titulación fraccionada masculina (stack multi-pellet)' : 'Male fractional TRT titration (multi-pellet)';
+    if (strengthMg <= 137.5) return isEs ? 'Bloque unitario primario en TRT masculina' : 'Primary male TRT androgen building block';
+    return isEs ? 'Bloque unitario TRT masculina de alto requerimiento' : 'High-output male TRT androgen building block';
   }
 
   if (family === 'progesterone') {
-    if (strengthMg <= 50) return isEs ? 'Protección endometrial estándar y balance lúteo' : 'Standard endometrial protection & luteal balance';
-    return isEs ? 'Soporte progestagénico de alta densidad' : 'High-density bioidentical progesterone support';
+    if (strengthMg <= 50) return isEs ? 'Soporte lúteo y neuroesteroideo (adyuvante SQ)' : 'Luteal & neurosteroid support (adjunctive SQ)';
+    return isEs ? 'Alta carga P4 (útero intacto requiere P4 oral)' : 'High-density P4 support (intact uterus needs oral P4)';
   }
 
   if (family === 'synergy') {
@@ -166,33 +196,37 @@ function resolveDefaultPelletRole(family, strengthMg, rawRole, targetGender, isE
   return isEs ? 'Formulación endocrina subcutánea' : 'Subcutaneous endocrine formulation';
 }
 
-function resolvePelletSerumWindow(family, strengthMg, rawSerum, isEs) {
-  if (rawSerum && rawSerum !== '-' && rawSerum !== 'N/A') {
-    return rawSerum;
-  }
+function resolvePelletSerumWindow(family, strengthMg, rawSerum, targetGender, isEs) {
   if (family === 'instrument') return isEs ? 'Instrumental Estéril' : 'Surgical Instrument';
-  if (family === 'gestrinone') return isEs ? 'E2 20-40 pg/mL (supresión)' : 'E2 20-40 pg/mL (suppressed)';
-  if (family === 'biest') return '40 - 90 pg/mL';
-  if (family === 'estrogen') return '50 - 110 pg/mL';
-  if (family === 'progesterone') return '5 - 15 ng/mL';
-  if (family === 'synergy') return '500 - 900 ng/dL (E2 < 30 pg/mL)';
-  if (family === 'androgen') {
-    return strengthMg >= 62.5 ? '400 - 850 ng/dL' : '150 - 350 ng/dL';
+  if (family === 'gestrinone') return isEs ? 'E2 20 - 40 pg/mL (supresión)' : 'E2 20 - 40 pg/mL (suppressed)';
+  if (family === 'biest') return '40 - 100 pg/mL';
+  if (family === 'estrogen') {
+    if (strengthMg >= 30) return isEs ? '80 - 200 pg/mL (vigilar E2)' : '80 - 200 pg/mL (monitor E2)';
+    return '50 - 150 pg/mL';
   }
-  return '400 - 850 ng/dL';
+  if (family === 'progesterone') return '5 - 15 ng/mL';
+  if (family === 'synergy') return '500 - 900 ng/dL (E2 20 - 35 pg/mL)';
+  if (family === 'androgen') {
+    if (targetGender === 'female' || strengthMg <= 50) return '100 - 200 ng/dL';
+    return '500 - 900 ng/dL';
+  }
+  if (rawSerum && rawSerum !== '-' && rawSerum !== 'N/A') return rawSerum;
+  return '500 - 900 ng/dL';
 }
 
-function resolvePelletDuration(family, strengthMg, rawDur, isEs) {
+function resolvePelletDuration(family, strengthMg, rawDur, targetGender, isEs) {
   if (family === 'instrument') return isEs ? 'Monouso Estéril' : 'Single Use Sterile';
-  const base = String(rawDur || '').trim();
-  let val = base;
-  if (!val || val === '-') {
-    if (family === 'estrogen' || family === 'biest') val = '4.5 - 6 mo';
-    else if (family === 'progesterone') val = '3 - 5 mo';
-    else if (family === 'gestrinone') val = '4 - 6 mo';
-    else if (family === 'synergy') val = '5 - 6 mo';
-    else val = strengthMg >= 62.5 ? '5 - 6 mo' : '3.5 - 5 mo';
+  let val = '';
+  if (family === 'estrogen' || family === 'biest') val = '4.5 - 6 months';
+  else if (family === 'progesterone') val = '3 - 5 months';
+  else if (family === 'gestrinone') val = '4 - 6 months';
+  else if (family === 'synergy') val = '4.5 - 6 months';
+  else if (family === 'androgen') {
+    val = (targetGender === 'female' || strengthMg <= 50) ? '3.5 - 5 months' : '4.5 - 6 months';
+  } else {
+    val = String(rawDur || '').trim() || '4.5 - 6 months';
   }
+
   if (!isEs) return val.replace(/\bmo\b/gi, 'months');
   return val
     .replace(/\bto\b/gi, 'a')
@@ -204,10 +238,12 @@ function resolvePelletDuration(family, strengthMg, rawDur, isEs) {
 export function resolveHormonePelletClinicalProfile(pellet = {}, { isEs = false } = {}) {
   const family = classifyHormonePelletFamily(pellet);
   const strengthMg = parsePelletStrengthMg(pellet);
+  const anastrozoleMg = parseSecondaryAnastrozoleMg(pellet);
   const trocarSize = resolveTrocarDiameter(family, strengthMg, pellet.trocarSize || pellet.strength);
   const role = resolveDefaultPelletRole(
     family,
     strengthMg,
+    anastrozoleMg,
     pellet.role || pellet.clinicalBrief || '',
     pellet.targetGender,
     isEs
@@ -216,12 +252,14 @@ export function resolveHormonePelletClinicalProfile(pellet = {}, { isEs = false 
     family,
     strengthMg,
     pellet.targetSerum || pellet.galenicSpecs?.targetSerumLevel || '',
+    pellet.targetGender,
     isEs
   );
   const duration = resolvePelletDuration(
     family,
     strengthMg,
     pellet.duration || pellet.galenicSpecs?.releaseDuration || '',
+    pellet.targetGender,
     isEs
   );
   const isNpLabs =
@@ -238,6 +276,7 @@ export function resolveHormonePelletClinicalProfile(pellet = {}, { isEs = false 
   return {
     family,
     strengthMg,
+    anastrozoleMg,
     trocarSize,
     role,
     targetSerum,
@@ -246,13 +285,17 @@ export function resolveHormonePelletClinicalProfile(pellet = {}, { isEs = false 
   };
 }
 
-export function enrichAndOrderPellets(items = [], { isEs = false } = {}) {
-  const enriched = (items || []).map((item) => {
+import { filterActivePublicPellets } from '../supplierSanitizer.js';
+
+export function enrichAndOrderPellets(items = [], { isEs = false, excludeInactiveNpLabs = true } = {}) {
+  const sourceItems = excludeInactiveNpLabs ? filterActivePublicPellets(items) : (items || []);
+  const enriched = sourceItems.map((item) => {
     const profile = resolveHormonePelletClinicalProfile(item, { isEs });
     return {
       ...item,
       hormoneFamily: profile.family,
       strengthMg: profile.strengthMg,
+      anastrozoleMg: profile.anastrozoleMg,
       trocarSize: profile.trocarSize,
       resolvedRole: profile.role,
       targetSerum: profile.targetSerum,
@@ -266,6 +309,7 @@ export function enrichAndOrderPellets(items = [], { isEs = false } = {}) {
     const fb = FAMILY_ORDER.indexOf(b.hormoneFamily);
     if (fa !== fb) return (fa === -1 ? 99 : fa) - (fb === -1 ? 99 : fb);
     if (a.strengthMg !== b.strengthMg) return a.strengthMg - b.strengthMg;
+    if (a.anastrozoleMg !== b.anastrozoleMg) return a.anastrozoleMg - b.anastrozoleMg;
     return String(a.name || '').localeCompare(String(b.name || ''));
   });
 

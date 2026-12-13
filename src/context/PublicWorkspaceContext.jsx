@@ -186,14 +186,30 @@ export function PublicWorkspaceProvider({ children }) {
     });
   }, []);
 
-  // Automatically record visited catalog / pricing / monograph routes
+  // Automatically record visited catalog / pricing / monograph routes & preserve active lang in URL
   useEffect(() => {
     if (!hydrated) return;
     const meta = deriveRouteLabel(pathname);
     if (meta) {
       addRecentItem({ href: pathname, ...meta });
     }
-  }, [pathname, hydrated, addRecentItem]);
+    if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        const urlLang = (url.searchParams.get('lang') || '').toLowerCase();
+        if (['en', 'es'].includes(urlLang)) {
+          if (urlLang !== state.lang) {
+            setState((prev) => (prev.lang === urlLang ? prev : { ...prev, lang: urlLang }));
+          }
+        } else if (state.lang === 'es') {
+          url.searchParams.set('lang', 'es');
+          window.history.replaceState({}, '', url.toString());
+        }
+      } catch {
+        // ignore URL errors
+      }
+    }
+  }, [pathname, hydrated, addRecentItem, state.lang]);
 
   const setCurrency = useCallback((newCur) => {
     if (!newCur) return;

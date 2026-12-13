@@ -922,11 +922,7 @@ export default function PublicLabelsAppClient({
     <div
       className="public-label-studio-root"
       style={embedded ? {
-        minHeight: 'calc(100vh - 68px)',
-        borderRadius: '12px',
-        border: '1px solid #e2e8f0',
-        overflow: 'hidden',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)'
+        width: '100%',
       } : undefined}
     >
       {!embedded && !isStudioFocus && (
@@ -946,10 +942,10 @@ export default function PublicLabelsAppClient({
           ]}
         />
       )}
-      {!isStudioFocus && <PharmacyOpsWorkspaceBar lang={lang} />}
-      {(patientQueue.length > 0 || embedded) && (
+      {!embedded && !isStudioFocus && <PharmacyOpsWorkspaceBar lang={lang} />}
+      {patientQueue.length > 0 && (
       <LabelsHeader
-        hideTopChrome={!embedded}
+        hideTopChrome={true}
         searchBoxRef={searchBoxRef}
         searchInputRef={searchInputRef}
         searchQuery={searchQuery}
@@ -1071,7 +1067,7 @@ export default function PublicLabelsAppClient({
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
-          ...(embedded || isStudioFocus ? { paddingBottom: !embedded ? '5.5rem' : '48px' } : {}),
+          ...(isStudioFocus && !embedded ? { paddingBottom: '5.5rem' } : {}),
         }}
       >
         {(() => {
@@ -1126,6 +1122,8 @@ export default function PublicLabelsAppClient({
             globalUnprintedCount={globalUnprintedCount}
             worklistSourceCount={worklistSource.length}
             onResetFilters={handleResetWorklistFilters}
+            embedded={embedded}
+            kioskHref={activeCode ? `/labels?rx=${encodeURIComponent(activeCode)}&edit=true&lang=${lang}` : '/labels'}
           />
         ) : isLoadingRx ? (
           <LabelsWorkspaceSkeleton isEs={isEs} />

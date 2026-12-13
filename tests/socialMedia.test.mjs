@@ -157,9 +157,9 @@ test('extractClinicalTakeaways extracts up to 3 points and respects explicit tak
   assert.match(auto[0], /^Mechanism:/);
 });
 
-test('getB2BNextStepForCategory routes hormonal to pellets and longevity to 24genetics', () => {
+test('getB2BNextStepForCategory routes hormonal to pellets and longevity to Discover', () => {
   assert.equal(getB2BNextStepForCategory('hormonal', true).href, '/pricing/pellets');
-  assert.equal(getB2BNextStepForCategory('longevity', false).href, '/pricing/24genetics');
+  assert.equal(getB2BNextStepForCategory('longevity', false).href, '/discover');
 });
 
 test('deriveEvidenceLevel classifies RCT, observational, and mechanistic articles', () => {

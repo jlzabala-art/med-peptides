@@ -213,6 +213,20 @@ const drawerStyleViolations = [
 });
 console.log(`Drawer inline <style>    : ${drawerStyleViolations.length} (enforced = 0)`);
 
+// 8. Admin tabs must never duplicate PanelShell/PortalLayout chrome
+const adminDir = path.join(ROOT, 'src/components/admin');
+const adminChromeDupes = [];
+if (fs.existsSync(adminDir)) {
+  const adminFiles = walk(adminDir);
+  for (const f of adminFiles) {
+    const content = fs.readFileSync(f, 'utf8');
+    if (/(PublicUnifiedHeader|PublicUnifiedFooter|PharmacyOpsWorkspaceBar|AtlasAiFooterBar)/.test(content)) {
+      adminChromeDupes.push(path.relative(ROOT, f));
+    }
+  }
+}
+console.log(`Admin chrome duplicates  : ${adminChromeDupes.length} (enforced = 0)`);
+
 let failed = false;
 
 if (dupes.length > 0) {
@@ -265,6 +279,12 @@ if (firestoreUiImports.length > MAX_FIRESTORE_UI_IMPORTS) {
 if (drawerStyleViolations.length > 0) {
   console.error('❌ Inline <style> tag found inside canonical drawer shell (use src/styles/gcp-drawer.css):');
   drawerStyleViolations.forEach((x) => console.error('  -', x));
+  failed = true;
+}
+
+if (adminChromeDupes.length > 0) {
+  console.error('❌ Duplicate PanelShell header/footer chrome found in src/components/admin/:');
+  adminChromeDupes.forEach((x) => console.error('  -', x));
   failed = true;
 }
 

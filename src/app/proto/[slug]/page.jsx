@@ -1,4 +1,6 @@
 import React from 'react';
+import { PricingVisibilityProvider } from '@/context/PricingVisibilityContext';
+import { isBlogReferral } from '@/utils/blogReferral';
 import { notFound } from 'next/navigation';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { sanitizePublicProtocol } from '../../../repositories/publicDataSanitizer';
@@ -365,7 +367,7 @@ export async function generateMetadata({ params, searchParams }) {
   };
 }
 
-export default async function PublicProtocolRoute({ params }) {
+async function PublicProtocolRouteInner({ params }) {
   const resolvedParams = await params;
   const slug = resolvedParams?.slug;
   const protocol = await getPublicProtocol(slug);
@@ -402,5 +404,16 @@ export default async function PublicProtocolRoute({ params }) {
       )}
       <PublicProtocolPage protocol={protocol} slug={slug} baseUrl={BASE_URL} similarProtocols={similarProtocols} />
     </>
+  );
+}
+
+// Blog referrals (?from=blog) never display prices or order controls
+export default async function PublicProtocolRoute(props) {
+  const resolvedSearch = await props.searchParams;
+  const content = await PublicProtocolRouteInner(props);
+  return (
+    <PricingVisibilityProvider hidden={isBlogReferral(resolvedSearch)}>
+      {content}
+    </PricingVisibilityProvider>
   );
 }

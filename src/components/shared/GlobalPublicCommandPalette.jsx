@@ -71,10 +71,10 @@ export default function GlobalPublicCommandPalette({ controlledOpen, onControlle
   const router = useRouter();
   const pathname = usePathname() || '/';
   const { recentItems } = useAtlasContext();
-  const { user, userProfile } = useAuth() || {};
+  const { user, userProfile, activeRole } = useAuth() || {};
   const { is } = useRoleAccess();
   const isAdminUser = is('admin');
-  const roleHome = getRoleHome(userProfile);
+  const roleHome = getRoleHome(userProfile, activeRole);
   const isEs = typeof document !== 'undefined' && document.documentElement?.lang === 'es';
 
   const resolveDefaultScope = (path, adminFlag) => {

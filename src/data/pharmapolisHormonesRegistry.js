@@ -149,7 +149,7 @@ export function getPharmapolisHormonesCatalog() {
         packSize: `${pack} · ${str}`,
         presentation: `${preparation} (${pack})`,
         supplierId: 'supplier-pharmapolis',
-        supplierName: 'Pharmapolis Compounding Pharmacy (Bulgaria)',
+        supplierName: 'European EU GMP Compounding Facility',
         costCurrency: 'EUR',
         costPriceEur: pEur,
         price_eur: pEur,
@@ -188,8 +188,8 @@ export function getPharmapolisHormonesCatalog() {
       brand: 'pharmapolis',
       supplierId: 'supplier-pharmapolis',
       supplierIds: ['supplier-pharmapolis', 'supplier-nplabs'],
-      supplierName: 'Pharmapolis Compounding Pharmacy (Bulgaria EU GMP)',
-      country: 'BG',
+      supplierName: 'European EU GMP Compounding Facility',
+      country: 'EU',
       track: 'hormones',
       subTrack: category.startsWith('C.') ? 'pellets' : 'bhrt',
       category,
@@ -198,7 +198,7 @@ export function getPharmapolisHormonesCatalog() {
       volume: `${pack} · ${strengthRangeLabel}`,
       presentation: `${pack} (${allStrengths.length} ${allStrengths.length === 1 ? 'strength' : 'strengths'})`,
       keyActives: `${preparation} — Available strengths: ${allStrengths.join(', ')}`,
-      clinicalFocus: `EU GMP compounded ${preparation} (${pack}) manufactured by Pharmapolis (Bulgaria). ${tierSummaryParts.join(' | ')}. Price includes VAT.`,
+      clinicalFocus: `EU GMP compounded ${preparation} (${pack}) produced in Europe by certified GMP compounding facilities. ${tierSummaryParts.join(' | ')}. Price includes VAT.`,
       applicationTip: `Select any of the ${allStrengths.length} standardized strengths (${allStrengths.join(', ')}) when prescribing.`,
       costCurrency: 'EUR',
       costPriceEur: baseEur,
@@ -220,7 +220,7 @@ export function getPharmapolisHormonesCatalog() {
       isProfessional: true,
       status: 'published',
       isActive: true,
-      stockStatus: 'Compounded to Order (EU GMP Bulgaria)',
+      stockStatus: 'Compounded to Order (EU GMP Facility)',
     };
   });
 }

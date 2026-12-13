@@ -453,9 +453,15 @@ export default function CompendiumHubClient({
     if (typeof window === 'undefined') return;
     const portalUrl = `${window.location.origin}/pricing/compendium?lang=${lang}&currency=${currency}`;
     const pdfUrl = `${window.location.origin}${directPdfPath}`;
+    const volNamesEs = { peptides: 'Vol. I Péptidos 10R', pens: 'Vol. II Plumas 3 mL', pellets: 'Vol. III Pellets Hormonales EU GMP' };
+    const volNamesEn = { peptides: 'Vol. I 10R Peptides', pens: 'Vol. II 3 mL Pens', pellets: 'Vol. III EU GMP Hormone Pellets' };
+    const isSingleVol = activeVolume && activeVolume !== 'all';
+    const scopeLabel = isSingleVol
+      ? (isEs ? volNamesEs[activeVolume] : volNamesEn[activeVolume])
+      : (isEs ? 'Compendio Clínico 3-en-1 de Atlas Health (Péptidos Clínicos 10R, Plumas Multidosis 3 mL y Pellets Hormonales EU GMP)' : 'Atlas Health 3-in-1 Clinical Compendium (10R Lyophilized Peptides, 3 mL Multi-Dose Pens, and EU GMP Hormone Pellets)');
     const msg = isEs
-      ? `Hola,\n\nAquí tienes el Compendio Clínico 3-en-1 de Atlas Health (Péptidos Clínicos 10R, Plumas Multidosis 3 mL y Pellets Hormonales EU GMP) con fichas técnicas, posología y tarifas Ex-Works en ${currency}:\n\nPortal interactivo con los 3 catálogos:\n${portalUrl}\n\nDescarga directa del PDF unificado (3 dossiers en 1):\n${pdfUrl}\n\nQuedo a tu disposición para cualquier ajuste o pedido.`
-      : `Hello,\n\nSharing the unified Atlas Health 3-in-1 Clinical Compendium (10R Lyophilized Peptides, 3 mL Multi-Dose Pens, and EU GMP Hormone Pellets) with EXW fees in ${currency}:\n\nInteractive 3-Volume Portal:\n${portalUrl}\n\nDirect 3-in-1 PDF Download:\n${pdfUrl}\n\nLet me know if you need batch CoAs or any adjustment.`;
+      ? `Hola,\n\nAquí tienes ${isSingleVol ? `el formulario ${scopeLabel} de Atlas Health` : `el ${scopeLabel}`} con fichas técnicas, posología y tarifas Ex-Works en ${currency}:\n\nPortal interactivo:\n${portalUrl}\n\nDescarga directa del PDF:\n${pdfUrl}\n\nQuedo a tu disposición para cualquier ajuste o pedido.`
+      : `Hello,\n\nSharing ${isSingleVol ? `the Atlas Health ${scopeLabel} formulary` : `the unified ${scopeLabel}`} with EXW fees in ${currency}:\n\nInteractive Portal:\n${portalUrl}\n\nDirect PDF Download:\n${pdfUrl}\n\nLet me know if you need batch CoAs or any adjustment.`;
     try {
       await navigator.clipboard.writeText(msg);
       setCopiedPitch(true);
@@ -728,6 +734,7 @@ export default function CompendiumHubClient({
               initialPeptides={initialPeptides}
               initialPens={initialPens}
               initialPellets={initialPellets}
+              initialVolume={activeVolume}
               currency={currency}
               lang={lang}
             />
@@ -782,7 +789,15 @@ export default function CompendiumHubClient({
         actions={
           <PricingHeroActions
             isEs={isEs}
-            pdfLabel={isEs ? 'Compendio PDF' : '3-in-1 PDF'}
+            pdfLabel={
+              activeVolume === 'peptides'
+                ? 'PDF Vol. I'
+                : activeVolume === 'pens'
+                  ? 'PDF Vol. II'
+                  : activeVolume === 'pellets'
+                    ? 'PDF Vol. III'
+                    : (isEs ? 'Compendio PDF' : '3-in-1 PDF')
+            }
             onOpenPdf={() => setIsCompendiumModalOpen(true)}
             onCopyLink={copyShareUrl}
             copiedLink={copiedPageUrl}

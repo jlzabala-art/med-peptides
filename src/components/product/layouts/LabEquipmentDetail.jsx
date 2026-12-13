@@ -28,6 +28,7 @@ import { useAuth } from '@/context/AuthContext';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { convertCurrency, formatCurrency } from '@/constants/fxRates';
 import { getTelstarEquipmentBySlug, TELSTAR_2027_MODELS } from '@/data/telstarLyophilizersRegistry';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import './LabEquipmentDetail.css';
 
 export default function LabEquipmentDetail({
@@ -36,6 +37,7 @@ export default function LabEquipmentDetail({
   baseUrl = 'https://www.atlashealth-services.com',
 }) {
   const { isAdmin } = useAuth();
+  const hidePricing = useHidePricing();
   const workspace = usePublicWorkspace?.() || null;
   const isEs = workspace?.lang === 'es';
 
@@ -379,6 +381,7 @@ export default function LabEquipmentDetail({
                 )}
               </div>
 
+              {!hidePricing && (
               <div className="telstar-price-panel">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                   <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase' }}>
@@ -424,6 +427,7 @@ export default function LabEquipmentDetail({
                   </button>
                 </div>
               </div>
+              )}
             </div>
           </section>
 
@@ -494,7 +498,7 @@ export default function LabEquipmentDetail({
                         className={`telstar-option-pill ${isSel ? 'is-selected' : ''}`}
                       >
                         <span>{v.label} <code style={{ fontSize: '0.72rem', color: '#5f6368' }}>[{v.sku}]</code></span>
-                        <span style={{ fontWeight: 700 }}>{v.onRequest ? (isEs ? 'Consultar' : 'On request') : formatEurAs(v.listPriceEur)}</span>
+                        {!hidePricing && <span style={{ fontWeight: 700 }}>{v.onRequest ? (isEs ? 'Consultar' : 'On request') : formatEurAs(v.listPriceEur)}</span>}
                       </button>
                     );
                   })}
@@ -516,7 +520,7 @@ export default function LabEquipmentDetail({
                         className={`telstar-option-pill ${isSel ? 'is-selected' : ''}`}
                       >
                         <span>{p.model} <code style={{ fontSize: '0.72rem', color: '#5f6368' }}>[{p.sku}]</code></span>
-                        <span style={{ fontWeight: 700 }}>{Number(p.listPriceEur || 0) === 0 ? (isEs ? 'Incluida' : 'Included') : formatEurAs(p.listPriceEur)}</span>
+                        {!hidePricing && <span style={{ fontWeight: 700 }}>{Number(p.listPriceEur || 0) === 0 ? (isEs ? 'Incluida' : 'Included') : formatEurAs(p.listPriceEur)}</span>}
                       </button>
                     );
                   })}
@@ -538,7 +542,7 @@ export default function LabEquipmentDetail({
                         className={`telstar-option-pill ${isSel ? 'is-selected' : ''}`}
                       >
                         <span>{c.model} <code style={{ fontSize: '0.72rem', color: '#5f6368' }}>[{c.sku}]</code></span>
-                        <span style={{ fontWeight: 700 }}>{c.onRequest ? 'On request' : formatEurAs(c.listPriceEur)}</span>
+                        {!hidePricing && <span style={{ fontWeight: 700 }}>{c.onRequest ? 'On request' : formatEurAs(c.listPriceEur)}</span>}
                       </button>
                     );
                   })}
@@ -563,7 +567,7 @@ export default function LabEquipmentDetail({
                           {isSel && <CheckCircle2 size={14} color="#1a73e8" />}
                           <span>{o.model}</span>
                         </span>
-                        <span style={{ fontWeight: 700 }}>{o.onRequest ? 'On req.' : formatEurAs(o.listPriceEur)}</span>
+                        {!hidePricing && <span style={{ fontWeight: 700 }}>{o.onRequest ? 'On req.' : formatEurAs(o.listPriceEur)}</span>}
                       </button>
                     );
                   })}
@@ -580,7 +584,7 @@ export default function LabEquipmentDetail({
                           {isSel && <CheckCircle2 size={14} color="#1a73e8" />}
                           <span>[Service] {s.model}</span>
                         </span>
-                        <span style={{ fontWeight: 700 }}>{s.onRequest ? 'On req.' : formatEurAs(s.listPriceEur)}</span>
+                        {!hidePricing && <span style={{ fontWeight: 700 }}>{s.onRequest ? 'On req.' : formatEurAs(s.listPriceEur)}</span>}
                       </button>
                     );
                   })}
@@ -588,6 +592,7 @@ export default function LabEquipmentDetail({
               </div>
             </div>
 
+            {!hidePricing && (
             <div className="telstar-config-summary">
               <div>
                 <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#1967d2', textTransform: 'uppercase' }}>
@@ -617,6 +622,7 @@ export default function LabEquipmentDetail({
                 </button>
               </div>
             </div>
+            )}
           </section>
 
           {/* Section 3: Factory Options */}

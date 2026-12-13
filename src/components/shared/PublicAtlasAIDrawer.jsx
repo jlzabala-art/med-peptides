@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { trackSearchClick } from '@/services/algoliaInsights';
-import { buildBlogWelcomeMessage, ATLAS_CATALOG_TOPICS } from './atlasDrawerHelpers';
+import { buildBlogWelcomeMessage, ATLAS_CATALOG_TOPICS, resolvePublicAtlasLink } from './atlasDrawerHelpers';
 import {
   Sparkles,
   Send,
@@ -718,7 +718,8 @@ export default function PublicAtlasAIDrawer({
         const linkMatch = chunk.match(/^\[([^\]]+)\]\(\/([^)]+)\)$/);
         if (linkMatch) {
           const label = linkMatch[1];
-          const href = '/' + linkMatch[2];
+          const href = resolvePublicAtlasLink('/' + linkMatch[2]);
+          if (!href) return label;
           return (
             <a
               key={cIdx}
@@ -947,8 +948,8 @@ export default function PublicAtlasAIDrawer({
     if (!txt) return null;
     // Sanitize markdown links: preserve only safe internal public platform routes, strip external or private links
     const sanitized = txt.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
-      const isSafePublic = /^\/(proto(\/.*)?|p(\/.*)?|pricing(\/.*)?|compounding|blog(\/.*)?|discover|contact|catalog|calculator|what-are-peptides)(\?.*)?$/.test(url);
-      return isSafePublic ? `[${label}](${url})` : label;
+      const href = resolvePublicAtlasLink(url);
+      return href ? `[${label}](${href})` : label;
     });
     const rawLines = sanitized.split('\n').map(l => l.trim()).filter(Boolean);
 
