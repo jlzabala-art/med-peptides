@@ -9,6 +9,7 @@ import FlaskConical from 'lucide-react/dist/esm/icons/flask-conical';
 import QrCode from 'lucide-react/dist/esm/icons/qr-code';
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import CopyableId from '../../ui/CopyableId';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function DoctorCockpitHeader({
   doctorMeta,
@@ -20,6 +21,8 @@ export default function DoctorCockpitHeader({
   onOpenQuickPatient,
   onOpenQrInvite,
 }) {
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   return (
     <div
       style={{
@@ -115,7 +118,7 @@ export default function DoctorCockpitHeader({
             }}
           >
             <UserPlus size={16} />
-            <span>+ Alta Exprés Paciente (15s)</span>
+            <span>{isEs ? '+ Alta Exprés Paciente (15s)' : '+ Quick Add Patient (15s)'}</span>
           </button>
 
           <button
@@ -140,7 +143,11 @@ export default function DoctorCockpitHeader({
             }}
           >
             <Plus size={16} />
-            <span>{showBuilder ? 'Cerrar Receta' : 'Nueva Prescripción'}</span>
+            <span>
+              {showBuilder
+                ? (isEs ? 'Cerrar Receta' : 'Close Prescription')
+                : (isEs ? 'Nueva Prescripción' : 'New Prescription')}
+            </span>
           </button>
         </div>
       </div>
@@ -177,7 +184,7 @@ export default function DoctorCockpitHeader({
           }}
         >
           <QrCode size={15} color="#38bdf8" />
-          <span>📲 QR Sala de Espera / WhatsApp</span>
+          <span>{isEs ? 'QR Sala de Espera / WhatsApp' : 'Waiting Room QR / WhatsApp'}</span>
         </button>
 
         <button
@@ -201,7 +208,7 @@ export default function DoctorCockpitHeader({
           }}
         >
           <Stethoscope size={15} />
-          <span>Directorio Pacientes (Con/Sin nosotros)</span>
+          <span>{isEs ? 'Directorio Pacientes (Con/Sin nosotros)' : 'Patient Directory (In/Out Network)'}</span>
         </button>
 
         <button
@@ -225,7 +232,7 @@ export default function DoctorCockpitHeader({
           }}
         >
           <Pill size={15} />
-          <span>Mis Prescripciones & Envíos</span>
+          <span>{isEs ? 'Mis Prescripciones & Envíos' : 'My Prescriptions & Shipments'}</span>
         </button>
 
         <button
@@ -249,7 +256,7 @@ export default function DoctorCockpitHeader({
           }}
         >
           <FlaskConical size={15} />
-          <span>Protocolos Validados</span>
+          <span>{isEs ? 'Protocolos Validados' : 'Validated Protocols'}</span>
         </button>
       </div>
     </div>

@@ -21,9 +21,12 @@ import DoctorCuratedProductsSection from './overview/DoctorCuratedProductsSectio
 import QuickPatientDrawer from './QuickPatientDrawer';
 import DoctorQrInviteModal from './modals/DoctorQrInviteModal';
 import UniversalOrderBuilder from '../shared/order-builder/UniversalOrderBuilder';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patients = [] }) {
   const { activePermissions } = useAuth();
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const queryClient = useQueryClient();
   const clinicalLogs = activePermissions?.clinicalLogs ?? true;
   const [selectedPatient, setSelectedPatient] = useState('');
@@ -108,7 +111,9 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
       {showOrderBuilder && (
         <Card style={{ padding: '1.25rem', border: '2px solid #0d9488' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', paddingBottom: '0.5rem', borderBottom: '1px solid #e2e8f0' }}>
-            <span style={{ fontWeight: 800, color: '#0f172a' }}>Nueva Prescripción con Fórmula Seleccionada</span>
+            <span style={{ fontWeight: 800, color: '#0f172a' }}>
+              {isEs ? 'Nueva Prescripción con Fórmula Seleccionada' : 'New Prescription with Selected Formula'}
+            </span>
             <button onClick={() => setShowOrderBuilder(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem' }}>✕</button>
           </div>
           <UniversalOrderBuilder
@@ -125,10 +130,12 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '1rem' }}>
           <div>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-              Recomendación Clínica Directa a Paciente
+              {isEs ? 'Recomendación Clínica Directa a Paciente' : 'Direct Clinical Recommendation to Patient'}
             </h3>
             <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-              Envía pautas personalizadas o notas clínicas directamente al expediente del paciente
+              {isEs
+                ? 'Envía pautas personalizadas o notas clínicas directamente al expediente del paciente'
+                : 'Send personalized dosing plans or clinical notes directly to the patient chart'}
             </p>
           </div>
 
@@ -151,7 +158,7 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
               }}
             >
               <QrCode size={14} color="#0d9488" />
-              <span>QR Autoinscripción</span>
+              <span>{isEs ? 'QR Autoinscripción' : 'Self-Enrollment QR'}</span>
             </button>
 
             <button
@@ -172,7 +179,7 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
               }}
             >
               <UserPlus size={14} />
-              <span>+ Alta Exprés</span>
+              <span>{isEs ? '+ Alta Exprés' : '+ Quick Add Patient'}</span>
             </button>
           </div>
         </div>
@@ -188,7 +195,9 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
             }}
           >
             <p style={{ margin: '0 0 1rem', fontSize: '0.88rem', color: '#64748b' }}>
-              Aún no tienes pacientes asignados en tu consulta. Da de alta al primero en 15 segundos o comparte tu enlace de autoinscripción.
+              {isEs
+                ? 'Aún no tienes pacientes asignados en tu consulta. Da de alta al primero en 15 segundos o comparte tu enlace de autoinscripción.'
+                : 'You do not have patients assigned in your practice yet. Add your first patient in 15 seconds or share your self-enrollment link.'}
             </p>
             <button
               type="button"
@@ -204,25 +213,27 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
                 cursor: 'pointer',
               }}
             >
-              + Dar de Alta a Mi Primer Paciente (15s)
+              {isEs ? '+ Dar de Alta a Mi Primer Paciente (15s)' : '+ Add My First Patient (15s)'}
             </button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-                Seleccionar Paciente de tu Consulta
+                {isEs ? 'Seleccionar Paciente de tu Consulta' : 'Select Practice Patient'}
               </label>
               <select
                 value={selectedPatient}
                 onChange={e => setSelectedPatient(e.target.value)}
                 style={{ width: '100%', maxWidth: '480px', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.88rem', outline: 'none' }}
               >
-                <option value=''>— Selecciona un paciente —</option>
+                <option value=''>{isEs ? '— Selecciona un paciente —' : '— Select a patient —'}</option>
                 {activePatients.map(p => (
                   <option key={p.id} value={p.id}>
                     {[p.firstName, p.lastName].filter(Boolean).join(' ') || p.name || p.email}
-                    {p.patientType === 'external_practice' ? ' (Consulta Propia)' : ' (Prescripción Activa)'}
+                    {p.patientType === 'external_practice'
+                      ? (isEs ? ' (Consulta Propia)' : ' (Private Practice)')
+                      : (isEs ? ' (Prescripción Activa)' : ' (Active Prescription)')}
                   </option>
                 ))}
               </select>
@@ -232,30 +243,34 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1.25rem', marginTop: '0.5rem' }}>
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', backgroundColor: '#f8fafc', padding: '1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                   <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#003666', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Plus size={16} /> Nueva Recomendación para {selName}
+                    <Plus size={16} /> {isEs ? `Nueva Recomendación para ${selName}` : `New Recommendation for ${selName}`}
                   </div>
                   <input
-                    placeholder="Título (Ej. Protocolo Reparación Tisular y Cuero Cabelludo)"
+                    placeholder={isEs ? 'Título (Ej. Protocolo Reparación Tisular y Cuero Cabelludo)' : 'Title (e.g., Tissue Repair & Scalp Protocol)'}
                     value={form.title}
                     onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                     required
                     style={inputStyle}
                   />
                   <input
-                    placeholder="Péptidos / Fórmulas (Separados por coma, Ej. GHK-Cu 50mg, Zinc-Thymulin)"
+                    placeholder={isEs ? 'Péptidos / Fórmulas (Separados por coma, Ej. GHK-Cu 50mg, Zinc-Thymulin)' : 'Peptides / Formulas (comma-separated, e.g., GHK-Cu 50mg, Zinc-Thymulin)'}
                     value={form.peptides}
                     onChange={e => setForm(f => ({ ...f, peptides: e.target.value }))}
                     style={inputStyle}
                   />
                   <textarea
-                    placeholder="Instrucciones de posología y notas clínicas para el paciente..."
+                    placeholder={isEs ? 'Instrucciones de posología y notas clínicas para el paciente...' : 'Dosing instructions and clinical notes for the patient...'}
                     value={form.notes}
                     onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                     style={{ ...inputStyle, minHeight: '80px', resize: 'vertical' }}
                   />
 
                   {mutation.isError && <div style={{ color: '#dc2626', fontSize: '0.82rem' }}>{mutation.error.message}</div>}
-                  {mutation.isSuccess && <div style={{ color: '#16a34a', fontSize: '0.82rem', fontWeight: 700 }}>✓ Recomendación guardada con éxito en el expediente del paciente.</div>}
+                  {mutation.isSuccess && (
+                    <div style={{ color: '#16a34a', fontSize: '0.82rem', fontWeight: 700 }}>
+                      {isEs ? '✓ Recomendación guardada con éxito en el expediente del paciente.' : '✓ Recommendation saved to patient chart.'}
+                    </div>
+                  )}
 
                   <button
                     type="submit"
@@ -276,20 +291,20 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
                     }}
                   >
                     {mutation.isPending ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
-                    <span>{mutation.isPending ? 'Guardando...' : 'Guardar Recomendación'}</span>
+                    <span>{mutation.isPending ? (isEs ? 'Guardando...' : 'Saving...') : (isEs ? 'Guardar Recomendación' : 'Save Recommendation')}</span>
                   </button>
                 </form>
 
                 {/* Recommendation History */}
                 <div>
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.75rem' }}>
-                    Historial de Recomendaciones de este Paciente
+                    {isEs ? 'Historial de Recomendaciones de este Paciente' : 'Recommendation History for This Patient'}
                   </h4>
                   {recLoading ? (
-                    <Spinner text="Cargando recomendaciones..." />
+                    <Spinner text={isEs ? 'Cargando recomendaciones...' : 'Loading recommendations...'} />
                   ) : recs.length === 0 ? (
                     <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '8px', fontSize: '0.82rem', color: '#64748b' }}>
-                      No hay recomendaciones previas registradas para este paciente.
+                      {isEs ? 'No hay recomendaciones previas registradas para este paciente.' : 'No prior recommendations recorded for this patient.'}
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

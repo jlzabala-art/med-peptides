@@ -20,10 +20,13 @@ import {
 } from '@/lib/icons';
 
 import { useRoleAccess } from '../../hooks/useRoleAccess';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function DoctorPatientsTab({ doctorId, doctorMeta, onStartPrescription }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const [activeCohort, setActiveCohort] = useState('all');
   const [patientScopeFilter, setPatientScopeFilter] = useState('all'); // 'all' | 'rx_active' | 'external'
   const [isQuickDrawerOpen, setIsQuickDrawerOpen] = useState(false);
@@ -42,12 +45,12 @@ export default function DoctorPatientsTab({ doctorId, doctorMeta, onStartPrescri
   }, [searchParams]);
 
   const COHORT_TABS = [
-    { id: 'all', fullLabel: '🌐 Todos los Pacientes', shortLabel: '🌐 Todos', color: '#003666' },
-    { id: 'rx_active', fullLabel: '🧬 Con Prescripción Activa', shortLabel: '🧬 Prescripción', color: '#059669' },
-    { id: 'external', fullLabel: '🩺 Solo Consulta Propia', shortLabel: '🩺 Consulta Propia', color: '#0d9488' },
-    { id: 'genomics', fullLabel: '🔬 Análisis Genéticos (Nutrigen)', shortLabel: '🔬 Genética', color: '#0284c7' },
-    { id: 'peptides', fullLabel: '🧪 Cohorte Péptidos', shortLabel: '🧪 Péptidos', color: '#4338ca' },
-    { id: 'supplements', fullLabel: '💊 Suplementación', shortLabel: '💊 Suplementos', color: '#7c3aed' },
+    { id: 'all', fullLabel: isEs ? '🌐 Todos los Pacientes' : 'All Patients', shortLabel: isEs ? '🌐 Todos' : 'All', color: '#003666' },
+    { id: 'rx_active', fullLabel: isEs ? '🧬 Con Prescripción Activa' : 'Active Prescriptions', shortLabel: isEs ? '🧬 Prescripción' : 'Active Rx', color: '#059669' },
+    { id: 'external', fullLabel: isEs ? '🩺 Solo Consulta Propia' : 'Private Practice Only', shortLabel: isEs ? '🩺 Consulta Propia' : 'Private Practice', color: '#0d9488' },
+    { id: 'genomics', fullLabel: isEs ? '🔬 Análisis Genéticos (Nutrigen)' : 'Genomic Analysis (Nutrigen)', shortLabel: isEs ? '🔬 Genética' : 'Genomics', color: '#0284c7' },
+    { id: 'peptides', fullLabel: isEs ? '🧪 Cohorte Péptidos' : 'Peptide Cohort', shortLabel: isEs ? '🧪 Péptidos' : 'Peptides', color: '#4338ca' },
+    { id: 'supplements', fullLabel: isEs ? '💊 Suplementación' : 'Supplementation', shortLabel: isEs ? '💊 Suplementos' : 'Supplements', color: '#7c3aed' },
   ];
 
   return (
@@ -141,10 +144,12 @@ export default function DoctorPatientsTab({ doctorId, doctorMeta, onStartPrescri
           </div>
           <div>
             <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a', display: 'block' }}>
-              Gestión Integral de Pacientes
+              {isEs ? 'Gestión Integral de Pacientes' : 'Comprehensive Patient Management'}
             </span>
             <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
-              Pacientes con prescripciones activas o consultas privadas independientes
+              {isEs
+                ? 'Pacientes con prescripciones activas o consultas privadas independientes'
+                : 'Patients with active prescriptions or independent private consultations'}
             </span>
           </div>
         </div>
@@ -170,7 +175,7 @@ export default function DoctorPatientsTab({ doctorId, doctorMeta, onStartPrescri
             }}
           >
             <QrCode size={15} color="#0d9488" />
-            <span>QR / Magic Link Autoinscripción</span>
+            <span>{isEs ? 'QR / Magic Link Autoinscripción' : 'QR / Self-Enrollment Magic Link'}</span>
           </button>
 
           <button
@@ -194,7 +199,7 @@ export default function DoctorPatientsTab({ doctorId, doctorMeta, onStartPrescri
             }}
           >
             <UserPlus size={16} />
-            <span>+ Alta Exprés (15s)</span>
+            <span>{isEs ? '+ Alta Exprés (15s)' : '+ Quick Add Patient (15s)'}</span>
           </button>
         </div>
       </div>
@@ -222,12 +227,16 @@ export default function DoctorPatientsTab({ doctorId, doctorMeta, onStartPrescri
           viewMode="doctor"
           title={
             activeCohort === 'rx_active'
-              ? 'Pacientes con Prescripción Activa'
+              ? (isEs ? 'Pacientes con Prescripción Activa' : 'Patients with Active Prescriptions')
               : activeCohort === 'external'
-              ? 'Pacientes en Consulta Propia'
-              : 'Directorio Completo de Pacientes'
+              ? (isEs ? 'Pacientes en Consulta Propia' : 'Private Practice Patients')
+              : (isEs ? 'Directorio Completo de Pacientes' : 'Complete Patient Directory')
           }
-          subtitle="Historial clínico, notas y estado de tratamientos activos o de consulta independiente."
+          subtitle={
+            isEs
+              ? 'Historial clínico, notas y estado de tratamientos activos o de consulta independiente.'
+              : 'Clinical history, notes, and status of active prescriptions or private consultations.'
+          }
           readOnly={false}
           scopeFilter={activeCohort}
         />

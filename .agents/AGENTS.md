@@ -741,6 +741,11 @@ El footer sticky del bottom sheet SIEMPRE debe tener:
 - **Estado UI en Zustand sin Contextos duplicados**: La gestión global de cajones (`useUIStore.openDrawer/closeDrawer`) y tema (`useThemeStore`) vive en Zustand con wrappers de compatibilidad sin estado propio; los stores de contexto clínico (`clinicalContextStore` y `useActiveClinicalStore`) se mantienen sincronizados bidireccionalmente.
 - **Ratchet Firestore-in-UI (`scripts/audit-golden-rules.mjs` + `eslint.config.js`)**: Está prohibido introducir nuevos imports directos de `firebase/firestore` en `src/components/` y `src/templates/` (límite auditado ≤ `124`, y `0` en primitivas canónicas UI/Product/Pricing). Todo acceso nuevo se realiza vía `src/repositories/` o rutas API.
 
+## 79. Integridad de Idioma Único y Cero "Spanglish" Hardcodeado (Golden Rule)
+- **Inglés (`en`) como idioma único por defecto (SSOT)**: Todos los portales (`Admin`, `Doctor`, `Patient`, `Wholesaler`, `Labels` y rutas públicas) deben renderizar el 100% de sus etiquetas, botones, placeholders, filtros, badges y catálogos en inglés cuando `lang === 'en'`.
+- **Prohibido hardcodear texto en español en JSX o catálogos**: Todo texto en español debe vivir en `src/locales/es/`, en módulos `*I18n.js` o en ramas explícitas `isEs` (`lang === 'es'`) obtenidas mediante `useSyncedLanguage()` (`src/hooks/useSyncedLanguage.js`) o `useTranslation()`.
+- **Control en CI (`scripts/audit-golden-rules.mjs`)**: Los módulos remediados (Ola 1+) mantienen `0` fugas permitidas, y un ratchet global bloquea cualquier incremento de archivos con strings en español fuera de i18n.
+
 
 
 

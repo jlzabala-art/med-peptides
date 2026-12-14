@@ -227,6 +227,86 @@ if (fs.existsSync(adminDir)) {
 }
 console.log(`Admin chrome duplicates  : ${adminChromeDupes.length} (enforced = 0)`);
 
+// 9. Single-Language Integrity & Zero Hardcoded Spanish UI Ratchet (Rule #79)
+const SPANISH_UI_LEAK_RE = /\b(Nueva Prescripci[oó]n|Alta Expr[eé]s|Formulario Cl[ií]nico|Sin Paciente Asignado|Sin Doctor Asignado|Depuraci[oó]n|Directorio Pacientes|Mis Prescripciones|Protocolos Validados|Buscar por|Indicaci[oó]n Cl[ií]nica|Enfoque cl[ií]nico|Todas las Especialidades|Sala de Espera|Guardar cambios|Completamente Asignadas|Cerrar sesi[oó]n|Seleccionar paciente)\b/i;
+
+const OLA1_STRICT_FILES = new Set([
+  'src/data/doctorSpecialtyCatalog.js',
+  'src/components/doctor/overview/DoctorCockpitHeader.jsx',
+  'src/components/doctor/overview/DoctorCuratedProductsSection.jsx',
+  'src/components/doctor/DoctorPatientsTab.jsx',
+  'src/components/doctor/DoctorRecommendationsTab.jsx',
+  'src/components/doctor/QuickPatientDrawer.jsx',
+  'src/components/shared/UniversalPrescriptionsTable.jsx',
+  'src/components/shared/GcpUserBadge.jsx',
+  'src/components/prescription/PrescriptionStatusQuickAction.jsx',
+  'src/components/prescription/DoctorRxSwitcherModal.jsx',
+  'src/components/prescription/PatientRxSwitcherModal.jsx',
+  'src/app/labels/components/QuickManualRxModal.jsx',
+]);
+
+function scanHardcodedSpanishLeaks(rel, content) {
+  if (
+    rel.startsWith('src/locales/') ||
+    /i18n/i.test(rel) ||
+    !(rel.startsWith('src/components/') || rel.startsWith('src/app/') || rel === 'src/data/doctorSpecialtyCatalog.js')
+  ) {
+    return [];
+  }
+  const lines = content.split('\n');
+  const hits = [];
+  let esBlockDepth = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (esBlockDepth > 0) {
+      for (const ch of line) {
+        if (ch === '{') esBlockDepth++;
+        else if (ch === '}') esBlockDepth--;
+      }
+      continue;
+    }
+
+    if (/^\s*es\s*:\s*\{/.test(line)) {
+      esBlockDepth = 0;
+      for (const ch of line) {
+        if (ch === '{') esBlockDepth++;
+        else if (ch === '}') esBlockDepth--;
+      }
+      continue;
+    }
+
+    if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
+    if (/^\s*es\s*:/.test(line) || /\bisEs\b|\blang\s*===?\s*['"]es['"]/.test(line)) continue;
+
+    // Also skip multi-line `isEs ? '...' : '...'` continuation lines (previous 2 lines contain `isEs ?` or `lang === 'es'`)
+    const prevContext = `${lines[i - 2] || ''}\n${lines[i - 1] || ''}`;
+    if (/\bisEs\s*\?|\blang\s*===?\s*['"]es['"]\s*\?/.test(prevContext)) continue;
+
+    const m = line.match(SPANISH_UI_LEAK_RE);
+    if (m) hits.push(`${rel}:${i + 1} (${m[0]})`);
+  }
+  return hits;
+}
+
+const spanishLeakFiles = [];
+const ola1Violations = [];
+for (const file of srcFiles) {
+  const rel = path.relative(ROOT, file);
+  const hits = scanHardcodedSpanishLeaks(rel, fs.readFileSync(file, 'utf8'));
+  if (hits.length > 0) {
+    spanishLeakFiles.push(rel);
+    if (OLA1_STRICT_FILES.has(rel)) {
+      ola1Violations.push(...hits);
+    }
+  }
+}
+const MAX_SPANISH_LEAK_FILES = 18;
+console.log(`Ola 1 i18n strict files  : ${ola1Violations.length} (enforced = 0)`);
+console.log(`Hardcoded ES UI files    : ${spanishLeakFiles.length} (ratchet <= ${MAX_SPANISH_LEAK_FILES})`);
+
 let failed = false;
 
 if (dupes.length > 0) {
@@ -285,6 +365,18 @@ if (drawerStyleViolations.length > 0) {
 if (adminChromeDupes.length > 0) {
   console.error('❌ Duplicate PanelShell header/footer chrome found in src/components/admin/:');
   adminChromeDupes.forEach((x) => console.error('  -', x));
+  failed = true;
+}
+
+if (ola1Violations.length > 0) {
+  console.error('❌ Hardcoded Spanish UI found in Ola 1 remediated modules (Rule #79):');
+  ola1Violations.forEach((x) => console.error('  -', x));
+  failed = true;
+}
+
+if (spanishLeakFiles.length > MAX_SPANISH_LEAK_FILES) {
+  console.error(`❌ Hardcoded Spanish UI ratchet exceeded (${spanishLeakFiles.length} > ${MAX_SPANISH_LEAK_FILES}):`);
+  spanishLeakFiles.forEach((x) => console.error('  -', x));
   failed = true;
 }
 

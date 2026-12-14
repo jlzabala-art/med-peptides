@@ -19,6 +19,7 @@ import {
 import { patientRepository } from '../../repositories/patientRepository';
 import notifier from '../../services/NotificationService';
 import { useQueryClient } from '@tanstack/react-query';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function QuickPatientDrawer({
   isOpen,
@@ -28,6 +29,8 @@ export default function QuickPatientDrawer({
   onPatientCreated,
   onStartPrescriptionAfterCreate,
 }) {
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -102,7 +105,11 @@ export default function QuickPatientDrawer({
         actorRole: 'doctor',
       });
 
-      notifier.success(`Paciente ${fullName} registrado con éxito.`);
+      notifier.success(
+        isEs
+          ? `Paciente ${fullName} registrado con éxito.`
+          : `Patient ${fullName} registered successfully.`
+      );
 
       // Invalidate relevant React Query caches
       queryClient.invalidateQueries({ queryKey: ['doctorPatients'] });
@@ -214,10 +221,10 @@ export default function QuickPatientDrawer({
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
-                Alta Exprés de Paciente
+                {isEs ? 'Alta Exprés de Paciente' : 'Quick Add Patient'}
               </h3>
               <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b' }}>
-                15 segundos • Para tu consulta propia o prescripción activa
+                {isEs ? '15 segundos • Para tu consulta propia o prescripción activa' : '15 seconds • For your private practice or active prescription'}
               </p>
             </div>
           </div>
@@ -252,7 +259,7 @@ export default function QuickPatientDrawer({
           {/* Patient Relationship Scope Selector */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-              Relación con el Paciente
+              {isEs ? 'Relación con el Paciente' : 'Patient Relationship'}
             </label>
             <div
               style={{
@@ -284,11 +291,13 @@ export default function QuickPatientDrawer({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Stethoscope size={16} color={formData.patientType === 'external_practice' ? '#0d9488' : '#64748b'} />
                   <span style={{ fontSize: '0.82rem', fontWeight: 800, color: formData.patientType === 'external_practice' ? '#0d9488' : '#334155' }}>
-                    Consulta Propia
+                    {isEs ? 'Consulta Propia' : 'Private Practice'}
                   </span>
                 </div>
                 <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Tu paciente externo (sin pedidos en RegenPept por ahora).
+                  {isEs
+                    ? 'Tu paciente externo (sin pedidos en RegenPept por ahora).'
+                    : 'Your private clinic patient (no Atlas orders yet).'}
                 </span>
               </button>
 
@@ -315,11 +324,13 @@ export default function QuickPatientDrawer({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Pill size={16} color={formData.patientType === 'regenpept_rx' ? '#003666' : '#64748b'} />
                   <span style={{ fontSize: '0.82rem', fontWeight: 800, color: formData.patientType === 'regenpept_rx' ? '#003666' : '#334155' }}>
-                    Prescripción RegenPept
+                    {isEs ? 'Prescripción Atlas' : 'Atlas Prescription'}
                   </span>
                 </div>
                 <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Para preparar y dispensar recetas de péptidos o fórmulas.
+                  {isEs
+                    ? 'Para preparar y dispensar recetas de péptidos o fórmulas.'
+                    : 'For preparing and dispensing peptide or compounded prescriptions.'}
                 </span>
               </button>
             </div>
@@ -329,12 +340,12 @@ export default function QuickPatientDrawer({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                Nombre *
+                {isEs ? 'Nombre *' : 'First Name *'}
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ej. Carlos"
+                placeholder={isEs ? 'Ej. Carlos' : 'e.g., Sarah'}
                 value={formData.firstName}
                 onChange={(e) => handleChange('firstName', e.target.value)}
                 className="quick-patient-input"
@@ -342,11 +353,11 @@ export default function QuickPatientDrawer({
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                Apellidos
+                {isEs ? 'Apellidos' : 'Last Name'}
               </label>
               <input
                 type="text"
-                placeholder="Ej. Méndez"
+                placeholder={isEs ? 'Ej. Méndez' : 'e.g., Mitchell'}
                 value={formData.lastName}
                 onChange={(e) => handleChange('lastName', e.target.value)}
                 className="quick-patient-input"
@@ -358,13 +369,13 @@ export default function QuickPatientDrawer({
           <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                WhatsApp / Teléfono *
+                {isEs ? 'WhatsApp / Teléfono *' : 'WhatsApp / Phone *'}
               </label>
               <div style={{ position: 'relative' }}>
                 <Phone size={15} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '13px' }} />
                 <input
                   type="tel"
-                  placeholder="+34 600 000 000"
+                  placeholder="+971 50 000 0000"
                   value={formData.phone}
                   onChange={(e) => handleChange('phone', e.target.value)}
                   className="quick-patient-input"
@@ -375,13 +386,13 @@ export default function QuickPatientDrawer({
 
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                Email (Opcional)
+                {isEs ? 'Email (Opcional)' : 'Email (Optional)'}
               </label>
               <div style={{ position: 'relative' }}>
                 <Mail size={15} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '13px' }} />
                 <input
                   type="email"
-                  placeholder="paciente@email.com"
+                  placeholder={isEs ? 'paciente@email.com' : 'patient@email.com'}
                   value={formData.email}
                   onChange={(e) => handleChange('email', e.target.value)}
                   className="quick-patient-input"
@@ -395,7 +406,7 @@ export default function QuickPatientDrawer({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                Fecha de Nacimiento
+                {isEs ? 'Fecha de Nacimiento' : 'Date of Birth'}
               </label>
               <input
                 type="date"
@@ -407,7 +418,7 @@ export default function QuickPatientDrawer({
 
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                Género
+                {isEs ? 'Género' : 'Sex / Gender'}
               </label>
               <select
                 value={formData.gender}
@@ -415,9 +426,9 @@ export default function QuickPatientDrawer({
                 className="quick-patient-input"
                 style={{ cursor: 'pointer' }}
               >
-                <option value="female">Femenino</option>
-                <option value="male">Masculino</option>
-                <option value="other">Otro / No especificado</option>
+                <option value="female">{isEs ? 'Femenino' : 'Female'}</option>
+                <option value="male">{isEs ? 'Masculino' : 'Male'}</option>
+                <option value="other">{isEs ? 'Otro / No especificado' : 'Other / Unspecified'}</option>
               </select>
             </div>
           </div>
@@ -425,7 +436,7 @@ export default function QuickPatientDrawer({
           {/* Objective / Quick Tags */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
-              Objetivo Principal de Salud
+              {isEs ? 'Objetivo Principal de Salud' : 'Primary Health Goal'}
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               {QUICK_GOALS.map((goal) => {
@@ -457,11 +468,13 @@ export default function QuickPatientDrawer({
           {/* Clinical Notes */}
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-              Motivo de Consulta / Notas Rápidas
+              {isEs ? 'Motivo de Consulta / Notas Rápidas' : 'Reason for Consultation / Quick Notes'}
             </label>
             <textarea
               rows={2}
-              placeholder="Ej. Consulta por caída de cabello difusa post-estrés. Recomendar protocolo tricología."
+              placeholder={isEs
+                ? 'Ej. Consulta por caída de cabello difusa post-estrés. Recomendar protocolo tricología.'
+                : 'e.g., Post-stress diffuse hair shedding. Recommend trichology protocol.'}
               value={formData.notes}
               onChange={(e) => handleChange('notes', e.target.value)}
               style={{
@@ -529,7 +542,7 @@ export default function QuickPatientDrawer({
               }}
             >
               <CheckCircle size={15} />
-              <span>{isSubmitting ? 'Guardando...' : 'Guardar Paciente'}</span>
+              <span>{isSubmitting ? (isEs ? 'Guardando...' : 'Saving...') : (isEs ? 'Guardar Paciente' : 'Save Patient')}</span>
             </button>
 
             <button
@@ -552,7 +565,7 @@ export default function QuickPatientDrawer({
                 boxShadow: '0 2px 8px rgba(13, 148, 136, 0.25)',
               }}
             >
-              <span>Guardar & Prescribir</span>
+              <span>{isEs ? 'Guardar & Prescribir' : 'Save & Prescribe'}</span>
               <ArrowRight size={15} />
             </button>
           </div>

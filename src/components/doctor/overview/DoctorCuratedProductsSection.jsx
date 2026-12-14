@@ -16,15 +16,23 @@ import {
   Stethoscope,
   FlaskConical
 } from '@/lib/icons';
-import { MEDICAL_SPECIALTIES, CURATED_PRODUCTS } from '../../../data/doctorSpecialtyCatalog';
+import {
+  MEDICAL_SPECIALTIES,
+  CURATED_PRODUCTS,
+  localizeSpecialty,
+  localizeCuratedProduct,
+} from '../../../data/doctorSpecialtyCatalog';
 import StatusBadge from '../../ui/StatusBadge';
 import CopyableId from '../../ui/CopyableId';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function DoctorCuratedProductsSection({
   doctorSpecialty = 'Dermatologist & Trichologist',
   onQuickPrescribe,
   onOpenMonograph,
 }) {
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   // Determine default specialty based on doctor profile
   const initialSpecialty = useMemo(() => {
     const s = (doctorSpecialty || '').toLowerCase();
@@ -44,8 +52,13 @@ export default function DoctorCuratedProductsSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductForModal, setSelectedProductForModal] = useState(null);
 
+  const localizedSpecialties = useMemo(
+    () => MEDICAL_SPECIALTIES.map((spec) => localizeSpecialty(spec, lang)),
+    [lang]
+  );
+
   const filteredProducts = useMemo(() => {
-    return CURATED_PRODUCTS.filter((item) => {
+    return CURATED_PRODUCTS.map((item) => localizeCuratedProduct(item, lang)).filter((item) => {
       const matchesSpecialty = activeSpecialty === 'all' || item.specialtyId === activeSpecialty;
       if (!matchesSpecialty) return false;
 
@@ -58,9 +71,9 @@ export default function DoctorCuratedProductsSection({
         item.categoryName.toLowerCase().includes(q)
       );
     });
-  }, [activeSpecialty, searchQuery]);
+  }, [activeSpecialty, searchQuery, lang]);
 
-  const currentSpecialtyMeta = MEDICAL_SPECIALTIES.find((s) => s.id === activeSpecialty) || MEDICAL_SPECIALTIES[0];
+  const currentSpecialtyMeta = localizedSpecialties.find((s) => s.id === activeSpecialty) || localizedSpecialties[0];
 
   return (
     <div
@@ -142,7 +155,7 @@ export default function DoctorCuratedProductsSection({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                Formulario Clínico Curado por Especialidad
+                {isEs ? 'Formulario Clínico Curado por Especialidad' : 'Curated Clinical Formulary by Specialty'}
               </h3>
               <span
                 style={{
@@ -155,11 +168,13 @@ export default function DoctorCuratedProductsSection({
                   border: '1px solid #bae6fd',
                 }}
               >
-                1-Click Prescriptions
+                {isEs ? 'Prescripción 1-Clic' : '1-Click Prescriptions'}
               </span>
             </div>
             <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#64748b' }}>
-              Fórmulas avaladas por literatura clínica, con dosificación estándar preconfigurada para tu consulta
+              {isEs
+                ? 'Fórmulas avaladas por literatura clínica, con dosificación estándar preconfigurada para tu consulta'
+                : 'Literature-backed clinical formulas with pre-configured standard dosing for your practice'}
             </p>
           </div>
         </div>
@@ -169,7 +184,7 @@ export default function DoctorCuratedProductsSection({
           <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '10px' }} />
           <input
             type="text"
-            placeholder="Buscar por molécula o indicación..."
+            placeholder={isEs ? 'Buscar por molécula o indicación...' : 'Search by molecule or indication...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
@@ -204,9 +219,9 @@ export default function DoctorCuratedProductsSection({
           onClick={() => setActiveSpecialty('all')}
           className={`specialty-chip-btn ${activeSpecialty === 'all' ? 'is-active' : ''}`}
         >
-          <span>🌐 Todas las Especialidades</span>
+          <span>{isEs ? '🌐 Todas las Especialidades' : 'All Specialties'}</span>
         </button>
-        {MEDICAL_SPECIALTIES.map((spec) => {
+        {localizedSpecialties.map((spec) => {
           const isActive = activeSpecialty === spec.id;
           return (
             <button
@@ -238,7 +253,7 @@ export default function DoctorCuratedProductsSection({
         >
           <Info size={15} color={currentSpecialtyMeta.badgeColor} style={{ flexShrink: 0 }} />
           <span>
-            <strong>Enfoque clínico:</strong> {currentSpecialtyMeta.description}
+            <strong>{isEs ? 'Enfoque clínico:' : 'Clinical Focus:'}</strong> {currentSpecialtyMeta.description}
           </span>
         </div>
       )}
@@ -310,7 +325,7 @@ export default function DoctorCuratedProductsSection({
                 }}
               >
                 <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-                  🎯 Indicación Clínica Principal:
+                  {isEs ? '🎯 Indicación Clínica Principal:' : 'Primary Clinical Indication:'}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: '#1e293b', lineHeight: 1.35 }}>
                   {product.clinicalIndication}
@@ -323,7 +338,7 @@ export default function DoctorCuratedProductsSection({
                   <Pill size={12} color="#0d9488" />
                 </div>
                 <span style={{ fontSize: '0.75rem', color: '#334155' }}>
-                  <strong>Pauta sugerida:</strong> {product.standardDose}
+                  <strong>{isEs ? 'Pauta sugerida:' : 'Standard Dose:'}</strong> {product.standardDose}
                 </span>
               </div>
             </div>
@@ -359,7 +374,7 @@ export default function DoctorCuratedProductsSection({
                 }}
               >
                 <Zap size={13} />
-                <span>Prescribir 1-Clic</span>
+                <span>{isEs ? 'Prescribir 1-Clic' : '1-Click Prescribe'}</span>
               </button>
 
               <button
@@ -384,7 +399,7 @@ export default function DoctorCuratedProductsSection({
                 }}
               >
                 <BookOpen size={13} />
-                <span>Monografía</span>
+                <span>{isEs ? 'Monografía' : 'Monograph'}</span>
               </button>
             </div>
           </div>
@@ -436,7 +451,7 @@ export default function DoctorCuratedProductsSection({
             >
               <div>
                 <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#93c5fd', fontWeight: 800 }}>
-                  Ficha Técnica & Evidencia Clínica
+                  {isEs ? 'Ficha Técnica & Evidencia Clínica' : 'Technical Dossier & Clinical Evidence'}
                 </span>
                 <h3 style={{ margin: '2px 0 0', fontSize: '1.15rem', fontWeight: 900 }}>
                   {selectedProductForModal.name}
@@ -469,35 +484,45 @@ export default function DoctorCuratedProductsSection({
               }}
             >
               <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>Presentación & Pureza</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>
+                  {isEs ? 'Presentación & Pureza' : 'Presentation & Purity'}
+                </div>
                 <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
-                  {selectedProductForModal.format} • Pureza HPLC ≥ 99.2%
+                  {selectedProductForModal.format} • {isEs ? 'Pureza HPLC ≥ 99.2%' : 'HPLC Purity ≥ 99.2%'}
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>¿Por qué lo recomendamos a tu especialidad?</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>
+                  {isEs ? '¿Por qué lo recomendamos a tu especialidad?' : 'Why Recommended for Your Specialty'}
+                </div>
                 <div style={{ fontSize: '0.85rem', color: '#1e293b', marginTop: '2px', lineHeight: 1.4 }}>
                   {selectedProductForModal.whyRecommended}
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>Protocolo de Posología y Vía de Administración</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>
+                  {isEs ? 'Protocolo de Posología y Vía de Administración' : 'Dosing Protocol & Route of Administration'}
+                </div>
                 <div style={{ fontSize: '0.85rem', color: '#0f172a', fontWeight: 600, marginTop: '2px' }}>
                   {selectedProductForModal.posologyDetails}
                 </div>
               </div>
 
               <div style={{ backgroundColor: '#f0fdf4', padding: '10px 12px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#16a34a' }}>💡 Perla de Adherencia Clínica:</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#16a34a' }}>
+                  {isEs ? '💡 Perla de Adherencia Clínica:' : 'Clinical Adherence Tip:'}
+                </div>
                 <div style={{ fontSize: '0.80rem', color: '#14532d', marginTop: '2px' }}>
                   {selectedProductForModal.complianceTip}
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>Literatura y Ensayos Clínicos Indexados</div>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b' }}>
+                  {isEs ? 'Literatura y Ensayos Clínicos Indexados' : 'Indexed Literature & Clinical Trials'}
+                </div>
                 <a
                   href={selectedProductForModal.pubMedUrl}
                   target="_blank"
@@ -513,7 +538,11 @@ export default function DoctorCuratedProductsSection({
                     marginTop: '4px',
                   }}
                 >
-                  <span>Consultar artículo en PubMed ({selectedProductForModal.evidenceBadge})</span>
+                  <span>
+                    {isEs
+                      ? `Consultar artículo en PubMed (${selectedProductForModal.evidenceBadge})`
+                      : `View PubMed Reference (${selectedProductForModal.evidenceBadge})`}
+                  </span>
                   <ExternalLink size={13} />
                 </a>
               </div>
@@ -545,7 +574,7 @@ export default function DoctorCuratedProductsSection({
                   cursor: 'pointer',
                 }}
               >
-                Cerrar
+                {isEs ? 'Cerrar' : 'Close'}
               </button>
 
               <button
@@ -571,7 +600,7 @@ export default function DoctorCuratedProductsSection({
                 }}
               >
                 <Zap size={14} />
-                <span>Prescribir Esta Fórmula (1-Clic)</span>
+                <span>{isEs ? 'Prescribir Esta Fórmula (1-Clic)' : 'Prescribe This Formula (1-Click)'}</span>
               </button>
             </div>
           </div>

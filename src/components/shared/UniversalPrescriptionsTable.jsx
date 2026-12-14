@@ -43,8 +43,11 @@ import { usePharmacyLabels } from '../../hooks/usePharmacyLabels';
 import PrescriptionPreview from '../prescription/preview/PrescriptionPreview';
 import ZohoApiMatcherModal from '../admin/prescriptions/ZohoApiMatcherModal';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function UniversalPrescriptionsTable({ doctorId, patientId, readOnly = false, hideHeader = false, title = 'Prescriptions', subtitle = 'System of record for all patient prescriptions and recommendations.', serverKPIs, enableAskAtlas = false, initialData }) {
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const { openDrawer } = useDrawer();
   const { openLabels, LabelsModal } = usePharmacyLabels();
   const [selectedItem, setSelectedItem] = useState(null);
@@ -862,13 +865,13 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
         patMap.set(name, name);
       }
     });
-    const opts = [{ label: 'All Patients', value: '' }];
-    opts.push({ label: '⚠️ Sin Paciente Asignado (Depuración)', value: '__unassigned__' });
+    const opts = [{ label: isEs ? 'Todos los Pacientes' : 'All Patients', value: '' }];
+    opts.push({ label: isEs ? '⚠️ Sin Paciente Asignado (Depuración)' : '⚠️ Unassigned Patient (Cleanup)', value: '__unassigned__' });
     Array.from(patMap.keys()).sort().forEach(p => {
       opts.push({ label: p, value: p });
     });
     return opts;
-  }, [displayPrescriptions]);
+  }, [displayPrescriptions, isEs]);
 
   // GCP UX Standard Filter Dimensions (Attached directly to GlobalSearchBar)
   const filterOptions = useMemo(() => [
@@ -892,10 +895,10 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
       value: assignmentFilter,
       onChange: (val) => updateUrlParam('assignment', val),
       options: [
-        { label: 'All Assignments', value: '' },
-        { label: '⚠️ Sin Paciente Asignado (Depuración)', value: 'unassigned_patient' },
-        { label: '⚠️ Sin Doctor Asignado (Depuración)', value: 'unassigned_doctor' },
-        { label: '✓ Completamente Asignadas', value: 'assigned' }
+        { label: isEs ? 'Todas las Asignaciones' : 'All Assignments', value: '' },
+        { label: isEs ? '⚠️ Sin Paciente Asignado (Depuración)' : '⚠️ Unassigned Patient (Cleanup)', value: 'unassigned_patient' },
+        { label: isEs ? '⚠️ Sin Doctor Asignado (Depuración)' : '⚠️ Unassigned Doctor (Cleanup)', value: 'unassigned_doctor' },
+        { label: isEs ? '✓ Completamente Asignadas' : '✓ Fully Assigned', value: 'assigned' }
       ]
     },
     {
@@ -978,7 +981,7 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
         { label: 'Manual Entry', value: 'manual' }
       ]
     }
-  ], [workspaceFilter, activeWsRxIds.length, assignmentFilter, rangeFilter, typeFilter, statusFilter, doctorFilter, patientFilter, sourceFilter, doctorOptions, patientOptions, updateUrlParam]);
+  ], [workspaceFilter, activeWsRxIds.length, assignmentFilter, rangeFilter, typeFilter, statusFilter, doctorFilter, patientFilter, sourceFilter, doctorOptions, patientOptions, updateUrlParam, isEs]);
 
   const activeChips = useMemo(() => {
     const chips = [];
@@ -987,9 +990,9 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
     }
     if (assignmentFilter) {
       const assignMap = {
-        'unassigned_patient': '⚠️ Sin Paciente Asignado',
-        'unassigned_doctor': '⚠️ Sin Doctor Asignado',
-        'assigned': '✓ Completamente Asignadas'
+        'unassigned_patient': isEs ? '⚠️ Sin Paciente Asignado' : '⚠️ Unassigned Patient',
+        'unassigned_doctor': isEs ? '⚠️ Sin Doctor Asignado' : '⚠️ Unassigned Doctor',
+        'assigned': isEs ? '✓ Completamente Asignadas' : '✓ Fully Assigned'
       };
       chips.push({
         key: 'assignment',
@@ -1009,7 +1012,9 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
       chips.push({ key: 'doctor', label: 'Doctor', value: doctorFilter, onRemove: () => updateUrlParam('doctor', '') });
     }
     if (patientFilter) {
-      const pLabel = patientFilter === '__unassigned__' ? '⚠️ Sin Paciente Asignado' : patientFilter;
+      const pLabel = patientFilter === '__unassigned__'
+        ? (isEs ? '⚠️ Sin Paciente Asignado' : '⚠️ Unassigned Patient')
+        : patientFilter;
       chips.push({ key: 'patient', label: 'Patient', value: pLabel, onRemove: () => updateUrlParam('patient', '') });
     }
     if (typeFilter) {
