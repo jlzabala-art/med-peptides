@@ -335,7 +335,7 @@ export async function POST(request) {
     try {
       // Notification for Doctor
       await adminDb.collection('notifications').add({
-        message: `🔄 Ciclo de Renovación #${newCode}: Nueva prescripción de reposición emitida para ${patientName}. Finalización prevista: ${exhaustionDateStr}.`,
+        message: `Refill Cycle #${newCode}: New refill prescription issued for ${patientName}. Expected completion: ${exhaustionDateStr}.`,
         type: 'prescription_refill',
         prescriptionId: newRxId,
         prescriptionCode: newCode,
@@ -350,7 +350,7 @@ export async function POST(request) {
       // Notification for Patient
       if (origData.patientId) {
         await adminDb.collection('notifications').add({
-          message: `Tu reposición médica #${newCode} ha sido preparada por Atlas Health. Próxima fecha de revisión: ${confirmedNextRefillDate}.`,
+          message: `Your medical refill #${newCode} has been prepared by Atlas Health. Next review date: ${confirmedNextRefillDate}.`,
           type: 'patient_prescription_refill',
           prescriptionId: newRxId,
           prescriptionCode: newCode,

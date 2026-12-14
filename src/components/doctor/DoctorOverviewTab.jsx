@@ -46,9 +46,12 @@ import DoctorSharedInfoWidget from './DoctorSharedInfoWidget';
 import { DoctorCockpitHeader, DoctorKpiMetricsGrid, DoctorRecentActivityFeed } from './overview';
 import CopyableId from '../ui/CopyableId';
 import { DoctorContext } from '../../templates/DoctorDashboard';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function DoctorOverviewTab({ doctorId: propDoctorId, doctorMeta: propDoctorMeta, patients = [], onNavigate }) {
   const { t } = useTranslation();
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const context = React.useContext(DoctorContext) || {};
   const isSimulatingDrErdmann = context.isSimulatingDrErdmann || propDoctorId === 'dr-hanieh-erdmann';
   const doctorId = propDoctorId || context.doctorId || (isSimulatingDrErdmann ? 'dr-hanieh-erdmann' : '');
@@ -153,10 +156,12 @@ export default function DoctorOverviewTab({ doctorId: propDoctorId, doctorMeta: 
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
-                    {t('doctor.overview.builder_form', 'Nueva Prescripción Médica')}
+                    {t('doctor.overview.builder_form', isEs ? 'Nueva Prescripción Médica' : 'New Medical Prescription')}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                    {prefilledItems ? 'Fórmula preseleccionada desde el catálogo curado' : 'Genera órdenes personalizadas de péptidos o fórmulas magistrales'}
+                    {prefilledItems
+                      ? (isEs ? 'Fórmula preseleccionada desde el catálogo curado' : 'Pre-selected formula from curated clinical formulary')
+                      : (isEs ? 'Genera órdenes personalizadas de péptidos o fórmulas magistrales' : 'Generate custom peptide orders or compounded formulations')}
                   </div>
                 </div>
               </div>
@@ -190,11 +195,11 @@ export default function DoctorOverviewTab({ doctorId: propDoctorId, doctorMeta: 
         </div>
       )}
 
-      {/* ⭐ FORMULARIO CLÍNICO CURADO POR ESPECIALIDAD MÉDICA */}
+      {/* Curated Clinical Formulary by Medical Specialty */}
       <DoctorCuratedProductsSection
         doctorSpecialty={doctorMeta?.specialty || (isSimulatingDrErdmann ? 'German Board Certified Specialist Dermatologist & Trichologist' : 'Specialist Practice')}
         onQuickPrescribe={handle1ClickPrescribe}
-        onOpenMonograph={(prod) => notifier.info(`Abriendo monografía de ${prod.name}`)}
+        onOpenMonograph={(prod) => notifier.info(isEs ? `Abriendo monografía de ${prod.name}` : `Opening monograph for ${prod.name}`)}
       />
 
       {/* 🧬 UNIFIED CLINICAL & DISPENSING LIFECYCLE HUB (Prescriptions Timeline) */}

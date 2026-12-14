@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
+import { resolveOrCreateCanonicalPatient } from '@/lib/patients/resolveCanonicalPatient.server';
 import crypto from 'crypto';
 
 export async function POST(request) {
@@ -55,6 +56,18 @@ export async function POST(request) {
       }))
       .digest('hex');
 
+    const resolvedPatient = await resolveOrCreateCanonicalPatient(adminDb, {
+      patientId: patient?.id,
+      patientName: patient?.name,
+      patientEmail: patient?.email,
+      patientPhone: patient?.phone,
+      doctorId,
+      doctorName,
+      clinicName,
+      rxCode,
+      source: 'create_compounded',
+    });
+
     const newPrescription = {
       code: rxCode,
       fileNumber: rxCode,
@@ -82,11 +95,12 @@ export async function POST(request) {
       },
 
       // Registered Patient Demographics
-      patientId: patient.id || `pt-${Date.now()}`,
-      patientName: patient.name,
+      patientId: resolvedPatient.patientId,
+      patientName: resolvedPatient.patientName,
+      needsPatientAssignment: resolvedPatient.needsPatientAssignment,
       patient: {
-        id: patient.id || `pt-${Date.now()}`,
-        name: patient.name,
+        id: resolvedPatient.patientId,
+        name: resolvedPatient.patientName,
         email: patient.email || '',
         phone: patient.phone || '',
         dob: patient.dob || ''

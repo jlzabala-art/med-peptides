@@ -15,6 +15,7 @@ import {
   Printer
 } from '@/lib/icons';
 import notifier from '../../../services/NotificationService';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function DoctorQrInviteModal({
   isOpen,
@@ -23,6 +24,8 @@ export default function DoctorQrInviteModal({
   doctorName = 'Dr. Hanieh Erdmann',
   clinicName = 'Bedaya Polyclinic L.L.C.',
 }) {
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const [copied, setCopied] = useState(false);
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://regenpept.com';
 
@@ -163,7 +166,9 @@ export default function DoctorQrInviteModal({
           }}
         >
           <p style={{ margin: 0, fontSize: '0.85rem', color: '#475569', lineHeight: 1.4 }}>
-            Tus pacientes pueden escanear este QR en la sala de espera o abrir el enlace en su móvil para completar sus datos en 30 segundos.
+            {isEs
+              ? 'Tus pacientes pueden escanear este QR en la sala de espera o abrir el enlace en su móvil para completar sus datos en 30 segundos.'
+              : 'Patients can scan this QR code in your waiting room or open the link on mobile to complete intake in 30 seconds.'}
           </p>
 
           {/* QR Code Container */}

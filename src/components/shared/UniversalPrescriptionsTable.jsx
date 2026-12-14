@@ -42,6 +42,8 @@ import PatientAdministrationGuideModal from '../doctor/PatientAdministrationGuid
 import { usePharmacyLabels } from '../../hooks/usePharmacyLabels';
 import PrescriptionPreview from '../prescription/preview/PrescriptionPreview';
 import ZohoApiMatcherModal from '../admin/prescriptions/ZohoApiMatcherModal';
+import AssignPatientPopover from '../admin/prescriptions/AssignPatientPopover';
+import { fetchJson } from '@/lib/http/fetchJson';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
@@ -52,6 +54,8 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
   const { openLabels, LabelsModal } = usePharmacyLabels();
   const [selectedItem, setSelectedItem] = useState(null);
   const [zohoMatcherRx, setZohoMatcherRx] = useState(null);
+  const [assignPatientRx, setAssignPatientRx] = useState(null);
+  const [serverUnassignedRx, setServerUnassignedRx] = useState(null);
   const [mobileActionRx, setMobileActionRx] = useState(null);
 
   const handleMobileQuickAction = useCallback((action, rx) => {
@@ -180,6 +184,24 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
 
   const displayPrescriptions = paginatedPrescriptions;
 
+  const isUnassignedPatientView = assignmentFilter === 'unassigned_patient' || patientFilter === '__unassigned__';
+  const fetchUnassignedFromServer = useCallback(async () => {
+    if (!isUnassignedPatientView || isDoctor) {
+      setServerUnassignedRx(null);
+      return;
+    }
+    try {
+      const data = await fetchJson('/api/prescriptions/assign-patient?unassigned=1', { cache: 'no-store' });
+      if (Array.isArray(data?.prescriptions)) setServerUnassignedRx(data.prescriptions);
+    } catch {
+      setServerUnassignedRx(null);
+    }
+  }, [isUnassignedPatientView, isDoctor]);
+
+  useEffect(() => {
+    fetchUnassignedFromServer();
+  }, [fetchUnassignedFromServer]);
+
   const algoliaFacetFilters = useMemo(() => {
     const filters = [];
     if (statusFilter) filters.push(`status:${statusFilter.toLowerCase()}`);
@@ -236,7 +258,9 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
   // Group data by sessionId with deep search support
   const groupedData = useMemo(() => {
     let rawData;
-    if (isAlgoliaActive && searchTerm.trim() && algoliaHits && algoliaHits.length > 0) {
+    if (isUnassignedPatientView && Array.isArray(serverUnassignedRx)) {
+      rawData = serverUnassignedRx;
+    } else if (isAlgoliaActive && searchTerm.trim() && algoliaHits && algoliaHits.length > 0) {
       // Merge Algolia slim hits with authoritative local Firestore data to avoid missing clinical fields (APIs, parts)
       rawData = algoliaHits.map(h => {
         const hitId = h.objectID || h.id;
@@ -615,6 +639,7 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
     onRefresh: refresh,
     onRefill: handleRefill,
     onEnrich: handleEnrichPrescription,
+    onAssignPatient: (rx) => setAssignPatientRx(rx),
     onOpenPatientGuide: (rx) => setPatientGuideRx(rx),
     onOpenZohoMatcher: (rx) => setZohoMatcherRx(rx),
     isDoctor,
@@ -1604,6 +1629,15 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
           onClose={() => setZohoMatcherRx(null)}
           prescription={zohoMatcherRx}
           onSaved={refresh}
+        />
+
+        <AssignPatientPopover
+          rx={assignPatientRx}
+          onClose={() => setAssignPatientRx(null)}
+          onAssigned={() => {
+            refresh();
+            fetchUnassignedFromServer();
+          }}
         />
       </DataModule>
     </>

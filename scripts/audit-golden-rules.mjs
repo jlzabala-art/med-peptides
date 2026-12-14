@@ -256,6 +256,7 @@ function scanHardcodedSpanishLeaks(rel, content) {
   const lines = content.split('\n');
   const hits = [];
   let esBlockDepth = 0;
+  let inAiPrompt = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -269,6 +270,15 @@ function scanHardcodedSpanishLeaks(rel, content) {
       continue;
     }
 
+    if (/^\s*const\s+(?:instructions|aiPrompt)\s*=\s*`/.test(line)) {
+      inAiPrompt = true;
+      continue;
+    }
+    if (inAiPrompt) {
+      if (/`\s*;?\s*$/.test(line)) inAiPrompt = false;
+      continue;
+    }
+
     if (/^\s*es\s*:\s*\{/.test(line)) {
       esBlockDepth = 0;
       for (const ch of line) {
@@ -279,11 +289,11 @@ function scanHardcodedSpanishLeaks(rel, content) {
     }
 
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
-    if (/^\s*es\s*:/.test(line) || /\bisEs\b|\blang\s*===?\s*['"]es['"]/.test(line)) continue;
+    if (/^\s*es\s*:|\b(?:labelEs|dimEs|aEs|bEs|titleEs)\s*:/.test(line) || /\b(isEs|isSpanish)\b|\blang\s*===?\s*['"]es['"]/.test(line)) continue;
 
-    // Also skip multi-line `isEs ? '...' : '...'` continuation lines (previous 2 lines contain `isEs ?` or `lang === 'es'`)
-    const prevContext = `${lines[i - 2] || ''}\n${lines[i - 1] || ''}`;
-    if (/\bisEs\s*\?|\blang\s*===?\s*['"]es['"]\s*\?/.test(prevContext)) continue;
+    // Skip multi-line `isEs\n  ? ...` / `isSpanish ? ...` ternary branches
+    const prevContext = lines.slice(Math.max(0, i - 4), i + 1).join('\n');
+    if (/\b(?:isEs|isSpanish|lang\s*===?\s*['"]es['"])[\s\S]{0,60}\?/.test(prevContext)) continue;
 
     const m = line.match(SPANISH_UI_LEAK_RE);
     if (m) hits.push(`${rel}:${i + 1} (${m[0]})`);
@@ -303,7 +313,7 @@ for (const file of srcFiles) {
     }
   }
 }
-const MAX_SPANISH_LEAK_FILES = 18;
+const MAX_SPANISH_LEAK_FILES = 0;
 console.log(`Ola 1 i18n strict files  : ${ola1Violations.length} (enforced = 0)`);
 console.log(`Hardcoded ES UI files    : ${spanishLeakFiles.length} (ratchet <= ${MAX_SPANISH_LEAK_FILES})`);
 

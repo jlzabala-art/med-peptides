@@ -23,6 +23,7 @@ import { normalizeStorageCondition, getDefaultStorageForLabel } from '@/constant
 import { normalizeRxRefillItems, computeRxRefillIntelligence } from '@/stores/orderBuilderSlices/createOrderPrefetchSlice';
 import BuilderCatalogSearch from './BuilderCatalogSearch';
 import toast from 'react-hot-toast';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 /**
  * RefillPrescriptionWorkbench
@@ -1048,10 +1049,10 @@ export default function RefillPrescriptionWorkbench({
             <Calendar size={17} color="#003666" />
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
-                Programación y Registro del Próximo Refill
+                Next Refill Scheduling & Registration
               </div>
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                Se registrará automáticamente en la nueva prescripción y actualizará el ciclo de alertas del paciente.
+                Automatically recorded on the new prescription and updates the patient reminder cycle.
               </div>
             </div>
           </div>
@@ -1182,6 +1183,8 @@ export default function RefillPrescriptionWorkbench({
  * FormulaInlineEditor — Allows modifying Title, Active Ingredients, Vehicle, Volume, Posology, and Price inline
  */
 function FormulaInlineEditor({ formula, onSave, onCancel }) {
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
   const [title, setTitle] = useState(formula.title || '');
   const [comp, setComp] = useState(formula.formula || '');
   const [vehicle, setVehicle] = useState(formula.vehicle || '');
@@ -1201,13 +1204,17 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
       gap: '0.6rem',
     }}>
       <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#92400e', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>✏️ Editar Fórmula {formula.phaseNumber} para la nueva Prescripción</span>
+        <span>
+          {isEs
+            ? `✏️ Editar Fórmula ${formula.phaseNumber} para la nueva Prescripción`
+            : `✏️ Edit Formula ${formula.phaseNumber} for New Prescription`}
+        </span>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.6rem' }}>
         <div>
           <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-            Nombre de la Fórmula / Producto
+            {isEs ? 'Nombre de la Fórmula / Producto' : 'Formula / Product Name'}
           </label>
           <input
             type="text"
@@ -1219,7 +1226,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
 
         <div>
           <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-            Volumen / Cantidad Envase
+            {isEs ? 'Volumen / Cantidad Envase' : 'Volume / Container Quantity'}
           </label>
           <input
             type="text"
@@ -1231,7 +1238,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
 
         <div>
           <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-            Precio Unitario ($)
+            {isEs ? 'Precio Unitario ($)' : 'Unit Price ($)'}
           </label>
           <input
             type="number"
@@ -1245,7 +1252,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
 
       <div>
         <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-          Principios Activos y Concentraciones (Fórmula Magistral)
+          {isEs ? 'Principios Activos y Concentraciones (Fórmula Magistral)' : 'Active Ingredients & Strengths (Compounded Formula)'}
         </label>
         <input
           type="text"
@@ -1258,7 +1265,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem' }}>
         <div>
           <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-            Vehículo / Base Galénica
+            {isEs ? 'Vehículo / Base Galénica' : 'Vehicle / Galenic Base'}
           </label>
           <input
             type="text"
@@ -1270,7 +1277,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
 
         <div>
           <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: '2px' }}>
-            Posología / Instrucciones al Paciente
+            {isEs ? 'Posología / Instrucciones al Paciente' : 'Posology / Patient Instructions'}
           </label>
           <input
             type="text"
@@ -1300,7 +1307,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
             cursor: 'pointer',
           }}
         >
-          ❌ Cancelar
+          {isEs ? '❌ Cancelar' : '❌ Cancel'}
         </button>
         <button
           type="button"
@@ -1328,7 +1335,7 @@ function FormulaInlineEditor({ formula, onSave, onCancel }) {
             cursor: 'pointer',
           }}
         >
-          ✔️ Guardar Cambios en Fórmula
+          {isEs ? '✔️ Guardar Cambios en Fórmula' : '✔️ Save Formula Changes'}
         </button>
       </div>
     </div>

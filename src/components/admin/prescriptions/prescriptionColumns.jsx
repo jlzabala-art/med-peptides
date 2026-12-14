@@ -461,7 +461,7 @@ const resolveRxRecord = (val, row) => {
 
 // ── Columns Definition (GCP UX Standard: 4 Consolidated Columns) ──────────────
 export const getPrescriptionColumns = (options = {}) => {
-  const { onEdit, onRefresh, onRefill, onEnrich, isDoctor, role } = options;
+  const { onEdit, onRefresh, onRefill, onEnrich, onAssignPatient, isDoctor, role } = options;
   const canGenerateLabels = !isDoctor && role !== 'doctor';
   return [
     {
@@ -493,11 +493,33 @@ export const getPrescriptionColumns = (options = {}) => {
               >
                 {patient}
               </span>
-              {patientId && (
+              {patientId ? (
                 <div style={{ flexShrink: 0, marginTop: '2px' }}>
                   <CopyableId value={patientId} iconOnly={true} />
                 </div>
-              )}
+              ) : (!isDoctor && onAssignPatient) ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAssignPatient(rx);
+                  }}
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 600,
+                    padding: '1px 7px',
+                    borderRadius: 4,
+                    border: '1px solid #f59e0b',
+                    background: '#fffbeb',
+                    color: '#b45309',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    marginTop: '1px',
+                  }}
+                >
+                  Assign patient
+                </button>
+              ) : null}
             </div>
 
             {/* Secondary line: Doctor Name (Google Cloud UX: full doctor name visible, wrap allowed) */}

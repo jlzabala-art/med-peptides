@@ -15,9 +15,12 @@ import MetricCard from '../ui/MetricCard';
 import StatusBadge from '../ui/StatusBadge';
 import { UserPlus, Mail, LinkIcon, CheckCircle2, Clock, Users, X } from '@/lib/icons';
 import { toast } from 'react-hot-toast';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function ManagerInvitationsTab() {
   const { currentUser } = useAuth();
+  const { lang } = useSyncedLanguage();
+  const isEs = lang === 'es';
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [inviteeName, setInviteeName] = useState('');
@@ -230,17 +233,17 @@ export default function ManagerInvitationsTab() {
       )}
 
       <DataModule
-        title="Invitaciones de Usuario"
-        subtitle="Invita a médicos, pacientes y personal vinculados automáticamente a tu cuenta."
+        title={isEs ? 'Invitaciones de Usuario' : 'User Invitations'}
+        subtitle={isEs ? 'Invita a médicos, pacientes y personal vinculados automáticamente a tu cuenta.' : 'Invite physicians, patients, and staff automatically linked to your account.'}
         icon={UserPlus}
         panel="wholesaler"
         namespace="manager_invitations"
         primaryAction={{
-          label: showCreateForm ? 'Cerrar Formulario' : 'Nueva Invitación',
+          label: showCreateForm ? (isEs ? 'Cerrar Formulario' : 'Close Form') : (isEs ? 'Nueva Invitación' : 'New Invitation'),
           icon: showCreateForm ? X : UserPlus,
           onClick: () => setShowCreateForm((v) => !v),
         }}
-        searchPlaceholder="Buscar por nombre o email…"
+        searchPlaceholder={isEs ? 'Buscar por nombre o email…' : 'Search by name or email…'}
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
         resultCount={filteredData.length}
@@ -248,13 +251,13 @@ export default function ManagerInvitationsTab() {
         filterOptions={[
           {
             id: 'status',
-            label: 'Estado',
+            label: isEs ? 'Estado' : 'Status',
             value: statusFilter,
             onChange: setStatusFilter,
             options: [
-              { value: 'all', label: 'Todos' },
-              { value: 'pending', label: 'Pendiente' },
-              { value: 'accepted', label: 'Aceptado' },
+              { value: 'all', label: isEs ? 'Todos' : 'All' },
+              { value: 'pending', label: isEs ? 'Pendiente' : 'Pending' },
+              { value: 'accepted', label: isEs ? 'Aceptado' : 'Accepted' },
             ],
           },
         ]}
@@ -278,10 +281,10 @@ export default function ManagerInvitationsTab() {
         onSelectionChange={setSelectedIds}
         emptyState={{
           icon: Mail,
-          title: 'Sin invitaciones',
+          title: isEs ? 'Sin invitaciones' : 'No invitations yet',
           subtitle: searchTerm
-            ? 'No hay resultados para esta búsqueda.'
-            : 'Crea tu primera invitación usando el botón "Nueva Invitación".',
+            ? (isEs ? 'No hay resultados para esta búsqueda.' : 'No results match your search.')
+            : (isEs ? 'Crea tu primera invitación usando el botón "Nueva Invitación".' : 'Create your first invitation using "New Invitation".'),
         }}
       />
     </div>

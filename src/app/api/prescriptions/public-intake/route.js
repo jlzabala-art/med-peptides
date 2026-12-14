@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebaseAdmin';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { invalidateRxCache } from '@/app/rx/[code]/page';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
+import { resolveOrCreateCanonicalPatient } from '@/lib/patients/resolveCanonicalPatient.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -321,6 +322,28 @@ export async function POST(request) {
         delete payload._existingData;
         delete payload._duplicateReason;
         delete payload._isManuallyMapped;
+
+        // Resolve/create canonical patient document before writing prescription
+        const resolvedPatient = await resolveOrCreateCanonicalPatient(adminDb, {
+          patientId: payload.patientId || payload.patient?.id,
+          patientName: payload.patientName || payload.patient?.name,
+          patientEmail: payload.patientEmail || payload.patient?.email,
+          patientPhone: payload.patientPhone || payload.patient?.phone,
+          doctorId: payload.doctorId || null,
+          doctorName: payload.doctorName || null,
+          clinicId: payload.clinicId || null,
+          clinicName: payload.clinicName || null,
+          rxCode: officialNumber,
+          source: 'public_intake',
+        });
+        payload.patientId = resolvedPatient.patientId;
+        payload.patientName = resolvedPatient.patientName;
+        payload.needsPatientAssignment = resolvedPatient.needsPatientAssignment;
+        payload.patient = {
+          ...(typeof payload.patient === 'object' && payload.patient ? payload.patient : {}),
+          id: resolvedPatient.patientId,
+          name: resolvedPatient.patientName,
+        };
 
         // Save to Firestore
         const docRef = await adminDb.collection('prescriptions').add(payload);
