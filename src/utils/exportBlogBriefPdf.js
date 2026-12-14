@@ -1,6 +1,5 @@
 import React from 'react';
 import { jsPDF } from 'jspdf';
-import { AtlasClinicalBriefDocument, downloadReactPdfBlob } from '@/pdf';
 
 /**
  * Extract 3 concise takeaway bullets from a blog post (explicit `takeaways`
@@ -157,6 +156,7 @@ export async function exportBlogBriefPdf(post, { isEs = false } = {}) {
   const takeaways = extractClinicalTakeaways(post);
 
   try {
+    const { AtlasClinicalBriefDocument, downloadReactPdfBlob } = await import('../pdf/index.js');
     const docEl = React.createElement(AtlasClinicalBriefDocument, {
       title: String(post.title || 'Clinical Brief'),
       category: String(post.category || 'Clinical Research'),

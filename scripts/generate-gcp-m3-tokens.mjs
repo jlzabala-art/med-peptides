@@ -116,10 +116,7 @@ const css = `/* ================================================================
 }
 
 /* Scoped Accessible Focus-Visible Ring (WCAG AA) */
-.gcp-primitive:focus-visible,
-.gcp-btn-primary:focus-visible,
-.gcp-btn-secondary:focus-visible,
-.gcp-drawer-icon-btn:focus-visible {
+.gcp-primitive:focus-visible {
   outline: none;
   box-shadow: var(--gcp-focus-ring);
 }
