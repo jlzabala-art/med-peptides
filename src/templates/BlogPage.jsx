@@ -117,6 +117,8 @@ export default function BlogPage({ initialPosts = null }) {
       return (
         post.title.toLowerCase().includes(q) ||
         String(post.excerpt || '').toLowerCase().includes(q) ||
+        String(post.translations?.es?.title || '').toLowerCase().includes(q) ||
+        String(post.translations?.es?.excerpt || '').toLowerCase().includes(q) ||
         (post.tags || []).some((t) => String(t).toLowerCase().includes(q))
       );
     });
@@ -471,14 +473,14 @@ export default function BlogPage({ initialPosts = null }) {
       <GcpSideDrawer
         isOpen={Boolean(quickPreviewPost)}
         onClose={() => setQuickPreviewPost(null)}
-        title={quickPreviewPost?.title || 'Atlas Blog'}
+        title={(isEs && quickPreviewPost?.translations?.es?.title) || quickPreviewPost?.title || 'Atlas Blog'}
         subtitle={quickPreviewPost ? `${quickPreviewPost.category || 'Atlas Blog'} · ${quickPreviewPost.readTime || 6} min` : ''}
         width="500px"
       >
         {quickPreviewPost && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <p style={{ fontSize: '0.9rem', lineHeight: 1.6, color: '#334155', margin: 0 }}>
-              {quickPreviewPost.excerpt}
+              {(isEs && quickPreviewPost?.translations?.es?.excerpt) || quickPreviewPost.excerpt}
             </p>
             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12 }}>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#003666', marginBottom: 8 }}>

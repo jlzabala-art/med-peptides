@@ -24,7 +24,8 @@ async function fetchBlogIndexPosts() {
         'imageAlt',
         'tags',
         'status',
-        'author'
+        'author',
+        'translations'
       )
       .limit(100)
       .get();
@@ -46,6 +47,14 @@ async function fetchBlogIndexPosts() {
           tags: Array.isArray(d.tags) ? d.tags : [],
           status: d.status || 'published',
           author: d.author || 'Atlas',
+          translations: d.translations?.es
+            ? {
+                es: {
+                  title: d.translations.es.title || '',
+                  excerpt: d.translations.es.excerpt || '',
+                },
+              }
+            : undefined,
         };
       })
       .filter((p) => p.status !== 'draft')

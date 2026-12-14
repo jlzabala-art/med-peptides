@@ -33,7 +33,8 @@ import { useCopilot } from '../../context/CopilotContext';
 import CopilotWorkspacePanel from '../ai-copilot/CopilotWorkspacePanel';
 import HelpDrawer from './HelpDrawer';
 import PullToRefreshContainer from '../mobile/PullToRefreshContainer';
-import { Menu, Search, Bell, HelpCircle, User, Bot, X, Maximize2, List, Briefcase } from '@/lib/icons';
+import Link from 'next/link';
+import { Menu, Search, Bell, HelpCircle, User, Bot, X, Maximize2, List, Briefcase, BookOpen } from '@/lib/icons';
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import WorkspaceTopBarControl from '../shared/workspaces/WorkspaceTopBarControl';
 import CustomerPreviewDrawer from '../shared/CustomerPreviewDrawer';
@@ -919,6 +920,28 @@ export default function PortalLayout({
           </div>
 
           <div className="hide-on-mobile" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Link
+              href="/blog"
+              title="Atlas Blog"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                height: '30px',
+                padding: '0 10px',
+                borderRadius: '6px',
+                border: '1px solid #dadce0',
+                background: '#ffffff',
+                color: '#5f6368',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <BookOpen size={13} />
+              <span>Blog</span>
+            </Link>
             <WorkspaceTopBarControl iconBtnStyle={iconBtnStyle} />
           </div>
 

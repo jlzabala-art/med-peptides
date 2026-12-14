@@ -686,7 +686,7 @@ export default function PelletsPriceListClient({
           </span>
           {row.targetSerum && row.targetSerum !== 'N/A (Surgical Kit)' && (
             <span style={{ fontSize: '0.66rem', color: '#64748b' }}>
-              Obj: {row.targetSerum}
+              {isEs ? 'Obj:' : 'Target:'} {row.targetSerum}
             </span>
           )}
         </div>

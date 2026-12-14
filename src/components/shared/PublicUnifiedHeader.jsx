@@ -12,7 +12,8 @@ import {
   ChevronRight,
   Activity,
   FileText,
-  Search
+  Search,
+  BookOpen
 } from '@/lib/icons';
 import { Mail, Lock, Sparkles, LogIn, ChevronDown, LayoutDashboard, LayoutGrid, User, LogOut, FileInput, LayoutList, Home, Sliders, ArrowLeft, HelpCircle, Globe } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -651,6 +652,18 @@ export default function PublicUnifiedHeader({
 
             {/* Right: Actions & Tools */}
             <div className="puh-actions-group">
+              {/* Global Atlas Blog access */}
+              <Link
+                href="/blog"
+                className="puh-btn puh-btn-ghost"
+                aria-current={pathname?.startsWith('/blog') ? 'page' : undefined}
+                title={isSpanish ? 'Atlas Blog — Artículos Científicos' : 'Atlas Blog — Scientific Articles'}
+                style={pathname?.startsWith('/blog') ? { background: 'rgba(255,255,255,0.22)', borderColor: 'rgba(255,255,255,0.45)' } : undefined}
+              >
+                <BookOpen size={14} />
+                <span className="puh-btn-label">Blog</span>
+              </Link>
+
               {/* Quick Datasheet Search Trigger (Algolia Spotlight Switcher) */}
               {surfacePolicy.canSeeGlobalSearch && !hideSearchButton && (
                 <button

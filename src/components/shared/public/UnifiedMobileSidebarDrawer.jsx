@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { X, List } from '@/lib/icons';
+import Link from 'next/link';
+import { X, List, BookOpen } from '@/lib/icons';
 
 /**
  * UnifiedMobileSidebarDrawer
@@ -80,6 +81,36 @@ export default function UnifiedMobileSidebarDrawer({
         </div>
 
         <div className="gcp-sb-drawer-body">{children}</div>
+
+        <div
+          style={{
+            padding: '10px 14px',
+            borderTop: '1px solid #e8eaed',
+            background: '#f8f9fa',
+            flexShrink: 0,
+          }}
+        >
+          <Link
+            href="/blog"
+            onClick={() => onClose?.()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 10px',
+              borderRadius: '8px',
+              border: '1px solid #dadce0',
+              background: '#ffffff',
+              color: '#3c4043',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              textDecoration: 'none',
+            }}
+          >
+            <BookOpen size={14} color="#5f6368" />
+            <span>Atlas Blog</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

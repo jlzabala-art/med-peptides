@@ -270,7 +270,7 @@ export function resolveHormonePelletClinicalProfile(pellet = {}, { isEs = false 
     String(pellet.id || '').startsWith('nplab-');
 
   const qualityStandard = family === 'instrument'
-    ? 'CE · ETO Estéril'
+    ? (isEs ? 'CE · ETO Estéril' : 'CE · ETO Sterile')
     : isNpLabs
       ? 'NP LABS · USP <71>'
       : 'EU GMP · SAL 10^-6';
