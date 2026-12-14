@@ -1,0 +1,211 @@
+// Server-only module (Instagram Graph API v21.0 + optional 4:5 sharp resize). Never import from client components.
+import axios from 'axios';
+import { getStorage } from 'firebase-admin/storage';
+import { formatInstagramCaption } from './instagramCopy';
+
+export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
+const GRAPH_API_BASE = 'https://graph.facebook.com/v21.0';
+const DEFAULT_STORAGE_BUCKET = process.env.FIREBASE_STORAGE_BUCKET || 'med-peptides-app.firebasestorage.app';
+
+export class InstagramPublishError extends Error {
+  constructor(message, { code = 'IG_ERROR', status = 500 } = {}) {
+    super(message);
+    this.name = 'InstagramPublishError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export function resolveAbsoluteImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `${BASE_URL}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
+}
+
+/**
+ * Generates an Instagram-native 4:5 (1080x1350) JPEG asset in Firebase Storage when `sharp` is available,
+ * falling back cleanly to the original HTTPS cover URL.
+ */
+export async function prepareInstagramImageUrl({ imageUrl, postId, existingIgImageUrl = null }) {
+  if (existingIgImageUrl && /^https:\/\//i.test(existingIgImageUrl)) {
+    return existingIgImageUrl;
+  }
+  const absUrl = resolveAbsoluteImageUrl(imageUrl);
+  if (!absUrl) {
+    throw new InstagramPublishError(
+      'This article does not have a cover image. Instagram requires an HTTPS JPEG/PNG image.',
+      { code: 'MISSING_IMAGE', status: 422 }
+    );
+  }
+
+  try {
+    const { default: sharp } = await import('sharp');
+    const resp = await axios.get(absUrl, { responseType: 'arraybuffer', timeout: 10000 });
+    const buf = await sharp(Buffer.from(resp.data))
+      .resize(1080, 1350, { fit: 'cover', position: 'attention' })
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer();
+
+    const bucket = getStorage().bucket(DEFAULT_STORAGE_BUCKET);
+    const dest = `social/instagram/${postId}_4x5.jpg`;
+    const file = bucket.file(dest);
+    await file.save(buf, {
+      metadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000' },
+    });
+    await file.makePublic();
+    return `https://storage.googleapis.com/${bucket.name}/${dest}`;
+  } catch {
+    return absUrl;
+  }
+}
+
+async function waitForContainerReady(creationId, accessToken, maxAttempts = 6) {
+  for (let i = 0; i < maxAttempts; i++) {
+    const statusResp = await axios.get(`${GRAPH_API_BASE}/${creationId}`, {
+      params: { fields: 'status_code,status', access_token: accessToken },
+      timeout: 8000,
+    });
+    const code = statusResp.data?.status_code;
+    if (code === 'FINISHED') return true;
+    if (code === 'ERROR' || code === 'EXPIRED') {
+      throw new InstagramPublishError(`Instagram media processing failed (${code}).`, {
+        code: 'MEDIA_CONTAINER_FAILED',
+        status: 502,
+      });
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return true;
+}
+
+export async function publishBlogPostToInstagram({ db, postId, instagramCaption = null }) {
+  const [igSettingsSnap, postSnap] = await Promise.all([
+    db.collection('settings').doc('instagram').get(),
+    db.collection('blogPosts').doc(postId).get(),
+  ]);
+
+  if (!igSettingsSnap.exists) {
+    throw new InstagramPublishError('Instagram is not connected yet. Connect @mediluxegulf in settings first.', {
+      code: 'IG_NOT_CONNECTED',
+      status: 400,
+    });
+  }
+
+  const igSettings = igSettingsSnap.data() || {};
+  const { igUserId, accessToken, username = 'mediluxegulf' } = igSettings;
+  if (!igUserId || !accessToken) {
+    throw new InstagramPublishError('Incomplete Instagram credentials in settings/instagram.', {
+      code: 'IG_INCOMPLETE_CREDENTIALS',
+      status: 400,
+    });
+  }
+
+  if (!postSnap.exists) {
+    throw new InstagramPublishError('Blog article not found.', { code: 'POST_NOT_FOUND', status: 404 });
+  }
+  const post = postSnap.data() || {};
+  const postRef = postSnap.ref;
+
+  const caption = formatInstagramCaption(instagramCaption || post.instagramCaption || '', post);
+  const rawImage = post.heroImageUrl || post.imageUrl || post.image || '';
+
+  await postRef.set(
+    {
+      instagramPublishStatus: 'publishing',
+      instagramError: null,
+      instagramCaption: caption,
+      updatedAt: new Date(),
+    },
+    { merge: true }
+  );
+
+  try {
+    const mediaUrl = await prepareInstagramImageUrl({
+      imageUrl: rawImage,
+      postId,
+      existingIgImageUrl: post.instagramImageUrl || null,
+    });
+
+    // Step 1: Create IG media container
+    const createResp = await axios.post(
+      `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`,
+      null,
+      {
+        params: {
+          image_url: mediaUrl,
+          caption,
+          access_token: accessToken,
+        },
+        timeout: 15000,
+      }
+    );
+
+    const creationId = createResp.data?.id;
+    if (!creationId) {
+      throw new InstagramPublishError('Instagram did not return a media container ID.', {
+        code: 'IG_CONTAINER_EMPTY',
+        status: 502,
+      });
+    }
+
+    // Step 2: Ensure container is ready, then publish
+    await waitForContainerReady(creationId, accessToken);
+
+    const publishResp = await axios.post(
+      `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media_publish`,
+      null,
+      {
+        params: {
+          creation_id: creationId,
+          access_token: accessToken,
+        },
+        timeout: 15000,
+      }
+    );
+
+    const mediaId = publishResp.data?.id || creationId;
+    const now = new Date();
+
+    await postRef.set(
+      {
+        publishToInstagram: true,
+        instagramShared: true,
+        instagramMediaId: String(mediaId),
+        instagramImageUrl: mediaUrl,
+        instagramSharedAt: now,
+        instagramPublishStatus: 'published',
+        instagramError: null,
+        instagramUsername: username,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+
+    return {
+      instagramMediaId: String(mediaId),
+      instagramImageUrl: mediaUrl,
+      instagramSharedAt: now.toISOString(),
+      username,
+    };
+  } catch (err) {
+    const msg =
+      err?.response?.data?.error?.message ||
+      err?.message ||
+      'Instagram publish failed';
+    await postRef.set(
+      {
+        instagramPublishStatus: 'failed',
+        instagramError: msg,
+        updatedAt: new Date(),
+      },
+      { merge: true }
+    );
+    if (err instanceof InstagramPublishError) throw err;
+    throw new InstagramPublishError(msg, {
+      code: 'IG_API_ERROR',
+      status: err?.response?.status === 401 || err?.response?.status === 403 ? 401 : 502,
+    });
+  }
+}

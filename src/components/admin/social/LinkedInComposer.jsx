@@ -14,12 +14,15 @@ import {
   Loader2,
   Clock,
   ChevronDown,
+  Camera,
 } from '@/lib/icons';
 import StatusBadge from '../../ui/StatusBadge';
 import CopyableId from '../../ui/CopyableId';
 import LinkedInFeedPreview from './LinkedInFeedPreview';
-import { linkedInStatusOf } from './socialHelpers';
+import InstagramFeedPreview from './InstagramFeedPreview';
+import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './socialHelpers';
 import { LINKEDIN_TONES, DEFAULT_TONE, lintLinkedInCopy } from '@/lib/social/linkedinCopy';
+import { INSTAGRAM_STYLES, DEFAULT_IG_STYLE, INSTAGRAM_MAX_CHARS, lintInstagramCopy } from '@/lib/social/instagramCopy';
 
 function SaveIndicator({ state }) {
   if (!state) return null;
@@ -55,46 +58,83 @@ function LengthMeter({ length, tone }) {
 }
 
 
+function InstagramLengthMeter({ length }) {
+  const min = 450;
+  const max = 1100;
+  const pct = Math.min(100, Math.round((length / Math.max(INSTAGRAM_MAX_CHARS, 1)) * 100));
+  const zone = length === 0 ? 'empty' : length < min ? 'low' : length <= max ? 'ok' : length <= INSTAGRAM_MAX_CHARS ? 'high' : 'high';
+  return (
+    <div className="smx-meter" title={`Ideal ${min}–${max} characters (Meta limit ${INSTAGRAM_MAX_CHARS})`}>
+      <div className="smx-meter-track">
+        <div className={`smx-meter-fill smx-meter-fill--${zone}`} style={{ width: `${pct}%` }} />
+      </div>
+      <span>
+        {length.toLocaleString()} / {INSTAGRAM_MAX_CHARS.toLocaleString()} chars · ideal {min.toLocaleString()}–{max.toLocaleString()}
+      </span>
+    </div>
+  );
+}
+
 /**
- * LinkedInComposer — single place to review, edit and publish a post.
- * One primary CTA ("Publish to LinkedIn"), autosave, AI tones, quality checks
- * and a faithful LinkedIn feed preview.
+ * LinkedInComposer — single place to review, edit and publish a post on LinkedIn & Instagram.
+ * One primary CTA per selected channel, autosave, AI styles, quality checks
+ * and faithful feed previews.
  */
 export default function LinkedInComposer({
   post,
   draft,
+  instagramDraft = '',
   hooks = [],
   hooksLoading = false,
   saveState,
+  instagramSaveState,
   generating,
+  generatingInstagram = false,
   publishing,
+  publishingInstagram = false,
   togglingBlog,
   linkedInStatus,
+  instagramStatus = {},
   isNextInQueue,
   nextScheduleLabel,
+  isNextInstagramInQueue = false,
+  nextInstagramScheduleLabel = 'Tue / Thu · 09:15 CET',
   onChangeDraft,
+  onChangeInstagramDraft,
   onGenerate,
+  onGenerateInstagram,
   onGenerateHooks,
   onPublish,
   onToggleBlog,
   onDelete,
   onConnect,
+  onConnectInstagram,
 }) {
   // Parent remounts this component per article (key={post.id}), so initial state is enough.
+  const [channel, setChannel] = useState('linkedin');
   const [tone, setTone] = useState(post?.linkedinTone || DEFAULT_TONE);
+  const [igStyle, setIgStyle] = useState(post?.instagramStyle || DEFAULT_IG_STYLE);
   const [checksOpen, setChecksOpen] = useState(false);
   // Always include the direct Atlas article link in the LinkedIn post body by default.
   const [linkInFirstComment, setLinkInFirstComment] = useState(false);
 
   const text = draft ?? '';
+  const igText = instagramDraft ?? '';
   const checks = useMemo(() => lintLinkedInCopy(text), [text]);
   const passed = checks.filter((c) => c.ok).length;
+  const igChecks = useMemo(() => lintInstagramCopy(igText), [igText]);
+  const igPassed = igChecks.filter((c) => c.ok).length;
+
   const li = linkedInStatusOf(post, { publishingId: publishing ? post.id : null });
+  const ig = instagramStatusOf(post, { publishingId: publishingInstagram ? post.id : null });
+  const igUsername = String(instagramStatus?.username || 'mediluxegulf').replace(/^@/, '');
+  const hasCoverImage = Boolean(post?.instagramImageUrl || resolvePreviewImage(post));
   const blogUrl = `/blog/${post.slug}`;
-  const canPublish = linkedInStatus.connected && !publishing && !generating && text.trim().length > 0;
+  const canPublish = linkedInStatus?.connected && !publishing && !generating && text.trim().length > 0;
+  const canPublishIg = instagramStatus?.connected && !publishingInstagram && !generatingInstagram && hasCoverImage;
 
   return (
-    <section className="smx-composer" aria-label={`LinkedIn composer for ${post.title}`}>
+    <section className="smx-composer" aria-label={`Social media composer for ${post.title}`}>
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <header className="smx-composer-head">
         <div style={{ minWidth: 0 }}>
@@ -116,19 +156,44 @@ export default function LinkedInComposer({
         <div className="smx-composer-badges">
           <StatusBadge status={post.publishToBlog ? 'published' : 'draft'} customLabel={post.publishToBlog ? 'Blog live' : 'Blog draft'} />
           <StatusBadge status={li.status} customLabel={`LinkedIn · ${li.label}`} />
+          <StatusBadge status={ig.status} customLabel={`IG · ${ig.label}`} />
         </div>
       </header>
 
-      {post.linkedInPublishStatus === 'failed' && post.linkedInError && !publishing && (
+      {/* ── Channel switcher ───────────────────────────────────────────────── */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="smx-segmented" role="tablist" aria-label="Target social channel">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={channel === 'linkedin'}
+            className={channel === 'linkedin' ? 'is-active' : ''}
+            onClick={() => setChannel('linkedin')}
+          >
+            LinkedIn
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={channel === 'instagram'}
+            className={channel === 'instagram' ? 'is-active' : ''}
+            onClick={() => setChannel('instagram')}
+          >
+            <Camera size={13} /> Instagram @{igUsername}
+          </button>
+        </div>
+      </div>
+
+      {channel === 'linkedin' && post.linkedInPublishStatus === 'failed' && post.linkedInError && !publishing && (
         <div className="smx-alert smx-alert--error" role="alert">
           <AlertTriangle size={16} />
           <div>
-            <strong>Last publish attempt failed.</strong> {post.linkedInError}
+            <strong>Last LinkedIn attempt failed.</strong> {post.linkedInError}
           </div>
         </div>
       )}
 
-      {post.linkedInShared && post.linkedInPostId && (
+      {channel === 'linkedin' && post.linkedInShared && post.linkedInPostId && (
         <div className="smx-alert smx-alert--success">
           <CheckCircle2 size={16} />
           <div>
@@ -141,142 +206,255 @@ export default function LinkedInComposer({
         </div>
       )}
 
-      <div className="smx-composer-grid">
-        {/* ── Editor ───────────────────────────────────────────────────────── */}
-        <div className="smx-editor">
-          <div className="smx-editor-toolbar">
-            <span className="smx-section-title">Post copy (English)</span>
-            <SaveIndicator state={saveState} />
+      {channel === 'instagram' && post.instagramPublishStatus === 'failed' && post.instagramError && !publishingInstagram && (
+        <div className="smx-alert smx-alert--error" role="alert">
+          <AlertTriangle size={16} />
+          <div>
+            <strong>Last Instagram attempt failed.</strong> {post.instagramError}
           </div>
-
-          <div className="smx-tone-row">
-            <div className="smx-segmented" role="radiogroup" aria-label="Writing tone">
-              {Object.values(LINKEDIN_TONES).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={tone === t.id}
-                  title={t.description}
-                  className={tone === t.id ? 'is-active' : ''}
-                  onClick={() => setTone(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="gcp-btn-secondary smx-ai-btn"
-                disabled={hooksLoading}
-                onClick={() => onGenerateHooks?.(post)}
-                title="Generate 3 opening hooks (<140 chars) and pick the strongest"
-              >
-                {hooksLoading ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
-                {hooksLoading ? 'Hooks…' : '3 Hooks'}
-              </button>
-              <button
-                type="button"
-                className="gcp-btn-secondary smx-ai-btn"
-                disabled={generating}
-                onClick={() => onGenerate(post, { tone })}
-              >
-                {generating ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
-                {generating ? 'Writing…' : text.trim() ? 'Rewrite with AI' : 'Write with AI'}
-              </button>
-            </div>
-          </div>
-
-          {hooks.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 8, background: '#f5f3ff', border: '1px solid #ddd6fe' }}>
-              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6d28d9', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Click a hook to replace line 1:
-              </div>
-              {hooks.map((h, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => {
-                    const lines = text.split('\n');
-                    lines[0] = h.hook;
-                    onChangeDraft(post.id, lines.join('\n'));
-                  }}
-                  style={{
-                    textAlign: 'left',
-                    padding: '6px 9px',
-                    borderRadius: 6,
-                    border: '1px solid #e9d5ff',
-                    background: '#fff',
-                    cursor: 'pointer',
-                    fontSize: '0.78rem',
-                    color: '#1e293b',
-                    lineHeight: 1.35,
-                  }}
-                >
-                  <strong style={{ color: '#7c3aed', marginRight: 6 }}>{h.style}:</strong>
-                  {h.hook}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="smx-textarea-wrap">
-            <textarea
-              value={text}
-              onChange={(e) => onChangeDraft(post.id, e.target.value)}
-              rows={14}
-              disabled={generating && !text}
-              placeholder={generating ? 'Drafting your post with AI…' : 'Write your LinkedIn post…'}
-              aria-label="LinkedIn post text"
-            />
-            {generating && (
-              <div className="smx-textarea-overlay" aria-hidden="true">
-                <Loader2 size={18} className="smx-spin" /> Drafting a {LINKEDIN_TONES[tone]?.label.toLowerCase()} version…
-              </div>
-            )}
-          </div>
-
-          <LengthMeter length={text.length} tone={tone} />
-
-          <div className="smx-checks">
-            <button type="button" className="smx-checks-toggle" onClick={() => setChecksOpen((v) => !v)} aria-expanded={checksOpen}>
-              <span className={passed === checks.length ? 'smx-checks-ok' : 'smx-checks-warn'}>
-                Quality & compliance checks · {passed}/{checks.length}
-              </span>
-              <ChevronDown size={14} style={{ transform: checksOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
-            </button>
-            {checksOpen && (
-              <ul>
-                {checks.map((c) => (
-                  <li key={c.id} className={c.ok ? 'is-ok' : 'is-warn'}>
-                    {c.ok ? <CheckCircle2 size={13} /> : <Circle size={13} />} {c.label}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.78rem', color: '#334155', fontWeight: 600, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={linkInFirstComment}
-              onChange={(e) => setLinkInFirstComment(e.target.checked)}
-            />
-            <span>Put article link in 1st comment (higher organic reach)</span>
-          </label>
         </div>
+      )}
 
-        {/* ── Preview ──────────────────────────────────────────────────────── */}
-        <LinkedInFeedPreview
-          post={post}
-          text={text}
-          memberName={linkedInStatus.memberName}
-          generating={generating}
-          linkInFirstComment={linkInFirstComment}
-        />
+      {channel === 'instagram' && !hasCoverImage && (
+        <div className="smx-alert smx-alert--warn" role="alert">
+          <AlertTriangle size={16} />
+          <div>
+            <strong>Cover image required for Instagram.</strong> Add a public HTTPS `heroImageUrl` to this article before publishing to @{igUsername}.
+          </div>
+        </div>
+      )}
+
+      {channel === 'instagram' && post.instagramShared && post.instagramMediaId && (
+        <div className="smx-alert smx-alert--success">
+          <CheckCircle2 size={16} />
+          <div>
+            Live on Instagram (@{igUsername}) since {post.instagramSharedAt ? new Date(post.instagramSharedAt).toLocaleDateString() : '—'} · Media ID{' '}
+            <CopyableId value={post.instagramMediaId} />
+          </div>
+        </div>
+      )}
+
+      <div className="smx-composer-grid">
+        {channel === 'linkedin' ? (
+          <>
+            {/* ── LinkedIn Editor ─────────────────────────────────────────── */}
+            <div className="smx-editor">
+              <div className="smx-editor-toolbar">
+                <span className="smx-section-title">Post copy (English)</span>
+                <SaveIndicator state={saveState} />
+              </div>
+
+              <div className="smx-tone-row">
+                <div className="smx-segmented" role="radiogroup" aria-label="Writing tone">
+                  {Object.values(LINKEDIN_TONES).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={tone === t.id}
+                      title={t.description}
+                      className={tone === t.id ? 'is-active' : ''}
+                      onClick={() => setTone(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary smx-ai-btn"
+                    disabled={hooksLoading}
+                    onClick={() => onGenerateHooks?.(post)}
+                    title="Generate 3 opening hooks (<140 chars) and pick the strongest"
+                  >
+                    {hooksLoading ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
+                    {hooksLoading ? 'Hooks…' : '3 Hooks'}
+                  </button>
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary smx-ai-btn"
+                    disabled={generating}
+                    onClick={() => onGenerate(post, { tone })}
+                  >
+                    {generating ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
+                    {generating ? 'Writing…' : text.trim() ? 'Rewrite with AI' : 'Write with AI'}
+                  </button>
+                </div>
+              </div>
+
+              {hooks.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 8, background: '#f5f3ff', border: '1px solid #ddd6fe' }}>
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#6d28d9', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Click a hook to replace line 1:
+                  </div>
+                  {hooks.map((h, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        const lines = text.split('\n');
+                        lines[0] = h.hook;
+                        onChangeDraft(post.id, lines.join('\n'));
+                      }}
+                      style={{
+                        textAlign: 'left',
+                        padding: '6px 9px',
+                        borderRadius: 6,
+                        border: '1px solid #e9d5ff',
+                        background: '#fff',
+                        cursor: 'pointer',
+                        fontSize: '0.78rem',
+                        color: '#1e293b',
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      <strong style={{ color: '#7c3aed', marginRight: 6 }}>{h.style}:</strong>
+                      {h.hook}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="smx-textarea-wrap">
+                <textarea
+                  value={text}
+                  onChange={(e) => onChangeDraft(post.id, e.target.value)}
+                  rows={14}
+                  disabled={generating && !text}
+                  placeholder={generating ? 'Drafting your post with AI…' : 'Write your LinkedIn post…'}
+                  aria-label="LinkedIn post text"
+                />
+                {generating && (
+                  <div className="smx-textarea-overlay" aria-hidden="true">
+                    <Loader2 size={18} className="smx-spin" /> Drafting a {LINKEDIN_TONES[tone]?.label.toLowerCase()} version…
+                  </div>
+                )}
+              </div>
+
+              <LengthMeter length={text.length} tone={tone} />
+
+              <div className="smx-checks">
+                <button type="button" className="smx-checks-toggle" onClick={() => setChecksOpen((v) => !v)} aria-expanded={checksOpen}>
+                  <span className={passed === checks.length ? 'smx-checks-ok' : 'smx-checks-warn'}>
+                    Quality & compliance checks · {passed}/{checks.length}
+                  </span>
+                  <ChevronDown size={14} style={{ transform: checksOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+                </button>
+                {checksOpen && (
+                  <ul>
+                    {checks.map((c) => (
+                      <li key={c.id} className={c.ok ? 'is-ok' : 'is-warn'}>
+                        {c.ok ? <CheckCircle2 size={13} /> : <Circle size={13} />} {c.label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.78rem', color: '#334155', fontWeight: 600, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={linkInFirstComment}
+                  onChange={(e) => setLinkInFirstComment(e.target.checked)}
+                />
+                <span>Put article link in 1st comment (higher organic reach)</span>
+              </label>
+            </div>
+
+            {/* ── LinkedIn Preview ────────────────────────────────────────── */}
+            <LinkedInFeedPreview
+              post={post}
+              text={text}
+              memberName={linkedInStatus.memberName}
+              generating={generating}
+              linkInFirstComment={linkInFirstComment}
+            />
+          </>
+        ) : (
+          <>
+            {/* ── Instagram Editor ────────────────────────────────────────── */}
+            <div className="smx-editor">
+              <div className="smx-editor-toolbar">
+                <span className="smx-section-title">Instagram caption (@{igUsername})</span>
+                <SaveIndicator state={instagramSaveState} />
+              </div>
+
+              <div className="smx-tone-row">
+                <div className="smx-segmented" role="radiogroup" aria-label="Instagram style">
+                  {Object.values(INSTAGRAM_STYLES).map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={igStyle === s.id}
+                      title={s.description}
+                      className={igStyle === s.id ? 'is-active' : ''}
+                      onClick={() => setIgStyle(s.id)}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="gcp-btn-secondary smx-ai-btn"
+                  disabled={generatingInstagram}
+                  onClick={() => onGenerateInstagram?.(post, { style: igStyle })}
+                >
+                  {generatingInstagram ? <Loader2 size={14} className="smx-spin" /> : <Sparkles size={14} />}
+                  {generatingInstagram ? 'Writing…' : igText.trim() ? 'Rewrite with AI' : 'Write caption with AI'}
+                </button>
+              </div>
+
+              <div className="smx-textarea-wrap">
+                <textarea
+                  value={igText}
+                  onChange={(e) => onChangeInstagramDraft?.(post.id, e.target.value)}
+                  rows={14}
+                  disabled={generatingInstagram && !igText}
+                  placeholder={generatingInstagram ? 'Drafting @mediluxegulf caption…' : 'Write your visual-first Instagram caption (optional — auto-formatted from article if blank)…'}
+                  aria-label="Instagram caption text"
+                />
+                {generatingInstagram && (
+                  <div className="smx-textarea-overlay" aria-hidden="true">
+                    <Loader2 size={18} className="smx-spin" /> Drafting @mediluxegulf caption…
+                  </div>
+                )}
+              </div>
+
+              <InstagramLengthMeter length={igText.length} />
+
+              <div className="smx-checks">
+                <button type="button" className="smx-checks-toggle" onClick={() => setChecksOpen((v) => !v)} aria-expanded={checksOpen}>
+                  <span className={igPassed === igChecks.length ? 'smx-checks-ok' : 'smx-checks-warn'}>
+                    Instagram format checks · {igPassed}/{igChecks.length}
+                  </span>
+                  <ChevronDown size={14} style={{ transform: checksOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+                </button>
+                {checksOpen && (
+                  <ul>
+                    {igChecks.map((c) => (
+                      <li key={c.id} className={c.ok ? 'is-ok' : 'is-warn'}>
+                        {c.ok ? <CheckCircle2 size={13} /> : <Circle size={13} />} {c.label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            {/* ── Instagram Preview ───────────────────────────────────────── */}
+            <InstagramFeedPreview
+              post={post}
+              caption={igText}
+              username={igUsername}
+              generating={generatingInstagram}
+            />
+          </>
+        )}
       </div>
 
-      {/* ── Action bar (one primary CTA) ───────────────────────────────────── */}
+      {/* ── Action bar (one primary CTA per channel) ───────────────────────── */}
       <footer className="smx-actionbar">
         <div className="smx-actionbar-secondary">
           <a className="gcp-btn-secondary smx-icon-btn" href={blogUrl} target="_blank" rel="noopener noreferrer" title="Open article on the Blog">
@@ -298,20 +476,72 @@ export default function LinkedInComposer({
         </div>
 
         <div className="smx-actionbar-primary">
-          {!post.linkedInShared && isNextInQueue && linkedInStatus.autopilot && linkedInStatus.connected && (
-            <span className="smx-autopilot-note">
-              <Clock size={13} /> Auto-posts {nextScheduleLabel}
-            </span>
-          )}
-          {linkedInStatus.connected ? (
-            <button type="button" className="gcp-btn-primary smx-publish-btn" disabled={!canPublish} onClick={() => onPublish(post, { linkInFirstComment })}>
-              {publishing ? <Loader2 size={15} className="smx-spin" /> : <Send size={15} />}
-              {publishing ? 'Publishing…' : post.linkedInShared ? 'Repost to LinkedIn' : 'Publish to LinkedIn'}
-            </button>
+          {channel === 'linkedin' ? (
+            <>
+              {!post.linkedInShared && isNextInQueue && linkedInStatus.autopilot && linkedInStatus.connected && (
+                <span className="smx-autopilot-note">
+                  <Clock size={13} /> Auto-posts {nextScheduleLabel}
+                </span>
+              )}
+              {linkedInStatus.connected && instagramStatus.connected && canPublish && canPublishIg && (
+                <button
+                  type="button"
+                  className="gcp-btn-secondary smx-icon-btn"
+                  disabled={publishing || publishingInstagram}
+                  onClick={() => onPublish(post, { channel: 'both', linkInFirstComment })}
+                >
+                  <Send size={14} /> <span>Publish Both</span>
+                </button>
+              )}
+              {linkedInStatus.connected ? (
+                <button
+                  type="button"
+                  className="gcp-btn-primary smx-publish-btn"
+                  disabled={!canPublish}
+                  onClick={() => onPublish(post, { channel: 'linkedin', linkInFirstComment })}
+                >
+                  {publishing ? <Loader2 size={15} className="smx-spin" /> : <Send size={15} />}
+                  {publishing ? 'Publishing…' : post.linkedInShared ? 'Repost to LinkedIn' : 'Publish to LinkedIn'}
+                </button>
+              ) : (
+                <button type="button" className="gcp-btn-primary smx-publish-btn" onClick={onConnect}>
+                  Connect LinkedIn to publish
+                </button>
+              )}
+            </>
           ) : (
-            <button type="button" className="gcp-btn-primary smx-publish-btn" onClick={onConnect}>
-              Connect LinkedIn to publish
-            </button>
+            <>
+              {!post.instagramShared && isNextInstagramInQueue && instagramStatus.autopilot && instagramStatus.connected && (
+                <span className="smx-autopilot-note">
+                  <Clock size={13} /> Auto-posts {nextInstagramScheduleLabel}
+                </span>
+              )}
+              {linkedInStatus.connected && instagramStatus.connected && canPublish && canPublishIg && (
+                <button
+                  type="button"
+                  className="gcp-btn-secondary smx-icon-btn"
+                  disabled={publishing || publishingInstagram}
+                  onClick={() => onPublish(post, { channel: 'both', linkInFirstComment })}
+                >
+                  <Send size={14} /> <span>Publish Both</span>
+                </button>
+              )}
+              {instagramStatus.connected ? (
+                <button
+                  type="button"
+                  className="gcp-btn-primary smx-publish-btn"
+                  disabled={!canPublishIg}
+                  onClick={() => onPublish(post, { channel: 'instagram' })}
+                >
+                  {publishingInstagram ? <Loader2 size={15} className="smx-spin" /> : <Camera size={15} />}
+                  {publishingInstagram ? 'Publishing…' : post.instagramShared ? 'Repost to Instagram' : 'Publish to Instagram'}
+                </button>
+              ) : (
+                <button type="button" className="gcp-btn-primary smx-publish-btn" onClick={onConnectInstagram}>
+                  <Camera size={15} /> Connect Instagram
+                </button>
+              )}
+            </>
           )}
         </div>
       </footer>

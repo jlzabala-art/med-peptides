@@ -29,3 +29,11 @@ export function linkedInStatusOf(post, { publishingId } = {}) {
   if (post.linkedInPublishStatus === 'failed') return { status: 'failed', label: 'Failed' };
   return { status: 'pending', label: 'Queued' };
 }
+
+export function instagramStatusOf(post, { publishingId } = {}) {
+  if (publishingId === post.id || post.instagramPublishStatus === 'publishing') return { status: 'processing', label: 'Publishing' };
+  if (post.instagramShared) return { status: 'active', label: 'Shared' };
+  if (post.instagramPublishStatus === 'failed') return { status: 'failed', label: 'Failed' };
+  if (!resolvePreviewImage(post)) return { status: 'inactive', label: 'No cover' };
+  return { status: 'pending', label: 'Queued' };
+}

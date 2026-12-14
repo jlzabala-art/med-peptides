@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Share2, FileText, Globe, Layers, AlertTriangle, Loader2 } from '@/lib/icons';
+import { Share2, FileText, Layers, AlertTriangle, Loader2, Camera, X, Settings2, ChevronDown } from '@/lib/icons';
 import PageHeader from '../ui/PageHeader';
 import MetricCard from '../ui/MetricCard';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
@@ -13,48 +13,81 @@ import { fetchJson } from '@/lib/http/fetchJson';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSocialMediaWorkspace } from './social/useSocialMediaWorkspace';
 import LinkedInComposer from './social/LinkedInComposer';
-import { linkedInStatusOf, resolvePreviewImage } from './social/socialHelpers';
+import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './social/socialHelpers';
 import './social/SocialMedia.css';
 
 const FN_BASE = 'https://us-central1-med-peptides-app.cloudfunctions.net';
 
 const STATUS_FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'queued', label: 'Queued for LinkedIn' },
-  { id: 'shared', label: 'Shared on LinkedIn' },
+  { id: 'queued', label: 'Queued LinkedIn' },
+  { id: 'ig_queued', label: 'Queued Instagram' },
+  { id: 'shared', label: 'Shared LinkedIn' },
+  { id: 'ig_shared', label: 'Shared Instagram' },
   { id: 'failed', label: 'Needs attention' },
   { id: 'blog_hidden', label: 'Blog drafts' },
 ];
 
-function computeNextScheduleLabel() {
+function computeNextScheduleLabel(minute = 0) {
+  const mm = String(minute).padStart(2, '0');
   const d = new Date();
   for (let i = 0; i < 8; i++) {
     const day = d.getDay(); // 2 = Tue, 4 = Thu
-    if ((day === 2 || day === 4) && (i > 0 || d.getHours() < 9)) {
-      return `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · 09:00 CET`;
+    if ((day === 2 || day === 4) && (i > 0 || d.getHours() < 9 || (d.getHours() === 9 && d.getMinutes() < minute))) {
+      return `${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · 09:${mm} CET`;
     }
     d.setDate(d.getDate() + 1);
   }
-  return 'Tue / Thu · 09:00 CET';
+  return `Tue / Thu · 09:${mm} CET`;
 }
 
 /**
  * Admin → Content & Social Media
- * Editorial queue (left) + LinkedIn composer with live feed preview (right).
+ * Editorial queue (left) + LinkedIn & Instagram composer with live feed previews (right).
  * < 1100px: the composer opens inline under the selected row (Master-Detail).
  */
 export default function AdminMarketingTab({ isSubTab = false }) {
   const ws = useSocialMediaWorkspace();
-  const { posts, kpis, linkedInStatus, loading, drafts, saveState, generatingIds, publishingId, togglingBlogId } = ws;
+  const {
+    posts,
+    kpis,
+    linkedInStatus,
+    instagramStatus,
+    loading,
+    drafts,
+    instagramDrafts,
+    saveState,
+    instagramSaveState,
+    generatingIds,
+    generatingIgIds,
+    publishingId,
+    publishingIgId,
+    togglingBlogId,
+    savingIgSettings,
+  } = ws;
 
   const isWide = useMediaQuery('(min-width: 1100px)');
   const [authLoading, setAuthLoading] = useState(false);
+  const [igSetupOpen, setIgSetupOpen] = useState(false);
+  const [igAdvancedOpen, setIgAdvancedOpen] = useState(false);
+  const [igForm, setIgForm] = useState({
+    igUserId: '',
+    accessToken: '',
+    username: 'mediluxegulf',
+    appId: '',
+    appSecret: '',
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
 
-  const nextScheduleLabel = useMemo(() => computeNextScheduleLabel(), []);
+  const nextScheduleLabel = useMemo(() => computeNextScheduleLabel(0), []);
+  const nextIgScheduleLabel = useMemo(() => computeNextScheduleLabel(15), []);
   const nextQueuedId = useMemo(() => posts.find((p) => !p.linkedInShared)?.id || null, [posts]);
+  const nextIgQueuedId = useMemo(
+    () => posts.find((p) => p.publishToBlog && !p.instagramShared && Boolean(p.heroImageUrl))?.id || null,
+    [posts]
+  );
 
   // ── LinkedIn OAuth (connect / callback) ─────────────────────────────────────
   const handleConnectLinkedIn = useCallback(async () => {
@@ -106,8 +139,10 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     () => ({
       all: posts.length,
       queued: posts.filter((p) => !p.linkedInShared).length,
+      ig_queued: posts.filter((p) => p.publishToBlog && !p.instagramShared && Boolean(p.heroImageUrl)).length,
       shared: posts.filter((p) => p.linkedInShared).length,
-      failed: posts.filter((p) => p.linkedInPublishStatus === 'failed').length,
+      ig_shared: posts.filter((p) => p.instagramShared).length,
+      failed: posts.filter((p) => p.linkedInPublishStatus === 'failed' || p.instagramPublishStatus === 'failed').length,
       blog_hidden: posts.filter((p) => !p.publishToBlog).length,
     }),
     [posts]
@@ -117,8 +152,10 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     const q = searchQuery.trim().toLowerCase();
     return posts.filter((p) => {
       if (activeFilter === 'queued' && p.linkedInShared) return false;
+      if (activeFilter === 'ig_queued' && !(p.publishToBlog && !p.instagramShared && Boolean(p.heroImageUrl))) return false;
       if (activeFilter === 'shared' && !p.linkedInShared) return false;
-      if (activeFilter === 'failed' && p.linkedInPublishStatus !== 'failed') return false;
+      if (activeFilter === 'ig_shared' && !p.instagramShared) return false;
+      if (activeFilter === 'failed' && p.linkedInPublishStatus !== 'failed' && p.instagramPublishStatus !== 'failed') return false;
       if (activeFilter === 'blog_hidden' && p.publishToBlog) return false;
       if (!q) return true;
       return (
@@ -155,11 +192,33 @@ export default function AdminMarketingTab({ isSubTab = false }) {
 
   const selectPost = useCallback(
     (post) => {
-      if (selectedId && selectedId !== post.id) ws.flushDraft(selectedId);
+      if (selectedId && selectedId !== post.id) {
+        ws.flushDraft(selectedId);
+        ws.flushInstagramDraft(selectedId);
+      }
       setSelectedId(post.id);
     },
     [selectedId, ws]
   );
+
+  const openIgSetup = useCallback(() => {
+    setIgForm((prev) => ({
+      ...prev,
+      igUserId: instagramStatus.igUserId || prev.igUserId || '',
+      username: instagramStatus.username || prev.username || 'mediluxegulf',
+      accessToken: '',
+    }));
+    setIgSetupOpen((v) => !v);
+  }, [instagramStatus.igUserId, instagramStatus.username]);
+
+  const handleSubmitIgSetup = async (e) => {
+    e.preventDefault();
+    const ok = await ws.connectInstagram(igForm);
+    if (ok) {
+      setIgSetupOpen(false);
+      setIgForm((prev) => ({ ...prev, accessToken: '', appSecret: '' }));
+    }
+  };
 
   // ── Table (queue) ───────────────────────────────────────────────────────────
   const columns = [
@@ -194,12 +253,14 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     {
       key: 'status',
       header: 'Status',
-      width: '150px',
+      width: '165px',
       render: (post) => {
         const li = linkedInStatusOf(post, { publishingId });
+        const ig = instagramStatusOf(post, { publishingId: publishingIgId });
         return (
           <div className="smx-status-stack">
-            <StatusBadge status={li.status} customLabel={`LinkedIn · ${li.label}`} />
+            <StatusBadge status={li.status} customLabel={`LI · ${li.label}`} />
+            <StatusBadge status={ig.status} customLabel={`IG · ${ig.label}`} />
             <StatusBadge status={post.publishToBlog ? 'published' : 'draft'} customLabel={post.publishToBlog ? 'Blog live' : 'Blog draft'} />
           </div>
         );
@@ -212,30 +273,42 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       key={post.id}
       post={post}
       draft={drafts[post.id] ?? post.linkedinPost ?? ''}
+      instagramDraft={instagramDrafts[post.id] ?? post.instagramCaption ?? ''}
       hooks={ws.hooksByPost?.[post.id] || []}
       hooksLoading={ws.hooksLoadingId === post.id}
       saveState={saveState[post.id]}
+      instagramSaveState={instagramSaveState[post.id]}
       generating={generatingIds.has(post.id)}
+      generatingInstagram={generatingIgIds.has(post.id)}
       publishing={publishingId === post.id || post.linkedInPublishStatus === 'publishing'}
+      publishingInstagram={publishingIgId === post.id || post.instagramPublishStatus === 'publishing'}
       togglingBlog={togglingBlogId === post.id}
       linkedInStatus={linkedInStatus}
+      instagramStatus={instagramStatus}
       isNextInQueue={post.id === nextQueuedId}
       nextScheduleLabel={nextScheduleLabel}
+      isNextInstagramInQueue={post.id === nextIgQueuedId}
+      nextInstagramScheduleLabel={nextIgScheduleLabel}
       onChangeDraft={ws.updateDraft}
+      onChangeInstagramDraft={ws.updateInstagramDraft}
       onGenerate={ws.generateCopy}
+      onGenerateInstagram={ws.generateInstagramCopy}
       onGenerateHooks={ws.generateHooks}
       onPublish={ws.publish}
       onToggleBlog={ws.toggleBlog}
       onDelete={(p) => ws.deletePost(p, () => setSelectedId(null))}
       onConnect={handleConnectLinkedIn}
+      onConnectInstagram={() => setIgSetupOpen(true)}
     />
   );
 
   // ── Header status cluster ───────────────────────────────────────────────────
   const chipClass = !linkedInStatus.connected ? 'is-off' : linkedInStatus.isExpiringSoon ? 'is-warn' : '';
+  const igChipClass = !instagramStatus.connected ? 'is-off' : instagramStatus.isExpiringSoon ? 'is-warn' : '';
+  const igHandle = instagramStatus.username || 'mediluxegulf';
   const headerActions = (
     <div className="smx-header-actions">
-      <span className={`smx-li-chip ${chipClass}`} title={linkedInStatus.expiresAt ? `Token expires ${new Date(linkedInStatus.expiresAt).toLocaleDateString()}` : undefined}>
+      <span className={`smx-li-chip ${chipClass}`} title={linkedInStatus.expiresAt ? `LinkedIn token expires ${new Date(linkedInStatus.expiresAt).toLocaleDateString()}` : undefined}>
         <span className="dot" />
         {linkedInStatus.connected ? (
           <>
@@ -253,11 +326,45 @@ export default function AdminMarketingTab({ isSubTab = false }) {
         aria-checked={linkedInStatus.autopilot}
         disabled={ws.savingSettings}
         onClick={ws.toggleAutopilot}
-        title="Automatically publish the #1 queued article every Tue & Thu at 09:00 CET"
+        title="Automatically publish the #1 queued article on LinkedIn every Tue & Thu at 09:00 CET"
       >
         <span className="smx-switch-track" />
-        Autopilot <small>{linkedInStatus.autopilot ? nextScheduleLabel : 'paused'}</small>
+        LI Auto <small>{linkedInStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
       </button>
+
+      <span className={`smx-li-chip ${igChipClass}`} title={instagramStatus.expiresAt ? `Meta token expires ${new Date(instagramStatus.expiresAt).toLocaleDateString()}` : undefined}>
+        <span className="dot" />
+        {instagramStatus.connected ? (
+          <>
+            IG @{igHandle}
+            <small>{instagramStatus.daysRemaining != null ? `${instagramStatus.daysRemaining}d` : ''}</small>
+          </>
+        ) : (
+          <>IG @{igHandle} {instagramStatus.isExpired ? 'expired' : 'not connected'}</>
+        )}
+      </span>
+      <button
+        type="button"
+        className="smx-switch"
+        role="switch"
+        aria-checked={instagramStatus.autopilot}
+        disabled={savingIgSettings}
+        onClick={ws.toggleInstagramAutopilot}
+        title={`Automatically publish the #1 queued article with a cover image to @${igHandle} every Tue & Thu at 09:15 CET`}
+      >
+        <span className="smx-switch-track" />
+        IG Auto <small>{instagramStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
+      </button>
+      <button
+        type="button"
+        className="gcp-btn-secondary"
+        onClick={openIgSetup}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+      >
+        {instagramStatus.connected ? <Settings2 size={14} /> : <Camera size={14} />}
+        {instagramStatus.connected ? 'IG Settings' : 'Connect IG'}
+      </button>
+
       {(!linkedInStatus.connected || linkedInStatus.isExpiringSoon) && (
         <button type="button" className="gcp-btn-primary" disabled={authLoading} onClick={handleConnectLinkedIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           {authLoading ? <Loader2 size={14} className="smx-spin" /> : <Share2 size={14} />}
@@ -277,7 +384,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       {!isSubTab ? (
         <PageHeader
           title="Content & Social Media"
-          subtitle="Review, polish and publish your clinical articles on LinkedIn"
+          subtitle="Review, polish and publish your clinical articles on LinkedIn & Instagram"
           panel="admin"
           actions={headerActions}
         />
@@ -307,12 +414,126 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           </div>
         )}
 
+        {igSetupOpen && (
+          <form className="smx-ig-panel" onSubmit={handleSubmitIgSetup} aria-label="Connect Instagram account">
+            <div className="smx-ig-panel-head">
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#202124' }}>
+                  Instagram Business Connection (@{igHandle})
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#5f6368', marginTop: 2 }}>
+                  Requires a Meta Professional / Business Instagram account linked to a Facebook Page with{' '}
+                  <code>instagram_basic</code>, <code>instagram_content_publish</code>, and <code>pages_show_list</code>.
+                </div>
+              </div>
+              <button
+                type="button"
+                className="gcp-btn-secondary"
+                onClick={() => setIgSetupOpen(false)}
+                aria-label="Close Instagram settings"
+                style={{ padding: 6, minHeight: 32 }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="smx-ig-form-grid">
+              <label className="smx-ig-field">
+                <span>Instagram Business / Creator User ID</span>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. 17841400000000000"
+                  value={igForm.igUserId}
+                  onChange={(e) => setIgForm((p) => ({ ...p, igUserId: e.target.value }))}
+                />
+              </label>
+              <label className="smx-ig-field">
+                <span>Meta Long-Lived Access Token</span>
+                <input
+                  type="password"
+                  required={!instagramStatus.connected}
+                  placeholder="EAAG..."
+                  value={igForm.accessToken}
+                  onChange={(e) => setIgForm((p) => ({ ...p, accessToken: e.target.value }))}
+                />
+              </label>
+              <label className="smx-ig-field">
+                <span>Instagram Handle</span>
+                <input
+                  type="text"
+                  placeholder="mediluxegulf"
+                  value={igForm.username}
+                  onChange={(e) => setIgForm((p) => ({ ...p, username: e.target.value }))}
+                />
+              </label>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                className="smx-checks-toggle"
+                style={{ width: 'auto', padding: '4px 0', color: '#5f6368' }}
+                onClick={() => setIgAdvancedOpen((v) => !v)}
+              >
+                <ChevronDown size={14} style={{ transform: igAdvancedOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+                <span>Auto-refresh credentials (optional, for monthly Meta token renewal cron)</span>
+              </button>
+              {igAdvancedOpen && (
+                <div className="smx-ig-form-grid" style={{ marginTop: 8 }}>
+                  <label className="smx-ig-field">
+                    <span>Meta App ID</span>
+                    <input
+                      type="text"
+                      placeholder="Optional"
+                      value={igForm.appId}
+                      onChange={(e) => setIgForm((p) => ({ ...p, appId: e.target.value }))}
+                    />
+                  </label>
+                  <label className="smx-ig-field">
+                    <span>Meta App Secret</span>
+                    <input
+                      type="password"
+                      placeholder="Optional"
+                      value={igForm.appSecret}
+                      onChange={(e) => setIgForm((p) => ({ ...p, appSecret: e.target.value }))}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                {(instagramStatus.connected || instagramStatus.hasAccessToken) && (
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary smx-danger"
+                    disabled={savingIgSettings}
+                    onClick={ws.disconnectInstagram}
+                  >
+                    Disconnect
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="gcp-btn-secondary" onClick={() => setIgSetupOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="gcp-btn-primary" disabled={savingIgSettings}>
+                  {savingIgSettings ? 'Verifying…' : `Verify & Connect @${igHandle}`}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
         {/* KPIs (Rule #22) */}
         <div className="smx-kpis">
-          <MetricCard title="Total Articles" value={kpis.total} subtitle="Entire blogPosts collection" icon={FileText} color="#003666" loading={loading} onClick={() => setActiveFilter('all')} />
-          <MetricCard title="Queued for LinkedIn" value={kpis.readyInQueue} subtitle={`${kpis.copyReady ?? 0} with copy ready`} icon={Layers} color="#d97706" loading={loading} onClick={() => setActiveFilter('queued')} />
-          <MetricCard title="Shared on LinkedIn" value={kpis.sharedLinkedIn} subtitle="Live on personal profile" icon={Share2} color="#0a66c2" loading={loading} onClick={() => setActiveFilter('shared')} />
-          <MetricCard title="Published on Blog" value={kpis.publishedBlog} subtitle="Publicly accessible URLs" icon={Globe} color="#0d9488" loading={loading} onClick={() => setActiveFilter('all')} />
+          <MetricCard title="Total Articles" value={kpis.total} subtitle={`${kpis.publishedBlog ?? 0} live on blog`} icon={FileText} color="#003666" loading={loading} onClick={() => setActiveFilter('all')} />
+          <MetricCard title="Queued (LI / IG)" value={`${kpis.readyInQueue ?? 0} / ${kpis.readyInstagramQueue ?? 0}`} subtitle={`${kpis.copyReady ?? 0} LI · ${kpis.instagramCopyReady ?? 0} IG drafts`} icon={Layers} color="#d97706" loading={loading} onClick={() => setActiveFilter('queued')} />
+          <MetricCard title="Shared on LinkedIn" value={kpis.sharedLinkedIn ?? 0} subtitle="Tue/Thu 09:00 CET autopilot" icon={Share2} color="#0a66c2" loading={loading} onClick={() => setActiveFilter('shared')} />
+          <MetricCard title="Shared on Instagram" value={kpis.sharedInstagram ?? 0} subtitle={`@${igHandle} · Tue/Thu 09:15`} icon={Camera} color="#be185d" loading={loading} onClick={() => setActiveFilter('ig_shared')} />
         </div>
 
         {/* Search + filters (Rules #7, #24) */}

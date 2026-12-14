@@ -13,12 +13,14 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fetchJson } from '../src/lib/http/fetchJson.js';
 import { buildLinkedInCopyPrompt, lintLinkedInCopy, normaliseHashtags, cleanGeneratedCopy } from '../src/lib/social/linkedinCopy.js';
-import { composeFinalCommentary, linkedInStatusOf } from '../src/components/admin/social/socialHelpers.js';
+import { buildInstagramCopyPrompt, lintInstagramCopy } from '../src/lib/social/instagramCopy.js';
+import { composeFinalCommentary, linkedInStatusOf, instagramStatusOf } from '../src/components/admin/social/socialHelpers.js';
 import { buildEditorialImagePrompt } from '../src/lib/social/editorialImageGenerator.server.js';
 import { normalizeBlogCategory, groupPostsByCategory, findBestMatchingPost, getB2BNextStepForCategory, deriveEvidenceLevel } from '../src/config/blogCategories.js';
 import { extractClinicalTakeaways } from '../src/utils/exportBlogBriefPdf.js';
@@ -174,4 +176,69 @@ test('buildEditorialImagePrompt enforces natural photography and forbids AI-slop
     assert.match(prompt, /NO text/i);
     assert.match(prompt, /Retatrutide/);
   }
+});
+
+test('Instagram prompt embeds @mediluxegulf, 105-char hook rule, no raw URLs, and brand hashtags', () => {
+  const prompt = buildInstagramCopyPrompt({
+    title: 'Cellular Longevity Protocols',
+    tags: ['Longevity', 'Skincare'],
+    excerpt: 'Clinical overview.',
+  });
+  assert.match(prompt, /@mediluxegulf/);
+  assert.match(prompt, /<= 105 characters/);
+  assert.match(prompt, /Do NOT put raw URLs/i);
+  assert.match(prompt, /#MediluxeGulf #AtlasHealth/);
+});
+
+test('lintInstagramCopy passes well-formed captions and flags long hooks or missing bio CTA', () => {
+  const good = [
+    'Cellular longevity begins with barrier recovery.',
+    '',
+    '• Bioactive peptides support collagen synthesis.',
+    '• Precision diagnostics personalize skincare routines.',
+    '• Clinical testing guides daily micronutrient balance.',
+    '',
+    'Read the full guide via the link in bio • @mediluxegulf',
+    '',
+    '#MediluxeGulf #AtlasHealth #LongevityMedicine #Skincare',
+  ].join('\n');
+  assert.ok(lintInstagramCopy(good).every((c) => c.ok), JSON.stringify(lintInstagramCopy(good)));
+
+  const bad = lintInstagramCopy(`${'x'.repeat(160)}\nShort caption without hashtags or domain CTA.`);
+  assert.equal(bad.find((c) => c.id === 'hook').ok, false);
+  assert.equal(bad.find((c) => c.id === 'cta').ok, false);
+});
+
+test('instagramStatusOf maps cover-missing, shared, failed, processing, and queued states', () => {
+  assert.equal(instagramStatusOf({ id: '1' }).status, 'inactive');
+  assert.equal(instagramStatusOf({ id: '1', heroImageUrl: 'https://cdn.example.com/a.jpg' }).status, 'pending');
+  assert.equal(instagramStatusOf({ id: '1', instagramShared: true }).status, 'active');
+  assert.equal(instagramStatusOf({ id: '1', instagramPublishStatus: 'failed' }).status, 'failed');
+  assert.equal(instagramStatusOf({ id: '1' }, { publishingId: '1' }).status, 'processing');
+});
+
+test('CommonJS Instagram service validates tokens and formats captions', () => {
+  const require = createRequire(import.meta.url);
+  const igService = require('../functions/src/services/instagram.service.js');
+
+  assert.equal(igService.hasValidInstagramToken(null), false);
+  assert.equal(igService.hasValidInstagramToken({ accessToken: 'tok', igUserId: '123', expiresAt: new Date(Date.now() - 1000) }), false);
+  assert.equal(igService.hasValidInstagramToken({ accessToken: 'tok', igUserId: '123', expiresAt: new Date(Date.now() + 86400_000) }), true);
+
+  const formatted = igService.formatInstagramCaption({
+    title: 'Peptide Longevity Guide',
+    excerpt: 'Key cellular findings.',
+    tags: ['Longevity', 'Peptides'],
+  });
+  assert.match(formatted, /Peptide Longevity Guide/);
+  assert.match(formatted, /@mediluxegulf/);
+  assert.match(formatted, /#MediluxeGulf/);
+});
+
+test('Cloud Functions entrypoints export Instagram triggers and scheduled crons', () => {
+  const triggersIndex = readFileSync(path.join(root, 'functions-triggers/index.js'), 'utf8');
+  const cronIndex = readFileSync(path.join(root, 'functions-cron/index.js'), 'utf8');
+  assert.match(triggersIndex, /exports\.instagramAutoPost\s*=/);
+  assert.match(cronIndex, /exports\.instagramQueuePublish\s*=/);
+  assert.match(cronIndex, /exports\.instagramTokenRefresh\s*=/);
 });

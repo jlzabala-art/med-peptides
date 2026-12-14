@@ -20,9 +20,11 @@ exports.archiveOldLogs = require('./src/cron/archiveLogs').archiveOldLogs;
 exports.trendingTopicsBlog = require('./src/cron/trendingTopicsBlog').trendingTopicsBlog;
 exports.mondayAuthorityBlog = require('./src/cron/mondayAuthorityBlog').mondayAuthorityBlog;
 exports.blogFreshnessReview = require('./src/cron/blogFreshnessReview').blogFreshnessReview;
+exports.instagramQueuePublish = require('./src/cron/instagramQueuePublish').instagramQueuePublish;
 
-// -- LinkedIn Token Refresh Cron --
+// -- Social Token Refresh Crons --
 exports.linkedinTokenRefresh = require('./src/cron/linkedinTokenRefresh').linkedinTokenRefresh;
+exports.instagramTokenRefresh = require('./src/cron/instagramTokenRefresh').instagramTokenRefresh;
 
 // ── Scheduled Tasks ──────────────────────────────────────────────────────────
 exports.syncPeptideAnalytics = require("./src/scheduled/analytics_sync")(ga4PropertyId);

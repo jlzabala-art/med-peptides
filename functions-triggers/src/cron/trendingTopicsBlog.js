@@ -3,6 +3,7 @@ const { getFirestore } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { GoogleGenAI } = require("@google/genai");
 const linkedinService = require("../services/linkedin.service");
+const instagramService = require("../services/instagram.service");
 
 const API_KEY = process.env.GEMINI_API_KEY;
 const BASE_URL = "https://www.atlashealth-services.com";
@@ -363,6 +364,7 @@ Respond STRICTLY as valid JSON matching this schema:
         clinicalAIQuestions,
         ...(translations ? { translations } : {}),
         linkedinPost,
+        instagramCaption: instagramService.formatInstagramCaption({ title, excerpt: summary, tags }),
         lang: "en",
         pillar: pillar.id,
         tags,
@@ -372,6 +374,8 @@ Respond STRICTLY as valid JSON matching this schema:
         publishToBlog: canPublishLinkedIn,
         publishToLinkedIn: false,
         linkedInShared: false,
+        publishToInstagram: false,
+        instagramShared: false,
         heroImageUrl,
         imageUrl: heroImageUrl,
         views: 0,
@@ -403,6 +407,35 @@ Respond STRICTLY as valid JSON matching this schema:
         console.log("Created & auto-published fresh English editorial post:", docRef.id, res.postId);
       } else {
         console.log("Created fresh English editorial draft:", docRef.id);
+      }
+
+      try {
+        const igSnap = await db.collection("settings").doc("instagram").get();
+        const igSettings = igSnap.exists ? igSnap.data() || {} : {};
+        if (heroImageUrl && igSettings.autopilot !== false && instagramService.hasValidInstagramToken(igSettings)) {
+          const igRes = await instagramService.publishPost(
+            igSettings.accessToken,
+            igSettings.igUserId,
+            title,
+            summary,
+            { instagramCaption: newBlog.instagramCaption, hashtags: tags, imageUrl: heroImageUrl }
+          );
+          await docRef.set(
+            {
+              publishToInstagram: true,
+              instagramShared: true,
+              instagramMediaId: String(igRes.mediaId),
+              instagramImageUrl: igRes.imageUrl,
+              instagramSharedAt: new Date(),
+              instagramPublishStatus: "published",
+              instagramError: null,
+            },
+            { merge: true }
+          );
+          console.log("Also auto-published fresh post to Instagram:", igRes.mediaId);
+        }
+      } catch (igErr) {
+        console.error("Failed Instagram publish in trendingTopicsBlog:", igErr?.message || igErr);
       }
     } catch (error) {
       console.error("Error in editorial LinkedIn cron:", error);

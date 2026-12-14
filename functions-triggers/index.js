@@ -93,6 +93,7 @@ exports.protocolDaySync = calendarSync.protocolDaySync;
 
 // ── Social & Timeline Triggers ───────────────────────────────────────────────
 exports.linkedinAutoPost = require('./src/triggers/linkedinAutoPost').linkedinAutoPost;
+exports.instagramAutoPost = require('./src/triggers/instagramAutoPost').instagramAutoPost;
 
 const timelineTriggers = require("./src/triggers/timelineTriggers");
 exports.onOrderCreatedForTimeline = timelineTriggers.onOrderCreated;

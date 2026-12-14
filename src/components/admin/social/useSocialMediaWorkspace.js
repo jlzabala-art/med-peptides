@@ -22,34 +22,55 @@ const DEFAULT_STATUS = {
   postLang: 'en',
 };
 
+const DEFAULT_IG_STATUS = {
+  connected: false,
+  hasAccessToken: false,
+  isExpired: false,
+  isExpiringSoon: false,
+  daysRemaining: null,
+  expiresAt: null,
+  igUserId: null,
+  username: 'mediluxegulf',
+  autopilot: true,
+};
+
 /**
  * useSocialMediaWorkspace — data + mutations for Admin → Social Media
  * ─────────────────────────────────────────────────────────────────────────────
  * - No manual "Refresh": silent refetch on window focus, every 60 s while the
- *   tab is visible, and every 4 s while a LinkedIn publish is in flight.
+ *   tab is visible, and every 4 s while a publish is in flight.
  * - No "Save Copy" button: edits autosave (debounced) to Firestore.
  * - Copy is always ready: queued articles without copy are auto-drafted.
  */
 export function useSocialMediaWorkspace() {
   const [posts, setPosts] = useState([]);
-  const [kpis, setKpis] = useState({ total: 0, publishedBlog: 0, sharedLinkedIn: 0, readyInQueue: 0, copyReady: 0, failed: 0 });
+  const [kpis, setKpis] = useState({ total: 0, publishedBlog: 0, sharedLinkedIn: 0, readyInQueue: 0, copyReady: 0, failed: 0, sharedInstagram: 0, readyInstagramQueue: 0, instagramCopyReady: 0 });
   const [linkedInStatus, setLinkedInStatus] = useState(DEFAULT_STATUS);
+  const [instagramStatus, setInstagramStatus] = useState(DEFAULT_IG_STATUS);
   const [loading, setLoading] = useState(true);
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
-  const [drafts, setDrafts] = useState({}); // postId → text
+  const [drafts, setDrafts] = useState({}); // postId → LinkedIn text
+  const [instagramDrafts, setInstagramDrafts] = useState({}); // postId → Instagram caption
   const [hooksByPost, setHooksByPost] = useState({}); // postId → [{ style, hook }]
   const [hooksLoadingId, setHooksLoadingId] = useState(null);
   const [saveState, setSaveState] = useState({}); // postId → { status: 'saving'|'saved'|'error', at }
+  const [instagramSaveState, setInstagramSaveState] = useState({});
   const [generatingIds, setGeneratingIds] = useState(() => new Set());
+  const [generatingIgIds, setGeneratingIgIds] = useState(() => new Set());
   const [publishingId, setPublishingId] = useState(null);
+  const [publishingIgId, setPublishingIgId] = useState(null);
   const [togglingBlogId, setTogglingBlogId] = useState(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [savingIgSettings, setSavingIgSettings] = useState(false);
 
   const saveTimers = useRef({});
   const dirtyIds = useRef(new Set());
+  const igSaveTimers = useRef({});
+  const igDirtyIds = useRef(new Set());
   const autoPrepared = useRef(new Set());
   const generatingRef = useRef(new Set());
+  const generatingIgRef = useRef(new Set());
 
   // ── Load ────────────────────────────────────────────────────────────────────
   const loadData = useCallback(async ({ silent = false } = {}) => {
@@ -57,6 +78,7 @@ export function useSocialMediaWorkspace() {
     try {
       const data = await fetchJson(API, { cache: 'no-store' });
       setLinkedInStatus(data.linkedinStatus || DEFAULT_STATUS);
+      setInstagramStatus(data.instagramStatus || DEFAULT_IG_STATUS);
       setKpis(data.kpis || {});
       setPosts(data.posts || []);
       setDrafts((prev) => {
@@ -67,9 +89,16 @@ export function useSocialMediaWorkspace() {
         }
         return next;
       });
+      setInstagramDrafts((prev) => {
+        const next = { ...prev };
+        for (const p of data.posts || []) {
+          if (!igDirtyIds.current.has(p.id)) next[p.id] = p.instagramCaption || '';
+        }
+        return next;
+      });
       setLastSyncedAt(new Date());
     } catch (err) {
-      if (!silent) notifier.error(err.message || 'Could not load blog & LinkedIn data');
+      if (!silent) notifier.error(err.message || 'Could not load blog & social media data');
       console.error('[SocialMedia] loadData', err);
     } finally {
       if (!silent) setLoading(false);
@@ -82,8 +111,10 @@ export function useSocialMediaWorkspace() {
 
   // ── Live sync (replaces the Refresh button) ─────────────────────────────────
   const anyPublishing = useMemo(
-    () => Boolean(publishingId) || posts.some((p) => p.linkedInPublishStatus === 'publishing'),
-    [posts, publishingId]
+    () =>
+      Boolean(publishingId || publishingIgId) ||
+      posts.some((p) => p.linkedInPublishStatus === 'publishing' || p.instagramPublishStatus === 'publishing'),
+    [posts, publishingId, publishingIgId]
   );
 
   useEffect(() => {
@@ -140,7 +171,50 @@ export function useSocialMediaWorkspace() {
     [drafts, persistCopy]
   );
 
-  useEffect(() => () => Object.values(saveTimers.current).forEach(clearTimeout), []);
+  useEffect(
+    () => () => {
+      Object.values(saveTimers.current).forEach(clearTimeout);
+      Object.values(igSaveTimers.current).forEach(clearTimeout);
+    },
+    []
+  );
+
+  // ── Instagram Autosave ──────────────────────────────────────────────────────
+  const persistInstagramCopy = useCallback(async (postId, text) => {
+    setInstagramSaveState((s) => ({ ...s, [postId]: { status: 'saving', at: new Date() } }));
+    try {
+      await fetchJson(API, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'updatePost', postId, instagramCaption: text }),
+      });
+      igDirtyIds.current.delete(postId);
+      setInstagramSaveState((s) => ({ ...s, [postId]: { status: 'saved', at: new Date() } }));
+      setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, instagramCaption: text.trim() } : p)));
+    } catch (err) {
+      setInstagramSaveState((s) => ({ ...s, [postId]: { status: 'error', at: new Date(), message: err.message } }));
+    }
+  }, []);
+
+  const updateInstagramDraft = useCallback(
+    (postId, text) => {
+      igDirtyIds.current.add(postId);
+      setInstagramDrafts((d) => ({ ...d, [postId]: text }));
+      setInstagramSaveState((s) => ({ ...s, [postId]: { status: 'pending', at: new Date() } }));
+      clearTimeout(igSaveTimers.current[postId]);
+      igSaveTimers.current[postId] = setTimeout(() => persistInstagramCopy(postId, text), AUTOSAVE_DELAY_MS);
+    },
+    [persistInstagramCopy]
+  );
+
+  const flushInstagramDraft = useCallback(
+    async (postId) => {
+      if (!igDirtyIds.current.has(postId)) return;
+      clearTimeout(igSaveTimers.current[postId]);
+      await persistInstagramCopy(postId, instagramDrafts[postId] ?? '');
+    },
+    [instagramDrafts, persistInstagramCopy]
+  );
 
   // ── AI generation ───────────────────────────────────────────────────────────
   const generateCopy = useCallback(async (post, { tone, auto = false } = {}) => {
@@ -169,6 +243,35 @@ export function useSocialMediaWorkspace() {
     } finally {
       generatingRef.current.delete(post.id);
       setGeneratingIds(new Set(generatingRef.current));
+    }
+  }, []);
+
+  const generateInstagramCopy = useCallback(async (post, { style, auto = false } = {}) => {
+    if (!post?.id || generatingIgRef.current.has(post.id)) return;
+    generatingIgRef.current.add(post.id);
+    setGeneratingIgIds(new Set(generatingIgRef.current));
+    try {
+      const data = await fetchJson(`${API}/generate-copy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId: post.id, channel: 'instagram', style, onlyIfEmpty: auto }),
+      });
+      if (!igDirtyIds.current.has(post.id) || !auto) {
+        igDirtyIds.current.delete(post.id);
+        clearTimeout(igSaveTimers.current[post.id]);
+        setInstagramDrafts((d) => ({ ...d, [post.id]: data.instagramCaption }));
+      }
+      setPosts((prev) =>
+        prev.map((p) => (p.id === post.id ? { ...p, instagramCaption: data.instagramCaption, instagramStyle: data.style || p.instagramStyle } : p))
+      );
+      setInstagramSaveState((s) => ({ ...s, [post.id]: { status: 'saved', at: new Date() } }));
+      if (!auto) notifier.success(`Instagram caption ready for "${post.title}"`);
+    } catch (err) {
+      if (!auto) notifier.error(err.message || 'Could not generate Instagram caption');
+      console.warn('[SocialMedia] generateInstagramCopy', err);
+    } finally {
+      generatingIgRef.current.delete(post.id);
+      setGeneratingIgIds(new Set(generatingIgRef.current));
     }
   }, []);
 
@@ -201,42 +304,92 @@ export function useSocialMediaWorkspace() {
 
   // ── Publish ─────────────────────────────────────────────────────────────────
   const publish = useCallback(
-    async (post, { linkInFirstComment = false } = {}) => {
-      if (!linkedInStatus.connected) {
+    async (post, { channel = 'linkedin', linkInFirstComment = false } = {}) => {
+      const isLi = channel === 'linkedin' || channel === 'both';
+      const isIg = channel === 'instagram' || channel === 'both';
+
+      if (isLi && !linkedInStatus.connected) {
         notifier.error('LinkedIn is disconnected or the token expired. Click "Reconnect LinkedIn" first.');
         return false;
       }
-      clearTimeout(saveTimers.current[post.id]);
-      setPublishingId(post.id);
-      setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, linkedInPublishStatus: 'publishing', linkedInError: null } : p)));
+      if (isIg) {
+        if (!instagramStatus.connected) {
+          notifier.error('Instagram is not connected. Connect @mediluxegulf first.');
+          return false;
+        }
+        if (!post.instagramImageUrl && !post.heroImageUrl) {
+          notifier.error('This article has no cover image. Instagram requires an HTTPS JPEG/PNG cover.');
+          return false;
+        }
+      }
+
+      if (isLi) {
+        clearTimeout(saveTimers.current[post.id]);
+        setPublishingId(post.id);
+      }
+      if (isIg) {
+        clearTimeout(igSaveTimers.current[post.id]);
+        setPublishingIgId(post.id);
+      }
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id
+            ? {
+                ...p,
+                ...(isLi ? { linkedInPublishStatus: 'publishing', linkedInError: null } : {}),
+                ...(isIg ? { instagramPublishStatus: 'publishing', instagramError: null } : {}),
+              }
+            : p
+        )
+      );
+
       try {
         const data = await fetchJson(`${API}/publish`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             postId: post.id,
+            channel,
             linkedinPost: drafts[post.id] ?? post.linkedinPost ?? '',
+            instagramCaption: instagramDrafts[post.id] ?? post.instagramCaption ?? '',
             linkInFirstComment: Boolean(linkInFirstComment),
           }),
         });
-        dirtyIds.current.delete(post.id);
-        notifier.success(
-          `"${post.title}" published on LinkedIn${data.linkedInCommentId ? ' + link in 1st comment' : data.mediaMode === 'IMAGE' ? ' with native image' : ''}`
-        );
+
+        if (isLi && !data.errors?.linkedin) dirtyIds.current.delete(post.id);
+        if (isIg && !data.errors?.instagram) igDirtyIds.current.delete(post.id);
+
+        if (channel === 'instagram') {
+          notifier.success(`"${post.title}" published on Instagram (@${instagramStatus.username || 'mediluxegulf'})`);
+        } else if (channel === 'both') {
+          const errs = Object.entries(data.errors || {}).filter(([, msg]) => Boolean(msg));
+          if (errs.length === 0) {
+            notifier.success(`"${post.title}" published on LinkedIn & Instagram (@${instagramStatus.username || 'mediluxegulf'})`);
+          } else {
+            const succeeded = errs.some(([ch]) => ch === 'linkedin') ? 'Instagram' : 'LinkedIn';
+            const errText = errs.map(([ch, msg]) => `${ch}: ${msg}`).join(' · ');
+            notifier.info(`Published on ${succeeded}; issue with the other channel (${errText})`);
+          }
+        } else {
+          notifier.success(
+            `"${post.title}" published on LinkedIn${data.linkedInCommentId ? ' + link in 1st comment' : data.mediaMode === 'IMAGE' ? ' with native image' : ''}`
+          );
+        }
         return true;
       } catch (err) {
         if (err.code === 'TIMEOUT') {
-          notifier.info('LinkedIn is taking longer than usual. The status will update automatically in a few seconds.');
+          notifier.info('Publish is taking longer than usual. Status will refresh automatically in a few seconds.');
         } else {
-          notifier.error(err.message || 'LinkedIn publish failed');
+          notifier.error(err.message || 'Social publish failed');
         }
         return false;
       } finally {
-        setPublishingId(null);
+        if (isLi) setPublishingId(null);
+        if (isIg) setPublishingIgId(null);
         loadData({ silent: true });
       }
     },
-    [drafts, linkedInStatus.connected, loadData]
+    [drafts, instagramDrafts, linkedInStatus.connected, instagramStatus.connected, instagramStatus.username, loadData]
   );
 
   // ── Blog visibility / delete / settings ─────────────────────────────────────
@@ -295,6 +448,60 @@ export function useSocialMediaWorkspace() {
     }
   }, [linkedInStatus.autopilot]);
 
+  const toggleInstagramAutopilot = useCallback(async () => {
+    const nextVal = !instagramStatus.autopilot;
+    setSavingIgSettings(true);
+    try {
+      const data = await fetchJson(API, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'updateInstagramSettings', autopilot: nextVal }),
+      });
+      setInstagramStatus(data.instagramStatus || DEFAULT_IG_STATUS);
+      notifier.success(nextVal ? 'Instagram Autopilot ON — next queued article posts Tue/Thu 09:15 CET' : 'Instagram Autopilot paused — manual publishing only');
+    } catch (err) {
+      notifier.error(err.message || 'Could not update Instagram autopilot');
+    } finally {
+      setSavingIgSettings(false);
+    }
+  }, [instagramStatus.autopilot]);
+
+  const connectInstagram = useCallback(async ({ igUserId, accessToken, username, appId, appSecret }) => {
+    setSavingIgSettings(true);
+    try {
+      const data = await fetchJson(API, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'connectInstagram', igUserId, accessToken, username, appId, appSecret }),
+      });
+      setInstagramStatus(data.instagramStatus || DEFAULT_IG_STATUS);
+      notifier.success(`Connected Instagram @${data.instagramStatus?.username || username || 'mediluxegulf'}`);
+      return true;
+    } catch (err) {
+      notifier.error(err.message || 'Could not verify Meta/Instagram credentials');
+      return false;
+    } finally {
+      setSavingIgSettings(false);
+    }
+  }, []);
+
+  const disconnectInstagram = useCallback(async () => {
+    setSavingIgSettings(true);
+    try {
+      const data = await fetchJson(API, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'disconnectInstagram' }),
+      });
+      setInstagramStatus(data.instagramStatus || DEFAULT_IG_STATUS);
+      notifier.info('Instagram credentials cleared.');
+    } catch (err) {
+      notifier.error(err.message || 'Could not disconnect Instagram');
+    } finally {
+      setSavingIgSettings(false);
+    }
+  }, []);
+
   const generateHooks = useCallback(async (post) => {
     if (!post?.id) return;
     setHooksLoadingId(post.id);
@@ -316,26 +523,38 @@ export function useSocialMediaWorkspace() {
     posts,
     kpis,
     linkedInStatus,
+    instagramStatus,
     loading,
     lastSyncedAt,
     drafts,
+    instagramDrafts,
     hooksByPost,
     hooksLoadingId,
     saveState,
+    instagramSaveState,
     generatingIds,
+    generatingIgIds,
     publishingId,
+    publishingIgId,
     togglingBlogId,
     savingSettings,
+    savingIgSettings,
     loadData,
     updateDraft,
     flushDraft,
+    updateInstagramDraft,
+    flushInstagramDraft,
     generateCopy,
+    generateInstagramCopy,
     generateHooks,
     ensureCopy,
     publish,
     toggleBlog,
     deletePost,
     toggleAutopilot,
+    toggleInstagramAutopilot,
+    connectInstagram,
+    disconnectInstagram,
   };
 }
 

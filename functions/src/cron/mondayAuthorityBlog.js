@@ -3,6 +3,7 @@ const { getFirestore } = require("firebase-admin/firestore");
 const { getStorage } = require("firebase-admin/storage");
 const { GoogleGenAI } = require("@google/genai");
 const linkedinService = require("../services/linkedin.service");
+const instagramService = require("../services/instagram.service");
 
 const BASE_URL = "https://www.atlashealth-services.com";
 
@@ -166,15 +167,18 @@ async function runMondayEditorialPipeline({ db, apiKey = process.env.GEMINI_API_
   }
   const ai = new GoogleGenAI({ apiKey });
 
-  const [settingsSnap, recentSnap, productsSnap] = await Promise.all([
+  const [settingsSnap, igSettingsSnap, recentSnap, productsSnap] = await Promise.all([
     db.collection("settings").doc("linkedin").get(),
+    db.collection("settings").doc("instagram").get(),
     db.collection("blogPosts").orderBy("createdAt", "desc").limit(20).get(),
     db.collection("products").limit(40).get(),
   ]);
 
   const settings = settingsSnap.exists ? settingsSnap.data() : {};
+  const igSettings = igSettingsSnap.exists ? igSettingsSnap.data() : {};
   const autopilot = forcePublishLinkedIn !== null ? forcePublishLinkedIn : settings.autopilot !== false;
   const canPublishLinkedIn = autopilot && hasValidLinkedInToken(settings);
+  const canPublishInstagram = (igSettings.autopilot !== false) && instagramService.hasValidInstagramToken(igSettings);
 
   const recentPosts = recentSnap.docs.map((d) => d.data() || {});
   const liveProductNames = productsSnap.docs
@@ -250,6 +254,12 @@ Respond STRICTLY as valid JSON:
     ? `${String(parsed.linkedinPost).trim()}\n\n${hashtagsLine}`
     : "";
 
+  const instagramCaption = instagramService.formatInstagramCaption({
+    title,
+    excerpt: summary,
+    tags: anchor.tags,
+  });
+
   const newBlog = {
     title,
     slug,
@@ -267,6 +277,7 @@ Respond STRICTLY as valid JSON:
     relatedDemoPath: anchor.demoPath,
     ...(parsed.translations ? { translations: parsed.translations } : {}),
     linkedinPost,
+    instagramCaption,
     lang: "en",
     pillar: anchor.id,
     sourceMode: "monday_authority_engine",
@@ -274,10 +285,12 @@ Respond STRICTLY as valid JSON:
     tags: anchor.tags,
     readTime: 6,
     publishDate: new Date().toISOString().slice(0, 10),
-    status: canPublishLinkedIn ? "published" : "draft",
-    publishToBlog: canPublishLinkedIn,
+    status: canPublishLinkedIn || canPublishInstagram ? "published" : "draft",
+    publishToBlog: canPublishLinkedIn || canPublishInstagram,
     publishToLinkedIn: false,
     linkedInShared: false,
+    publishToInstagram: false,
+    instagramShared: false,
     heroImageUrl,
     imageUrl: heroImageUrl,
     views: 0,
@@ -314,6 +327,44 @@ Respond STRICTLY as valid JSON:
     );
   }
 
+  let instagramResult = null;
+  if (canPublishInstagram && heroImageUrl) {
+    try {
+      instagramResult = await instagramService.publishPost(
+        igSettings.accessToken,
+        igSettings.igUserId,
+        title,
+        summary,
+        {
+          instagramCaption,
+          hashtags: anchor.tags,
+          imageUrl: heroImageUrl,
+        }
+      );
+      await docRef.set(
+        {
+          publishToInstagram: true,
+          instagramShared: true,
+          instagramMediaId: String(instagramResult.mediaId),
+          instagramImageUrl: instagramResult.imageUrl,
+          instagramSharedAt: new Date(),
+          instagramPublishStatus: "published",
+          instagramError: null,
+        },
+        { merge: true }
+      );
+    } catch (igErr) {
+      console.error("[mondayAuthorityBlog] Instagram publish failed:", igErr?.message || igErr);
+      await docRef.set(
+        {
+          instagramPublishStatus: "failed",
+          instagramError: igErr?.message || "Instagram publish error",
+        },
+        { merge: true }
+      );
+    }
+  }
+
   return {
     postId: docRef.id,
     slug,
@@ -322,6 +373,8 @@ Respond STRICTLY as valid JSON:
     heroImageUrl,
     publishedToLinkedIn: Boolean(linkedInResult?.postId),
     linkedInPostId: linkedInResult?.postId || null,
+    publishedToInstagram: Boolean(instagramResult?.mediaId),
+    instagramMediaId: instagramResult?.mediaId || null,
     modelUsed,
   };
 }
