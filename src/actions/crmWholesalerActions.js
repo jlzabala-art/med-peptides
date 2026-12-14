@@ -1,22 +1,7 @@
 "use server";
 
 import { adminDb, adminAuth } from '@/lib/firebaseAdmin';
-
-/**
- * Retrieves valid Zoho OAuth access token from Firestore cache
- */
-async function getZohoAccessToken() {
-  if (!adminDb) throw new Error("Firebase Admin DB not initialized");
-  const snapV2 = await adminDb.collection('zoho_token_cache').doc('access_token_v2').get();
-  if (snapV2.exists && snapV2.data().access_token) {
-    return snapV2.data().access_token;
-  }
-  const snapV1 = await adminDb.collection('zoho_token_cache').doc('access_token').get();
-  if (snapV1.exists && snapV1.data().access_token) {
-    return snapV1.data().access_token;
-  }
-  throw new Error("No active Zoho OAuth access token found in system cache");
-}
+import { biginRequest } from '@/lib/zoho/zohoClient';
 
 /**
  * Searches Zoho Bigin contacts by email, phone, or word
@@ -27,7 +12,6 @@ export async function searchBiginWholesalersAction(query) {
   }
 
   try {
-    const accessToken = await getZohoAccessToken();
     const cleanQuery = String(query).trim();
     let contacts = [];
 
@@ -45,10 +29,8 @@ export async function searchBiginWholesalersAction(query) {
       paramVal = cleanQuery.replace(/[^\d+]/g, '');
     }
 
-    const url = `https://www.zohoapis.com/bigin/v1/Contacts/search?${paramKey}=${encodeURIComponent(paramVal)}`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-      signal: AbortSignal.timeout(10000)
+    const res = await biginRequest(`/Contacts/search?${paramKey}=${encodeURIComponent(paramVal)}`, {
+      timeoutMs: 10000
     });
 
     if (res.status === 204 || res.status === 404) {
@@ -56,12 +38,11 @@ export async function searchBiginWholesalersAction(query) {
     }
 
     if (!res.ok) {
-      const errText = await res.text();
-      console.warn('[searchBiginWholesalersAction] Zoho Bigin search returned status', res.status, errText);
+      console.warn('[searchBiginWholesalersAction] Zoho Bigin search returned status', res.status, res.data);
       return { success: false, error: `Zoho Bigin search failed with status ${res.status}` };
     }
 
-    const json = await res.json();
+    const json = res.data;
     const rawList = Array.isArray(json?.data) ? json.data : [];
 
     contacts = rawList.map(c => ({
@@ -86,7 +67,7 @@ export async function searchBiginWholesalersAction(query) {
 /**
  * Imports or synchronizes a Zoho Bigin contact into Firestore as a Wholesaler
  */
-export async function importBiginWholesalerAction({ contact, customMarkup = 20, currency = 'AED' }) {
+export async function importBiginWholesalerAction({ contact, customMarkup = 20, currency = 'AED', syncSource = 'admin_import' }) {
   if (!contact || !contact.id) {
     return { success: false, error: "Missing required contact data" };
   }
@@ -200,6 +181,8 @@ export async function importBiginWholesalerAction({ contact, customMarkup = 20, 
       billingAddress: { company, city, country },
       zohoBiginContactId: contact.id,
       zohoBiginAccountId: contact.accountId || '',
+      syncSource,
+      ...(syncSource === 'bigin_webhook' ? { lastBiginWebhookAt: now } : {}),
       permissions: {
         canBulkOrder: true,
         canAccessAcademy: true,
@@ -251,26 +234,23 @@ export async function importBiginWholesalerAction({ contact, customMarkup = 20, 
       updatedAt: now
     }, { merge: true });
 
-    // 7. Add confirmation note in Bigin
-    try {
-      const accessToken = await getZohoAccessToken();
-      await fetch('https://www.zohoapis.com/bigin/v1/Notes', {
-        method: 'POST',
-        headers: {
-          Authorization: `Zoho-oauthtoken ${accessToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          data: [{
-            Note_Title: 'Registered as Wholesaler on Med-Peptides',
-            Note_Content: `Registered as Wholesaler on Med-Peptides platform (UID: ${authUser.uid}, Doc ID: ${wholesellerDocId}). Commercial Markup: ${markupNum}%, Currency: ${currency}.`,
-            Parent_Id: contact.id,
-            se_module: 'Contacts'
-          }]
-        })
-      });
-    } catch (noteErr) {
-      console.warn('[importBiginWholesalerAction] Note creation in Bigin failed (non-fatal):', noteErr.message);
+    // 7. Add confirmation note in Bigin (skip when triggered by Bigin inbound webhook to avoid noise)
+    if (syncSource !== 'bigin_webhook') {
+      try {
+        await biginRequest('/Notes', {
+          method: 'POST',
+          body: {
+            data: [{
+              Note_Title: 'Registered as Wholesaler on Med-Peptides',
+              Note_Content: `Registered as Wholesaler on Med-Peptides platform (UID: ${authUser.uid}, Doc ID: ${wholesellerDocId}). Commercial Markup: ${markupNum}%, Currency: ${currency}.`,
+              Parent_Id: contact.id,
+              se_module: 'Contacts'
+            }]
+          }
+        });
+      } catch (noteErr) {
+        console.warn('[importBiginWholesalerAction] Note creation in Bigin failed (non-fatal):', noteErr.message);
+      }
     }
 
     return {

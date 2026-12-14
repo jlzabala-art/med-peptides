@@ -4,6 +4,7 @@ import { adminDb } from '../lib/firebaseAdmin.js';
 import { validateOrderWrite } from '../repositories/orderWriteGuard.js';
 import { serializeDoc, serializeFirestoreData } from '../lib/serializeFirestore.js';
 import logger from '../utils/logger.js';
+import { biginRequest } from '../lib/zoho/zohoClient.js';
 
 // ── In-Memory TTL Cache for Quotations KPIs (60s) ───────────────────────────
 let cachedQuotationsKPIs = null;
@@ -466,40 +467,20 @@ export async function searchBiginContactAction({ name = '', email = '', phone = 
   }
 
   try {
-    // 1. Get cached access token from Firestore
-    let accessToken = null;
-    if (adminDb) {
-      const snapV2 = await adminDb.collection('zoho_token_cache').doc('access_token_v2').get();
-      if (snapV2.exists && snapV2.data().access_token) {
-        accessToken = snapV2.data().access_token;
-      } else {
-        const snapV1 = await adminDb.collection('zoho_token_cache').doc('access_token').get();
-        if (snapV1.exists) accessToken = snapV1.data().access_token;
-      }
-    }
-
-    if (!accessToken) {
-      return { success: false, error: "No se encontró token de acceso de Zoho Bigin en el sistema." };
-    }
-
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPhone = String(phone || '').replace(/[^\d+]/g, '');
     const cleanName = String(name || '').trim();
 
     let contacts = [];
 
-    // Helper fetcher
+    // Helper fetcher using unified Zoho client (auto token refresh + v2/v1 + .com/.me)
     const searchEndpoint = async (paramKey, paramVal) => {
       try {
-        const url = `https://www.zohoapis.com/bigin/v1/Contacts/search?${paramKey}=${encodeURIComponent(paramVal)}`;
-        const res = await fetch(url, {
-          headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-          signal: AbortSignal.timeout(8000)
+        const res = await biginRequest(`/Contacts/search?${paramKey}=${encodeURIComponent(paramVal)}`, {
+          timeoutMs: 8000
         });
-        if (res.status === 204 || res.status === 404) return [];
-        if (!res.ok) return [];
-        const json = await res.json();
-        return Array.isArray(json?.data) ? json.data : [];
+        if (!res.ok || res.status === 204 || res.status === 404) return [];
+        return Array.isArray(res.data?.data) ? res.data.data : [];
       } catch (e) {
         console.warn(`[searchBiginContactAction] search ${paramKey}=${paramVal} failed:`, e.message);
         return [];

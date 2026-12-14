@@ -1,4 +1,6 @@
-export const generateInvoicePDF = async (options) => {
+import React from 'react';
+
+export const generateInvoiceLegacyJsPdf = async (options) => {
   const { targetItems, targetTotals, targetOrderId, targetFormData, targetShipping, protocolGroups } = options;
 
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
@@ -286,4 +288,44 @@ export const previewReceipt = (options) => {
     win.document.write(html);
     win.document.close();
   }
+};
+
+
+/**
+ * Generates and downloads an Order Confirmation PDF using declarative @react-pdf/renderer
+ * for standard orders, falling back to generateInvoiceLegacyJsPdf when weekly protocol
+ * canvas calendars are present or if React-PDF fails.
+ */
+export const generateInvoicePDF = async (options) => {
+  const { targetItems = [], targetTotals = {}, targetOrderId = '', targetFormData = {}, targetShipping = 'Standard', protocolGroups } = options || {};
+  const hasCalendar = protocolGroups && Object.keys(protocolGroups).length > 0;
+
+  if (!hasCalendar) {
+    try {
+      const { AtlasInvoiceDocument, downloadReactPdfBlob } = await import('../../pdf/index.js');
+      const subtotal = targetItems.reduce((acc, item) => acc + Number(item.lineTotal || 0), 0);
+      const shippingCost = Number(targetTotals.shippingCost || 0);
+      const total = subtotal + shippingCost;
+      const dateLabel = new Date().toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      const docEl = React.createElement(AtlasInvoiceDocument, {
+        orderId: String(targetOrderId || ''),
+        customer: targetFormData,
+        items: targetItems,
+        subtotal,
+        shippingLabel: String(targetShipping || 'Standard'),
+        shippingCost,
+        total,
+        paymentMethod: targetFormData?.paymentMethod === 'bank_transfer' ? 'Bank Transfer' : 'Credit Card',
+        dateLabel,
+      });
+
+      await downloadReactPdfBlob(docEl, `Atlas-Order-${targetOrderId || 'confirmation'}.pdf`);
+      return;
+    } catch (err) {
+      console.warn('[generateInvoicePDF] React-PDF fallback to jsPDF:', err);
+    }
+  }
+
+  return generateInvoiceLegacyJsPdf(options);
 };

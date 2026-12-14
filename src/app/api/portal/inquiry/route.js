@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { sendSingleEmail } from '@/lib/orderNotificationMailer';
+import { biginRequest } from '@/lib/zoho/zohoClient';
 
 /**
  * POST /api/portal/inquiry
@@ -208,53 +209,24 @@ export async function POST(request) {
 }
 
 /**
- * Retrieves valid Zoho OAuth access token from Firestore cache
- */
-async function getZohoAccessToken() {
-  if (!adminDb) return null;
-  try {
-    const snapV2 = await adminDb.collection('zoho_token_cache').doc('access_token_v2').get();
-    if (snapV2.exists && snapV2.data()?.access_token) {
-      return snapV2.data().access_token;
-    }
-    const snapV1 = await adminDb.collection('zoho_token_cache').doc('access_token').get();
-    if (snapV1.exists && snapV1.data()?.access_token) {
-      return snapV1.data().access_token;
-    }
-  } catch (err) {
-    console.warn('[getZohoAccessToken] Failed to retrieve cached token:', err.message);
-  }
-  return null;
-}
-
-/**
  * Creates or updates Contact & creates a Qualification Deal in Zoho Bigin
  */
 async function syncInquiryToZohoBigin(inquiry, inquiryId) {
-  const accessToken = await getZohoAccessToken();
-  if (!accessToken) {
-    console.info('[syncInquiryToZohoBigin] No Zoho OAuth token available; skipping Bigin CRM push.');
-    return;
-  }
-
   let contactId = null;
 
   // 1. Search if contact already exists by email
   try {
-    const searchUrl = `https://www.zohoapis.com/bigin/v1/Contacts/search?email=${encodeURIComponent(inquiry.email)}`;
-    const searchRes = await fetch(searchUrl, {
-      headers: { Authorization: `Zoho-oauthtoken ${accessToken}` },
-      signal: AbortSignal.timeout(8000)
+    const searchRes = await biginRequest(`/Contacts/search?email=${encodeURIComponent(inquiry.email)}`, {
+      timeoutMs: 8000
     });
-
-    if (searchRes.ok) {
-      const searchJson = await searchRes.json();
-      if (Array.isArray(searchJson?.data) && searchJson.data.length > 0) {
-        contactId = searchJson.data[0].id;
-      }
+    if (searchRes.ok && Array.isArray(searchRes.data?.data) && searchRes.data.data.length > 0) {
+      contactId = searchRes.data.data[0].id;
     }
   } catch (searchErr) {
     console.warn('[syncInquiryToZohoBigin] Search contact failed:', searchErr.message);
+    if (String(searchErr.message || '').includes('No active Zoho OAuth access token')) {
+      return;
+    }
   }
 
   // 2. If contact does not exist, create contact in Bigin
@@ -274,21 +246,14 @@ async function syncInquiryToZohoBigin(inquiry, inquiryId) {
         }]
       };
 
-      const createRes = await fetch('https://www.zohoapis.com/bigin/v1/Contacts', {
+      const createRes = await biginRequest('/Contacts', {
         method: 'POST',
-        headers: {
-          Authorization: `Zoho-oauthtoken ${accessToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(contactPayload),
-        signal: AbortSignal.timeout(8000)
+        body: contactPayload,
+        timeoutMs: 8000
       });
 
-      if (createRes.ok) {
-        const createJson = await createRes.json();
-        if (createJson?.data?.[0]?.details?.id) {
-          contactId = createJson.data[0].details.id;
-        }
+      if (createRes.ok && createRes.data?.data?.[0]?.details?.id) {
+        contactId = createRes.data.data[0].details.id;
       }
     } catch (createErr) {
       console.warn('[syncInquiryToZohoBigin] Contact creation failed:', createErr.message);
@@ -317,21 +282,14 @@ async function syncInquiryToZohoBigin(inquiry, inquiryId) {
       dealPayload.data[0].Contact_Name = { id: contactId };
     }
 
-    const dealRes = await fetch('https://www.zohoapis.com/bigin/v1/Pipelines', {
+    const dealRes = await biginRequest('/Pipelines', {
       method: 'POST',
-      headers: {
-        Authorization: `Zoho-oauthtoken ${accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(dealPayload),
-      signal: AbortSignal.timeout(8000)
+      body: dealPayload,
+      timeoutMs: 8000
     });
 
-    if (dealRes.ok) {
-      const dealJson = await dealRes.json();
-      if (dealJson?.data?.[0]?.details?.id) {
-        dealId = dealJson.data[0].details.id;
-      }
+    if (dealRes.ok && dealRes.data?.data?.[0]?.details?.id) {
+      dealId = dealRes.data.data[0].details.id;
     }
   } catch (dealErr) {
     console.warn('[syncInquiryToZohoBigin] Pipeline deal creation failed:', dealErr.message);
@@ -340,23 +298,19 @@ async function syncInquiryToZohoBigin(inquiry, inquiryId) {
   // 4. Optionally write Note for full context
   if (contactId || dealId) {
     try {
-      await fetch('https://www.zohoapis.com/bigin/v1/Notes', {
+      await biginRequest('/Notes', {
         method: 'POST',
-        headers: {
-          Authorization: `Zoho-oauthtoken ${accessToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
+        body: {
           data: [{
             Note_Title: `Web Portal Inquiry (${inquiry.topic || 'General'})`,
             Note_Content: `Full Submission Details:\nName: ${inquiry.name}\nEmail: ${inquiry.email}\nPhone: ${inquiry.phone}\nOrg: ${inquiry.organization}\nContext: ${inquiry.contextType}\n\nMessage:\n${inquiry.message}`,
             Parent_Id: dealId || contactId,
             se_module: dealId ? 'Pipelines' : 'Contacts'
           }]
-        }),
-        signal: AbortSignal.timeout(8000)
+        },
+        timeoutMs: 8000
       });
-    } catch (noteErr) {
+    } catch {
       // Non-critical
     }
   }

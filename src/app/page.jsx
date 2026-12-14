@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
-import ContextualPublicFooter from '@/components/shared/ContextualPublicFooter';
+import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import HomePageClient from './HomePageClient';
 import { getFeaturedProductsServer } from '../repositories/productRepository';
 import { getHomeBlogSummariesServer, getHomeLayoutServer } from '../lib/homeServerData';
@@ -46,7 +46,7 @@ export default async function HomePage() {
         </Suspense>
       </main>
       <Suspense fallback={null}>
-        <ContextualPublicFooter variant="home" />
+        <PublicUnifiedFooter />
       </Suspense>
     </div>
   );

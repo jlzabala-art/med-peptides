@@ -196,11 +196,10 @@ export default function GlobalClientWrapper({ children }) {
     PORTAL_PREFIXES.some((prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`));
 
   const hideBottomStickyBar = [
-    '/',
     '/discover',
     '/skin-hair-report',
     '/blog',
-  ].some((p) => (p === '/' ? pathname === '/' : pathname === p || pathname?.startsWith(`${p}/`)));
+  ].some((p) => pathname === p || pathname?.startsWith(`${p}/`));
 
   const isPrivatePortalRoute = [
     '/admin',

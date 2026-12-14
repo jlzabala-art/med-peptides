@@ -12,6 +12,7 @@ Audit of existing/legacy modules vs. the newly adopted open-source repositories,
 | `src/components/ui/Modal.jsx` | `@radix-ui/react-dialog` | Removed inline `<style>` and manual portal/keyboard handlers; full WAI-ARIA compliance |
 | `src/components/ui/Tabs.jsx` | `@radix-ui/react-tabs` | Keyboard arrow navigation & ARIA roles on desktop while preserving mobile `<select>` (Rule #23) |
 | `src/utils/exportBlogBriefPdf.js` | `@react-pdf/renderer` (`src/pdf/AtlasPdfKit.jsx`) | Declarative Flexbox PDF layout with automatic page breaks and `jsPDF` fallback |
+| `src/utils/checkout/invoiceGenerator.js` | `@react-pdf/renderer` (`AtlasInvoiceDocument`) | Declarative Order Confirmation PDF with automatic `jsPDF` fallback for weekly protocol calendars |
 | `src/components/product/layouts/PeptideDetail.jsx` & `RawApiDatasheetView.jsx` | `smiles-drawer` + `3dmol` (`PeptideStructureViewer`) | Interactive 2D chemical diagrams & 3D PDB/PubChem conformer models on peptide monographs |
 | `src/app/labels/LabelsPageClient.jsx` | `@pdfme/ui` + `@pdfme/generator` (`PdfmeLabelDesignerDrawer`) | Visual drag-and-drop JSON label template studio persisted in Firestore |
 | `src/lib/api/withApiHandler.js` | `rateLimit.js` + `reportError.js` | Sliding-window rate limiting (HTTP `429`) and PII-scrubbing Cloud Logging JSON |
@@ -22,12 +23,11 @@ Audit of existing/legacy modules vs. the newly adopted open-source repositories,
 ## 2. Prioritized Remaining Legacy Migration Backlog
 
 ### Priority 1 (High ROI — PDFs & Firestore)
-1. **17 remaining `jsPDF` generators → `src/pdf/AtlasPdfKit.jsx` (`@react-pdf/renderer`)**:
+1. **16 remaining `jsPDF` generators → `src/pdf/AtlasPdfKit.jsx` (`@react-pdf/renderer`)**:
    - `src/utils/doctorPdfGenerator.js`
    - `src/utils/exportPriceSchedulePdf.js`
    - `src/utils/labels/packingListPdfGenerator.js`
    - `src/utils/labels/customsPackPdfGenerator.js`
-   - `src/utils/checkout/invoiceGenerator.js`
    - `src/utils/a4BatchPdfGenerator.js`
    - `src/utils/clinicalPdfEngine.js`
    - Component-embedded PDF modals (`PatientWelcomePdfModal.jsx`, `ProtocolPreviewModal.jsx`, `FinanceReporting.jsx`, `PhysicianProfileDrawer.jsx`, `ClinicProfileWorkspace.jsx`, etc.)

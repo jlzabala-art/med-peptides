@@ -372,3 +372,69 @@ export function AtlasClinicalBriefDocument({
     </AtlasPdfDocument>
   );
 }
+
+/**
+ * Declarative Order Confirmation / Invoice Document
+ */
+export function AtlasInvoiceDocument({
+  orderId = '',
+  customer = {},
+  items = [],
+  subtotal = 0,
+  shippingLabel = 'Standard',
+  shippingCost = 0,
+  total = 0,
+  paymentMethod = 'Credit Card',
+  dateLabel = '',
+}) {
+  const columns = [
+    { key: 'product', label: 'Product', flex: 3 },
+    { key: 'qty', label: 'Qty.', flex: 0.7 },
+    { key: 'unitPrice', label: 'Unit Price', flex: 1 },
+    { key: 'lineTotal', label: 'Total', flex: 1 },
+  ];
+
+  const rows = (Array.isArray(items) ? items : []).map((it) => ({
+    product: `${it.namePart || it.name || 'Item'}${it.dosagePart ? ` (${it.dosagePart})` : ''}`,
+    qty: String(it.qty ?? 1),
+    unitPrice: `$${Number(it.unitPrice || 0).toFixed(2)}`,
+    lineTotal: `$${Number(it.lineTotal || 0).toFixed(2)}`,
+  }));
+
+  return (
+    <AtlasPdfDocument
+      title={`Order Confirmation ${orderId}`}
+      brandHeader="ATLAS HEALTH SERVICES  ·  ORDER CONFIRMATION"
+      documentCode={orderId ? `ORDER ${orderId}` : ''}
+    >
+      <AtlasPdfHeader
+        eyebrow={`ORDER CONFIRMATION${dateLabel ? `  ·  ${dateLabel}` : ''}`}
+        title={`Order #${orderId || 'CONFIRMATION'}`}
+        subtitle={`${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 'Institutional Customer'}
+        badges={[paymentMethod, shippingLabel]}
+      />
+
+      <AtlasPdfSection title="Customer Information" wrap={false}>
+        <Text style={atlasPdfStyles.paragraph}>
+          {`Email: ${customer.email || '—'}  ·  Phone: ${customer.phone || '—'}`}
+          {customer.clinic ? `  ·  Institution: ${customer.clinic}` : ''}
+          {customer.country?.value ? `  ·  Country: ${customer.country.value}` : ''}
+        </Text>
+      </AtlasPdfSection>
+
+      <AtlasPdfSection title="Order Summary">
+        <AtlasPdfTable columns={columns} rows={rows} />
+      </AtlasPdfSection>
+
+      <AtlasPdfCallout
+        title="Totals"
+        items={[
+          `Subtotal: $${Number(subtotal || 0).toFixed(2)}`,
+          `Shipping (${shippingLabel}): $${Number(shippingCost || 0).toFixed(2)}`,
+          `Total: $${Number(total || 0).toFixed(2)}`,
+          '*Final price subject to professional review and approval.',
+        ]}
+      />
+    </AtlasPdfDocument>
+  );
+}

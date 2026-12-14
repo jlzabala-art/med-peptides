@@ -7,6 +7,7 @@ export {
   AtlasPdfTable,
   AtlasPdfDocument,
   AtlasClinicalBriefDocument,
+  AtlasInvoiceDocument,
 } from './AtlasPdfKit';
 
 /**

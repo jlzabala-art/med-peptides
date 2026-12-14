@@ -141,8 +141,12 @@ export default function PublicUnifiedHeader({
     pathname?.startsWith('/guides');
   const effectiveHideAccountManager = hideAccountManager || isPublicProductOrCatalogPage || purePublic;
 
-  // Rule #69: Atlas AI lives in ONE place (the universal Bottom Sticky Bar), never duplicated in the top header.
-  const effectiveHideAiButton = true;
+  const isBottomBarHiddenRoute = ['/discover', '/skin-hair-report', '/blog'].some(
+    (p) => pathname === p || pathname?.startsWith(`${p}/`)
+  );
+  // Rule #69: Atlas AI lives in ONE place (the universal Bottom Sticky Bar),
+  // falling back to the top header only on routes where the bottom dock is hidden.
+  const effectiveHideAiButton = hideAiButton || !isBottomBarHiddenRoute;
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
@@ -158,7 +162,7 @@ export default function PublicUnifiedHeader({
   const authDropdownRef = useRef(null);
   const appSwitcherRef = useRef(null);
   const workspace = usePublicWorkspace();
-  const { screenContext } = useAtlasContext();
+  const { screenContext, openAtlasAi } = useAtlasContext();
   const { user, userProfile, activeRole } = useAuth();
   const effectiveLang = workspace?.lang || lang || 'en';
   const isSpanish = effectiveLang === 'es';
@@ -872,9 +876,12 @@ export default function PublicUnifiedHeader({
                     triggerHaptic('selection');
                     if (onOpenAi) {
                       onOpenAi();
-                    } else if (typeof window !== 'undefined') {
-                      window.dispatchEvent(new CustomEvent('open-public-atlas-ai'));
-                      window.dispatchEvent(new CustomEvent('open-atlas-ai'));
+                    } else {
+                      openAtlasAi();
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('open-public-atlas-ai'));
+                        window.dispatchEvent(new CustomEvent('open-atlas-ai'));
+                      }
                     }
                   }}
                   title={isSpanish ? 'Preguntar a Atlas AI' : 'Ask Atlas AI'}
