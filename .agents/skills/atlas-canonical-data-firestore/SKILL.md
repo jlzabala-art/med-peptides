@@ -4,6 +4,7 @@ description: >-
   Enforces Atlas Health's canonical Zod schemas, Firestore DataConverters,
   bounded React Query hooks, strict status taxonomy, withApiHandler routes,
   env validation, and HL7 FHIR R4 interoperability mapping.
+  (ES: Firestore, esquema Zod, formulario, API, caché, receta, exportación FHIR).
 ---
 
 # Atlas Canonical Data, Firestore & FHIR R4 Standard

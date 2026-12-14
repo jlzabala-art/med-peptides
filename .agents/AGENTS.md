@@ -1,5 +1,15 @@
 # Architecture Rules & Best Practices
 
+> **Enrutamiento Automático de Skills (ES/EN — leer `SKILL.md` en `.agents/skills/` antes de editar)**
+> - **Modal, cajón/drawer, menú, tabs, móvil/bottom sheet, toast, confirmación destructiva** → `atlas-gcp-ui-primitives`
+> - **PDF, packing list, ficha técnica, lista de precios, etiqueta, vial, COA** → `atlas-pdf-and-labels`
+> - **Firestore, Zod, formulario, API Route, caché/React Query, FHIR** → `atlas-canonical-data-firestore`
+> - **Blog, artículo clínico, Journal, editor Tiptap, MDX** → `atlas-clinical-blog-authoring`
+> - **Correo, email transaccional, notificación paciente/médico/B2B** → `atlas-clinical-email-templates`
+> - **Commit, push, CI tests, E2E, deploy a producción** → `atlas-release-gatekeeper`
+> - **Pantalla/pestaña en Admin, Doctor, Patient o Wholesaler** → `atlas-panel-screen`
+> - **Traducciones o textos UI** → `atlas-i18n-single-language`
+
 > **Matriz de Precedencia y Compatibilidad (Resolución de Solapes)**
 > 1. **Atlas AI sin duplicados (Reglas #59 + #63)**: En páginas de monografía/colección con dock inferior fijo (`/p/*`, `/raw/*`, `/c/*`), `PublicUnifiedHeader` oculta automáticamente su botón superior de Atlas AI para que viva únicamente en el dock inferior (Regla #59). En el resto de páginas públicas, `PublicUnifiedHeader` muestra `Atlas AI` y `GlobalPublicAtlasDrawer` lo atiende globalmente (Regla #63).
 > 2. **Botones Monocromáticos + Clases Estándar (Reglas #40 + #57)**: Toda barra de herramientas usa `gcp-btn-primary` (único CTA sólido por vista) y `gcp-btn-secondary` / `.puh-btn-ghost` (reposo neutro `#5f6368` / borde sutil); el color semántico (verde WhatsApp, violeta IA, rojo peligro) solo aparece en `:hover` y en `<StatusBadge />`.

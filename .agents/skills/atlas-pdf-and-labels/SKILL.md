@@ -4,6 +4,7 @@ description: >-
   Enforces declarative @react-pdf/renderer documents (AtlasPdfKit) and pdfme
   JSON label templates whenever creating or updating clinical PDFs, price
   schedules, packing lists, COAs, or compounding pharmacy labels.
+  (ES: PDF, etiqueta, vial, certificado COA, lista de precios, Labels Studio).
 ---
 
 # Atlas Declarative PDFs & Visual Label Studio Standard

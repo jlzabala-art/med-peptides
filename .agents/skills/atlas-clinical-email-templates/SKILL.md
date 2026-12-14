@@ -4,6 +4,7 @@ description: >-
   Enforces declarative React Email templates (AtlasEmailLayout and
   renderAtlasEmail) for patient, physician, pharmacy, and B2B notifications
   instead of hand-concatenated HTML strings.
+  (ES: correo electrónico, email, notificación a paciente/médico/farmacia/B2B).
 ---
 
 # Atlas Clinical & B2B Email Templates Standard

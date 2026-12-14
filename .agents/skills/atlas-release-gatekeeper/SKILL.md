@@ -4,6 +4,7 @@ description: >-
   Enforces Atlas Health's pre-commit CI gates (audit:rules, unit tests,
   invariants, Next.js build), selective git staging, and GitHub Actions
   production deployment verification.
+  (ES: commit, push, pruebas, deploy, subir a producción).
 ---
 
 # Atlas Release & CI Gatekeeper Standard

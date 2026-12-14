@@ -4,6 +4,7 @@ description: >-
   Enforces Atlas Health's Clinical Journal authoring and rendering standards
   using Tiptap (AtlasBlogEditor), MDX/Remark (AtlasMdxRenderer), clinical
   shortcodes, automatic TOC/reading time, and PDF brief compatibility.
+  (ES: blog, artículo clínico, editor de texto, MDX, tabla de contenidos).
 ---
 
 # Atlas Clinical Journal (Tiptap + MDX/Remark) Standard

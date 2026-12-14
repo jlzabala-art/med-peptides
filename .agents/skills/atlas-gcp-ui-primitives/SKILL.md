@@ -4,6 +4,7 @@ description: >-
   Enforces Atlas Health's Google Cloud UX / Material 3 tokens and owned Radix,
   cmdk, Vaul, and Sonner primitives whenever creating or refactoring modals,
   drawers, mobile bottom sheets, dropdown menus, tabs, or destructive dialogs.
+  (ES: modal, cajón, móvil, menú, pestañas, notificaciones toast, confirmación).
 ---
 
 # Atlas GCP UI Primitives & Mobile UX Standard
