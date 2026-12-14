@@ -1,4 +1,6 @@
+import React from 'react';
 import { jsPDF } from 'jspdf';
+import { AtlasClinicalBriefDocument, downloadReactPdfBlob } from '@/pdf';
 
 /**
  * Extract 3 concise takeaway bullets from a blog post (explicit `takeaways`
@@ -31,11 +33,9 @@ export function extractClinicalTakeaways(post) {
 }
 
 /**
- * Generates and downloads a clean 1–2 page Clinical Brief PDF for offline
- * clinic review, committee sharing, or patient/physician reference.
+ * Legacy jsPDF fallback in case browser environment cannot load React-PDF.
  */
-export function exportBlogBriefPdf(post, { isEs = false } = {}) {
-  if (!post) return;
+function exportBlogBriefLegacyJsPdf(post, { isEs = false } = {}) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const margin = 18;
   const maxWidth = 210 - margin * 2;
@@ -48,7 +48,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
     }
   };
 
-  // Top institutional bar
   doc.setFillColor(0, 54, 102);
   doc.rect(0, 0, 210, 12, 'F');
   doc.setTextColor(255, 255, 255);
@@ -56,7 +55,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
   doc.setFontSize(9);
   doc.text('ATLAS HEALTH SERVICES  ·  CLINICAL JOURNAL', margin, 8);
 
-  // Category & Date
   y = 22;
   doc.setTextColor(26, 115, 232);
   doc.setFont('helvetica', 'bold');
@@ -64,7 +62,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
   const dateStr = post.publishDate ? new Date(post.publishDate).toLocaleDateString() : '';
   doc.text(`${String(post.category || 'Clinical Research').toUpperCase()}${dateStr ? `  ·  ${dateStr}` : ''}`, margin, y);
 
-  // Title
   y += 7;
   doc.setTextColor(32, 33, 36);
   doc.setFont('helvetica', 'bold');
@@ -73,7 +70,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
   doc.text(titleLines, margin, y);
   y += titleLines.length * 7 + 3;
 
-  // Excerpt
   if (post.excerpt) {
     doc.setTextColor(95, 99, 104);
     doc.setFont('helvetica', 'normal');
@@ -83,7 +79,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
     y += exLines.length * 5 + 5;
   }
 
-  // 30-Second Takeaways Box
   const takeaways = extractClinicalTakeaways(post);
   if (takeaways.length > 0) {
     const bulletLines = takeaways.flatMap((t) => doc.splitTextToSize(`• ${t}`, maxWidth - 10));
@@ -103,7 +98,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
     y += boxH + 7;
   }
 
-  // Body sections
   const body = Array.isArray(post.body) ? post.body : [];
   for (const sec of body) {
     if (!sec) continue;
@@ -137,7 +131,6 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
     }
   }
 
-  // Footer on last page
   const pageCount = doc.getNumberOfPages();
   const canonicalUrl = `https://www.atlashealth-services.com/blog/${post.slug || ''}`;
   for (let p = 1; p <= pageCount; p++) {
@@ -152,4 +145,30 @@ export function exportBlogBriefPdf(post, { isEs = false } = {}) {
   }
 
   doc.save(`${post.slug || 'clinical-brief'}.pdf`);
+}
+
+/**
+ * Generates and downloads a clean Clinical Brief PDF using declarative @react-pdf/renderer,
+ * falling back gracefully to jsPDF if needed.
+ */
+export async function exportBlogBriefPdf(post, { isEs = false } = {}) {
+  if (!post) return;
+  const filename = `${post.slug || 'clinical-brief'}.pdf`;
+  const takeaways = extractClinicalTakeaways(post);
+
+  try {
+    const docEl = React.createElement(AtlasClinicalBriefDocument, {
+      title: String(post.title || 'Clinical Brief'),
+      category: String(post.category || 'Clinical Research'),
+      publishDate: post.publishDate || '',
+      excerpt: String(post.excerpt || ''),
+      takeaways,
+      body: Array.isArray(post.body) ? post.body : [],
+      documentCode: post.slug ? `BRIEF-${String(post.slug).toUpperCase().slice(0, 18)}` : '',
+    });
+    await downloadReactPdfBlob(docEl, filename);
+  } catch (err) {
+    console.warn('[exportBlogBriefPdf] React-PDF fallback to jsPDF:', err);
+    exportBlogBriefLegacyJsPdf(post, { isEs });
+  }
 }

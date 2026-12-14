@@ -1,5 +1,7 @@
 import '../index.css';
 import '../styles/design-tokens.css';
+import '../styles/gcp-m3-tokens.css';
+import '../styles/gcp-primitives.css';
 import '../styles/atlas-primitives.css';
 import NextProviders from './NextProviders';
 import { cookies } from 'next/headers';

@@ -56,3 +56,6 @@ export { default as AIContextBadge } from './AIContextBadge';
 export { default as GcpTableToolbar } from './GcpTableToolbar';
 export { default as GcpActiveRecommender } from './GcpActiveRecommender';
 
+/* Owned Radix/cmdk GCP Primitives */
+export * from './primitives';
+

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useSyncExternalStore, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X, Maximize2, Minimize2 } from '@/lib/icons';
 import StatusBadge from './StatusBadge';
 import CopyableId from './CopyableId';
@@ -18,11 +18,24 @@ const SIZE_WIDTH_MAP = Object.freeze({
   split: 'min(1320px, 94vw)',
 });
 
+const SR_ONLY_STYLE = Object.freeze({
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  padding: 0,
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+});
+
 /**
  * GcpSideDrawer — Canonical Pillar 3 Right-Side Drawer Archetype
  * ─────────────────────────────────────────────────────────────────────────────
- * Replaces fragmented drawer shells across Admin & Public portals with a single
- * portal-backed, accessible, keyboard-trapped, responsive side sheet.
+ * Backed by @radix-ui/react-dialog for accessible focus-trapping, Escape
+ * handling, nested-dialog safety, and body scroll-lock while preserving the
+ * canonical .gcp-drawer-* visual contract.
  */
 export default function GcpSideDrawer({
   isOpen = false,
@@ -49,8 +62,6 @@ export default function GcpSideDrawer({
   ariaLabel = 'Panel',
 }) {
   const bodyRef = useRef(null);
-  const panelRef = useRef(null);
-  const previousFocusRef = useRef(null);
   const mounted = useSyncExternalStore(emptySubscribe, getClientMounted, getServerMounted);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -60,56 +71,12 @@ export default function GcpSideDrawer({
   }, [onClose]);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement;
-      document.body.style.overflow = 'hidden';
-      if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    } else {
-      document.body.style.overflow = '';
-      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
-        try {
-          previousFocusRef.current.focus();
-        } catch {
-          // ignore unmounted element focus errors
-        }
-        previousFocusRef.current = null;
-      }
+    if (isOpen && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
   }, [isOpen, title]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const handleKeyDown = (e) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') {
-        handleClose();
-        return;
-      }
-      if (e.key === 'Tab' && panelRef.current) {
-        const focusable = panelRef.current.querySelectorAll(
-          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleClose]);
-
-  if (!isOpen || !mounted) return null;
+  if (!mounted) return null;
 
   const baseWidth = width || SIZE_WIDTH_MAP[size] || SIZE_WIDTH_MAP.md;
   const resolvedWidth = fullWorkspace
@@ -127,84 +94,115 @@ export default function GcpSideDrawer({
     .filter(Boolean)
     .join(' ');
 
-  const drawerNode = (
-    <div
-      className={`gcp-drawer-backdrop ${preserveSidebar ? 'preserve-sidebar' : ''}`}
-      style={{ zIndex }}
+  const accessibleTitle = typeof title === 'string' && title ? title : ariaLabel;
+
+  return (
+    <DialogPrimitive.Root
+      open={Boolean(isOpen)}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
     >
-      <div className="gcp-drawer-backdrop-scrim" onClick={handleClose} />
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay
+          className={`gcp-drawer-backdrop ${preserveSidebar ? 'preserve-sidebar' : ''}`}
+          style={{ zIndex }}
+        />
 
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={typeof title === 'string' && title ? title : ariaLabel}
-        className={panelClasses}
-        style={{ width: resolvedWidth }}
-      >
-        {!hideHeader && (
-          <div className="gcp-drawer-header">
-            <div style={{ flex: 1, minWidth: 0, paddingRight: '0.5rem' }}>
-              {headerContent || (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <h2 className="gcp-drawer-title" title={typeof title === 'string' ? title : undefined}>
-                      {title}
-                    </h2>
-                    {status && <StatusBadge status={status} customLabel={statusLabel || undefined} />}
-                    {copyId && <CopyableId value={copyId} maxLength={18} />}
-                  </div>
-                  {subtitle && <div className="gcp-drawer-subtitle">{subtitle}</div>}
-                </>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-              {actions && (
-                <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>{actions}</div>
-              )}
-
-              {expandable && !fullWorkspace && (
-                <button
-                  type="button"
-                  className="gcp-drawer-icon-btn gcp-drawer-expand-btn"
-                  onClick={() => setIsExpanded((prev) => !prev)}
-                  aria-label={isExpanded ? 'Collapse panel width' : 'Expand panel width'}
-                  title={isExpanded ? 'Collapse to side drawer' : 'Expand width'}
-                >
-                  {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleClose}
-                className="gcp-drawer-icon-btn gcp-drawer-icon-btn--close"
-                aria-label="Close drawer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div
-          ref={bodyRef}
-          className="gcp-drawer-body drawer-condensed-layout"
+        <DialogPrimitive.Content
+          aria-label={accessibleTitle}
+          aria-describedby={subtitle ? undefined : undefined}
+          className={panelClasses}
           style={{
-            overflowY: disableBodyScroll ? 'hidden' : 'auto',
-            padding: disableBodyScroll ? 0 : bodyPadding,
-            display: disableBodyScroll ? 'flex' : 'block',
-            flexDirection: disableBodyScroll ? 'column' : undefined,
+            position: 'fixed',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: zIndex + 1,
+            width: resolvedWidth,
           }}
         >
-          {children}
-        </div>
+          {(hideHeader || headerContent) && (
+            <DialogPrimitive.Title style={SR_ONLY_STYLE}>
+              {accessibleTitle}
+            </DialogPrimitive.Title>
+          )}
+          {!subtitle && (
+            <DialogPrimitive.Description style={SR_ONLY_STYLE}>
+              {accessibleTitle}
+            </DialogPrimitive.Description>
+          )}
 
-        {footer && <div className="gcp-drawer-footer">{footer}</div>}
-      </div>
-    </div>
+          {!hideHeader && (
+            <div className="gcp-drawer-header">
+              <div style={{ flex: 1, minWidth: 0, paddingRight: '0.5rem' }}>
+                {headerContent || (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <DialogPrimitive.Title
+                        className="gcp-drawer-title"
+                        title={typeof title === 'string' ? title : undefined}
+                      >
+                        {title}
+                      </DialogPrimitive.Title>
+                      {status && <StatusBadge status={status} customLabel={statusLabel || undefined} />}
+                      {copyId && <CopyableId value={copyId} maxLength={18} />}
+                    </div>
+                    {subtitle && (
+                      <DialogPrimitive.Description className="gcp-drawer-subtitle">
+                        {subtitle}
+                      </DialogPrimitive.Description>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+                {actions && (
+                  <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>{actions}</div>
+                )}
+
+                {expandable && !fullWorkspace && (
+                  <button
+                    type="button"
+                    className="gcp-drawer-icon-btn gcp-drawer-expand-btn"
+                    onClick={() => setIsExpanded((prev) => !prev)}
+                    aria-label={isExpanded ? 'Collapse panel width' : 'Expand panel width'}
+                    title={isExpanded ? 'Collapse to side drawer' : 'Expand width'}
+                  >
+                    {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                  </button>
+                )}
+
+                <DialogPrimitive.Close asChild>
+                  <button
+                    type="button"
+                    className="gcp-drawer-icon-btn gcp-drawer-icon-btn--close"
+                    aria-label="Close drawer"
+                  >
+                    <X size={18} />
+                  </button>
+                </DialogPrimitive.Close>
+              </div>
+            </div>
+          )}
+
+          <div
+            ref={bodyRef}
+            className="gcp-drawer-body drawer-condensed-layout"
+            style={{
+              overflowY: disableBodyScroll ? 'hidden' : 'auto',
+              padding: disableBodyScroll ? 0 : bodyPadding,
+              display: disableBodyScroll ? 'flex' : 'block',
+              flexDirection: disableBodyScroll ? 'column' : undefined,
+            }}
+          >
+            {children}
+          </div>
+
+          {footer && <div className="gcp-drawer-footer">{footer}</div>}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
-
-  return typeof document !== 'undefined' ? createPortal(drawerNode, document.body) : drawerNode;
 }

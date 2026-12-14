@@ -20,6 +20,7 @@ import LabelsAtlasDock from './components/LabelsAtlasDock';
 import LabelsHomeView from './components/LabelsHomeView';
 import QuickManualRxModal from './components/QuickManualRxModal';
 import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
+import PdfmeLabelDesignerDrawer from '@/components/labels/PdfmeLabelDesignerDrawer';
 import { useLabelsPrescriptionActions } from './hooks/useLabelsPrescriptionActions';
 import { LabelsWorkspaceProvider } from './context/LabelsWorkspaceContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -185,6 +186,7 @@ export default function PublicLabelsAppClient({
     }
   }, []);
   const [isRailExpanded, setIsRailExpanded] = useState(true);
+  const [showPdfmeStudio, setShowPdfmeStudio] = useState(false);
 
   const {
     patientQueue,
@@ -1073,6 +1075,22 @@ export default function PublicLabelsAppClient({
         {(() => {
           const studioBody = (
             <>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            padding: '0.45rem 1rem 0',
+          }}
+        >
+          <button
+            type="button"
+            className="gcp-btn-secondary gcp-primitive"
+            onClick={() => setShowPdfmeStudio(true)}
+            style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }}
+          >
+            Template Studio (Visual)
+          </button>
+        </div>
         {patientQueue.length === 0 ? (
           <LabelsHomeView
             isEs={isEs}
@@ -1473,6 +1491,11 @@ export default function PublicLabelsAppClient({
         isOpen={showShortcutsModal}
         onClose={() => setShowShortcutsModal(false)}
         isEs={isEs}
+      />
+
+      <PdfmeLabelDesignerDrawer
+        isOpen={showPdfmeStudio}
+        onClose={() => setShowPdfmeStudio(false)}
       />
 
       <PatientWelcomePdfModal

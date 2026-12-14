@@ -1,0 +1,387 @@
+/* ==========================================================================
+   GCP Primitives — Scoped styles for Radix UI + cmdk primitives
+   Uses --m3-* and --gcp-* tokens from gcp-m3-tokens.css without global resets
+   ========================================================================== */
+
+@keyframes gcpFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gcpZoomIn {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes gcpPopIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ── Shared Overlay & Modal Surface ── */
+.gcp-p-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--atlas-z-modal, 1300);
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: gcpFadeIn 0.16s ease-out;
+}
+
+.gcp-p-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: calc(var(--atlas-z-modal, 1300) + 1);
+  width: min(520px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--m3-surface, #ffffff);
+  color: var(--m3-on-surface, #202124);
+  border: 1px solid var(--gcp-hairline, #dadce0);
+  border-radius: var(--gcp-radius-sheet, 12px);
+  box-shadow: var(--gcp-elevation-3);
+  overflow: hidden;
+  animation: gcpZoomIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gcp-p-dialog--lg {
+  width: min(720px, calc(100vw - 2rem));
+}
+
+.gcp-p-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.125rem 1.35rem 0.875rem;
+  border-bottom: 1px solid var(--gcp-hairline, #dadce0);
+}
+
+.gcp-p-dialog-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--m3-on-surface, #202124);
+}
+
+.gcp-p-dialog-description {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--m3-on-surface-variant, #5f6368);
+}
+
+.gcp-p-dialog-body {
+  padding: 1.125rem 1.35rem;
+  overflow-y: auto;
+  font-size: 0.875rem;
+  color: var(--m3-on-surface, #202124);
+}
+
+.gcp-p-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.875rem 1.35rem;
+  border-top: 1px solid var(--gcp-hairline, #dadce0);
+  background-color: var(--m3-surface-container-low, #f8f9fa);
+}
+
+.gcp-p-icon-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--gcp-radius-control, 4px);
+  background: transparent;
+  color: var(--m3-on-surface-variant, #5f6368);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.gcp-p-icon-close:hover {
+  background-color: var(--gcp-surface-hover, #f1f3f4);
+  color: var(--m3-on-surface, #202124);
+}
+
+/* ── Critical Confirmation Input & Destructive Button ── */
+.gcp-p-confirm-box {
+  margin-top: 0.875rem;
+  padding: 0.75rem;
+  border-radius: var(--gcp-radius-card, 8px);
+  background-color: var(--m3-error-container, #ffdad6);
+  color: var(--m3-on-error-container, #410002);
+  font-size: 0.8125rem;
+}
+
+.gcp-p-input {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--m3-on-surface, #202124);
+  background-color: var(--m3-surface, #ffffff);
+  border: 1px solid var(--gcp-hairline, #dadce0);
+  border-radius: var(--gcp-radius-control, 4px);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gcp-p-input:focus {
+  outline: none;
+  border-color: #1a73e8;
+  box-shadow: var(--gcp-focus-ring);
+}
+
+.gcp-p-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.125rem;
+  border: none;
+  border-radius: var(--gcp-radius-control, 4px);
+  background-color: var(--m3-error, #ba1a1a);
+  color: var(--m3-on-error, #ffffff);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.gcp-p-btn-danger:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.gcp-p-btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── DropdownMenu & Popover Surfaces ── */
+.gcp-p-menu,
+.gcp-p-popover {
+  z-index: calc(var(--atlas-z-modal, 1300) + 10);
+  min-width: 196px;
+  background-color: var(--m3-surface, #ffffff);
+  color: var(--m3-on-surface, #202124);
+  border: 1px solid var(--gcp-hairline, #dadce0);
+  border-radius: var(--gcp-radius-card, 8px);
+  box-shadow: var(--gcp-elevation-2);
+  padding: 0.35rem;
+  animation: gcpPopIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gcp-p-popover {
+  padding: 0.875rem;
+  min-width: 240px;
+}
+
+.gcp-p-menu-label {
+  padding: 0.35rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--m3-on-surface-variant, #5f6368);
+}
+
+.gcp-p-menu-separator {
+  height: 1px;
+  margin: 0.3rem -0.35rem;
+  background-color: var(--gcp-hairline, #dadce0);
+}
+
+.gcp-p-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0.4rem 0.625rem;
+  border-radius: var(--gcp-radius-control, 4px);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--m3-on-surface, #202124);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+@media (max-width: 768px) {
+  .gcp-p-menu-item {
+    min-height: 44px;
+  }
+}
+
+.gcp-p-menu-item[data-highlighted] {
+  background-color: var(--gcp-surface-active, #e8f0fe);
+  color: #1a73e8;
+}
+
+.gcp-p-menu-item[data-disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.gcp-p-menu-item--danger[data-highlighted] {
+  background-color: var(--m3-error-container, #ffdad6);
+  color: var(--m3-error, #ba1a1a);
+}
+
+/* ── Tooltip ── */
+.gcp-p-tooltip {
+  z-index: calc(var(--atlas-z-toast, 1400) + 10);
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--gcp-radius-control, 4px);
+  background-color: #202124;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  max-width: 280px;
+  box-shadow: var(--gcp-elevation-1);
+  animation: gcpFadeIn 0.12s ease-out;
+}
+
+/* ── Tabs (GCP Underline Indicator) ── */
+.gcp-p-tabs-list {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--gcp-hairline, #dadce0);
+  overflow-x: auto;
+}
+
+.gcp-p-tabs-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.625rem 0.875rem;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--m3-on-surface-variant, #5f6368);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.gcp-p-tabs-trigger:hover {
+  color: var(--m3-on-surface, #202124);
+  background-color: var(--gcp-surface-hover, #f1f3f4);
+}
+
+.gcp-p-tabs-trigger[data-state="active"] {
+  color: #1a73e8;
+}
+
+.gcp-p-tabs-trigger[data-state="active"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: #1a73e8;
+}
+
+.gcp-p-tabs-content {
+  padding-top: 1rem;
+  outline: none;
+}
+
+/* ── Command Palette (cmdk) ── */
+.gcp-p-cmd-dialog {
+  width: min(600px, calc(100vw - 1.5rem));
+  padding: 0;
+}
+
+.gcp-p-cmd-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--gcp-hairline, #dadce0);
+}
+
+.gcp-p-cmd-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  color: var(--m3-on-surface, #202124);
+}
+
+.gcp-p-cmd-input::placeholder {
+  color: var(--m3-on-surface-variant, #5f6368);
+}
+
+.gcp-p-cmd-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--gcp-radius-control, 4px);
+  border: 1px solid var(--gcp-hairline, #dadce0);
+  background-color: var(--m3-surface-container-low, #f8f9fa);
+  font-family: var(--atlas-font-mono, monospace);
+  font-size: 0.6875rem;
+  color: var(--m3-on-surface-variant, #5f6368);
+}
+
+.gcp-p-cmd-list {
+  max-height: min(380px, 55dvh);
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.gcp-p-cmd-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--m3-on-surface-variant, #5f6368);
+}
+
+.gcp-p-cmd-group [cmdk-group-heading] {
+  padding: 0.4rem 0.625rem 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--m3-on-surface-variant, #5f6368);
+}
+
+.gcp-p-cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-height: 40px;
+  padding: 0.45rem 0.625rem;
+  border-radius: var(--gcp-radius-control, 4px);
+  font-size: 0.875rem;
+  color: var(--m3-on-surface, #202124);
+  cursor: pointer;
+  user-select: none;
+}
+
+.gcp-p-cmd-item[data-selected="true"] {
+  background-color: var(--gcp-surface-active, #e8f0fe);
+  color: #1a73e8;
+}

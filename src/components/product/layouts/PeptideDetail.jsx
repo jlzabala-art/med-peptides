@@ -13,6 +13,7 @@ import { DetailSkeleton } from '@/components/shared/SkeletonLoader';
 import { resolveVariantClinicalImage } from '@/utils/clinicalImageResolver';
 import DynamicProductVisualOverlay from '@/components/product/DynamicProductVisualOverlay';
 import ProceduralPeptideAnalysis from '@/components/product/ProceduralPeptideAnalysis';
+import PeptideStructureViewer from '@/components/product/PeptideStructureViewer';
 import ReconstitutionCalculator from '@/components/product/ReconstitutionCalculator';
 import CoaModal from '@/components/product/CoaModal';
 import WidgetErrorBoundary from '@/components/shared/WidgetErrorBoundary';
@@ -779,6 +780,9 @@ export default function PeptideDetail({
 
               {/* 🔬 1-Click Bridge: Official Technical Datasheet & HPLC Certificate */}
               <DatasheetTeaserCard product={activeProduct} />
+
+              {/* 🧬 Interactive 2D/3D Peptide Structure Viewer (smiles-drawer + 3Dmol.js) */}
+              <PeptideStructureViewer product={activeProduct} />
 
 
 

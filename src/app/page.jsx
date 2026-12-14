@@ -34,8 +34,8 @@ export default async function HomePage() {
   const serializedCatalog = sanitizeForClient(safeCatalog);
   
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8f9fa' }}>
-      <PublicUnifiedHeader />
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--m3-surface-container-low, #f8f9fa)' }}>
+      <PublicUnifiedHeader hideCopyButton />
       <main style={{ flex: 1 }}>
         <Suspense fallback={null}>
           <HomePageClient
