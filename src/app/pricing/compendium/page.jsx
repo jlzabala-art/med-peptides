@@ -52,7 +52,10 @@ export default async function ClinicalCompendiumPage({ searchParams }) {
   const lang = normalizeMetaLang(resolvedSearch);
   const rawCur = String(resolvedSearch?.cur || resolvedSearch?.currency || 'EUR').toUpperCase();
   const currency = ['EUR', 'USD', 'AED'].includes(rawCur) ? rawCur : 'EUR';
-  const initialVolume = String(resolvedSearch?.vol || 'all').toLowerCase();
+  const initialVolume = String(resolvedSearch?.volumes || resolvedSearch?.volume || resolvedSearch?.vol || 'all').toLowerCase();
+  const initialRecipient = String(resolvedSearch?.to || '').trim().slice(0, 80);
+  const pricingParam = String(resolvedSearch?.pricing || '1').toLowerCase();
+  const initialPricing = pricingParam !== '0' && pricingParam !== 'false';
 
   const { peptides, pens, pellets } = await loadCompendiumDatasets({
     currency,
@@ -67,6 +70,8 @@ export default async function ClinicalCompendiumPage({ searchParams }) {
       initialLang={lang}
       initialCurrency={currency}
       initialVolume={initialVolume}
+      initialRecipient={initialRecipient}
+      initialPricing={initialPricing}
     />
   );
 }

@@ -7,6 +7,7 @@ import { serverConfig } from '../authConfig';
 import { getServerSessionUser } from '@/lib/serverAdminAuth';
 import GlobalClientWrapper from './GlobalClientWrapper';
 import { Suspense } from 'react';
+import Script from 'next/script';
 import localFont from 'next/font/local';
 
 const inter = localFont({
@@ -178,6 +179,19 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body suppressHydrationWarning>
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-LYMXGY71FJ"
+          strategy="afterInteractive"
+        />
+        <Script id="ga4-init" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){window.dataLayer.push(arguments);}
+            window.gtag = window.gtag || gtag;
+            gtag('js', new Date());
+            gtag('config', 'G-LYMXGY71FJ', { send_page_view: false });
+          `}
+        </Script>
         <div id="root">
           <Suspense fallback={<div className="spinner-container"><span className="global-spinner"></span></div>}>
             <AuthWrapper>

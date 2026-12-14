@@ -5,6 +5,7 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import ClinicalFormatSwitcher from '@/components/pricing/shared/ClinicalFormatSwitcher';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import PersonalizedScheduleBanner from '@/components/pricing/shared/PersonalizedScheduleBanner';
 
 /**
  * PricingScheduleShell
@@ -27,6 +28,8 @@ export default function PricingScheduleShell({
   railProps = null,
   footerProps = {},
   floatingSlots = null,
+  recipientName = '',
+  personalizedPdfUrl = '',
   children,
 }) {
   const mainBody = (
@@ -54,6 +57,12 @@ export default function PricingScheduleShell({
           />
         ) : null
       )}
+
+      <PersonalizedScheduleBanner
+        recipientName={recipientName}
+        lang={switcherLang}
+        pdfUrl={personalizedPdfUrl}
+      />
 
       {mainBody}
 

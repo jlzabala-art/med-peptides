@@ -10,6 +10,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import { PRICING_MARKETS, getPricingMarketMeta } from '@/constants/roles';
 
 const ROUTE_OPTIONS = [
+  { value: '/pricing/compendium', label: '3-in-1 Clinical Compendium (/pricing/compendium)' },
   { value: '/pricing/peptides', label: 'Peptides (/pricing/peptides)' },
   { value: '/pricing/pellets', label: 'Pellets (/pricing/pellets)' },
   { value: '/pricing/bloodo', label: 'Bloodo Diagnostics (/pricing/bloodo)' },

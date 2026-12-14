@@ -11,6 +11,8 @@ export default function ClinicalCompendiumModal({
   initialPens = null,
   initialPellets = null,
   initialVolume = 'all',
+  initialRecipient = '',
+  initialIncludePricing = false,
   currency = 'USD',
   lang = 'en',
 }) {
@@ -32,9 +34,19 @@ export default function ClinicalCompendiumModal({
     setIncludePens(initialVolume === 'all' || initialVolume === 'pens');
     setIncludePellets(initialVolume === 'all' || initialVolume === 'pellets');
   }, [isOpen, initialVolume]);
-  const [includePricing, setIncludePricing] = useState(false); // Non-commercial Scientific Dossier by default
-  const [recipientDraft, setRecipientDraft] = useState('');
-  const [recipientName, setRecipientName] = useState('');
+  const [includePricing, setIncludePricing] = useState(Boolean(initialIncludePricing));
+  const [recipientDraft, setRecipientDraft] = useState(String(initialRecipient || '').trim());
+  const [recipientName, setRecipientName] = useState(String(initialRecipient || '').trim());
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const cleanRec = String(initialRecipient || '').trim();
+    if (cleanRec) {
+      setRecipientDraft(cleanRec);
+      setRecipientName(cleanRec);
+    }
+    setIncludePricing(Boolean(initialIncludePricing));
+  }, [isOpen, initialRecipient, initialIncludePricing]);
 
   // Debounce clinic/physician personalization input so preview updates smoothly
   useEffect(() => {

@@ -36,12 +36,31 @@ export async function logPageViewToFirestore(path, title) {
     const countryName = countryMap[detectedCountry] || detectedCountry;
     
     const cleanedPath = path.split('?')[0];
-    
+    let referrer = 'direct';
+    let utmSource = null;
+    let utmMedium = null;
+    let utmCampaign = null;
+    let recipient = null;
+
+    if (typeof window !== 'undefined') {
+      if (document.referrer) referrer = document.referrer;
+      const sp = new URLSearchParams(window.location.search);
+      utmSource = sp.get('utm_source') || null;
+      utmMedium = sp.get('utm_medium') || null;
+      utmCampaign = sp.get('utm_campaign') || null;
+      recipient = sp.get('to') ? String(sp.get('to')).trim().slice(0, 80) : null;
+    }
+
     await addDoc(collection(db, 'page_views'), {
       pagePath: cleanedPath || '/',
       pageTitle: title || 'Page',
       userId: uid,
       country: countryName,
+      referrer,
+      ...(utmSource ? { utmSource } : {}),
+      ...(utmMedium ? { utmMedium } : {}),
+      ...(utmCampaign ? { utmCampaign } : {}),
+      ...(recipient ? { recipient } : {}),
       timestamp: new Date().toISOString(),
       serverTime: serverTimestamp()
     });

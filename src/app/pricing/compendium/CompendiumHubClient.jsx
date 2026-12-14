@@ -28,6 +28,7 @@ import PublicWholesalePricingBanner from '@/components/pricing/shared/PublicWhol
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePricing } from '@/hooks/usePricing';
+import { trackEvent } from '@/hooks/useAnalytics';
 import { FX_RATES_FROM_EUR, CURRENCY_SYMBOLS } from '@/constants/fxRates';
 import { resolvePeptideScientificProfile, resolvePeptideRegulatoryTag } from '@/lib/pdf/peptideScientificResolver';
 import { formatAtlasPenSku, computePerMlRatio } from '@/lib/pdf/pensDossierPdf';
@@ -181,6 +182,8 @@ export default function CompendiumHubClient({
   initialLang = 'es',
   initialCurrency = 'EUR',
   initialVolume = 'all',
+  initialRecipient = '',
+  initialPricing = true,
 }) {
   const workspace = usePublicWorkspace?.() || null;
   const isWorkspaceHydrated = Boolean(workspace?.hydrated);
@@ -197,6 +200,8 @@ export default function CompendiumHubClient({
   const [activeVolume, setActiveVolume] = useState(
     ['peptides', 'pens', 'pellets'].includes(initialVolume) ? initialVolume : 'all'
   );
+  const [recipientName, setRecipientName] = useState(String(initialRecipient || '').trim().slice(0, 80));
+  const [includePricingParam, setIncludePricingParam] = useState(Boolean(initialPricing));
   const [activeSpecialty, setActiveSpecialty] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [scopeMode, setScopeMode] = useState('filtered');
@@ -215,6 +220,15 @@ export default function CompendiumHubClient({
     if (urlSpec && SPECIALTY_FILTERS.some((f) => f.id === urlSpec)) {
       setActiveSpecialty(urlSpec);
     }
+    const urlTo = sp.get('to');
+    if (urlTo !== null) {
+      setRecipientName(String(urlTo).trim().slice(0, 80));
+    }
+    const urlPricing = sp.get('pricing');
+    if (urlPricing !== null) {
+      const pLower = urlPricing.toLowerCase();
+      setIncludePricingParam(pLower !== '0' && pLower !== 'false');
+    }
     if (sp.get('pdf') === '1') {
       setIsCompendiumModalOpen(true);
     }
@@ -226,6 +240,10 @@ export default function CompendiumHubClient({
     const params = new URLSearchParams(window.location.search);
     params.set('lang', lang);
     params.set('currency', currency);
+    if (recipientName) params.set('to', recipientName);
+    else params.delete('to');
+    if (!includePricingParam) params.set('pricing', '0');
+    else if (params.has('pricing')) params.set('pricing', '1');
     if (activeVolume !== 'all') params.set('volume', activeVolume);
     else params.delete('volume');
     if (activeSpecialty !== 'all') params.set('specialty', activeSpecialty);
@@ -235,7 +253,7 @@ export default function CompendiumHubClient({
     if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [isWorkspaceHydrated, lang, currency, activeVolume, activeSpecialty]);
+  }, [isWorkspaceHydrated, lang, currency, activeVolume, activeSpecialty, recipientName, includePricingParam]);
 
   const handleLangChange = useCallback(
     (next) => {
@@ -254,12 +272,19 @@ export default function CompendiumHubClient({
   );
 
   const directPdfPath = useMemo(() => {
-    const params = new URLSearchParams({ lang, currency });
+    const params = new URLSearchParams({
+      lang,
+      currency,
+      pricing: includePricingParam ? '1' : '0',
+    });
     if (activeVolume && activeVolume !== 'all') {
       params.set('volumes', activeVolume);
     }
+    if (recipientName) {
+      params.set('to', recipientName);
+    }
     return `/pricing/compendium/pdf?${params.toString()}`;
-  }, [lang, currency, activeVolume]);
+  }, [lang, currency, activeVolume, recipientName, includePricingParam]);
 
   const usdToTarget = USD_FX_MULTIPLIER[currency] || 1;
   const eurToTarget = FX_RATES_FROM_EUR[currency] || 1;
@@ -470,7 +495,7 @@ export default function CompendiumHubClient({
     } catch {
       toast.error(isEs ? 'No se pudo copiar' : 'Copy failed');
     }
-  }, [lang, currency, directPdfPath, isEs]);
+  }, [lang, currency, directPdfPath, isEs, activeVolume]);
 
   useRegisterAtlasContext(
     {
@@ -725,6 +750,8 @@ export default function CompendiumHubClient({
         mobileTriggerLabel: isEs ? 'Volúmenes y Especialidades' : 'Volumes & Specialties',
       }}
       footerProps={{ lang }}
+      recipientName={recipientName}
+      personalizedPdfUrl={directPdfPath}
       floatingSlots={
         <>
           {isCompendiumModalOpen && (
@@ -735,6 +762,8 @@ export default function CompendiumHubClient({
               initialPens={initialPens}
               initialPellets={initialPellets}
               initialVolume={activeVolume}
+              initialRecipient={recipientName}
+              initialIncludePricing={includePricingParam}
               currency={currency}
               lang={lang}
             />

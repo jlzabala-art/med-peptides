@@ -15,6 +15,7 @@ import { useUIStore } from '../stores/uiStore';
 import { usePathname, useRouter } from 'next/navigation';
 import { Toaster } from 'react-hot-toast';
 import AppErrorBoundary from '../components/AppErrorBoundary';
+import GoogleAnalyticsTracker from '../components/analytics/GoogleAnalyticsTracker';
 
 // ⚡ Dynamic Client-Only Lazy Imports for Zero TBT & Optimal LCP
 const PWAInstallPrompt = dynamic(() => import('../components/mobile/PWAInstallPrompt'), { ssr: false });
@@ -182,6 +183,7 @@ export default function GlobalClientWrapper({ children }) {
   if (isStandaloneAppRoute) {
     return (
       <AppErrorBoundary>
+        <GoogleAnalyticsTracker />
         <Toaster containerStyle={{ zIndex: 99999 }} />
         {children}
       </AppErrorBoundary>
@@ -219,6 +221,7 @@ export default function GlobalClientWrapper({ children }) {
         <EntityInspectorProvider>
           <PdfPreviewProvider>
             <AppErrorBoundary>
+              <GoogleAnalyticsTracker />
               <Toaster containerStyle={{ zIndex: 99999 }} />
               {children}
               {!isPrivatePortalRoute && !hideBottomStickyBar && <GlobalBottomStickyBar />}
@@ -241,6 +244,7 @@ export default function GlobalClientWrapper({ children }) {
       <EntityInspectorProvider>
         <PdfPreviewProvider>
           <StorefrontShell>{children}</StorefrontShell>
+          <GoogleAnalyticsTracker />
           <GlobalBottomStickyBar />
           <AtlasCopilotHost />
           <GlobalQrModal />

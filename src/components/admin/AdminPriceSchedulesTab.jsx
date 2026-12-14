@@ -33,6 +33,7 @@ import KpiScopeBar from '@/components/ui/KpiScopeBar';
 import AdminAgreementModal from './AdminAgreementModal';
 import AdminShareLinksPanel from './AdminShareLinksPanel';
 import UnifiedPriceHub from '@/components/pricing/UnifiedPriceHub';
+import AdminPersonalizedScheduleBuilder from './AdminPersonalizedScheduleBuilder';
 
 const PRICE_SCHEDULES = [
   {
@@ -265,6 +266,9 @@ export default function AdminPriceSchedulesTab() {
           </div>
         }
       />
+
+      {/* Personalized Client Schedule Builder (Online + PDF) */}
+      <AdminPersonalizedScheduleBuilder />
 
       {/* View Switcher: Unified Hub vs Agreements Editor */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '1.25rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', flexWrap: 'wrap' }}>
