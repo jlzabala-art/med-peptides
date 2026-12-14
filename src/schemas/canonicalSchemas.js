@@ -6,6 +6,7 @@
  * and B2B quotations.
  */
 export * from './index.js';
+export * from './firestoreConverters.js';
 
 export function validatePricingBlock(pricing) {
   const errors = [];
