@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { checkRateLimit, getClientIp } from './rateLimit.js';
+import { reportError } from '../observability/reportError.js';
 
 function jsonResponse(payload, { status = 200, headers = {} } = {}) {
   return new Response(JSON.stringify(payload), {
@@ -38,6 +40,7 @@ export function withApiHandler(handler, options = {}) {
     bodySchema = null,
     querySchema = null,
     allowEmptyBody = true,
+    rateLimit = null, // { limit, windowMs, keyPrefix }
     deps = null,
   } = options;
 
@@ -56,6 +59,19 @@ export function withApiHandler(handler, options = {}) {
       const urlObj = new URL(req?.url || 'http://localhost/');
       const searchParams = urlObj.searchParams;
       const params = routeContext?.params ? await routeContext.params : {};
+
+      // 0. Optional Sliding-Window Rate Limit
+      if (rateLimit && typeof rateLimit === 'object') {
+        const prefix = rateLimit.keyPrefix || urlObj.pathname || 'api';
+        const ip = getClientIp(req);
+        const rl = checkRateLimit(`${prefix}:${ip}`, rateLimit);
+        if (!rl.allowed) {
+          return jsonResponse(
+            { ok: false, error: 'Too many requests', requestId },
+            { status: 429, headers: { 'x-request-id': requestId, ...rl.headers } }
+          );
+        }
+      }
 
       // 1. Auth & Role Enforcement
       const isAdmin = await getIsAdmin();
@@ -170,7 +186,7 @@ export function withApiHandler(handler, options = {}) {
         { status: 200, headers: { 'x-request-id': requestId } }
       );
     } catch (err) {
-      console.error(`[API][${requestId}]`, err);
+      reportError(err, { requestId, url: req?.url, method: req?.method });
       return jsonResponse(
         { ok: false, error: err?.message || 'Internal server error', requestId },
         { status: err?.statusCode || 500, headers: { 'x-request-id': requestId } }

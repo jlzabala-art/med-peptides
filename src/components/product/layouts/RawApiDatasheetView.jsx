@@ -33,6 +33,7 @@ import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitut
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import { KNOWN_PEPTIDE_DATA } from '@/utils/knownPeptideData';
+import PeptideStructureViewer from '@/components/product/PeptideStructureViewer';
 import { CURATED_CAS_REGISTRY } from '@/utils/casResolver';
 import { deriveCanonicalIdentity } from '@/utils/canonicalProductRegistry';
 import toast from 'react-hot-toast';
@@ -439,6 +440,11 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
               <div style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>{format}</div>
             </div>
           </div>
+        </div>
+
+        {/* 🧬 Interactive 2D/3D Peptide Structure Viewer (smiles-drawer + 3Dmol.js) */}
+        <div style={{ marginBottom: '20px' }}>
+          <PeptideStructureViewer product={product} />
         </div>
 
         {/* ── Tabbed Technical Information Grid ── */}

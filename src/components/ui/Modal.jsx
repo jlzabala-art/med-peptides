@@ -1,14 +1,31 @@
 "use client";
 
-
-import { useEffect, useCallback, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from '@/lib/icons';
 
+const SIZE_MAP = Object.freeze({
+  sm: '400px',
+  md: '600px',
+  lg: '800px',
+  full: 'calc(100vw - 2rem)',
+});
+
+const SR_ONLY_STYLE = Object.freeze({
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  padding: 0,
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+});
 
 /**
- * Modal — accessible dialog rendered via portal.
- * Standardized across Atlas Health.
+ * Modal — accessible dialog backed by @radix-ui/react-dialog.
+ * Standardized across Atlas Health with 100% backward-compatible props.
  */
 export default function Modal({
   isOpen,
@@ -19,162 +36,54 @@ export default function Modal({
   children,
   footer = null,
 }) {
-  const dialogRef = useRef(null);
-  const previousFocusRef = useRef(null);
+  const mw = maxWidth || SIZE_MAP[size] || '600px';
+  const accessibleTitle = typeof title === 'string' && title ? title : 'Dialog';
 
-  /* ── Escape key ──────────────────────────────────────────── */
-  const handleKeyDown = useCallback(
-    (e) => {
-      if (e.key === 'Escape') onClose?.();
-    },
-    [onClose],
-  );
-
-  /* ── Lock body scroll & trap focus ───────────────────────── */
-  useEffect(() => {
-    if (!isOpen) return;
-
-    previousFocusRef.current = document.activeElement;
-    const original = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    // Auto-focus the dialog container
-    requestAnimationFrame(() => {
-      dialogRef.current?.focus();
-    });
-
-    return () => {
-      document.body.style.overflow = original;
-      previousFocusRef.current?.focus?.();
-    };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const sizeMap = {
-    sm: '400px',
-    md: '600px',
-    lg: '800px',
-    full: '100%',
-  };
-  const mw = maxWidth || sizeMap[size] || '600px';
-
-  return createPortal(
-    <div
-      className="modal-overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+  return (
+    <DialogPrimitive.Root
+      open={Boolean(isOpen)}
+      onOpenChange={(open) => {
+        if (!open) onClose?.();
       }}
-      onKeyDown={handleKeyDown}
-      aria-hidden="false"
     >
-      <div
-        ref={dialogRef}
-        className="gcp-card modal-container"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title || 'Dialog'}
-        tabIndex={-1}
-        style={{ maxWidth: mw }}
-      >
-        {/* Mobile Drag Handle */}
-        <div className="modal-drag-handle" />
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="gcp-p-overlay" />
+        <DialogPrimitive.Content
+          aria-label={accessibleTitle}
+          className="gcp-p-dialog gcp-primitive"
+          style={{ width: `min(${mw}, calc(100vw - 2rem))` }}
+        >
+          {!title && (
+            <DialogPrimitive.Title style={SR_ONLY_STYLE}>
+              {accessibleTitle}
+            </DialogPrimitive.Title>
+          )}
+          <DialogPrimitive.Description style={SR_ONLY_STYLE}>
+            {accessibleTitle}
+          </DialogPrimitive.Description>
 
-        {/* Header */}
-        {title && (
-          <div className="gcp-header modal-header">
-            {title}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close dialog"
-              className="modal-close-btn"
-            >
-              <X size={20} />
-            </button>
-          </div>
-        )}
+          {title && (
+            <div className="gcp-p-dialog-header">
+              <DialogPrimitive.Title className="gcp-p-dialog-title">
+                {title}
+              </DialogPrimitive.Title>
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close dialog"
+                  className="gcp-p-icon-close gcp-primitive"
+                >
+                  <X size={18} />
+                </button>
+              </DialogPrimitive.Close>
+            </div>
+          )}
 
-        {/* Body */}
-        <div className="modal-body">
-          {children}
-        </div>
+          <div className="gcp-p-dialog-body">{children}</div>
 
-        {/* Footer */}
-        {footer && <div className="modal-footer">{footer}</div>}
-      </div>
-      <style>{`
-        .modal-overlay {
-          position: fixed;
-          top: 0; left: 0; right: 0; bottom: 0;
-          background-color: rgba(32,33,36,0.6);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 9999;
-          padding: 1rem;
-          animation: fadeIn 0.2s ease-out;
-        }
-        .modal-container {
-          width: 100%;
-          background-color: #fff;
-          display: flex;
-          flex-direction: column;
-          max-height: 90vh;
-          box-shadow: 0 24px 38px 3px rgba(0,0,0,0.14), 0 9px 46px 8px rgba(0,0,0,0.12), 0 11px 15px -7px rgba(0,0,0,0.2);
-        }
-        .modal-header {
-          padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 1.25rem 1.25rem;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-        .modal-close-btn {
-          background: none; border: none; cursor: pointer; 
-          color: var(--gcp-text-muted); display: flex; align-items: center;
-        }
-        .modal-body {
-          padding: 1.25rem;
-          overflow-y: auto;
-        }
-        .modal-footer {
-          padding: 1.25rem;
-          padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-          border-top: 1px solid var(--gcp-border);
-        }
-        .modal-drag-handle {
-          display: none;
-        }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-        /* Mobile specific styles (Bottom Sheet) */
-        @media (max-width: 768px) {
-          .modal-overlay {
-            padding: 0;
-            align-items: flex-end;
-          }
-          .modal-container {
-            max-width: 100% !important;
-            max-height: 95vh;
-            border-bottom-left-radius: 0;
-            border-bottom-right-radius: 0;
-            border-top-left-radius: 20px;
-            border-top-right-radius: 20px;
-            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            padding-bottom: env(safe-area-inset-bottom);
-          }
-          .modal-drag-handle {
-            display: block;
-            width: 40px;
-            height: 4px;
-            background: #e2e8f0;
-            border-radius: 2px;
-            margin: 12px auto 0;
-          }
-        }
-        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-      `}</style>
-    </div>,
-    document.body,
+          {footer && <div className="gcp-p-dialog-footer">{footer}</div>}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

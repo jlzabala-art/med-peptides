@@ -14,6 +14,7 @@ import { EntityInspectorProvider } from '../context/EntityInspectorContext';
 import { useUIStore } from '../stores/uiStore';
 import { usePathname, useRouter } from 'next/navigation';
 import { Toaster } from 'react-hot-toast';
+import { GcpToaster } from '../components/ui/primitives/GcpToaster';
 import AppErrorBoundary from '../components/AppErrorBoundary';
 import GoogleAnalyticsTracker from '../components/analytics/GoogleAnalyticsTracker';
 
@@ -252,6 +253,7 @@ export default function GlobalClientWrapper({ children }) {
           <EntityInspectorHost />
           <GlobalHelpDrawer />
           <GlobalQuoteCartDrawer />
+          <GcpToaster />
           {isSuperUser && <GCPImpersonationDock />}
         </PdfPreviewProvider>
       </EntityInspectorProvider>

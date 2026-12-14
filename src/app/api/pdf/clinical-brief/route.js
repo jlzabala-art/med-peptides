@@ -1,10 +1,18 @@
 import React from 'react';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { AtlasClinicalBriefDocument } from '@/pdf/AtlasPdfKit';
+import { checkRateLimit, getClientIp } from '@/lib/api/rateLimit';
 
 export const runtime = 'nodejs';
 
 export async function POST(req) {
+  const rl = checkRateLimit(`pdf-brief:${getClientIp(req)}`, { limit: 20, windowMs: 60_000 });
+  if (!rl.allowed) {
+    return new Response(JSON.stringify({ ok: false, error: 'Too many PDF requests' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', ...rl.headers },
+    });
+  }
   try {
     const payload = await req.json();
     const {

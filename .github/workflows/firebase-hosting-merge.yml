@@ -113,3 +113,30 @@ jobs:
           echo "- **Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Branch:** \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- **Cloud Run Service:** \`ssrmedpeptidesapp27a3a\`" >> $GITHUB_STEP_SUMMARY
+
+  post_deploy_smoke:
+    name: Post-Deploy Live E2E Smoke (Playwright)
+    needs: build_and_deploy
+    if: success()
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps || npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright Smoke Suite against Production
+        env:
+          PLAYWRIGHT_BASE_URL: https://www.atlashealth-services.com
+        run: npm run test:e2e

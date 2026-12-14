@@ -25,5 +25,6 @@ export const POST = withApiHandler(
   {
     auth: ['admin', 'doctor', 'clinic', 'pharmacy'],
     allowEmptyBody: false,
+    rateLimit: { limit: 30, windowMs: 60_000, keyPrefix: 'fhir-export' },
   }
 );
