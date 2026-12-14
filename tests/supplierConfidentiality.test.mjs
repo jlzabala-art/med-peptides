@@ -116,7 +116,7 @@ test('Rule #73: sanitizePublicProductForViewer strips all supplier leaks for non
   );
 });
 
-test('Rule #73 CI Guard: public navigation, metadata, guides & PDF generators never expose supplier names', () => {
+test('Rule #73 CI Guard: public navigation, metadata, guides & PDF generators never expose supplier names', async () => {
   const publicFilesToAudit = [
     'src/constants/pricingTaxonomy.js',
     'src/app/pricing/pellets/page.jsx',
@@ -150,12 +150,42 @@ test('Rule #73 CI Guard: public navigation, metadata, guides & PDF generators ne
     );
   }
 
-  for (const regPath of ['src/data/pharmapolisPelletsRegistry.js', 'src/data/pharmapolisHormonesRegistry.js']) {
+  for (const regPath of [
+    'src/data/pharmapolisPelletsRegistry.js',
+    'src/data/pharmapolisHormonesRegistry.js',
+    'src/app/api/prescriptions/public-intake/route.js',
+    'src/app/api/ultraman/apis/route.js',
+  ]) {
     const content = stripComments(fs.readFileSync(path.join(ROOT, regPath), 'utf8'));
     assert.equal(
-      /\b(Bulgaria|Plovdiv)\b/i.test(content),
+      /\b(Bulgaria|Plovdiv|Sofia)\b/i.test(content),
       false,
       `Country/city leak detected in ${regPath}`
+    );
+  }
+
+  const ultramanContent = stripComments(
+    fs.readFileSync(path.join(ROOT, 'src/app/compounding/ultraman-study/UltramanStudyClient.jsx'), 'utf8')
+  );
+  assert.equal(
+    /(🇧🇬|Pharmapolis|Plovdiv|Bulgaria \()/i.test(ultramanContent),
+    false,
+    'Visible origin/supplier leak detected in UltramanStudyClient.jsx'
+  );
+
+  const { SUPPLIER_HUBS } = await import('../src/utils/logisticsEstimator.js');
+  for (const hubKey of ['pharmapolis', 'europeptides']) {
+    const hub = SUPPLIER_HUBS[hubKey];
+    const hubStr = JSON.stringify({
+      originCity: hub.originCity,
+      fullAddress: hub.fullAddress,
+      warehouses: hub.warehouses,
+      options: hub.options,
+    });
+    assert.equal(
+      /\b(Bulgaria|Plovdiv|Sofia|Bulgarian Posts)\b/i.test(hubStr),
+      false,
+      `Visible origin/supplier leak detected in SUPPLIER_HUBS.${hubKey}`
     );
   }
 });

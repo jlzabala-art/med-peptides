@@ -349,8 +349,8 @@ const BRAZIL_ALL_IN_ONE_DATA = [
     brazilFinalBrl: { caps30: 299.00, caps60: 592.00 },
     bulgariaBenchmarkEur: { caps30: 42.00, caps60: 68.00 },
     notes: {
-      en: 'High active volume (~1,700 mg/dose). Bulgaria has lower tariffs on premium antioxidant APIs.',
-      es: 'Volumen activo elevado (~1.700 mg/dosis). En Bulgaria los APIs tienen aranceles menores.'
+      en: 'High active volume (~1,700 mg/dose). European EU GMP facilities have lower tariffs on premium antioxidant APIs.',
+      es: 'Volumen activo elevado (~1.700 mg/dosis). En instalaciones europeas EU GMP los APIs tienen aranceles menores.'
     }
   },
   {
@@ -854,20 +854,20 @@ export default function UltramanCrossBorderStudyPage() {
             <Globe size={14} /> {isEs ? 'BENCHMARK DE FORMULACIÓN MAGISTRAL · ARQUITECTURA MULTI-PROVEEDOR' : 'CROSS-BORDER COMPOUNDING BENCHMARK · MULTI-SUPPLIER ARCHITECTURE'}
           </div>
           <h1 style={{ fontSize: '2.1rem', fontWeight: 800, color: '#002040', margin: '0 0 12px 0', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-            Ultraman™ Longevity Line: Brazil vs. Bulgaria (Pharmapolis)
+            Ultraman™ Longevity Line: Brazil vs. Europe (EU GMP)
           </h1>
           <p style={{ fontSize: '1.02rem', color: '#475569', maxWidth: 860, lineHeight: 1.6, margin: '0 0 24px 0' }}>
             {isEs ? (
               <>
                 Comparativa <em>apples-to-apples</em> entre dos centros de formulación magistral independientes para la misma línea clínica de micronutrición. 
                 <strong> Brasil</strong> ofrece cotizaciones con <em>precio final cerrado</em> (materia prima, elaboración galénica y envase incluidos). 
-                <strong> Pharmapolis (Bulgaria)</strong> opera bajo el modelo europeo <em>CAT-CAP v1.1</em> con producción cGMP y tarifas por componente.
+                <strong> Europa (EU GMP)</strong> opera bajo el modelo europeo <em>CAT-CAP v1.1</em> con producción cGMP y tarifas por componente.
               </>
             ) : (
               <>
                 An <em>apples-to-apples</em> pharmacoeconomic benchmark between two independent compounding formulation hubs for the exact same clinical micronutrition line. 
                 <strong> Brazil</strong> provides quotes with <em>closed final pharmacy pricing</em> (APIs, galenic compounding labor, and primary packaging integrated). 
-                <strong> Pharmapolis (Bulgaria)</strong> operates under the European <em>CAT-CAP v1.1</em> standard with cGMP manufacturing and itemized component-based fees.
+                <strong> Europe (EU GMP)</strong> operates under the European <em>CAT-CAP v1.1</em> standard with cGMP manufacturing and itemized component-based fees.
               </>
             )}
           </p>
@@ -880,9 +880,9 @@ export default function UltramanCrossBorderStudyPage() {
               </div>
               <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: 3 }}>
                 {isEs ? (
-                  <><strong>Cero interacción</strong>: Los cálculos de Bulgaria y Brasil no se mezclan. Son proveedores independientes para distintas geografías del cliente.</>
+                  <><strong>Cero interacción</strong>: Los cálculos de Europa (EU GMP) y Brasil no se mezclan. Son instalaciones independientes para distintas geografías del cliente.</>
                 ) : (
-                  <><strong>Zero overlap</strong>: Bulgaria and Brazil calculations are completely segregated. They represent independent suppliers tailored to distinct client geographies.</>
+                  <><strong>Zero overlap</strong>: Europe (EU GMP) and Brazil calculations are completely segregated. They represent independent compounding facilities tailored to distinct client geographies.</>
                 )}
               </div>
             </div>
@@ -936,13 +936,13 @@ export default function UltramanCrossBorderStudyPage() {
           {/* KPI 2 */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '14px 16px' }}>
             <div style={{ fontSize: '0.70rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {isEs ? 'Benchmark Bulgaria (CAT-CAP)' : 'Bulgaria Benchmark (CAT-CAP)'}
+              {isEs ? 'Benchmark Europa EU GMP (CAT-CAP)' : 'Europe EU GMP Benchmark (CAT-CAP)'}
             </div>
             <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0f172a', margin: '4px 0 2px 0' }}>
               {formatMoney(metrics.avgBulgaria)}
             </div>
             <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-              {isEs ? 'Farmacia Pharmapolis · Modelo cGMP Europeo' : 'Pharmapolis Compounding Pharmacy · European cGMP Standard'}
+              {isEs ? 'Instalación Europea Certificada · Modelo cGMP Europeo' : 'Certified European Facility · European cGMP Standard'}
             </div>
           </div>
 
@@ -1133,10 +1133,10 @@ export default function UltramanCrossBorderStudyPage() {
                         </div>
                       </div>
 
-                      {/* Bulgaria Pharmapolis Benchmark */}
+                      {/* European EU GMP Benchmark */}
                       <div className="ultraman-pricing-col" style={{ textAlign: 'right', minWidth: 130, borderLeft: '1px solid #e2e8f0', paddingLeft: 16 }}>
                         <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>
-                          🇧🇬 Bulgaria (CAT-CAP)
+                          🇪🇺 {isEs ? 'Europa EU GMP (CAT-CAP)' : 'Europe EU GMP (CAT-CAP)'}
                         </div>
                         <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
                           {formatMoney(convertedBulgaria)}
@@ -1162,7 +1162,7 @@ export default function UltramanCrossBorderStudyPage() {
                         >
                           {deltaPercent <= 0 
                             ? (isEs ? `Brasil ${Math.abs(deltaPercent)}% más bajo` : `Brazil ${Math.abs(deltaPercent)}% lower`) 
-                            : (isEs ? `Bulgaria ${deltaPercent}% más bajo` : `Bulgaria ${deltaPercent}% lower`)}
+                            : (isEs ? `Europa ${deltaPercent}% más bajo` : `Europe ${deltaPercent}% lower`)}
                         </span>
                       </div>
                     </div>
@@ -1270,7 +1270,7 @@ export default function UltramanCrossBorderStudyPage() {
                           <strong style={{ fontSize: '1.05rem', color: '#16a34a' }}>{formatMoney(convertedBrl)}</strong>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <span style={{ fontSize: '0.70rem', color: '#64748b', display: 'block' }}>Bulgaria CAT-CAP:</span>
+                          <span style={{ fontSize: '0.70rem', color: '#64748b', display: 'block' }}>{isEs ? 'Europa EU GMP:' : 'Europe EU GMP:'}</span>
                           <strong style={{ fontSize: '1.05rem', color: '#0284c7' }}>{formatMoney(convertedBulgaria)}</strong>
                         </div>
                       </div>
@@ -1312,7 +1312,7 @@ export default function UltramanCrossBorderStudyPage() {
 
             <div style={{ background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: 8, padding: '16px 18px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#0284c7', fontWeight: 800, fontSize: '0.90rem', marginBottom: 8 }}>
-                <CheckCircle2 size={18} /> {isEs ? '¿Cuándo Fabricar en Bulgaria (Pharmapolis)?' : 'When to Manufacture in Bulgaria (Pharmapolis)?'}
+                <CheckCircle2 size={18} /> {isEs ? '¿Cuándo Fabricar en Europa (EU GMP)?' : 'When to Manufacture in Europe (EU GMP)?'}
               </div>
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.82rem', color: '#0c4a6e', lineHeight: 1.6 }}>
                 {isEs ? (

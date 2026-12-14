@@ -1,7 +1,7 @@
 /**
  * src/app/api/ultraman/apis/route.js
  * 
- * Official API endpoint for Ultraman / UltraPerson APIs (Pharmapolis Compounding Pharmacy).
+ * Official API endpoint for Ultraman / UltraPerson APIs (European EU GMP Facility).
  */
 
 import { NextResponse } from 'next/server';
@@ -35,9 +35,9 @@ export const GET = withApiHandler(async ({ searchParams }) => {
       success: true,
       total: apis.length,
       supplier: {
-        id: 'supplier-pharmapolis',
-        name: 'Pharmapolis Compounding Pharmacy',
-        hub: 'Plovdiv, Bulgaria',
+        id: 'eu-gmp-facility',
+        name: 'European EU GMP Compounding Facility',
+        hub: 'European Union (EU GMP)',
       },
       data: apis,
     },

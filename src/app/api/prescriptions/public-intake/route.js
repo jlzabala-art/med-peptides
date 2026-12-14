@@ -280,12 +280,12 @@ export async function POST(request) {
           payload.doctorLicense = null;
         }
 
-        // Compounding Laboratory Specification (EU / Bulgaria Facility Readiness)
+        // Compounding Laboratory Specification (EU GMP Facility Readiness)
         payload.compoundingLab = rx.compoundingLab || {
-          name: 'RegenPept European Compounding Center',
-          facilityCode: 'BG-SOF-MAG-01',
-          country: 'Bulgaria (EU)',
-          city: 'Sofia',
+          name: 'Atlas European Compounding Center',
+          facilityCode: 'EU-GMP-MAG-01',
+          country: 'European Union',
+          city: 'EU GMP Facility',
           contactEmail: 'lab@atlashealth-services.com',
           certification: 'EU-GMP / ISO 22716 & ISO 9001:2015',
           isCertified: true,

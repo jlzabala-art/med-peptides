@@ -5,7 +5,7 @@
  * Computes realistic delivery costs based on:
  * 1. Supplier Warehouse Origin Hub with correct geolocations
  *    - Lotusland: Poland (default), Hong Kong, Shenzhen
- *    - Europeptides: Bulgaria
+ *    - Europeptides: EU GMP Hub
  *    - Magenta: Dubai, UAE
  * 2. Recipient Destination Region (Spain, EU, UK, UAE, USA, International)
  * 3. Cargo Format Requirements (Lyophilized vials vs liquid/pen cartridges)
@@ -90,23 +90,23 @@ export const SUPPLIER_HUBS = {
     ],
   },
   europeptides: {
-    name: 'Europeptides',
-    originCity: 'Sofia, Bulgaria',
-    originCountry: 'BG',
+    name: 'EU GMP Peptides Hub',
+    originCity: 'European Union (EU GMP Hub)',
+    originCountry: 'EU',
     region: 'EU',
     warehouses: [
-      { id: 'bulgaria', city: 'Sofia, Bulgaria', country: 'BG', isDefault: true },
+      { id: 'eu_hub', city: 'European Union (EU GMP Hub)', country: 'EU', isDefault: true },
     ],
     options: [
       {
         id: 'bg_express_cold',
-        name: 'Bulgaria EU Express (Pharma-grade packaging)',
+        name: 'EU Express Cold-Chain (Pharma-grade packaging)',
         courier: 'DHL Express Pharma EU',
         transitTime: '24–48h',
         isCold: true,
         baseCost: 40,
         defaultForCold: true,
-        warehouseId: 'bulgaria',
+        warehouseId: 'eu_hub',
       },
       {
         id: 'bg_std_courier',
@@ -116,7 +116,7 @@ export const SUPPLIER_HUBS = {
         isCold: false,
         baseCost: 20,
         defaultForAmbient: true,
-        warehouseId: 'bulgaria',
+        warehouseId: 'eu_hub',
       },
     ],
   },
@@ -162,47 +162,44 @@ export const SUPPLIER_HUBS = {
     ],
   },
   pharmapolis: {
-    name: 'Pharmapolis',
-    legalName: 'Krasota i zdrave 2017 Ltd.',
-    vatNumber: 'BG204441460',
-    contactPerson: 'Nikolay Aleksandrov',
-    originCity: 'Plovdiv, Bulgaria',
-    originCountry: 'BG',
+    name: 'European EU GMP Compounding Hub',
+    originCity: 'European Union (EU GMP Hub)',
+    originCountry: 'EU',
     region: 'EU',
-    fullAddress: '1A Arhimandrit Evlogi Str, Plovdiv, Bulgaria',
+    fullAddress: 'European Union · Certified EU GMP Compounding Facility',
     warehouses: [
-      { id: 'plovdiv', city: 'Plovdiv, Bulgaria', country: 'BG', isDefault: true },
+      { id: 'eu_gmp', city: 'European Union (EU GMP Hub)', country: 'EU', isDefault: true },
     ],
     options: [
       {
         id: 'pv_express_cold',
-        name: 'Plovdiv EU Express (Pharma-grade packaging)',
-        courier: 'DHL Express / Speedy International',
+        name: 'EU Express Pharma (Priority Tracked)',
+        courier: 'DHL Express Pharma EU',
         transitTime: '24–48h',
         isCold: true,
         baseCost: 38,
         defaultForCold: true,
-        warehouseId: 'plovdiv',
+        warehouseId: 'eu_gmp',
       },
       {
         id: 'pv_std_courier',
         name: 'Standard EU Courier (Tracked Delivery)',
-        courier: 'Econt / DPD Europe',
+        courier: 'DPD / GLS Europe',
         transitTime: '2–4 days',
         isCold: false,
         baseCost: 18,
         defaultForAmbient: true,
-        warehouseId: 'plovdiv',
+        warehouseId: 'eu_gmp',
       },
       {
         id: 'pv_economy',
         name: 'Economy EU Ground (Budget-Friendly)',
-        courier: 'Bulgarian Posts / GLS Economy',
+        courier: 'GLS Economy Europe',
         transitTime: '5–7 days',
         isCold: false,
         baseCost: 10,
         defaultForAmbient: false,
-        warehouseId: 'plovdiv',
+        warehouseId: 'eu_gmp',
       },
     ],
   },
