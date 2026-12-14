@@ -1,25 +1,53 @@
 version: 2
 updates:
-  # Mantenimiento automático para dependencias de Node.js (NPM)
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
+      time: "07:00"
+      timezone: "Europe/Madrid"
     open-pull-requests-limit: 10
     ignore:
-      # Podemos ignorar dependencias si causan problemas frecuentes
-      # - dependency-name: "react"
-    labels:
-      - "dependencies"
-      - "npm"
+      # @pdfme@6.x currently references a non-existent pako@^3.0.2 dependency on npm
+      - dependency-name: "@pdfme/*"
+        versions: [">=6.0.0"]
+    groups:
+      radix-and-ui:
+        patterns:
+          - "@radix-ui/*"
+          - "vaul"
+          - "sonner"
+          - "cmdk"
+          - "@material/material-color-utilities"
+      pdf-and-email:
+        patterns:
+          - "@react-pdf/*"
+          - "@react-email/*"
+          - "jspdf*"
+          - "pdf-lib"
+      clinical-and-data:
+        patterns:
+          - "@tanstack/*"
+          - "@medplum/*"
+          - "echarts"
+          - "smiles-drawer"
+          - "3dmol"
+          - "zod"
+          - "@hookform/*"
+          - "@t3-oss/*"
+      blog-and-mdx:
+        patterns:
+          - "@tiptap/*"
+          - "next-mdx-remote"
+          - "remark-*"
+          - "rehype-*"
 
-  # Mantenimiento automático para las propias GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    labels:
-      - "dependencies"
-      - "actions"
+      time: "07:00"
+      timezone: "Europe/Madrid"
+    open-pull-requests-limit: 5
