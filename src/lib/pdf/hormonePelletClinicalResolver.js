@@ -17,6 +17,8 @@
  *   5. Ascending numerical sorting by (primary strength mg, secondary anastrozole mg)
  */
 
+import { filterActivePublicPellets } from '../supplierSanitizer.js';
+
 const ROLE_TRANSLATIONS_ES = {
   'Ultra-low titration / female sensitive': 'Titulación ultrabaja / sensibilidad femenina',
   'Micro-titration androgen dose': 'Microtitulación androgénica femenina',
@@ -216,7 +218,7 @@ function resolvePelletSerumWindow(family, strengthMg, rawSerum, targetGender, is
 
 function resolvePelletDuration(family, strengthMg, rawDur, targetGender, isEs) {
   if (family === 'instrument') return isEs ? 'Monouso Estéril' : 'Single Use Sterile';
-  let val = '';
+  let val;
   if (family === 'estrogen' || family === 'biest') val = '4.5 - 6 months';
   else if (family === 'progesterone') val = '3 - 5 months';
   else if (family === 'gestrinone') val = '4 - 6 months';
@@ -284,8 +286,6 @@ export function resolveHormonePelletClinicalProfile(pellet = {}, { isEs = false 
     qualityStandard,
   };
 }
-
-import { filterActivePublicPellets } from '../supplierSanitizer.js';
 
 export function enrichAndOrderPellets(items = [], { isEs = false, excludeInactiveNpLabs = true } = {}) {
   const sourceItems = excludeInactiveNpLabs ? filterActivePublicPellets(items) : (items || []);

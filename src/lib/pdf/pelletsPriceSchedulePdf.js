@@ -418,7 +418,6 @@ export async function buildPelletsPriceSchedulePdfBlob(opts = {}) {
   } = opts;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const issuedDate = new Date().toISOString().slice(0, 10);
-  const activeProducts = filterActivePublicPellets(products);
   const cleanRef = String(documentRef || 'ATL-FORM-PEL-2026').replace(/^PHARM-/i, 'ATL-');
 
   doc.setProperties({

@@ -37,7 +37,7 @@ const USD_FX_MULTIPLIER = {
   AED: 3.6725,
 };
 
-function buildVolumeMeta({ activeVolumes, peptides, pens, pellets, includePricing, currency, isEs }) {
+function buildVolumeMeta({ activeVolumes, peptides, pens, pellets, includePricing, isEs }) {
   const penVarCount = pens.reduce(
     (sum, p) => sum + (Array.isArray(p.variants) && p.variants.length ? p.variants.length : 1),
     0
@@ -207,7 +207,6 @@ export async function buildAtlasClinicalCompendiumPdfBlob({
     pens,
     pellets,
     includePricing,
-    currency,
     isEs,
   });
 
