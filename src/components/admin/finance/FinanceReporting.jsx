@@ -32,6 +32,42 @@ export default function FinanceReporting({ dashboardData, totalBalance, activeSu
     setGenerating(true);
     setReportReady(false);
     try {
+      try {
+        const React = (await import('react')).default;
+        const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const docEl = React.createElement(AtlasGenericReportDocument, {
+          title: 'Financial & Institutional Reporting Summary',
+          eyebrow: 'ATLAS HEALTH SERVICES · FINANCE & ACCOUNTING',
+          subtitle: `Generated ${dateTag}`,
+          documentCode: `FIN-${dateTag}`,
+          summaryItems: [
+            `Total Paid: ${dashboardData?.nplabData?.totalPaid ?? 0}`,
+            `Bills Tracked: ${(dashboardData?.nplabData?.bills || []).length}`,
+          ],
+          sections: [
+            {
+              title: 'Payables & Financial Overview',
+              columns: [
+                { key: 'ref', label: 'Reference', flex: 1.4 },
+                { key: 'vendor', label: 'Vendor / Entity', flex: 2 },
+                { key: 'status', label: 'Status', flex: 1 },
+                { key: 'amount', label: 'Amount', flex: 1 },
+              ],
+              rows: (dashboardData?.nplabData?.bills || []).slice(0, 50).map((b) => ({
+                ref: String(b.billNumber || b.id || '—'),
+                vendor: String(b.vendorName || b.supplierName || 'Vendor'),
+                status: String(b.status || '—'),
+                amount: String(b.total ?? b.amount ?? '—'),
+              })),
+            },
+          ],
+        });
+        await downloadReactPdfBlob(docEl, `Atlas-Finance-Report-${dateTag}.pdf`);
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[FinanceReporting] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
       const [jsPdfModule, autoTableModule] = await Promise.all([
         import('jspdf'),
         import('jspdf-autotable')

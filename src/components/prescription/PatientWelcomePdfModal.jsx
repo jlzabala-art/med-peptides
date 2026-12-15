@@ -413,10 +413,7 @@ export default function PatientWelcomePdfModal({
     if (savingPdf) return;
     setSavingPdf(true);
     try {
-      const [{ jsPDF }, QRCode] = await Promise.all([
-        import('jspdf'),
-        import('qrcode'),
-      ]);
+      const QRCode = await import('qrcode');
       const qrDataUrl = await QRCode.toDataURL(qrUrl, {
         width: 320,
         margin: 1,
@@ -424,6 +421,33 @@ export default function PatientWelcomePdfModal({
       });
 
       const is4Up = layoutMode === 'a4_4up';
+      const targetFilename = is4Up
+        ? `Atlas_Welcome_${cleanCode}_4xA6_A4.pdf`
+        : `Atlas_Welcome_${cleanCode}_A6.pdf`;
+
+      try {
+        const React = (await import('react')).default;
+        const { AtlasPatientWelcomeDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const docEl = React.createElement(AtlasPatientWelcomeDocument, {
+          patientName,
+          rxCode: cleanCode,
+          doctorName,
+          treatmentName,
+          posologyLine,
+          storageLine,
+          lotVal,
+          budVal,
+          qrDataUrl,
+          layout: is4Up ? 'a4_4up' : 'a6',
+        });
+        await downloadReactPdfBlob(docEl, targetFilename);
+        toast.success(pdfEs ? 'PDF guardado ✓' : 'PDF saved ✓');
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[PatientWelcomePdfModal] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
+
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',

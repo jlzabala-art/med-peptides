@@ -1137,6 +1137,16 @@ function ExportBar({ protocol, compounds, phaseBlocks, chartRef }) {
   const downloadPdf = useCallback(async () => {
     setExporting('pdf');
     try {
+      try {
+        const React = (await import('react')).default;
+        const { AtlasDoctorProtocolDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const name = protocol?.name || 'Protocol';
+        const docEl = React.createElement(AtlasDoctorProtocolDocument, { protocol });
+        await downloadReactPdfBlob(docEl, `${name.replace(/\s+/g, '_')}_protocol.pdf`);
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[ProtocolHeaderCharts] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
       const { jsPDF } = await import('jspdf');
       const { default: autoTable } = await import('jspdf-autotable');
       const doc   = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });

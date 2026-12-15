@@ -1,6 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { z } from 'zod';
+import { canonicalFormResolver } from '@/schemas/firestoreConverters';
+
+const inquiryValidationSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.string().trim().email(),
+  message: z.string().trim().min(1),
+});
 import {
   X,
   Mail,
@@ -1022,14 +1030,18 @@ export default function PublicInstitutionalInquiryDrawer({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      toast.error(lang === 'es' ? 'Por favor complete su nombre, email y mensaje.' : 'Please provide your name, professional email, and inquiry.');
-      return;
-    }
-
-    if (!isEmailValid) {
-      setEmailTouched(true);
-      toast.error(lang === 'es' ? 'Por favor introduzca un email profesional válido.' : 'Please enter a valid professional email address.');
+    const { errors: zodErrors } = await canonicalFormResolver(inquiryValidationSchema)(
+      { name, email, message },
+      {},
+      { fields: {} }
+    );
+    if (zodErrors && Object.keys(zodErrors).length > 0) {
+      if (zodErrors.email && name.trim() && message.trim()) {
+        setEmailTouched(true);
+        toast.error(lang === 'es' ? 'Por favor introduzca un email profesional válido.' : 'Please enter a valid professional email address.');
+      } else {
+        toast.error(lang === 'es' ? 'Por favor complete su nombre, email y mensaje.' : 'Please provide your name, professional email, and inquiry.');
+      }
       return;
     }
 

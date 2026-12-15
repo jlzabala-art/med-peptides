@@ -124,6 +124,21 @@ export default function PatientGeneticConsentModal({
 
   const handleDownloadPdf = async () => {
     try {
+      try {
+        const React = (await import('react')).default;
+        const { AtlasGeneticConsentDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const docEl = React.createElement(AtlasGeneticConsentDocument, {
+          patientName: typeof patientName === 'string' ? patientName : 'Patient',
+          patientEmail: typeof patientEmail === 'string' ? patientEmail : '',
+          testName: 'ETERNA® Genetic & Multi-Omics Informed Consent (v5.0)',
+          signedAt: new Date().toISOString().slice(0, 10),
+        });
+        await downloadReactPdfBlob(docEl, `Consent-Genetic-Results-${patientId || 'patient'}-v5.0.pdf`);
+        toast.success(isEs ? 'Consentimiento PDF v5.0 descargado ✓' : 'Consent PDF v5.0 downloaded ✓');
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[PatientGeneticConsentModal] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
       const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
 

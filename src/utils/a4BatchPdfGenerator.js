@@ -345,3 +345,5 @@ export async function generateA4BatchPdf(itemsOrOpts = {}, maybeOpts = {}) {
 
   return { success: true, filename, totalLabels: items.length, totalPages: currentPage };
 }
+
+export { buildPdfmeLabelTemplate, renderPdfmeLabelBlob } from '@/pdf/pdfmeLabelRenderer';

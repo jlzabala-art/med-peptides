@@ -2,6 +2,29 @@
 import { jsPDF } from "jspdf";
 
 export async function generateClinicalBriefPDF(messages = []) {
+  try {
+    const React = (await import('react')).default;
+    const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
+    const safeMessages = Array.isArray(messages) ? messages : [];
+    const docEl = React.createElement(AtlasGenericReportDocument, {
+      title: 'Atlas AI Clinical Brief',
+      eyebrow: 'CLINICAL INTELLIGENCE ASSISTANT · EXPORT',
+      subtitle: `Generated ${new Date().toISOString().slice(0, 10)} · ${safeMessages.length} messages`,
+      sections: [
+        {
+          title: 'Conversation Summary',
+          paragraphs: safeMessages.map(
+            (m) => `[${String(m?.role || 'assistant').toUpperCase()}] ${String(m?.content || m?.text || '').slice(0, 1200)}`
+          ),
+        },
+      ],
+    });
+    await downloadReactPdfBlob(docEl, `Atlas-Clinical-Brief-${new Date().toISOString().slice(0, 10)}.pdf`);
+    return;
+  } catch (reactPdfErr) {
+    console.warn('[PDFGenerator] React-PDF fallback to jsPDF:', reactPdfErr);
+  }
+
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

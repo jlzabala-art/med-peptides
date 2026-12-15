@@ -13,6 +13,14 @@ import ClinicFormDrawer from './clinics/ClinicFormDrawer';
 import { approveUserRoleAction } from '../../actions/adminActions';
 import { CANONICAL_ROLES, PRICING_MARKETS, normalizeRole, normalizePricingMarket } from '../../constants/roles';
 import { AVAILABLE_SCHEDULE_IDS } from '../../constants/roleNavigationRegistry';
+import { z } from 'zod';
+import { canonicalFormResolver } from '../../schemas/firestoreConverters';
+
+const userFormValidationSchema = z.object({
+  fullName: z.string().trim().min(1, 'Full name is required'),
+  email: z.string().trim().email('Valid email address is required'),
+  roles: z.array(z.string()).min(1, 'At least one role is required'),
+});
 
 export default function UserFormDrawer({
   isOpen,
@@ -144,6 +152,20 @@ export default function UserFormDrawer({
 
   const handleSubmit = async (formData) => {
     try {
+      const { errors: zodErrors } = await canonicalFormResolver(userFormValidationSchema)(
+        {
+          fullName: formData.fullName || '',
+          email: formData.email || '',
+          roles: Array.isArray(formData.roles) && formData.roles.length > 0 ? formData.roles : [defaultRole],
+        },
+        {},
+        { fields: {} }
+      );
+      if (zodErrors && Object.keys(zodErrors).length > 0) {
+        const firstErr = Object.values(zodErrors)[0]?.message || 'Please complete required user fields.';
+        toast.error(firstErr);
+        return;
+      }
       if (isCreating) {
         // Create Logic
         const selectedRoles = Array.isArray(formData.roles) && formData.roles.length > 0 ? formData.roles : [defaultRole];

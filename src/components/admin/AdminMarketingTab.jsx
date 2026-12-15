@@ -14,6 +14,8 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSocialMediaWorkspace } from './social/useSocialMediaWorkspace';
 import LinkedInComposer from './social/LinkedInComposer';
 import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './social/socialHelpers';
+import GcpSideDrawer from '../ui/GcpSideDrawer';
+import AtlasBlogEditor from '../blog/AtlasBlogEditor';
 import './social/SocialMedia.css';
 
 const FN_BASE = 'https://us-central1-med-peptides-app.cloudfunctions.net';
@@ -48,6 +50,8 @@ function computeNextScheduleLabel(minute = 0) {
  */
 export default function AdminMarketingTab({ isSubTab = false }) {
   const ws = useSocialMediaWorkspace();
+  const [blogEditorOpen, setBlogEditorOpen] = useState(false);
+  const [blogDraftMdx, setBlogDraftMdx] = useState('');
   const {
     posts,
     kpis,
@@ -358,6 +362,15 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       <button
         type="button"
         className="gcp-btn-secondary"
+        onClick={() => setBlogEditorOpen(true)}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+      >
+        <FileText size={14} />
+        Draft Article (Tiptap)
+      </button>
+      <button
+        type="button"
+        className="gcp-btn-secondary"
         onClick={openIgSetup}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
       >
@@ -391,6 +404,20 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       ) : (
         headerActions
       )}
+
+      <GcpSideDrawer
+        isOpen={blogEditorOpen}
+        onClose={() => setBlogEditorOpen(false)}
+        title="Clinical Journal Authoring (Tiptap / MDX)"
+        width="760px"
+      >
+        <div style={{ padding: '16px' }}>
+          <AtlasBlogEditor
+            initialContent={blogDraftMdx}
+            onChange={(mdx) => setBlogDraftMdx(mdx)}
+          />
+        </div>
+      </GcpSideDrawer>
 
       <div className="smx-body" style={{ padding: isSubTab ? 0 : '0 24px' }}>
         {/* Alerts only when action is required */}

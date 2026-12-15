@@ -171,3 +171,5 @@ export async function renderSvgToPdfVector(svgEl, pdf, { x = 0, y = 0, width, he
     return { vector: false };
   }
 }
+
+export { buildPdfmeLabelTemplate, renderPdfmeLabelBlob } from '@/pdf/pdfmeLabelRenderer';

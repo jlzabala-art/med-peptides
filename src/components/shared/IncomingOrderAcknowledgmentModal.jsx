@@ -138,6 +138,37 @@ export default function IncomingOrderAcknowledgmentModal() {
   const handleDownloadProFormaPdf = async (order) => {
     setIsGeneratingPdf(true);
     try {
+      try {
+        const React = (await import('react')).default;
+        const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const items = Array.isArray(currentOrder?.items) ? currentOrder.items : [];
+        const orderCode = currentOrder?.orderNumber || currentOrder?.code || currentOrder?.id || 'ORDER';
+        const docEl = React.createElement(AtlasGenericReportDocument, {
+          title: `Order Acknowledgment · #${orderCode}`,
+          eyebrow: 'INSTITUTIONAL ORDER ACKNOWLEDGMENT',
+          subtitle: `Customer: ${currentOrder?.customerName || currentOrder?.customer?.name || 'Customer'}`,
+          documentCode: String(orderCode),
+          sections: [
+            {
+              title: 'Order Line Items',
+              columns: [
+                { key: 'name', label: 'Product', flex: 2.5 },
+                { key: 'qty', label: 'Qty', flex: 0.7 },
+                { key: 'price', label: 'Unit', flex: 1 },
+              ],
+              rows: items.map((it) => ({
+                name: String(it.name || it.productName || 'Item'),
+                qty: String(it.quantity ?? it.qty ?? 1),
+                price: String(it.price ?? it.unitPrice ?? '—'),
+              })),
+            },
+          ],
+        });
+        await downloadReactPdfBlob(docEl, `Order_Acknowledgment_${orderCode}.pdf`);
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[IncomingOrderAcknowledgmentModal] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
       const { jsPDF } = await import('jspdf');
       await import('jspdf-autotable');
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });

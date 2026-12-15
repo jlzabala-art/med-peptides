@@ -65,6 +65,14 @@ import { useRegistration } from '../hooks/useRegistration';
 import { useOrderSubmit } from '../hooks/shared/useOrderSubmit';
 // import TermsOfSale from './snippets/TermsOfSale';
 import { useAuth } from '../context/AuthContext';
+import { z } from 'zod';
+import { canonicalFormResolver } from '../schemas/firestoreConverters';
+
+const checkoutCustomerSchema = z.object({
+  firstName: z.string().trim().min(1, 'First name is required'),
+  lastName: z.string().trim().min(1, 'Last name is required'),
+  email: z.string().trim().email('Valid email is required'),
+});
 import { db, storage, ref, uploadBytes, getDownloadURL } from '../firebase';
 import { resolveVariantPrice } from '../utils/resolvePrice';
 import { useB2CPricing } from '../hooks/checkout/useB2CPricing';
@@ -588,6 +596,16 @@ export default function Checkout({
 
   const handleSubmit = async e => {
     e.preventDefault();
+    const { errors: zodErrors } = await canonicalFormResolver(checkoutCustomerSchema)(
+      formData || {},
+      {},
+      { fields: {} }
+    );
+    if (zodErrors && Object.keys(zodErrors).length > 0) {
+      const firstErr = Object.values(zodErrors)[0]?.message || 'Please complete required customer details.';
+      toast.error(firstErr);
+      return;
+    }
     await submitOrder({
       formData,
       enrichedCartItems,

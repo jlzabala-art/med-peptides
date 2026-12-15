@@ -4,6 +4,7 @@ import {
   Page,
   Text,
   View,
+  Image,
   StyleSheet,
 } from '@react-pdf/renderer';
 
@@ -648,15 +649,81 @@ export function AtlasDoctorProtocolDocument({
 }
 
 /**
- * Declarative Patient Welcome & Onboarding Sheet Document
+ * Declarative Patient Welcome & Onboarding Sheet Document (supports A6 & 4xA6 A4 QR cards)
  */
 export function AtlasPatientWelcomeDocument({
   patientName = 'Patient',
   rxCode = '',
   doctorName = 'Treating Physician',
   clinicName = 'Atlas Certified Clinic',
+  treatmentName = '',
+  posologyLine = '',
+  storageLine = '',
+  lotVal = '',
+  budVal = '',
+  qrDataUrl = '',
+  layout = 'a4', // 'a4' | 'a6' | 'a4_4up'
   instructions = [],
 }) {
+  if (layout === 'a6' || layout === 'a4_4up') {
+    const renderCard = (key = 0) => (
+      <View
+        key={key}
+        style={{
+          width: layout === 'a4_4up' ? '50%' : '100%',
+          height: layout === 'a4_4up' ? '50%' : '100%',
+          padding: 14,
+          borderWidth: layout === 'a4_4up' ? 0.5 : 0,
+          borderColor: '#cbd5e1',
+          justifyContent: 'space-between',
+        }}
+      >
+        <View>
+          <Text style={{ fontSize: 7, fontFamily: 'Helvetica-Bold', color: '#1a73e8', marginBottom: 3 }}>
+            ATLAS HEALTH SERVICES · PATIENT CARE CARD
+          </Text>
+          <Text style={{ fontSize: 12, fontFamily: 'Helvetica-Bold', color: '#003666', marginBottom: 2 }}>
+            {patientName}
+          </Text>
+          <Text style={{ fontSize: 8, color: '#475569', marginBottom: 6 }}>
+            {`${doctorName}${rxCode ? ` · Rx #${rxCode}` : ''}`}
+          </Text>
+          {treatmentName ? (
+            <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#0f172a', marginBottom: 2 }}>
+              {treatmentName}
+            </Text>
+          ) : null}
+          {posologyLine ? <Text style={{ fontSize: 7.5, color: '#334155', marginBottom: 2 }}>{posologyLine}</Text> : null}
+          {storageLine ? <Text style={{ fontSize: 7.5, color: '#334155', marginBottom: 2 }}>{storageLine}</Text> : null}
+          {(lotVal || budVal) ? (
+            <Text style={{ fontSize: 7, color: '#64748b' }}>
+              {[lotVal ? `Lot: ${lotVal}` : '', budVal ? `BUD: ${budVal}` : ''].filter(Boolean).join(' · ')}
+            </Text>
+          ) : null}
+        </View>
+        {qrDataUrl ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+            <Image src={qrDataUrl} style={{ width: 54, height: 54 }} />
+            <Text style={{ fontSize: 7, color: '#475569', flex: 1 }}>
+              Scan QR to open your interactive dosing guide, COA verification, and refill portal.
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    );
+
+    return (
+      <Document title={`Welcome Card · ${rxCode || patientName}`}>
+        <Page
+          size={layout === 'a4_4up' ? 'A4' : 'A6'}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#ffffff', fontFamily: 'Helvetica' }}
+        >
+          {layout === 'a4_4up' ? [0, 1, 2, 3].map((idx) => renderCard(idx)) : renderCard(0)}
+        </Page>
+      </Document>
+    );
+  }
+
   return (
     <AtlasPdfDocument
       title={`Welcome Guide · ${rxCode || patientName}`}
@@ -681,6 +748,93 @@ export function AtlasPatientWelcomeDocument({
               ]
         }
       />
+    </AtlasPdfDocument>
+  );
+}
+
+/**
+ * Declarative Institutional Report Document (Clinics, Finance, Physicians, Dispensing, Protocols)
+ */
+export function AtlasGenericReportDocument({
+  title = 'Clinical Report',
+  eyebrow = 'ATLAS HEALTH SERVICES · INSTITUTIONAL REPORT',
+  subtitle = '',
+  brandHeader = 'ATLAS HEALTH SERVICES  ·  INSTITUTIONAL DOSSIER',
+  documentCode = '',
+  badges = [],
+  summaryItems = [],
+  sections = [], // [{ title, paragraphs: [], columns: [], rows: [] }]
+}) {
+  return (
+    <AtlasPdfDocument
+      title={title}
+      brandHeader={brandHeader}
+      documentCode={documentCode}
+    >
+      <AtlasPdfHeader
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={subtitle}
+        badges={badges}
+      />
+      {summaryItems.length > 0 && (
+        <AtlasPdfCallout title="Key Metrics & Metadata" items={summaryItems} />
+      )}
+      {sections.map((sec, idx) => (
+        <AtlasPdfSection key={idx} title={sec.title || `Section ${idx + 1}`}>
+          {(sec.paragraphs || []).map((p, pIdx) => (
+            <Text key={pIdx} style={atlasPdfStyles.paragraph}>
+              {String(p)}
+            </Text>
+          ))}
+          {Array.isArray(sec.columns) && sec.columns.length > 0 && (
+            <AtlasPdfTable columns={sec.columns} rows={sec.rows || []} />
+          )}
+        </AtlasPdfSection>
+      ))}
+    </AtlasPdfDocument>
+  );
+}
+
+/**
+ * Declarative Genetic Testing & Clinical Informed Consent Document
+ */
+export function AtlasGeneticConsentDocument({
+  patientName = 'Patient',
+  patientEmail = '',
+  testName = 'ETERNA® Multi-Omics / DNA Panel',
+  signedAt = '',
+  clauses = [],
+  signatureLabel = '',
+}) {
+  return (
+    <AtlasPdfDocument
+      title={`Informed Consent · ${patientName}`}
+      brandHeader="ATLAS HEALTH SERVICES  ·  CLINICAL GENOMICS CONSENT"
+      documentCode={signedAt ? signedAt.slice(0, 10) : ''}
+    >
+      <AtlasPdfHeader
+        eyebrow="INFORMED CONSENT & GDPR / HIPAA AUTHORIZATION"
+        title={testName}
+        subtitle={`Patient: ${patientName}${patientEmail ? ` (${patientEmail})` : ''}`}
+        badges={signedAt ? [`Signed: ${signedAt}`] : []}
+      />
+      <AtlasPdfCallout
+        title="Consent Declarations"
+        items={
+          clauses.length > 0
+            ? clauses
+            : [
+                'I authorize Atlas Health Services and its accredited ISO 15189 partner laboratory to process my biological sample and genomic data.',
+                'I understand that genomic insights are intended for clinical decision support under licensed physician supervision.',
+              ]
+        }
+      />
+      <AtlasPdfSection title="Electronic Signature Record" wrap={false}>
+        <Text style={atlasPdfStyles.paragraph}>
+          {signatureLabel || `Digitally acknowledged by ${patientName} on ${signedAt || new Date().toISOString()}.`}
+        </Text>
+      </AtlasPdfSection>
     </AtlasPdfDocument>
   );
 }

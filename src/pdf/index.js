@@ -13,7 +13,14 @@ export {
   AtlasPriceScheduleDocument,
   AtlasDoctorProtocolDocument,
   AtlasPatientWelcomeDocument,
+  AtlasGenericReportDocument,
+  AtlasGeneticConsentDocument,
 } from './AtlasPdfKit';
+
+export {
+  buildPdfmeLabelTemplate,
+  renderPdfmeLabelBlob,
+} from './pdfmeLabelRenderer';
 
 /**
  * Renders a React-PDF <Document> element to a Blob on the client.

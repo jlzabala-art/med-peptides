@@ -212,6 +212,36 @@ export default function ClinicProfileWorkspace({ clinic, onClose }) {
   const handleGenerateMagistralPdf = async (rx) => {
     setGeneratingPdfRxId(rx.id);
     try {
+      try {
+        const React = (await import('react')).default;
+        const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const items = Array.isArray(rx.items) ? rx.items : [];
+        const docEl = React.createElement(AtlasGenericReportDocument, {
+          title: `Magistral Protocol · #${rx.code || rx.prescriptionNumber || rx.id}`,
+          eyebrow: 'COMPOUNDING PHARMACY · MAGISTRAL PROTOCOL',
+          subtitle: `Patient: ${rx.patientName || rx.patient?.name || 'Patient'} · Clinic: ${rx.clinicName || rx.clinic || 'Certified Clinic'}`,
+          documentCode: rx.code || rx.prescriptionNumber || rx.id,
+          sections: [
+            {
+              title: 'Prescribed Formulations',
+              columns: [
+                { key: 'name', label: 'Formulation / Active', flex: 2.5 },
+                { key: 'dose', label: 'Dosage', flex: 1.5 },
+                { key: 'qty', label: 'Qty', flex: 0.8 },
+              ],
+              rows: items.map((it) => ({
+                name: it.name || it.productName || 'Formulation',
+                dose: it.dose || it.dosage || 'Per Rx',
+                qty: String(it.quantity ?? it.qty ?? 1),
+              })),
+            },
+          ],
+        });
+        await downloadReactPdfBlob(docEl, `Magistral_Protocol_${rx.code || rx.prescriptionNumber || rx.id}.pdf`);
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[ClinicProfileWorkspace] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
       const { jsPDF } = await import('jspdf');
       await import('jspdf-autotable');
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });

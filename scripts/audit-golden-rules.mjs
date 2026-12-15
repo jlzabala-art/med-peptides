@@ -200,6 +200,19 @@ const firestoreUiImports = srcFiles
   .filter((rel) => /from\s+['"]firebase\/firestore['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 console.log(`Firestore-in-UI imports  : ${firestoreUiImports.length} (ratchet <= ${MAX_FIRESTORE_UI_IMPORTS})`);
 
+// 6b. Enforced jsPDF & react-hot-toast Migration Ratchets
+const MAX_JSPDF_IMPORTS = 40;
+const jspdfImports = srcFiles
+  .map((f) => path.relative(ROOT, f))
+  .filter((rel) => /jspdf/i.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
+console.log(`jsPDF references         : ${jspdfImports.length} (ratchet <= ${MAX_JSPDF_IMPORTS})`);
+
+const MAX_REACT_HOT_TOAST_IMPORTS = 303;
+const hotToastImports = srcFiles
+  .map((f) => path.relative(ROOT, f))
+  .filter((rel) => /from\s+['"]react-hot-toast['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
+console.log(`react-hot-toast imports  : ${hotToastImports.length} (ratchet <= ${MAX_REACT_HOT_TOAST_IMPORTS})`);
+
 // 7. Enforced GcpSideDrawer CSS SSOT (no inline <style> in canonical drawer shells)
 const drawerStyleViolations = [
   'src/components/ui/GcpSideDrawer.jsx',
@@ -363,6 +376,16 @@ if (missingIconImports.length > 0) {
 if (firestoreUiImports.length > MAX_FIRESTORE_UI_IMPORTS) {
   console.error(`❌ Firestore-in-UI ratchet exceeded (${firestoreUiImports.length} > ${MAX_FIRESTORE_UI_IMPORTS}):`);
   firestoreUiImports.forEach((x) => console.error('  -', x));
+  failed = true;
+}
+
+if (jspdfImports.length > MAX_JSPDF_IMPORTS) {
+  console.error(`❌ jsPDF ratchet exceeded (${jspdfImports.length} > ${MAX_JSPDF_IMPORTS}): migrate to @react-pdf/renderer (src/pdf/AtlasPdfKit.jsx).`);
+  failed = true;
+}
+
+if (hotToastImports.length > MAX_REACT_HOT_TOAST_IMPORTS) {
+  console.error(`❌ react-hot-toast ratchet exceeded (${hotToastImports.length} > ${MAX_REACT_HOT_TOAST_IMPORTS}): use sonner (GcpToaster / NotificationService).`);
   failed = true;
 }
 

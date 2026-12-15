@@ -290,6 +290,37 @@ export default function ClinicalDispensingLifecycleHub({
   const handleDownloadCompoundingPdf = async (rx) => {
     setGeneratingPdfId(rx.id);
     try {
+      try {
+        const React = (await import('react')).default;
+        const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
+        const items = Array.isArray(rx.items) ? rx.items : [];
+        const docEl = React.createElement(AtlasGenericReportDocument, {
+          title: `Magistral Protocol · #${rx.rxCode || rx.id}`,
+          eyebrow: 'CLINICAL DISPENSING LIFECYCLE',
+          subtitle: `Patient: ${rx.patientName || 'Patient'} · Status: ${rx.status || 'Active'}`,
+          documentCode: rx.rxCode || rx.id,
+          sections: [
+            {
+              title: 'Compounded Items',
+              columns: [
+                { key: 'name', label: 'Formulation', flex: 2.5 },
+                { key: 'dose', label: 'Dosage', flex: 1.5 },
+                { key: 'qty', label: 'Qty', flex: 0.8 },
+              ],
+              rows: items.map((it) => ({
+                name: it.name || it.productName || 'Formulation',
+                dose: it.dose || it.dosage || 'Per Rx',
+                qty: String(it.quantity ?? it.qty ?? 1),
+              })),
+            },
+          ],
+        });
+        await downloadReactPdfBlob(docEl, `Magistral_Protocol_${rx.rxCode}.pdf`);
+        notifier.success('Compounding Protocol PDF downloaded');
+        return;
+      } catch (reactPdfErr) {
+        console.warn('[ClinicalDispensingLifecycleHub] React-PDF fallback to jsPDF:', reactPdfErr);
+      }
       const { jsPDF } = await import('jspdf');
       await import('jspdf-autotable');
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });

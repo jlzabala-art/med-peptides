@@ -132,6 +132,42 @@ test('Ola 1-3 integrations are wired into production routes and UI primitives', 
 
   const notifSvc = fs.readFileSync(path.join(ROOT, 'src/services/NotificationService.jsx'), 'utf8');
   assert.ok(notifSvc.includes("from 'sonner'"));
+
+  const pdfIndexSrc = fs.readFileSync(path.join(ROOT, 'src/pdf/index.js'), 'utf8');
+  assert.ok(pdfIndexSrc.includes('AtlasGenericReportDocument'));
+  assert.ok(pdfIndexSrc.includes('AtlasGeneticConsentDocument'));
+  assert.ok(pdfIndexSrc.includes('buildPdfmeLabelTemplate'));
+  assert.ok(pdfIndexSrc.includes('renderPdfmeLabelBlob'));
+
+  for (const formRel of [
+    'src/components/shared/PublicInstitutionalInquiryDrawer.jsx',
+    'src/components/admin/UserFormDrawer.jsx',
+    'src/templates/Checkout.jsx',
+  ]) {
+    const formSrc = fs.readFileSync(path.join(ROOT, formRel), 'utf8');
+    assert.ok(formSrc.includes('canonicalFormResolver'), `${formRel} missing canonicalFormResolver`);
+  }
+
+  const adminMkt = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
+  assert.ok(adminMkt.includes('AtlasBlogEditor'));
+
+  const rxPreview = fs.readFileSync(path.join(ROOT, 'src/components/prescription/preview/PrescriptionPreview.jsx'), 'utf8');
+  assert.ok(rxPreview.includes('/api/fhir/export'));
+
+  const smokeSpec = fs.readFileSync(path.join(ROOT, 'e2e/smoke.spec.mjs'), 'utf8');
+  assert.ok(smokeSpec.includes('#public-unified-footer'));
+  assert.ok(smokeSpec.includes('pageerror'));
+});
+
+test('pdfmeLabelRenderer builds exact-millimeter label template with QR schema', async () => {
+  const { buildPdfmeLabelTemplate } = await import('../src/pdf/pdfmeLabelRenderer.js');
+  const tpl = buildPdfmeLabelTemplate({ widthMm: 75, heightMm: 45, paddingMm: 3 });
+  assert.equal(tpl.basePdf.width, 75);
+  assert.equal(tpl.basePdf.height, 45);
+  assert.deepEqual(tpl.basePdf.padding, [3, 3, 3, 3]);
+  const schemaNames = tpl.schemas[0].map((s) => s.name);
+  assert.ok(schemaNames.includes('title'));
+  assert.ok(schemaNames.includes('qr'));
 });
 
 test('createZodFirestoreConverter normalizes timestamps and validates schemas', () => {

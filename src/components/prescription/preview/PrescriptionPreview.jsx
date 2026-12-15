@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { toast } from 'react-hot-toast';
 import { usePrescriptionParts } from '@/hooks/usePrescriptionParts';
 import PharmapolisLabelSvg from '../PharmapolisLabelSvg';
 
@@ -446,6 +447,53 @@ export default function PrescriptionPreview({
               >
                 <Tag size={12} />
                 <span>{isEs ? 'Módulo Labels' : 'Labels Modal'}</span>
+              </button>
+
+              {/* HL7 FHIR R4 Export */}
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/fhir/export', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        patient: liveRx?.patient || { name: liveRx?.patientName || 'Patient' },
+                        prescriptions: liveRx ? [liveRx] : [],
+                      }),
+                    });
+                    if (!res.ok) throw new Error('FHIR export requires clinical auth');
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `atlas-${liveRx?.code || liveRx?.id || 'clinical'}.fhir.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    toast.success('FHIR R4 Bundle exported ✓');
+                  } catch (err) {
+                    toast.error(err?.message || 'Could not export FHIR R4 bundle');
+                  }
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '3px 8px',
+                  borderRadius: '5px',
+                  border: '1px solid #bfdbfe',
+                  background: '#eff6ff',
+                  color: '#1d4ed8',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+                title="Export HL7 FHIR R4 Bundle (/api/fhir/export)"
+              >
+                <FileText size={12} />
+                <span>FHIR R4</span>
               </button>
 
               {/* Edit button */}
