@@ -96,11 +96,32 @@ export function resolveProductDomain(product = {}, slug = '') {
 
   const isRawApi =
     !isLabEquipment &&
+    !isPellet &&
+    !isNorma &&
+    !isTeletest &&
+    !isEterna &&
+    !isAesthetic &&
+    !isCosmetics &&
     (typeLower === 'raw_api' ||
       typeLower === 'raw_material' ||
+      typeLower === 'excipient' ||
+      typeLower === 'compounding_material' ||
       catLower === 'raw_material' ||
       catLower === 'compounding_material' ||
-      product.is_raw_api === true);
+      catLower === 'excipients' ||
+      catLower === 'excipients & vehicles' ||
+      catLower === 'raw_api' ||
+      product.is_raw_api === true ||
+      String(product.supplierItemId || '').toLowerCase().startsWith('fagron__') ||
+      /fagron.*(?:api|compounding|inventory)/i.test(String(product.importBatch || '')) ||
+      /compounding\s*base|compounding\s*vehicle|excipient|raw\s*material|bulk\s*api/i.test(
+        `${product.subcategory || ''} ${product._previousCategory || ''} ${product.routeSuggestion || ''}`
+      ) ||
+      (Array.isArray(product.atlasGoalTags) &&
+        product.atlasGoalTags.some((t) => /compounding\s*operations/i.test(String(t)))) ||
+      (Array.isArray(product.variants) &&
+        product.variants.length > 0 &&
+        product.variants.every((v) => /custom\s*\/\s*magistral/i.test(String(v?.dosage || v?.dose || '')))));
 
   let domain = 'peptide';
   let typeSuffix = 'Clinical Monograph';
