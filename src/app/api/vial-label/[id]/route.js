@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { adminDb } from '../../../../lib/firebaseAdmin';
 import { getCanonicalSupplierName } from '../../../../data/productConstants';
 import { renderPdfmeVialLabelBytes, renderPdfmeQrOnlyVialBytes } from '../../../../pdf/pdfmeLabelRenderer';
+import { resolveCanonicalDefaultVariant, resolveCanonicalVariantDosage } from '../../../../lib/canonicalVariantResolver';
 import { 
   generateDiscreetBatchCode, 
   getDiscreetProductPrefix, 
@@ -552,55 +553,12 @@ export async function GET(request, { params }) {
     const doseParam = searchParams.get('dose') || searchParams.get('strength');
     const formatParam = searchParams.get('presentation') || searchParams.get('format') || searchParams.get('formatId');
 
-    let targetVariant = null;
-
-    // A. Direct variant match by ID
-    if (variantParam) {
-      const cleanVar = String(variantParam).toLowerCase().trim();
-      targetVariant = product.variants?.find(v => {
-        const vid = String(v.id || '').toLowerCase();
-        return vid === cleanVar || vid.includes(cleanVar);
-      });
-    }
-
-    // B. Match by supplier + dose + format
-    if (!targetVariant && (suppParam || doseParam || formatParam)) {
-      targetVariant = product.variants?.find(v => {
-        let matchSupp = true;
-        if (suppParam && suppParam !== 'all') {
-          const s = String(v.supplierId || v.supplierName || v.supplier || '').toLowerCase().replace(/[-_\s]+/g, '');
-          const reqS = String(suppParam).toLowerCase().replace(/^supplier[-_]/, '').replace(/[-_\s]+/g, '');
-          matchSupp = s.includes(reqS) || reqS.includes(s);
-        }
-        let matchDose = true;
-        if (doseParam && doseParam !== 'all') {
-          const d = String(v.dosage || v.dose || '').toLowerCase().replace(/[-_\s]+/g, '');
-          const reqD = String(doseParam).toLowerCase().replace(/[-_\s]+/g, '');
-          matchDose = d === reqD || d.includes(reqD) || reqD.includes(d);
-        }
-        let matchFormat = true;
-        if (formatParam && formatParam !== 'all') {
-          const f = String(v.presentation || v.presentationName || v.format || '').toLowerCase().replace(/[-_\s]+/g, '');
-          const reqF = String(formatParam).toLowerCase().replace(/[-_\s]+/g, '');
-          matchFormat = f.includes(reqF) || reqF.includes(f);
-        }
-        return matchSupp && matchDose && matchFormat;
-      });
-    }
-
-    // C. Fallback: Variant matching formatParam or preferred variant
-    if (!targetVariant && formatParam && formatParam !== 'all') {
-      const reqF = String(formatParam).toLowerCase().replace(/[-_\s]+/g, '');
-      targetVariant = product.variants?.find(v => {
-        const f = String(v.presentation || v.presentationName || v.format || '').toLowerCase().replace(/[-_\s]+/g, '');
-        return f.includes(reqF) || reqF.includes(f);
-      });
-    }
-
-    // D. Final Fallback: Preferred variant or first active variant from product
-    if (!targetVariant) {
-      targetVariant = product.variants?.find(v => v.isPreferred) || product.variants?.[0] || {};
-    }
+    const targetVariant = resolveCanonicalDefaultVariant(product, {
+      variantParam,
+      suppParam,
+      doseParam,
+      formatParam,
+    });
 
     // Derive human-readable supplier display name and canonical ID
     const customSupplierName = searchParams.get('supplierName');
@@ -615,7 +573,7 @@ export async function GET(request, { params }) {
       resolvedSupplierName = getCanonicalSupplierName(rawSupplier || targetSupplier);
     }
 
-    const targetDose = doseParam || targetVariant.dosage || targetVariant.dose || product.dosage || '10 mg';
+    const targetDose = doseParam || resolveCanonicalVariantDosage(targetVariant, product);
     const targetFormat = formatParam || targetVariant.presentation || targetVariant.presentationName || targetVariant.format || 'vial';
 
     // Deterministic batch number customized for supplier + dose + variant vialCode

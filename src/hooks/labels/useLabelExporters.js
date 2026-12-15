@@ -313,22 +313,19 @@ export function useLabelExporters({
         return;
       }
 
-      const { jsPDF } = await import('jspdf');
-      const isLandscape = dimensions.widthMm >= dimensions.heightMm;
-      const pdf = new jsPDF({
-        orientation: isLandscape ? 'landscape' : 'portrait',
-        unit: 'mm',
-        format: [dimensions.widthMm, dimensions.heightMm],
-        compress: true,
-      });
+      const { PDFDocument } = await import('pdf-lib');
+      const { embedSvgIntoPdfLibPage } = await import('@/utils/labels/vectorPdfEngine');
+      const mmToPt = (v) => v * (72 / 25.4);
 
-      const { renderSvgToPdfVector } = await import('@/utils/labels/vectorPdfEngine');
-      await renderSvgToPdfVector(svgElement, pdf, {
-        x: 0,
-        y: 0,
-        width: dimensions.widthMm,
-        height: dimensions.heightMm,
-        fallbackDpi: Math.max(dpi, 600),
+      const pdfDoc = await PDFDocument.create();
+      const page = pdfDoc.addPage([mmToPt(dimensions.widthMm), mmToPt(dimensions.heightMm)]);
+      await embedSvgIntoPdfLibPage(pdfDoc, page, svgElement, {
+        xMm: 0,
+        yTopMm: 0,
+        pageHeightMm: dimensions.heightMm,
+        widthMm: dimensions.widthMm,
+        heightMm: dimensions.heightMm,
+        dpi: Math.max(dpi, 600),
       });
 
       const nameSegments = buildLabelFilenameSegments({
@@ -341,17 +338,19 @@ export function useLabelExporters({
         includeDpi: false,
       });
 
-      pdf.setProperties({
-        title: nameSegments.join('_'),
-        subject: currentItem.productTitle || currentItem.productName || 'Pharmapolis Compounded Label',
-        author: 'Pharmapolis Dispensary / Atlas Clinical Services',
-        creator: 'Pharmapolis Digital Prescription Registry',
-      });
-
-      pdf.save(`${nameSegments.join('_')}.pdf`);
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${nameSegments.join('_')}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
       recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'pdf' });
     } catch (innerErr) {
-      console.error('Error generating PDF with jsPDF:', innerErr);
+      console.error('Error generating PDF:', innerErr);
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -446,16 +445,15 @@ export function useLabelExporters({
     }
     try {
       setIsGeneratingPdf(true);
-      const { jsPDF } = await import('jspdf');
+      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const { embedSvgIntoPdfLibPage } = await import('@/utils/labels/vectorPdfEngine');
+      const mmToPt = (v) => v * (72 / 25.4);
+      const pdfDoc = await PDFDocument.create();
+      let outFilename = '';
 
       if (mode === 'a4_sheet') {
-        const pdf = new jsPDF({
-          orientation: 'portrait',
-          unit: 'mm',
-          format: 'a4',
-          compress: true,
-        });
-
+        const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        const fontB = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
         const STICKER_W = 75;
         const STICKER_H = 45;
         const MARGIN_LEFT = 25;
@@ -468,19 +466,23 @@ export function useLabelExporters({
         const totalPages = Math.max(1, Math.ceil(labels.length / STICKERS_PER_PAGE));
 
         for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-          if (pageIdx > 0) pdf.addPage('a4', 'portrait');
-
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(8);
-          pdf.setTextColor(71, 85, 105);
-          pdf.text(`PHARMAPOLIS COMPOUNDING PHARMACY — A4 PRESCRIPTION LABELS (75 × 45 mm) | Sheet ${pageIdx + 1}/${totalPages}`, MARGIN_LEFT, 14);
-          pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(7);
-          pdf.setTextColor(148, 163, 184);
-          pdf.text(`EU GMP Vector Standard • High-Precision Resolution (600 DPI) • Generated ${new Date().toLocaleDateString('en-GB')}`, MARGIN_LEFT, 18);
+          const page = pdfDoc.addPage([mmToPt(210), mmToPt(297)]);
+          page.drawText(`PHARMAPOLIS COMPOUNDING PHARMACY - A4 PRESCRIPTION LABELS (75 x 45 mm) | Sheet ${pageIdx + 1}/${totalPages}`, {
+            x: mmToPt(MARGIN_LEFT),
+            y: mmToPt(297 - 14),
+            size: 8,
+            font: fontB,
+            color: rgb(0.28, 0.33, 0.41),
+          });
+          page.drawText(`High-Precision Resolution (600 DPI) | Generated ${new Date().toLocaleDateString('en-GB')}`, {
+            x: mmToPt(MARGIN_LEFT),
+            y: mmToPt(297 - 18),
+            size: 7,
+            font,
+            color: rgb(0.58, 0.64, 0.72),
+          });
 
           const pageLabels = labels.slice(pageIdx * STICKERS_PER_PAGE, (pageIdx + 1) * STICKERS_PER_PAGE);
-
           for (let i = 0; i < pageLabels.length; i++) {
             const globalIdx = pageIdx * STICKERS_PER_PAGE + i;
             const col = i % COLS;
@@ -491,55 +493,61 @@ export function useLabelExporters({
             const container = document.getElementById(`pharmapolis-bulk-label-${globalIdx}`);
             const svgEl = container?.querySelector('svg');
             if (svgEl) {
-              const { renderSvgToPdfVector } = await import('@/utils/labels/vectorPdfEngine');
-              await renderSvgToPdfVector(svgEl, pdf, {
-                x,
-                y,
-                width: STICKER_W,
-                height: STICKER_H,
-                fallbackDpi: 600,
+              await embedSvgIntoPdfLibPage(pdfDoc, page, svgEl, {
+                xMm: x,
+                yTopMm: y,
+                pageHeightMm: 297,
+                widthMm: STICKER_W,
+                heightMm: STICKER_H,
+                dpi: 600,
               });
-              pdf.setDrawColor(226, 232, 240);
-              pdf.setLineWidth(0.2);
-              pdf.roundedRect(x, y, STICKER_W, STICKER_H, 1.5, 1.5, 'S');
+              page.drawRectangle({
+                x: mmToPt(x),
+                y: mmToPt(297 - y - STICKER_H),
+                width: mmToPt(STICKER_W),
+                height: mmToPt(STICKER_H),
+                borderColor: rgb(0.89, 0.91, 0.94),
+                borderWidth: 0.5,
+              });
             }
           }
         }
 
         const dateStr = new Date().toISOString().slice(0, 10);
         const variantTag = activeVariant === 'shipping' ? 'SHIPPING' : 'DELIVERY';
-        pdf.save(`PHARMAPOLIS_A4_${variantTag}_SHEET_${labels.length}_LABELS_${dateStr}.pdf`);
+        outFilename = `PHARMAPOLIS_A4_${variantTag}_SHEET_${labels.length}_LABELS_${dateStr}.pdf`;
       } else {
-        const isLandscape = dimensions.widthMm >= dimensions.heightMm;
-        const pdf = new jsPDF({
-          orientation: isLandscape ? 'landscape' : 'portrait',
-          unit: 'mm',
-          format: [dimensions.widthMm, dimensions.heightMm],
-          compress: true,
-        });
-
         for (let idx = 0; idx < labels.length; idx++) {
-          if (idx > 0) {
-            pdf.addPage([dimensions.widthMm, dimensions.heightMm], isLandscape ? 'landscape' : 'portrait');
-          }
+          const page = pdfDoc.addPage([mmToPt(dimensions.widthMm), mmToPt(dimensions.heightMm)]);
           const container = document.getElementById(`pharmapolis-bulk-label-${idx}`);
           const svgEl = container?.querySelector('svg');
           if (svgEl) {
-            const { renderSvgToPdfVector } = await import('@/utils/labels/vectorPdfEngine');
-            await renderSvgToPdfVector(svgEl, pdf, {
-              x: 0,
-              y: 0,
-              width: dimensions.widthMm,
-              height: dimensions.heightMm,
-              fallbackDpi: Math.max(dpi, 600),
+            await embedSvgIntoPdfLibPage(pdfDoc, page, svgEl, {
+              xMm: 0,
+              yTopMm: 0,
+              pageHeightMm: dimensions.heightMm,
+              widthMm: dimensions.widthMm,
+              heightMm: dimensions.heightMm,
+              dpi: Math.max(dpi, 600),
             });
           }
         }
 
         const dateStr = new Date().toISOString().slice(0, 10);
-        pdf.save(`PHARMAPOLIS_LABELS_BULK_${labels.length}_ITEMS_${dimensions.widthMm}x${dimensions.heightMm}mm_${dateStr}.pdf`);
+        outFilename = `PHARMAPOLIS_LABELS_BULK_${labels.length}_ITEMS_${dimensions.widthMm}x${dimensions.heightMm}mm_${dateStr}.pdf`;
         recordLabelPrintEvent({ parts: labels.map((_, i) => i), partsCount: labels.length, trigger: 'modal_bulk' });
       }
+
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = outFilename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
     } catch (err) {
       console.error('Error generating bulk PDF:', err);
     } finally {

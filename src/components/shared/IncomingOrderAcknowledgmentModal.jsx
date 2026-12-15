@@ -138,7 +138,6 @@ export default function IncomingOrderAcknowledgmentModal() {
   const handleDownloadProFormaPdf = async (order) => {
     setIsGeneratingPdf(true);
     try {
-      try {
         const React = (await import('react')).default;
         const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
         const items = Array.isArray(currentOrder?.items) ? currentOrder.items : [];
@@ -165,122 +164,6 @@ export default function IncomingOrderAcknowledgmentModal() {
           ],
         });
         await downloadReactPdfBlob(docEl, `Order_Acknowledgment_${orderCode}.pdf`);
-        return;
-      } catch (reactPdfErr) {
-        console.warn('[IncomingOrderAcknowledgmentModal] React-PDF fallback to jsPDF:', reactPdfErr);
-      }
-      const { jsPDF } = await import('jspdf');
-      await import('jspdf-autotable');
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
-      // Header Banner
-      doc.setFillColor(0, 54, 102);
-      doc.rect(0, 0, 210, 32, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(14);
-      doc.text('REGENPEPT PEPTIDE THERAPEUTICS', 14, 13);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(210, 230, 255);
-      doc.text('Advanced Clinical Solutions • Global Logistics & Distribution', 14, 19);
-      doc.text('PRO-FORMA INVOICE', 196, 13, { align: 'right' });
-      doc.text(`Order Ref: #${order.orderCode || order.id}`, 196, 19, { align: 'right' });
-      doc.text(`Date: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}`, 196, 25, { align: 'right' });
-
-      // Bill To & Terms
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text('BILL TO & RECIPIENT CLINIC:', 14, 44);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Clinic / Doctor: ${order.customerName || 'Direct Clinical Account'}`, 14, 50);
-      if (order.customerEmail) doc.text(`Email: ${order.customerEmail}`, 14, 55);
-      if (order.customerPhone) doc.text(`Phone: ${order.customerPhone}`, 14, 60);
-      if (order.customerAddress) doc.text(`Delivery: ${order.customerAddress}`, 14, 65);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text('COMMERCIAL & DISPATCH TERMS:', 118, 44);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Pricing Tier: ${order.priceTierLabel || 'Institutional Direct (+30% Margin)'}`, 118, 50);
-      doc.text(`Destination: ${order.shippingDestination || 'Standard Dispatch'}`, 118, 55);
-      doc.text(`Source Catalog: ${order.catalogCode || order.catalogTitle || 'Standard Catalog'}`, 118, 60);
-      doc.text(`Status: Official Draft Order Review`, 118, 65);
-
-      const items = Array.isArray(order.items) ? order.items : [];
-      const tableRows = items.map((item, idx) => {
-        const qty = item.quantity || 1;
-        const unit = item.unitPrice ?? item.price ?? 0;
-        const total = item.totalPrice ?? (qty * unit);
-        return [
-          idx + 1,
-          item.productName || item.name || 'Product',
-          item.dosage || 'Standard',
-          qty,
-          `$${Number(unit).toFixed(2)}`,
-          `$${Number(total).toFixed(2)}`
-        ];
-      });
-
-      doc.autoTable({
-        startY: 74,
-        head: [['#', 'Item Formulation', 'Dosage / Spec', 'Qty', 'Unit Price', 'Total Amount']],
-        body: tableRows,
-        theme: 'grid',
-        headStyles: { fillColor: [0, 54, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
-        bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
-        columnStyles: {
-          0: { cellWidth: 10, halign: 'center' },
-          1: { cellWidth: 70, fontStyle: 'bold' },
-          2: { cellWidth: 35 },
-          3: { cellWidth: 18, halign: 'center' },
-          4: { cellWidth: 25, halign: 'right' },
-          5: { cellWidth: 26, halign: 'right', fontStyle: 'bold' }
-        },
-        margin: { left: 14, right: 14 }
-      });
-
-      const finalY = doc.lastAutoTable?.finalY ? doc.lastAutoTable.finalY + 8 : 140;
-
-      // Summary Box
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(120, finalY, 76, 28, 2, 2, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(120, finalY, 76, 28, 2, 2, 'S');
-
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(71, 85, 105);
-      doc.text('Subtotal:', 124, finalY + 7);
-      doc.text(`$${Number(order.subtotal || 0).toFixed(2)}`, 192, finalY + 7, { align: 'right' });
-
-      doc.text('Freight / Shipping:', 124, finalY + 13);
-      doc.text(`+$${Number(order.shippingCost || 0).toFixed(2)}`, 192, finalY + 13, { align: 'right' });
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(0, 54, 102);
-      doc.text('Grand Total:', 124, finalY + 22);
-      doc.text(`$${Number(order.grandTotal ?? order.total ?? 0).toFixed(2)} USD`, 192, finalY + 22, { align: 'right' });
-
-      const { applyAtlasRunningFooter, previewOrSavePdf } = await import('@/lib/pdf/atlasPdfChrome');
-      applyAtlasRunningFooter(doc, {
-        disclaimer: 'ATLAS HEALTH SERVICES · OFFICIAL PRO-FORMA INVOICE',
-      });
-      previewOrSavePdf(doc, `ProForma_${order.orderCode || order.id}.pdf`, {
-        title: `Pro-Forma ${order.orderCode || order.id}`,
-        subtitle: 'Atlas Health Services — Order Acknowledgment',
-      });
     } catch (err) {
       console.error('Failed to generate Pro-Forma PDF:', err);
     } finally {

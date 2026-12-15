@@ -32,7 +32,6 @@ export default function FinanceReporting({ dashboardData, totalBalance, activeSu
     setGenerating(true);
     setReportReady(false);
     try {
-      try {
         const React = (await import('react')).default;
         const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
         const dateTag = new Date().toISOString().slice(0, 10);
@@ -63,98 +62,7 @@ export default function FinanceReporting({ dashboardData, totalBalance, activeSu
             },
           ],
         });
-        await downloadReactPdfBlob(docEl, `Atlas-Finance-Report-${dateTag}.pdf`);
-        return;
-      } catch (reactPdfErr) {
-        console.warn('[FinanceReporting] React-PDF fallback to jsPDF:', reactPdfErr);
-      }
-      const [jsPdfModule, autoTableModule] = await Promise.all([
-        import('jspdf'),
-        import('jspdf-autotable')
-      ]);
-      const jsPDF = jsPdfModule.default || jsPdfModule.jsPDF || jsPdfModule;
-      const autoTable = autoTableModule.default || autoTableModule;
-
-      const doc = new jsPDF();
-      // Branding Header
-      doc.setFontSize(22);
-      doc.setTextColor(15, 23, 42); // slate-900
-      doc.setFont('helvetica', 'bold');
-      doc.text("CFO Intelligence Hub - Monthly Report", 14, 22);
-      doc.setFontSize(10);
-      doc.setTextColor(100, 116, 139); // slate-500
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Generated: ${new Date().toLocaleDateString('en-US')} • System Verified Data`, 14, 28);
-      doc.setDrawColor(226, 232, 240); // slate-200
-      doc.setLineWidth(0.5);
-      doc.line(14, 34, 196, 34);
-
-      // Executive Summary
-      doc.setFontSize(14);
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.text("Executive Summary", 14, 45);
-
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(51, 65, 85); // slate-700
-      const summaryText = `This month, the organization achieved an MRR of $${mrr.toLocaleString()} (ARR: $${arr.toLocaleString()}). ` +
-        `Total Income recorded in Zoho Books is $${totalIncome.toLocaleString()} against expenses of $${totalExpenses.toLocaleString()}, ` +
-        `resulting in a Net Profit (EBITDA approx.) of $${netProfit.toLocaleString()}. ` +
-        `Total cash reserves stand at $${(dashboardData?.profitAndLoss?.net_profit || totalBalance).toLocaleString()}, providing a strong runway for continuous operational growth.`;
-      const splitSummary = doc.splitTextToSize(summaryText, 182);
-      doc.text(splitSummary, 14, 52);
-
-      // Key Metrics Table
-      doc.setFontSize(14);
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.text("Key Financial Metrics", 14, 80);
-
-      const metricsData = [
-        ["Total Cash Balance / Net Profit", `$${(dashboardData?.profitAndLoss?.net_profit || totalBalance).toLocaleString()}`],
-        ["Total Billed Income (Zoho)", `$${totalIncome.toLocaleString()}`],
-        ["Total Operating Expenses", `$${totalExpenses.toLocaleString()}`],
-        ["Net Profit (Zoho)", `$${netProfit.toLocaleString()}`],
-        ["Monthly Recurring Revenue (MRR)", `$${mrr.toLocaleString()}`],
-        ["Annual Recurring Revenue (ARR)", `$${arr.toLocaleString()}`],
-        ["Active Subscriptions", String(activeSubs)]
-      ];
-
-      autoTable(doc, {
-        startY: 85,
-        head: [['Metric', 'Current Value']],
-        body: metricsData,
-        theme: 'grid',
-        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
-        styles: { fontSize: 10, cellPadding: 5 },
-        alternateRowStyles: { fillColor: [248, 250, 252] }
-      });
-
-      const finalY = doc.lastAutoTable.finalY || 150;
-
-      // Automated Approvals Summary (Mocked Data for PDF)
-      doc.setFontSize(14);
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.text("Operational Approvals & Compliance", 14, finalY + 15);
-
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(51, 65, 85);
-      doc.text("• All supplier payments > $1,000 have been manually verified by the CFO.", 14, finalY + 23);
-      doc.text("• Automated payout anomaly detection is ACTIVE and monitoring Stripe webhooks.", 14, finalY + 30);
-      doc.text("• Regulatory compliance on vendor invoices stands at 100%.", 14, finalY + 37);
-
-      // Unified Institutional Footer & Preview-First Output
-      const { applyAtlasRunningFooter, previewOrSavePdf } = await import('@/lib/pdf/atlasPdfChrome');
-      applyAtlasRunningFooter(doc, {
-        disclaimer: 'CONFIDENTIAL — INTERNAL CFO HUB USE ONLY · ATLAS HEALTH SERVICES',
-      });
-      previewOrSavePdf(doc, `CFO_Hub_Financial_Report_${new Date().toISOString().split('T')[0]}.pdf`, {
-        title: 'CFO Hub Financial Report',
-        subtitle: 'Atlas Health Services — Executive Financial Summary',
-      });
+      await downloadReactPdfBlob(docEl, `Atlas-Finance-Report-${dateTag}.pdf`);
       setReportReady(true);
     } catch (error) {
       console.error("PDF Generation failed", error);

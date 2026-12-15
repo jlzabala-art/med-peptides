@@ -27,11 +27,11 @@ test('AtlasPdfKit and pdf index exist and export declarative components', () => 
   }
 });
 
-test('exportBlogBriefPdf uses declarative React-PDF with jsPDF fallback', () => {
+test('exportBlogBriefPdf uses declarative React-PDF without jsPDF', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/utils/exportBlogBriefPdf.js'), 'utf8');
   assert.ok(src.includes('AtlasClinicalBriefDocument'));
   assert.ok(src.includes('downloadReactPdfBlob'));
-  assert.ok(src.includes('exportBlogBriefLegacyJsPdf'));
+  assert.equal(/jspdf/i.test(src), false);
 });
 
 test('pdfme preset templates have valid basePdf dimensions and schemas', () => {

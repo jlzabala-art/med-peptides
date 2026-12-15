@@ -119,179 +119,93 @@ function calculateExpDate(baseDate, months = 6) {
 }
 
 /**
- * Generate A4 PDF with 7.5 × 4.5 cm stickers
+ * Generate A4 PDF with 7.5 × 4.5 cm stickers using pdf-lib
  */
 export async function generatePharmapolisStickersPDF(patient, prescriptions = [], options = {}) {
-  const [jsPdfModule] = await Promise.all([import('jspdf')]);
-  const jsPDF = jsPdfModule.default || jsPdfModule.jsPDF || jsPdfModule;
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+  const pdfDoc = await PDFDocument.create();
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const fontB = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-  const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4', // 210 × 297 mm
-  });
+  const MM_TO_PT = 72 / 25.4;
+  const mm = (v) => v * MM_TO_PT;
+  const PAGE_W_MM = 210;
+  const PAGE_H_MM = 297;
+  const safeAscii = (s) => String(s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s{2,}/g, ' ').trim();
 
   const labels = extractLabelData(patient, prescriptions);
-  const { widthMm, heightMm, colsPerPage, rowsPerPage, marginLeftMm, colGapMm, marginTopMm, rowGapMm, stickersPerPage } = STICKER_DIMENSIONS;
-
+  const { widthMm, heightMm, colsPerPage, marginLeftMm, colGapMm, marginTopMm, rowGapMm, stickersPerPage } = STICKER_DIMENSIONS;
   const totalPages = Math.max(1, Math.ceil(labels.length / stickersPerPage));
 
   for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-    if (pageIdx > 0) doc.addPage('a4', 'portrait');
-
-    // Sheet Header outside sticker printable area
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      `PHARMAPOLIS COMPOUNDING PHARMACY — A4 PRESCRIPTION STICKERS (75 × 45 mm) | Page ${pageIdx + 1} of ${totalPages}`,
-      marginLeftMm,
-      12
+    const page = pdfDoc.addPage([mm(PAGE_W_MM), mm(PAGE_H_MM)]);
+    page.drawText(
+      safeAscii(`PHARMAPOLIS COMPOUNDING PHARMACY - A4 PRESCRIPTION STICKERS (75 x 45 mm) | Page ${pageIdx + 1} of ${totalPages}`),
+      { x: mm(marginLeftMm), y: mm(PAGE_H_MM - 12), size: 8, font: fontB, color: rgb(0.39, 0.45, 0.55) }
     );
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.text(
-      `Patient: ${patient?.name || 'Patient'} • File: ${patient?.fileNumber || patient?.id?.slice(0, 8) || 'N/A'} • Generated: ${new Date().toLocaleDateString('en-GB')}`,
-      marginLeftMm,
-      16
+    page.drawText(
+      safeAscii(`Patient: ${patient?.name || 'Patient'} | File: ${patient?.fileNumber || patient?.id?.slice(0, 8) || 'N/A'} | Generated: ${new Date().toLocaleDateString('en-GB')}`),
+      { x: mm(marginLeftMm), y: mm(PAGE_H_MM - 16), size: 7, font, color: rgb(0.39, 0.45, 0.55) }
     );
 
     const pageLabels = labels.slice(pageIdx * stickersPerPage, (pageIdx + 1) * stickersPerPage);
-
     pageLabels.forEach((label, idx) => {
       const col = idx % colsPerPage;
       const row = Math.floor(idx / colsPerPage);
+      const xMm = marginLeftMm + col * (widthMm + colGapMm);
+      const yTopMm = marginTopMm + row * (heightMm + rowGapMm);
+      const yBotMm = PAGE_H_MM - yTopMm - heightMm;
 
-      const x = marginLeftMm + col * (widthMm + colGapMm);
-      const y = marginTopMm + row * (heightMm + rowGapMm);
+      page.drawRectangle({
+        x: mm(xMm),
+        y: mm(yBotMm),
+        width: mm(widthMm),
+        height: mm(heightMm),
+        borderColor: rgb(0.8, 0.84, 0.88),
+        borderWidth: 0.6,
+      });
 
-      drawSingleSticker(doc, x, y, widthMm, heightMm, label);
+      const cx = mm(xMm + 2.5);
+      page.drawText('PHARMAPOLIS', { x: cx, y: mm(PAGE_H_MM - yTopMm - 4.5), size: 7.5, font: fontB, color: rgb(0.06, 0.09, 0.16) });
+      page.drawText('1A Arhimandrit Evlogi St, 4013 Plovdiv, Bulgaria', { x: cx, y: mm(PAGE_H_MM - yTopMm - 7.2), size: 4.8, font, color: rgb(0.39, 0.45, 0.55) });
+      page.drawText(safeAscii(`Rx ONLY · ${label.rxId.slice(0, 12)}`), { x: mm(xMm + widthMm - 23), y: mm(PAGE_H_MM - yTopMm - 4.8), size: 5.2, font: fontB, color: rgb(0.05, 0.58, 0.53) });
+
+      page.drawText(safeAscii(`PATIENT: ${label.patientName.toUpperCase()}`).slice(0, 48), { x: cx, y: mm(PAGE_H_MM - yTopMm - 12), size: 6.5, font: fontB, color: rgb(0.06, 0.09, 0.16) });
+      page.drawText(safeAscii(`DOB: ${label.dob} (${label.age}y) | File: #${label.fileNo}`), { x: cx, y: mm(PAGE_H_MM - yTopMm - 14.8), size: 4.8, font, color: rgb(0.28, 0.33, 0.41) });
+
+      const medTitle = safeAscii(`${label.productName}${label.bottleLabel} ${label.volumeOrQty ? `- ${label.volumeOrQty}` : ''}`).slice(0, 56);
+      page.drawText(medTitle, { x: cx, y: mm(PAGE_H_MM - yTopMm - 18.5), size: 6.8, font: fontB, color: rgb(0.01, 0.41, 0.63) });
+
+      const ingrList = (label.activeIngredients || []).slice(0, 3).map((i) => `${i.name} ${i.strength}`.trim()).join(' · ');
+      if (ingrList) {
+        page.drawText(safeAscii(ingrList).slice(0, 68), { x: cx, y: mm(PAGE_H_MM - yTopMm - 21.5), size: 4.8, font, color: rgb(0.12, 0.16, 0.23) });
+      }
+
+      page.drawText(safeAscii(`DIRECTIONS: ${label.directions}`).slice(0, 74), { x: cx, y: mm(PAGE_H_MM - yTopMm - 27.5), size: 4.8, font, color: rgb(0.2, 0.25, 0.33) });
+      page.drawText(safeAscii(`Prescriber: ${label.doctorName} | Date: ${label.createdDate}`).slice(0, 70), { x: cx, y: mm(PAGE_H_MM - yTopMm - 34.5), size: 4.5, font, color: rgb(0.39, 0.45, 0.55) });
+      page.drawText(safeAscii(`LOT: ${label.lotNumber} | EXP: ${label.expDate} | Sterile / Compounded`).slice(0, 70), { x: cx, y: mm(PAGE_H_MM - yTopMm - 37.5), size: 4.5, font, color: rgb(0.39, 0.45, 0.55) });
+      page.drawText(safeAscii(`${label.storageCondition}`).slice(0, 76), { x: cx, y: mm(PAGE_H_MM - yTopMm - 40.5), size: 4.2, font, color: rgb(0.58, 0.64, 0.72) });
     });
   }
 
+  const pdfBytes = await pdfDoc.save();
+  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
   const patientSlug = (patient?.name || 'patient').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const filename = `pharmapolis_stickers_${patientSlug}_${formatDate(new Date())}.pdf`;
 
   if (options.returnBlob) {
-    return doc.output('blob');
+    return blob;
   }
 
-  doc.save(filename);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
   return filename;
-}
-
-/**
- * Draws a single 7.5 × 4.5 cm (75 × 45 mm) sticker on the PDF page
- */
-function drawSingleSticker(doc, x, y, w, h, label) {
-  // 1. Sticker Outer Border (dashed cutting guideline / rounded label outline)
-  doc.setDrawColor(203, 213, 225); // Slate 300
-  doc.setLineWidth(0.3);
-  doc.roundedRect(x, y, w, h, 2, 2, 'S');
-
-  // Inner margin: 2.5 mm
-  const pad = 2.5;
-  const contentX = x + pad;
-  const contentW = w - (pad * 2);
-
-  // 2. Pharmacy Brand Header (Height ~7mm)
-  doc.setFillColor(15, 23, 42); // Slate 900
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('PHARMAPOLIS', contentX, y + 4.5);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(4.8);
-  doc.setTextColor(100, 116, 139);
-  doc.text('1A Arhimandrit Evlogi St, 4013 Plovdiv, Bulgaria', contentX, y + 7.2);
-
-  // Right Header Badge: Rx Only + Rx Id
-  doc.setFillColor(241, 245, 249);
-  doc.roundedRect(contentX + contentW - 22, y + 1.8, 22, 6, 1, 1, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(5.2);
-  doc.setTextColor(13, 148, 136); // Teal 600
-  doc.text('Rx ONLY', contentX + contentW - 20.5, y + 4.2);
-  doc.setFontSize(4.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(label.rxId.slice(0, 12), contentX + contentW - 20.5, y + 6.8);
-
-  // Divider line
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.2);
-  doc.line(contentX, y + 8.5, contentX + contentW, y + 8.5);
-
-  // 3. Patient Info Section (Height ~5mm)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
-  doc.setTextColor(15, 23, 42);
-  const patText = `PATIENT: ${label.patientName.toUpperCase()}`;
-  doc.text(doc.splitTextToSize(patText, contentW - 24), contentX, y + 12);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(4.8);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`DOB: ${label.dob} (${label.age}y) | File: #${label.fileNo}`, contentX, y + 14.8);
-
-  // 4. Medication Title & Active Ingredients (Height ~10mm)
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
-  doc.setTextColor(3, 105, 161); // Ocean blue 700
-  const medTitle = `${label.productName}${label.bottleLabel} ${label.volumeOrQty ? `• ${label.volumeOrQty}` : ''}`;
-  doc.text(doc.splitTextToSize(medTitle, contentW), contentX, y + 18.5);
-
-  // Active Ingredients breakdown
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(4.8);
-  doc.setTextColor(30, 41, 59);
-
-  let ingrY = y + 21.2;
-  if (label.activeIngredients && label.activeIngredients.length > 0) {
-    const ingrList = label.activeIngredients
-      .slice(0, 3)
-      .map(i => `${i.name} ${i.strength}`.trim())
-      .join('  •  ');
-    const splitIngr = doc.splitTextToSize(ingrList, contentW);
-    doc.text(splitIngr, contentX, ingrY);
-    ingrY += (splitIngr.length * 2.2);
-  }
-
-  // 5. Directions / Sig (In a light background box)
-  const sigBoxY = Math.max(ingrY + 0.5, y + 24.5);
-  const sigBoxH = 8.5;
-  doc.setFillColor(248, 250, 252); // Slate 50
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(contentX, sigBoxY, contentW, sigBoxH, 1, 1, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(4.8);
-  doc.setTextColor(15, 23, 42);
-  doc.text('DIRECTIONS:', contentX + 1.2, sigBoxY + 3);
-
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(4.6);
-  doc.setTextColor(51, 65, 85);
-  const sigLines = doc.splitTextToSize(label.directions, contentW - 2.4);
-  doc.text(sigLines.slice(0, 2), contentX + 1.2, sigBoxY + 5.5);
-
-  // 6. Regulatory, Prescriber & Lot Footer (Height ~9mm)
-  const footY = sigBoxY + sigBoxH + 2.5;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(4.5);
-  doc.setTextColor(100, 116, 139);
-
-  doc.text(`Prescriber: ${label.doctorName}`, contentX, footY);
-  doc.text(`Date: ${label.createdDate}`, contentX + contentW - 20, footY);
-
-  doc.text(`LOT: ${label.lotNumber}`, contentX, footY + 2.8);
-  doc.text(`EXP: ${label.expDate}`, contentX + 24, footY + 2.8);
-  doc.text('Sterile / Compounded', contentX + contentW - 24, footY + 2.8);
-
-  doc.setFontSize(4.2);
-  doc.setTextColor(148, 163, 184);
-  const storageStr = `${label.storageCondition} ${label.warning}`;
-  doc.text(doc.splitTextToSize(storageStr, contentW)[0] || '', contentX, footY + 5.6);
 }
 
 /**

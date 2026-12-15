@@ -3,13 +3,11 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 /* eslint-disable no-unused-vars */
-import { useState, useMemo, useCallback, memo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, memo, useRef, useEffect } from 'react';
 import { useResponsive } from '../hooks/useResponsive';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { applyAtlasRunningFooter, previewOrSavePdf } from '../lib/pdf/atlasPdfChrome';
 import SyringeVisualizer from '../components/SyringeVisualizer';
 import VialVisualizer from '../components/VialVisualizer';
-import { jsPDF } from 'jspdf';
 import { motion } from 'framer-motion';
 import { trackToolUsage } from '../hooks/useAnalytics';
 import { FlaskConical, Download, BookOpen, ChevronRight, AlertCircle } from '@/lib/icons';
@@ -31,98 +29,40 @@ function calcUnits(mg, ml, dose) {
 }
 
 /* ─── PDF export (unchanged logic) ───────────────────────────────────────── */
-function exportPDF({ mg, ml, dose, units }) {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const now = new Date().toLocaleString();
+async function exportPDF({ mg, ml, dose, units }) {
+  const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
   const dateOnly = new Date().toLocaleDateString(undefined, {
     year: 'numeric', month: 'long', day: 'numeric',
   });
-
-  doc.setFillColor(0, 43, 77);
-  doc.rect(0, 0, 210, 28, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(18);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Atlas Health', 14, 12);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Research Report', 14, 20);
-  doc.text(`Generated: ${now}`, 210 - 14, 20, { align: 'right' });
-
-  doc.setTextColor(0, 43, 77);
-  doc.setFontSize(14);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Precision Reconstitution Report', 14, 42);
-
-  doc.setDrawColor(0, 43, 77);
-  doc.setLineWidth(0.5);
-  doc.line(14, 46, 196, 46);
-
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(50, 50, 50);
-  doc.text('Input Parameters', 14, 56);
-
-  const rows = [
-    ['Parameter',            'Value',    'Unit'],
-    ['Date',                 dateOnly,   '—'  ],
-    ['Peptide Quantity',     String(mg), 'mg' ],
-    ['Bacteriostatic Water', String(ml), 'ml' ],
-    ['Desired Dose',         String(dose), 'mcg'],
-  ];
-
-  let y = 62;
-  rows.forEach((row, i) => {
-    const isHeader = i === 0;
-    if (isHeader) {
-      doc.setFillColor(230, 240, 250);
-      doc.rect(14, y - 5, 182, 8, 'F');
-      doc.setFont('helvetica', 'bold');
-    } else {
-      const shade = i % 2 === 0 ? 248 : 255;
-      doc.setFillColor(shade, shade, shade);
-      doc.rect(14, y - 5, 182, 8, 'F');
-      doc.setFont('helvetica', 'normal');
-    }
-    doc.setTextColor(30, 30, 30);
-    doc.text(row[0], 18, y);
-    doc.text(row[1], 110, y);
-    doc.text(row[2], 170, y);
-    y += 10;
+  const docEl = React.createElement(AtlasGenericReportDocument, {
+    eyebrow: 'ATLAS HEALTH · RECONSTITUTION CALCULATOR',
+    title: 'Precision Reconstitution Report',
+    subtitle: `Generated ${dateOnly} · Calculated Dose: ${units} UNITS`,
+    documentCode: `CALC-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+    calloutTitle: 'Calculated Result',
+    calloutItems: [
+      `Target Draw: ${units} UNITS (U-100 Syringe)`,
+      'Formula: Units = (Dose mcg / (mg × 1000)) × mL × 100',
+    ],
+    sections: [
+      {
+        title: 'Input Parameters',
+        columns: [
+          { key: 'param', label: 'Parameter', flex: 1.5 },
+          { key: 'value', label: 'Value', flex: 1 },
+          { key: 'unit', label: 'Unit', flex: 0.8 },
+        ],
+        rows: [
+          { param: 'Date', value: dateOnly, unit: '—' },
+          { param: 'Peptide Quantity', value: String(mg), unit: 'mg' },
+          { param: 'Bacteriostatic Water', value: String(ml), unit: 'mL' },
+          { param: 'Desired Dose', value: String(dose), unit: 'mcg' },
+          { param: 'Calculated Syringe Draw', value: String(units), unit: 'UNITS' },
+        ],
+      },
+    ],
   });
-
-  y += 6;
-  doc.setFillColor(0, 43, 77);
-  doc.rect(14, y, 182, 22, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text('Calculated Research Dose', 105, y + 8, { align: 'center' });
-  doc.setFontSize(22);
-  doc.text(`${units} UNITS`, 105, y + 18, { align: 'center' });
-
-  y += 34;
-  doc.setTextColor(60, 60, 60);
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Formula:  Units = (Dose mcg ÷ (mg × 1000)) × ml × 100', 14, y);
-
-  y += 16;
-  doc.setTextColor(150, 150, 150);
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'italic');
-  doc.text(
-    'This report is intended for research purposes only. Always verify calculations with analytical standards.',
-    14, y, { maxWidth: 182 }
-  );
-
-  applyAtlasRunningFooter(doc, {
-    disclaimer: 'Atlas Health Services · Reconstitution Report · For research purposes only.',
-  });
-  previewOrSavePdf(doc, `Atlas Health_Reconstitution_${Date.now()}.pdf`, {
-    title: 'Reconstitution & Dosing Report',
-    subtitle: 'Atlas Health Services — Peptide Calculator',
-  });
+  await downloadReactPdfBlob(docEl, `Atlas_Health_Reconstitution_${Date.now()}.pdf`);
 }
 
 /* ─── Shared style tokens (must live before the component for minifier safety) ── */

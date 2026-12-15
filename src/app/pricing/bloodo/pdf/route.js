@@ -80,7 +80,7 @@ export async function GET(request) {
         : [it.sku, it.name, it.methodology, it.turnaround, isEs ? '14 días ambiente (DBS)' : '14 days ambient (DBS)']
     );
 
-    const blob = buildSchedulePdfBlob({
+    const blob = await buildSchedulePdfBlob({
       title: skuFilter.includes('nad')
         ? 'BLOODO™ NAD+ LEVEL TEST — TECHNICAL DOSSIER'
         : 'BLOODO™ CAPILLARY BIOMARKERS (DBS) PORTFOLIO',

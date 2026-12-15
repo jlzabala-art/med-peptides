@@ -224,70 +224,46 @@ export default function CompoundingPage({
     if (!items.length || isExporting) return;
     setIsExporting(true);
     try {
-      const { jsPDF } = await import('jspdf');
-      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-      doc.setFillColor(0, 54, 102);
-      doc.rect(0, 0, 210, 28, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(17);
-      doc.text('Atlas Health · Custom Compounding', 14, 13);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-      doc.text(
-        lang === 'es'
+      const React = (await import('react')).default;
+      const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
+      const rows = items.map((i, idx) => ({
+        idx: String(idx + 1),
+        name: String(i.name || ''),
+        spec: String(i.spec || '—'),
+        dose: `${i.doseMg} mg/day`,
+      }));
+      const calloutItems = galenics
+        ? [
+            `Capsule: ${galenics.size.size} vegan HPMC (${galenics.size.volumeCapacityMl} mL)`,
+            `Total active load: ${galenics.totalMg} mg / day`,
+            `Daily intake: ${galenics.capsPerDay} capsule(s) · ${galenics.mgPerCap} mg/capsule`,
+            `Bottle: ${capsPerBottle} capsules · ${galenics.supplyDays} days supply`,
+          ]
+        : [];
+      const docEl = React.createElement(AtlasGenericReportDocument, {
+        eyebrow: 'ATLAS HEALTH · CUSTOM COMPOUNDING',
+        title: displayName,
+        subtitle: lang === 'es'
           ? 'Complementos Alimenticios · Directiva UE 2002/46/CE · Cápsulas veganas HPMC'
-          : 'EU Directive 2002/46/EC Food Supplements · EU GMP · Vegan HPMC capsules',
-        14, 21
-      );
-      doc.text(new Date().toLocaleDateString(), 196, 21, { align: 'right' });
-
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-      doc.text(displayName, 14, 42);
-
-      let y = 54;
-      doc.setFontSize(10); doc.setFillColor(241, 245, 249);
-      doc.rect(14, y - 6, 182, 9, 'F');
-      doc.text('#', 17, y);
-      doc.text(lang === 'es' ? 'Activo Nutracéutico' : 'Nutraceutical Active', 26, y);
-      doc.text(lang === 'es' ? 'Especificación' : 'Specification', 110, y);
-      doc.text('mg/day', 194, y, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      items.forEach((i, idx) => {
-        y += 9;
-        doc.text(String(idx + 1), 17, y);
-        doc.text(doc.splitTextToSize(i.name, 80)[0], 26, y);
-        doc.text(doc.splitTextToSize(i.spec || '—', 72)[0], 110, y);
-        doc.text(String(i.doseMg), 194, y, { align: 'right' });
+          : 'EU Directive 2002/46/EC Food Supplements · Vegan HPMC capsules',
+        documentCode: `CMP-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+        calloutTitle: 'Galenic Specification',
+        calloutItems,
+        sections: [
+          {
+            title: lang === 'es' ? 'Composición de la Fórmula' : 'Formula Composition',
+            columns: [
+              { key: 'idx', label: '#', flex: 0.4 },
+              { key: 'name', label: lang === 'es' ? 'Activo Nutracéutico' : 'Nutraceutical Active', flex: 2 },
+              { key: 'spec', label: lang === 'es' ? 'Especificación' : 'Specification', flex: 1.5 },
+              { key: 'dose', label: 'Dose', flex: 1 },
+            ],
+            rows,
+          },
+        ],
       });
-
-      if (galenics) {
-        y += 16;
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-        doc.text('Galenic specification', 14, y);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
-        const rows = [
-          ['Capsule', `${galenics.size.size} vegan HPMC (${galenics.size.volumeCapacityMl} mL)`],
-          ['Total active load', `${galenics.totalMg} mg / day`],
-          ['Daily intake', `${galenics.capsPerDay} capsule(s) · ${galenics.mgPerCap} mg per capsule`],
-          ['Bottle', `${capsPerBottle} capsules · ${galenics.supplyDays} days supply`]
-        ];
-        rows.forEach(([k, v]) => { y += 7; doc.text(`${k}:`, 14, y); doc.text(v, 60, y); });
-      }
-
-      y += 14;
-      doc.setFontSize(8.5); doc.setTextColor(100, 116, 139);
-      doc.text(doc.splitTextToSize(lang === 'es' ? COMPOUNDING_I18N.es.disclaimer : COMPOUNDING_I18N.en.disclaimer, 182), 14, y);
-      doc.text(doc.splitTextToSize(`Formula link: ${window.location.href}`, 182), 14, 285);
-
-      const { applyAtlasRunningFooter, previewOrSavePdf } = await import('@/lib/pdf/atlasPdfChrome');
-      applyAtlasRunningFooter(doc, {
-        disclaimer: 'ATLAS HEALTH SERVICES · CUSTOM COMPOUNDING SPECIFICATION · FOR LICENSED PRACTITIONERS',
-      });
-      previewOrSavePdf(doc, `atlas-formula-${Date.now()}.pdf`, {
-        title: `${displayName} — Compounding Specification`,
-        subtitle: 'Atlas Health Services — Precision Compounding',
-      });
-      toast.success(lang === 'es' ? `Ficha "${displayName}" lista en vista previa ✓` : `"${displayName}" sheet ready in preview ✓`);
+      await downloadReactPdfBlob(docEl, `atlas-formula-${Date.now()}.pdf`);
+      toast.success(lang === 'es' ? `Ficha "${displayName}" descargada ✓` : `"${displayName}" sheet downloaded ✓`);
     } catch (err) {
       console.error('[CompoundingPage] PDF export failed', err);
       toast.error(lang === 'es' ? 'No se pudo generar el PDF' : 'Could not generate the PDF');

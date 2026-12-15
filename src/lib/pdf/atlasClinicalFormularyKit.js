@@ -43,7 +43,7 @@ export const FORMULARY_PALETTE = {
 
 /**
  * Sanitizes Unicode strings to clean WinAnsi / Latin-1 compatible text
- * so jsPDF built-in fonts never render corrupted glyphs.
+ * so PDF built-in fonts never render corrupted glyphs.
  */
 export function sanitizePdfText(input = '') {
   return String(input ?? '')
@@ -76,10 +76,10 @@ export function sanitizePdfText(input = '') {
 
 /**
  * Ensures generous, legible spacing between currency symbol/code and numeric amount
- * across jsPDF Helvetica bold/regular fonts (e.g. "€ 170.34", "$ 65.00", "AED 239.52").
+ * across PDF Helvetica bold/regular fonts (e.g. "€ 170.34", "$ 65.00", "AED 239.52").
  */
 export function formatPdfMoney(val, currencySymbol = '$', customFormatter = null) {
-  // jsPDF's built-in Helvetica WinAnsi glyph width for '€' under-advances by ~1.5 spaces,
+  // Built-in Helvetica WinAnsi glyph width for '€' under-advances by ~1.5 spaces,
   // causing '€123' and even '€ 123' to collide visually unless 3 spaces are preserved after sanitizePdfText.
   const applyCurrencySpacing = (raw) => {
     const clean = sanitizePdfText(raw);
@@ -122,7 +122,7 @@ export function formatAtlasFormularyCode(rawCode = '', prefix = 'ATL', index = 1
 }
 
 /**
- * Generates a crisp Navy-on-White PNG Data URL QR code for embedding in jsPDF.
+ * Generates a crisp Navy-on-White PNG Data URL QR code for embedding in PDF.
  * Returns null gracefully if QR generation fails in any environment.
  */
 export async function generateQrDataUrl(url = 'https://www.atlashealth-services.com') {
@@ -1507,7 +1507,7 @@ export function drawCommercialLogisticsBox(
 }
 
 /**
- * Stamps real PDF sidebar outline bookmarks (Outline tree) when supported by jsPDF.
+ * Stamps real PDF sidebar outline bookmarks (Outline tree) when supported.
  */
 export function applyPdfOutlineBookmarks(doc, entries = []) {
   try {

@@ -9,8 +9,8 @@
  * - Compounding Pharmacy: Raw API / custom formulations & base pricing.
  */
 
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import React from 'react';
+import { AtlasPriceScheduleDocument, downloadReactPdfBlob } from '../pdf/index.js';
 
 const COLORS = {
   primary: [15, 23, 42],       // slate-900
@@ -88,142 +88,79 @@ export async function generatePriceListPdf(products = [], options = {}) {
   const role = options.role || 'admin';
   const categoryFilter = options.category || options.categoryFilter || 'All Categories';
   const title = options.title || `Price Catalog · ${categoryFilter}`;
-
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const PAGE_W = 297;
-  const PAGE_H = 210;
-  const MARGIN = 14;
+  const rows = normalizeCatalogRows(products, role);
+  const dateStr = new Date().toISOString().slice(0, 10);
 
   const isDoctorRole = ['doctor', 'medical_director'].includes(role);
   const isWholesaler = ['wholesaler', 'distributor'].includes(role);
-  const accentColor = isDoctorRole ? COLORS.accentTeal : (isWholesaler ? COLORS.accentOrange : COLORS.accent);
 
-  // ── Header Banner ──────────────────────────────────────────────────────────
-  doc.setFillColor(...COLORS.primary);
-  doc.rect(0, 0, PAGE_W, 22, 'F');
-  doc.setFillColor(...accentColor);
-  doc.rect(0, 22, PAGE_W, 1.5, 'F');
+  const formattedRows = rows.map((r) => ({
+    name: r.name,
+    category: r.category,
+    dosage: r.dosage,
+    presentation: r.presentation,
+    stock: r.stock,
+    cost: r.cost != null ? `$${r.cost.toFixed(2)}` : '—',
+    wholesale: r.wholesale != null ? `$${r.wholesale.toFixed(2)}` : '—',
+    clinic: r.clinic != null ? `$${r.clinic.toFixed(2)}` : '—',
+    retail: r.retail != null ? `$${r.retail.toFixed(2)}` : '—',
+    tier10: r.tier10 != null ? `$${r.tier10.toFixed(2)}` : '—',
+    tier50: r.tier50 != null ? `$${r.tier50.toFixed(2)}` : '—',
+  }));
 
-  // Brand title
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(...COLORS.white);
-  doc.text('ATLAS HEALTH', MARGIN, 11);
+  const columns =
+    role === 'admin'
+      ? [
+          { key: 'name', label: 'Compound', flex: 1.8 },
+          { key: 'dosage', label: 'Dosage', flex: 0.9 },
+          { key: 'presentation', label: 'Format', flex: 1 },
+          { key: 'cost', label: 'Cost', flex: 0.8 },
+          { key: 'wholesale', label: 'Wholesale', flex: 0.9 },
+          { key: 'clinic', label: 'Clinic', flex: 0.8 },
+          { key: 'retail', label: 'Retail PVP', flex: 0.8 },
+        ]
+      : isDoctorRole
+        ? [
+            { key: 'name', label: 'Compound', flex: 2 },
+            { key: 'dosage', label: 'Dosage', flex: 1 },
+            { key: 'presentation', label: 'Format', flex: 1.1 },
+            { key: 'stock', label: 'Status', flex: 0.9 },
+            { key: 'clinic', label: 'Clinical', flex: 0.9 },
+            { key: 'retail', label: 'Retail PVP', flex: 0.9 },
+          ]
+        : isWholesaler
+          ? [
+              { key: 'name', label: 'Compound', flex: 2 },
+              { key: 'dosage', label: 'Dosage', flex: 1 },
+              { key: 'presentation', label: 'Format', flex: 1.1 },
+              { key: 'stock', label: 'Status', flex: 0.9 },
+              { key: 'wholesale', label: 'Unit Wholesale', flex: 1 },
+              { key: 'tier10', label: '10-Kit Tier', flex: 0.9 },
+            ]
+          : [
+              { key: 'name', label: 'Compound', flex: 2.1 },
+              { key: 'dosage', label: 'Dosage', flex: 1 },
+              { key: 'presentation', label: 'Format', flex: 1.1 },
+              { key: 'stock', label: 'Status', flex: 0.9 },
+              { key: 'retail', label: 'Unit Price', flex: 1 },
+            ];
 
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
-  doc.text('CLINICAL RESEARCH & PEPTIDE INTELLIGENCE', MARGIN, 16);
-
-  // Right subtitle
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...COLORS.white);
-  doc.text(title.toUpperCase(), PAGE_W - MARGIN, 11, { align: 'right' });
-
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(203, 213, 225);
-  doc.text(`AUDIENCE: ${role.toUpperCase()} · DATE: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, PAGE_W - MARGIN, 16, { align: 'right' });
-
-  // ── Build Columns based on role ────────────────────────────────────────────
-  const rows = normalizeCatalogRows(products, role);
-
-  let headers = [];
-  let tableData = [];
-
-  if (role === 'admin') {
-    headers = ['Compound', 'Category', 'Dosage', 'Format', 'Supplier', 'Stock', 'Unit Cost', 'Wholesale', 'Clinic', 'Retail PVP', '10-Kit Tier', 'Margin %'];
-    tableData = rows.map(r => [
-      r.name,
-      r.category,
-      r.dosage,
-      r.presentation,
-      r.supplier,
-      r.stock,
-      r.cost != null ? `$${r.cost.toFixed(2)}` : '—',
-      r.wholesale != null ? `$${r.wholesale.toFixed(2)}` : '—',
-      r.clinic != null ? `$${r.clinic.toFixed(2)}` : '—',
-      r.retail != null ? `$${r.retail.toFixed(2)}` : '—',
-      r.tier10 != null ? `$${r.tier10.toFixed(2)}` : '—',
-      r.marginPct != null ? `${r.marginPct}%` : '—'
-    ]);
-  } else if (isDoctorRole) {
-    headers = ['Compound', 'Category', 'Dosage', 'Format', 'Status', 'Clinical Price', 'Retail PVP'];
-    tableData = rows.map(r => [
-      r.name,
-      r.category,
-      r.dosage,
-      r.presentation,
-      r.stock,
-      r.clinic != null ? `$${r.clinic.toFixed(2)}` : '—',
-      r.retail != null ? `$${r.retail.toFixed(2)}` : '—'
-    ]);
-  } else if (isWholesaler) {
-    headers = ['Compound', 'Category', 'Dosage', 'Format', 'Stock Status', 'Unit Wholesale', '10-Kit Tier', '50-Kit Tier'];
-    tableData = rows.map(r => [
-      r.name,
-      r.category,
-      r.dosage,
-      r.presentation,
-      r.stock,
-      r.wholesale != null ? `$${r.wholesale.toFixed(2)}` : '—',
-      r.tier10 != null ? `$${r.tier10.toFixed(2)}` : '—',
-      r.tier50 != null ? `$${r.tier50.toFixed(2)}` : '—'
-    ]);
-  } else {
-    headers = ['Compound', 'Category', 'Dosage', 'Format', 'Stock', 'Unit Price'];
-    tableData = rows.map(r => [
-      r.name,
-      r.category,
-      r.dosage,
-      r.presentation,
-      r.stock,
-      r.retail != null ? `$${r.retail.toFixed(2)}` : (r.clinic != null ? `$${r.clinic.toFixed(2)}` : '—')
-    ]);
-  }
-
-  // ── AutoTable Render ───────────────────────────────────────────────────────
-  autoTable(doc, {
-    startY: 28,
-    head: [headers],
-    body: tableData,
-    theme: 'grid',
-    headStyles: {
-      fillColor: accentColor,
-      textColor: COLORS.white,
-      fontStyle: 'bold',
-      fontSize: 7.5,
-      halign: 'center'
-    },
-    styles: {
-      fontSize: 7,
-      cellPadding: 2,
-      halign: 'center',
-      textColor: COLORS.text,
-      lineColor: COLORS.border,
-      lineWidth: 0.1
-    },
-    columnStyles: {
-      0: { halign: 'left', fontStyle: 'bold' },
-      1: { halign: 'left' }
-    },
-    alternateRowStyles: {
-      fillColor: COLORS.lightBg
-    },
-    margin: { left: MARGIN, right: MARGIN, bottom: 20 },
+  const docEl = React.createElement(AtlasPriceScheduleDocument, {
+    title: `ATLAS HEALTH SERVICES — ${title}`,
+    subtitle: `Official Price Schedule · ${role.toUpperCase()} Tier`,
+    documentRef: `CAT-${role.toUpperCase()}`,
+    issuedDate: dateStr,
+    tierLabel: `${role.toUpperCase()} TIER`,
+    currency: 'USD',
+    scopeNote: `${rows.length} SKUs`,
+    supplier: 'Atlas Verified Network',
+    columns,
+    rows: formattedRows,
+    isGuest: role === 'guest',
   });
 
-  const { applyAtlasRunningFooter, previewOrSavePdf } = await import('../lib/pdf/atlasPdfChrome');
-  applyAtlasRunningFooter(doc, {
-    disclaimer: 'Atlas Health Intelligence Platform · Confidential Pricing · Not for Public Distribution',
-  });
-
-  const filename = `Atlas_Price_Catalog_${role}_${new Date().toISOString().slice(0, 10)}.pdf`;
-  previewOrSavePdf(doc, filename, {
-    title: 'Atlas Health — Price Catalog',
-    subtitle: `Role: ${role} · ${rows.length} items`,
-  });
+  const filename = `Atlas_Price_Catalog_${role}_${dateStr}.pdf`;
+  await downloadReactPdfBlob(docEl, filename);
   return { success: true, filename, totalItems: rows.length };
 }
 

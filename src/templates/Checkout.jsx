@@ -77,7 +77,7 @@ import { db, storage, ref, uploadBytes, getDownloadURL } from '../firebase';
 import { resolveVariantPrice } from '../utils/resolvePrice';
 import { useB2CPricing } from '../hooks/checkout/useB2CPricing';
 import { usePricingTier } from '../hooks/usePricingTier';
-// jsPDF and autoTable are loaded dynamically on demand (see downloadPDF)
+import { generateInvoicePDF } from '../utils/checkout/invoiceGenerator';
 import { ALL_COUNTRIES } from '../data/countries';
 import { trackEvent } from '../hooks/useAnalytics';
 import { toast } from 'react-hot-toast';
@@ -642,157 +642,19 @@ export default function Checkout({
   };
 
   const downloadPDF = useCallback(async () => {
-    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-      import('jspdf'),
-      import('jspdf-autotable'),
-    ]);
-
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-    const W = doc.internal.pageSize.getWidth();
-    // Use final data if available (post-checkout), otherwise current state
     const targetItems = finalOrderData ? finalOrderData.items : enrichedCartItems;
     const targetTotals = finalOrderData ? finalOrderData.totals : checkoutTotals;
     const targetOrderId = finalOrderData ? finalOrderData.orderId : orderId;
     const targetFormData = finalOrderData ? finalOrderData.formData : formData;
     const targetShipping = finalOrderData ? finalOrderData.selectedShipping : selectedShipping;
-
-    // ── Header band ──
-    doc.setFillColor(0, 54, 102); doc.rect(0, 0, W, 36, 'F');
-    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(20);
-    doc.text('Atlas Health', W/2, 16, { align: 'center' });
-    doc.setFontSize(10); doc.setFont('helvetica','normal');
-    doc.text('Sample Order Confirmation', W/2, 24, { align: 'center' });
-    doc.text(`Order ID: ${targetOrderId}`, W/2, 31, { align: 'center' });
-
-    // ── Customer info ──
-    doc.setTextColor(30,41,59); doc.setFontSize(11); doc.setFont('helvetica','bold');
-    doc.text('Customer Information', 15, 50);
-    doc.setFont('helvetica','normal'); doc.setFontSize(10);
-    doc.text(`Name: ${targetFormData.firstName} ${targetFormData.lastName}`, 15, 58);
-    doc.text(`Email: ${targetFormData.email}`, 15, 64);
-    doc.text(`Phone: ${targetFormData.phone || '—'}`, 15, 70);
-    if (targetFormData.clinic) doc.text(`Institution: ${targetFormData.clinic}`, 15, 76);
-    doc.text(`Country: ${targetFormData.country?.value || '—'}`, 15, targetFormData.clinic ? 82 : 76);
-    doc.text(`Date: ${new Date().toLocaleDateString('en-US', { day:'2-digit', month:'short', year:'numeric' })}`, W-15, 58, { align: 'right' });
-    doc.text(`Payment: ${targetFormData.paymentMethod === 'bank_transfer' ? 'Bank Transfer' : 'Credit Card'}`, W-15, 64, { align: 'right' });
-
-    // ── Products table ──
-    autoTable(doc, {
-      startY: 92,
-      head: [['Product','Qty.','Unit Price','Total']],
-      body: targetItems.map(i => [i.namePart + (i.dosagePart ? `\n(${i.dosagePart})` : ''), i.qty, `$${i.unitPrice.toFixed(2)}`, `$${i.lineTotal.toFixed(2)}`]),
-      theme: 'striped',
-      headStyles: { fillColor: [0,54,102], textColor: 255, fontStyle: 'bold', fontSize: 10 },
-      bodyStyles: { fontSize: 9, textColor: [30,41,59] },
-      columnStyles: { 0: { cellWidth: 90 }, 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right', fontStyle: 'bold' } },
-      margin: { left: 15, right: 15 },
+    await generateInvoicePDF({
+      targetItems,
+      targetTotals,
+      targetOrderId,
+      targetFormData,
+      targetShipping,
+      protocolGroups,
     });
-
-    let fy = doc.lastAutoTable.finalY + 8;
-    const sub = targetItems.reduce((a, i) => a + i.lineTotal, 0);
-    const shipping = targetTotals.shippingCost;
-    const total = sub + shipping;
-
-    doc.setFont('helvetica','normal'); doc.setFontSize(10);
-    doc.text('Subtotal:', W-45, fy, { align: 'right' }); doc.text(`$${sub.toFixed(2)}`, W-15, fy, { align: 'right' });
-    fy += 6;
-    doc.text(`Shipping (${targetShipping}):`, W-45, fy, { align: 'right' }); doc.text(`$${shipping.toFixed(2)}`, W-15, fy, { align: 'right' });
-    fy += 8;
-    doc.setFont('helvetica','bold'); doc.setFontSize(12);
-    doc.text('Total:', W-45, fy, { align: 'right' }); doc.text(`$${total.toFixed(2)}`, W-15, fy, { align: 'right' });
-    fy += 12;
-    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(100,116,139);
-    doc.text('*Final price subject to professional review and approval.', W-15, fy, { align: 'right' });
-
-    // ── Weekly Dose Calendar (per protocol group) ──
-    const pGroups = Object.entries(protocolGroups);
-    if (pGroups.length > 0) {
-      fy += 20;
-      if (fy > doc.internal.pageSize.getHeight() - 80) { doc.addPage(); fy = 20; }
-      doc.setTextColor(0,54,102); doc.setFont('helvetica','bold'); doc.setFontSize(14);
-      doc.text('Protocol Clinical Framework', 15, fy);
-      fy += 8;
-
-      pGroups.forEach(([id, group]) => {
-        const { name, items, patientGuide } = group;
-        const totalUnits = items.reduce((a, i) => a + i.qty, 0);
-        const weeks = Math.max(1, Math.round(totalUnits / Math.max(1, items.length)));
-        // Group Header
-        doc.setFillColor(248, 250, 252); doc.rect(15, fy, W-30, 10, 'F');
-        doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-        doc.text(`${name} — ${weeks} Week Research Program`, 20, fy + 6.5);
-        fy += 14;
-
-        // Weekly Table
-        const rows = Array.from({ length: weeks }, (_, wi) =>
-          [String(wi + 1), ...items.map(({ itemKey, qty }) => `${(qty / weeks).toFixed(1)} unit/w`)]
-        );
-        autoTable(doc, {
-          startY: fy,
-          head: [['Week', ...items.map(i => i.itemKey.length > 20 ? i.itemKey.slice(0,18)+'…' : i.itemKey)]],
-          body: rows,
-          theme: 'grid',
-          headStyles: { fillColor: [0,112,192], textColor: 255, fontSize: 8, fontStyle: 'bold' },
-          bodyStyles: { fontSize: 8, textColor: [30,41,59] },
-          columnStyles: { 0: { halign: 'center', cellWidth: 15 } },
-          margin: { left: 15, right: 15 },
-          didDrawPage: (d) => { fy = d.cursor.y; },
-        });
-        fy = doc.lastAutoTable.finalY + 12;
-
-        // --- Expected Results Chart (PDF Render) ---
-        if (patientGuide?.expectedResults) {
-          if (fy > doc.internal.pageSize.getHeight() - 70) { doc.addPage(); fy = 20; }
-          doc.setTextColor(0, 54, 102); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-          doc.text(`Expected Clinical Outcomes: ${patientGuide.expectedResults.metric}`, 15, fy);
-          fy += 6;
-
-          const obs = patientGuide.expectedResults.observations || [];
-          const chartW = W - 30;
-          const barH = 5;
-          const gap = 8;
-
-          obs.forEach((o, idx) => {
-            const valMatch = o.match(/([\d.]+)\s*(%|cm|kg|lb)/i);
-            const val = valMatch ? parseFloat(valMatch[1]) : 50;
-            const label = o.split(':')[0].trim();
-            const valueStr = o.split(':').pop().trim();
-            const pct = Math.min((val / 100) * chartW, chartW); // Simplified mapping
-
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-            doc.text(label, 15, fy + 4);
-            doc.text(valueStr, W - 15, fy + 4, { align: 'right' });
-            fy += 6;
-            doc.setFillColor(224, 242, 254); doc.rect(15, fy, chartW, barH, 'F');
-            doc.setFillColor(0, 112, 192); doc.rect(15, fy, pct, barH, 'F');
-            fy += gap;
-          });
-          fy += 6;
-        }
-
-        // --- Safety Notes ---
-        if (patientGuide?.safetyNotes) {
-          if (fy > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); fy = 20; }
-          doc.setFillColor(240, 253, 244); doc.setDrawColor(220, 252, 231);
-          doc.rect(15, fy, W-30, 18, 'FD');
-          doc.setTextColor(22, 101, 52); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-          doc.text('Clinical Safety & Monitoring', 20, fy + 6);
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-          const safetyText = `• Side Effects: Monitor for ${patientGuide.safetyNotes.sideEffects?.join(', ') || 'standard markers'}.\n• Labs: ${patientGuide.safetyNotes.recommendedTests?.join(', ') || 'Routine panel'}.`;
-          doc.text(safetyText, 20, fy + 11);
-          fy += 24;
-        }
-
-        fy += 10;
-      });
-    }
-
-    // ── Footer ──
-    const footY = doc.internal.pageSize.getHeight()-15;
-    doc.setDrawColor(226,232,240); doc.line(15, footY-4, W-15, footY-4);
-    doc.setFontSize(8); doc.setTextColor(148,163,184);
-    doc.text('Atlas Health — Advanced Research Solutions | info@atlashealth-services.com', W/2, footY, { align: 'center' });
-    doc.save(`Atlas Health-Order-${targetOrderId}.pdf`);
   }, [orderId, formData, enrichedCartItems, protocolGroups, checkoutTotals, selectedShipping, finalOrderData]);
 
   // ── Preview Receipt (HTML popup — same format as email) ──────────────

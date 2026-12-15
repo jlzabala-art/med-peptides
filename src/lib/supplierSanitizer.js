@@ -178,6 +178,9 @@ export function sanitizePublicProductForViewer(product, { isAdmin = false } = {}
     delete cv.distributorDiscountPct;
     if (cv.sku) cv.sku = scrubSku(cv.sku);
     if (cv.name) cv.name = scrubSupplierText(cv.name);
+    if (typeof cv.id === 'string' && /lotusland|pharmapolis|nplab/i.test(cv.id)) {
+      cv.id = cv.id.replace(/^(lotusland|pharmapolis|nplab)[-_]?/i, 'atlas-');
+    }
     if (cv.pricing && typeof cv.pricing === 'object') {
       const vp = { ...cv.pricing };
       delete vp.master;

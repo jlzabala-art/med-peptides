@@ -146,7 +146,7 @@ export function ProtocolPreviewModal({ protocol, onClose, updateCart, stickyTota
     return () => { document.body.style.overflow = ''; };
   }, []);
 
-  // ── Download PDF: generate via hook (jspdf) ──
+  // ── Download PDF: generate via hook (AtlasPdfKit) ──
   const handleDownloadPDF = useCallback(() => { 
     generatePDF(protocol, audienceType);
   }, [generatePDF, protocol, audienceType]);

@@ -425,7 +425,6 @@ export default function PatientWelcomePdfModal({
         ? `Atlas_Welcome_${cleanCode}_4xA6_A4.pdf`
         : `Atlas_Welcome_${cleanCode}_A6.pdf`;
 
-      try {
         const React = (await import('react')).default;
         const { AtlasPatientWelcomeDocument, downloadReactPdfBlob } = await import('@/pdf');
         const docEl = React.createElement(AtlasPatientWelcomeDocument, {
@@ -442,43 +441,6 @@ export default function PatientWelcomePdfModal({
         });
         await downloadReactPdfBlob(docEl, targetFilename);
         toast.success(pdfEs ? 'PDF guardado ✓' : 'PDF saved ✓');
-        return;
-      } catch (reactPdfErr) {
-        console.warn('[PatientWelcomePdfModal] React-PDF fallback to jsPDF:', reactPdfErr);
-      }
-
-      const { jsPDF } = await import('jspdf');
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: is4Up ? 'a4' : 'a6',
-      });
-
-      const payload = {
-        pdfEs,
-        cleanCode,
-        patientName,
-        doctorName,
-        treatmentName,
-        posologyLine,
-        storageLine,
-        lotVal,
-        budVal,
-        qrDataUrl,
-        features,
-      };
-
-      if (is4Up) {
-        drawA6CardToPdf(doc, 0, 0, { ...payload, isGridCell: true });
-        drawA6CardToPdf(doc, 105, 0, { ...payload, isGridCell: true });
-        drawA6CardToPdf(doc, 0, 148, { ...payload, isGridCell: true });
-        drawA6CardToPdf(doc, 105, 148, { ...payload, isGridCell: true });
-        doc.save(`Atlas_Welcome_${cleanCode}_4xA6_A4.pdf`);
-      } else {
-        drawA6CardToPdf(doc, 0, 0, { ...payload, isGridCell: false });
-        doc.save(`Atlas_Welcome_${cleanCode}_A6.pdf`);
-      }
-      toast.success(pdfEs ? 'PDF guardado ✓' : 'PDF saved ✓');
     } catch (err) {
       toast.error(err?.message || (pdfEs ? 'No se pudo generar el PDF' : 'Could not generate PDF'));
     } finally {

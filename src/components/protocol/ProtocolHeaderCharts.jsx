@@ -1143,61 +1143,6 @@ function ExportBar({ protocol, compounds, phaseBlocks, chartRef }) {
         const name = protocol?.name || 'Protocol';
         const docEl = React.createElement(AtlasDoctorProtocolDocument, { protocol });
         await downloadReactPdfBlob(docEl, `${name.replace(/\s+/g, '_')}_protocol.pdf`);
-        return;
-      } catch (reactPdfErr) {
-        console.warn('[ProtocolHeaderCharts] React-PDF fallback to jsPDF:', reactPdfErr);
-      }
-      const { jsPDF } = await import('jspdf');
-      const { default: autoTable } = await import('jspdf-autotable');
-      const doc   = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-      const name  = protocol?.name || 'Protocol';
-      const id    = protocol?.protocol_id || protocol?.id || '';
-
-      // Header
-      doc.setFontSize(16);
-      doc.setTextColor(56, 189, 248);
-      doc.text(name, 40, 40);
-      if (id) {
-        doc.setFontSize(9);
-        doc.setTextColor(150, 150, 150);
-        doc.text(`ID: ${id}`, 40, 56);
-      }
-
-      // Weekly dose table
-      const csv    = buildWeeklyCsv(protocol, phaseBlocks, compounds);
-      const lines  = csv.split('\n');
-      const head   = [lines[0].split(',')];
-      const body   = lines.slice(1).map(r => r.split(',').map(c => c.replace(/^"|"$/g, '')));
-      autoTable(doc, {
-        startY: 70,
-        head,
-        body,
-        styles: { fontSize: 7.5, cellPadding: 3, textColor: [220, 220, 220], fillColor: [8, 13, 24] },
-        headStyles: { fillColor: [14, 26, 54], textColor: [56, 189, 248], fontStyle: 'bold' },
-        alternateRowStyles: { fillColor: [13, 21, 38] },
-      });
-
-      // Phase summary table
-      if (phaseBlocks.length) {
-        const lastY = doc.lastAutoTable?.finalY || 200;
-        doc.setFontSize(10);
-        doc.setTextColor(52, 211, 153);
-        doc.text('Phase Summary', 40, lastY + 20);
-        autoTable(doc, {
-          startY: lastY + 30,
-          head: [['Phase', 'Start Week', 'Duration (wk)', 'Compounds']],
-          body: phaseBlocks.map(ph => [
-            ph.name,
-            ph.startWeek,
-            ph.durationWeeks,
-            ph.drugs.map(d => d.name).join(', '),
-          ]),
-          styles: { fontSize: 7.5, cellPadding: 3, textColor: [220, 220, 220], fillColor: [8, 13, 24] },
-          headStyles: { fillColor: [14, 26, 54], textColor: [52, 211, 153], fontStyle: 'bold' },
-        });
-      }
-
-      doc.save(`${name.replace(/\s+/g, '_')}_protocol.pdf`);
     } catch (e) {
       console.error('PDF export failed', e);
     } finally {

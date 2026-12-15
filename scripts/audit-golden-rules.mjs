@@ -201,7 +201,7 @@ const firestoreUiImports = srcFiles
 console.log(`Firestore-in-UI imports  : ${firestoreUiImports.length} (ratchet <= ${MAX_FIRESTORE_UI_IMPORTS})`);
 
 // 6b. Enforced jsPDF & react-hot-toast Migration Ratchets
-const MAX_JSPDF_IMPORTS = 40;
+const MAX_JSPDF_IMPORTS = 0;
 const jspdfImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => /jspdf/i.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));

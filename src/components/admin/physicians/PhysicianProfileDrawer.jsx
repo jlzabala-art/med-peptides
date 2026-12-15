@@ -314,7 +314,6 @@ export default function PhysicianProfileDrawer({ doctor, initialTab, onClose, se
 
   const handleDownloadCompoundingPdf = async (rx) => {
     try {
-      try {
         const React = (await import('react')).default;
         const { AtlasGenericReportDocument, downloadReactPdfBlob } = await import('@/pdf');
         const items = Array.isArray(rx.items) ? rx.items : [];
@@ -339,119 +338,7 @@ export default function PhysicianProfileDrawer({ doctor, initialTab, onClose, se
             },
           ],
         });
-        await downloadReactPdfBlob(docEl, `Magistral_Protocol_${rx.code || rx.prescriptionNumber || rx.id}.pdf`);
-        notifier.success('Compounding Protocol PDF generated successfully');
-        return;
-      } catch (reactPdfErr) {
-        console.warn('[PhysicianProfileDrawer] React-PDF fallback to jsPDF:', reactPdfErr);
-      }
-      const { jsPDF } = await import('jspdf');
-      await import('jspdf-autotable');
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
-      // Header Banner
-      doc.setFillColor(0, 54, 102);
-      doc.rect(0, 0, 210, 32, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text('REGENPEPT CLINICAL & MAGISTRAL PROTOCOL', 14, 13);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(210, 230, 255);
-      doc.text('Magistral Compounding Formulation & Dispensing Order', 14, 19);
-      doc.text(`Doc Ref: #${rx.code || rx.prescriptionNumber || rx.id}`, 196, 13, { align: 'right' });
-      doc.text(`Issue Date: ${new Date().toLocaleDateString('en-US')}`, 196, 19, { align: 'right' });
-
-      // 2-Column Info
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text('PRESCRIBING CLINICAL AUTHORITY:', 14, 42);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Prescribing Physician: ${doctorName}`, 14, 48);
-      doc.text(`Clinic: ${currentDoctor.clinicName || 'Bedaya Polyclinic L.L.C.'}`, 14, 53);
-      doc.text(`DHA Registration: ${currentDoctor.dhaLicense || 'DHA-00013060-006'}`, 14, 58);
-      if (currentDoctor.germanMedicalId) {
-        doc.text(`German Medical ID: ${currentDoctor.germanMedicalId}`, 14, 63);
-      }
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text('PATIENT IDENTIFICATION:', 118, 42);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Patient Name: ${rx.patient?.name || rx.patientName || 'Clinical Patient'}`, 118, 48);
-      doc.text(`Clinical Indication: ${rx.diagnosis || rx.indication || 'Topical Hair Restoration'}`, 118, 53);
-      doc.text(`Dispensing Status: APPROVED / ACCREDITED`, 118, 58);
-
-      const formulaRows = [
-        ['1', 'Latanoprost Fagron', '0.005% (50 mcg/ml)', 'TrichoSol Vehicle', '3x 100 ml'],
-        ['2', '17-alpha-Estradiol', '0.05% (500 mcg/ml)', 'TrichoSol Vehicle', '3x 100 ml'],
-        ['3', 'IGrantine-F1 TM', '0.50% (5 mg/ml)', 'TrichoSol Vehicle', '3x 100 ml'],
-        ['4', 'TrichoSol Carrier Solution', 'q.s. 100 ml', 'Patented Scalp Vehicle', '3x 100 ml (N3 pack)']
-      ];
-
-      doc.autoTable({
-        startY: 72,
-        head: [['#', 'Compounded Substance / API', 'Target Concentration', 'Pharmaceutical Vehicle', 'Prescribed Quantity']],
-        body: formulaRows,
-        theme: 'grid',
-        headStyles: { fillColor: [0, 54, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
-        bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
-        columnStyles: {
-          0: { cellWidth: 10, halign: 'center' },
-          1: { cellWidth: 55, fontStyle: 'bold' },
-          2: { cellWidth: 40 },
-          3: { cellWidth: 45 },
-          4: { cellWidth: 32, halign: 'right' }
-        },
-        margin: { left: 14, right: 14 }
-      });
-
-      const finalY = doc.lastAutoTable?.finalY ? doc.lastAutoTable.finalY + 8 : 140;
-
-      // Instructions Box
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(14, finalY, 182, 28, 2, 2, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(14, finalY, 182, 28, 2, 2, 'S');
-
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(0, 54, 102);
-      doc.text('POSOLOGY & SPECIAL COMPOUNDING INSTRUCTIONS:', 18, finalY + 6);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(71, 85, 105);
-      doc.text('• Dosage & Application: Apply exactly 1.0 ml once daily to affected scalp. Massage gently for 60 seconds.', 18, finalY + 12);
-      doc.text('• Packaging & Course: N3 = 3-month continuous supply (3 x 100ml amber dropper bottles).', 18, finalY + 17);
-      doc.text('• Storage & Quality: Store refrigerated at 2°C – 8°C. Prepared according to European Pharmacopoeia (Ph. Eur.) standards.', 18, finalY + 22);
-
-      // Signatures
-      const signY = finalY + 38;
-      doc.setDrawColor(203, 213, 225);
-      doc.line(14, signY + 18, 90, signY + 18);
-      doc.line(120, signY + 18, 196, signY + 18);
-
-      doc.setFontSize(7.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text('Prescribing Physician Signature & Medical Stamp', 14, signY + 23);
-      doc.text(`${doctorName} • DHA-00013060-006`, 14, signY + 27);
-
-      doc.text('Dispensing Pharmacist / QA Sign-Off', 120, signY + 23);
-      doc.text('Med-Peptides Analytical Verification • Batch Accredited', 120, signY + 27);
-
-      doc.save(`Magistral_Protocol_${rx.code || rx.prescriptionNumber || rx.id}.pdf`);
+      await downloadReactPdfBlob(docEl, `Magistral_Protocol_${rx.code || rx.prescriptionNumber || rx.id}.pdf`);
       notifier.success('Compounding Protocol PDF generated successfully');
     } catch (e) {
       console.error('Error generating compounding PDF:', e);

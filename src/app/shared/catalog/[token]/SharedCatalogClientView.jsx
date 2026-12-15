@@ -616,146 +616,44 @@ export default function SharedCatalogClientView({
     if (cartItems.length === 0) return;
     setIsGeneratingProForma(true);
     try {
-      const { jsPDF } = await import('jspdf');
-      await import('jspdf-autotable');
-
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const { AtlasInvoiceDocument, downloadReactPdfBlob } = await import('@/pdf');
       const quoteId = `EST-${Date.now().toString(36).substring(2, 8).toUpperCase()}`;
       const clinicName = customDetails.clinicName || checkoutForm.clinicName || catalogMeta?.recipientName || 'Valued Clinical Partner';
       const address = customDetails.deliveryAddress || checkoutForm.deliveryAddress || '';
       const cityCountry = customDetails.cityCountry || checkoutForm.cityCountry || '';
-      const vat = customDetails.vatTaxId || checkoutForm.vatTaxId || '';
 
-      doc.setFillColor(0, 54, 102);
-      doc.rect(0, 0, 210, 36, 'F');
-      doc.setFillColor(37, 99, 235);
-      doc.rect(0, 36, 210, 2, 'F');
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(16);
-      doc.setTextColor(255, 255, 255);
-      doc.text('ATLAS HEALTH', 14, 15);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(224, 242, 254);
-      doc.text('Clinical Formulations & Specialty Quotation', 14, 22);
-      const validContactEmail = catalogMeta?.accountManagerEmail &&
-        catalogMeta.accountManagerEmail !== 'orders@atlas-solutions.com' &&
-        catalogMeta.accountManagerEmail !== 'commercial@atlashealth.com' &&
-        catalogMeta.accountManagerEmail !== 'jose@mediluxeme.com'
-        ? catalogMeta.accountManagerEmail
-        : null;
-      if (validContactEmail) {
-        doc.text(`Contact: ${validContactEmail}`, 14, 28);
-      } else {
-        doc.text('Institutional Orders & Dispensation Verification', 14, 28);
-      }
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.setTextColor(255, 255, 255);
-      doc.text('PRO-FORMA INVOICE', 196, 15, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(200, 220, 245);
-      doc.text(`Quote Ref: #${quoteId}`, 196, 22, { align: 'right' });
-      doc.text(`Issue Date: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`, 196, 28, { align: 'right' });
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text('BILL TO & RECIPIENT:', 14, 46);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Clinic / Doctor: ${clinicName}`, 14, 52);
-      if (vat) doc.text(`VAT / Tax ID: ${vat}`, 14, 57);
-      if (address || cityCountry) doc.text(`Address: ${address}${cityCountry ? `, ${cityCountry}` : ''}`, 14, vat ? 62 : 57);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text('COMMERCIAL & LOGISTICS TERMS:', 120, 46);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Pricing Tier: Clinical / Healthcare Provider`, 120, 52);
-      const cleanDestLabel = (activeShipping.label || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E0}-\u{1F1FF}]/gu, '').trim();
-      doc.text(`Destination: [${activeShipping.code}] ${cleanDestLabel}`, 120, 57);
-      doc.text(`Payment: Wire Transfer (IBAN) / Credit Card (Stripe)`, 120, 62);
-
-      const tableRows = cartItems.map((item, idx) => {
+      const items = cartItems.map((item) => {
         const isBulk = item.quantity >= 10 && item.tier10UnitPrice && item.tier10UnitPrice > 0;
-        const itemUnitPrice = (isBulk ? item.tier10UnitPrice : item.price) * fxMultiplier;
-        const itemTotal = item.quantity * itemUnitPrice;
-        const kits = Math.floor(item.quantity / 10);
-        const singles = item.quantity % 10;
-        const formatLabel = item.presentation || 'Unit';
-        const packDesc = kits > 0
-          ? `${kits} Kit${kits > 1 ? 's' : ''} (10 pk)${singles > 0 ? ` + ${singles} Single${singles > 1 ? 's' : ''}` : ''}`
-          : `${singles} Single ${formatLabel}${singles > 1 ? 's' : ''}`;
-
-        return [
-          idx + 1,
-          item.productName,
-          `${item.dosage || 'Standard'}\nFormat: ${formatLabel} • ${packDesc}${isBulk ? ' [10+ Rate]' : ''}`,
-          item.quantity,
-          `${currencySymbol}${itemUnitPrice.toFixed(2)} ${currentCurrency}`,
-          `${currencySymbol}${itemTotal.toFixed(2)} ${currentCurrency}`
-        ];
+        const unitPrice = (isBulk ? item.tier10UnitPrice : item.price) * fxMultiplier;
+        const lineTotal = item.quantity * unitPrice;
+        return {
+          namePart: `${item.productName}${item.dosage ? ` (${item.dosage})` : ''}`,
+          dosagePart: `${item.presentation || 'Unit'}${isBulk ? ' · 10+ Rate' : ''}`,
+          qty: item.quantity,
+          unitPrice,
+          lineTotal,
+        };
       });
 
-      doc.autoTable({
-        startY: 70,
-        head: [['#', 'Formulation', 'Presentation & Packaging', 'Qty', 'Unit Price', 'Total']],
-        body: tableRows,
-        theme: 'grid',
-        headStyles: { fillColor: [0, 54, 102], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
-        bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
-        columnStyles: {
-          0: { cellWidth: 10, halign: 'center' },
-          1: { cellWidth: 52, fontStyle: 'bold' },
-          2: { cellWidth: 58 },
-          3: { cellWidth: 16, halign: 'center' },
-          4: { cellWidth: 26, halign: 'right' },
-          5: { cellWidth: 26, halign: 'right', fontStyle: 'bold' }
+      const cleanDestLabel = (activeShipping.label || '').replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F1E0}-\u{1F1FF}]/gu, '').trim();
+      const docEl = React.createElement(AtlasInvoiceDocument, {
+        orderId: quoteId,
+        customer: {
+          firstName: clinicName,
+          lastName: '',
+          clinic: clinicName,
+          country: { value: [address, cityCountry, `[${activeShipping.code}] ${cleanDestLabel}`].filter(Boolean).join(' · ') },
         },
-        margin: { left: 14, right: 14 }
+        items,
+        subtotal: cartTotalPrice,
+        shippingLabel: activeShipping.code || 'Standard',
+        shippingCost,
+        total: grandTotal,
+        paymentMethod: 'Wire Transfer (IBAN) / Credit Card (Stripe)',
+        dateLabel: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
       });
 
-      const finalY = doc.lastAutoTable?.finalY ? doc.lastAutoTable.finalY + 8 : 160;
-
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(120, finalY, 76, 36, 2, 2, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(120, finalY, 76, 36, 2, 2, 'S');
-
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(71, 85, 105);
-      doc.text('Products Subtotal:', 125, finalY + 8);
-      doc.text(`${currencySymbol}${cartTotalPrice.toFixed(2)}`, 190, finalY + 8, { align: 'right' });
-
-      doc.text(`Freight (${activeShipping.code}):`, 125, finalY + 16);
-      doc.text(`+${currencySymbol}${shippingCost.toFixed(2)}`, 190, finalY + 16, { align: 'right' });
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10.5);
-      doc.setTextColor(0, 54, 102);
-      doc.text('Grand Total:', 125, finalY + 28);
-      doc.text(`${currencySymbol}${grandTotal.toFixed(2)} ${currentCurrency}`, 190, finalY + 28, { align: 'right' });
-
-      const { applyAtlasRunningFooter, previewOrSavePdf } = await import('@/lib/pdf/atlasPdfChrome');
-      applyAtlasRunningFooter(doc, {
-        disclaimer: 'CONFIDENTIAL CLINICAL QUOTATION · VALID 30 CALENDAR DAYS · ATLAS HEALTH SERVICES',
-      });
-      previewOrSavePdf(doc, `Atlas_Health_ProForma_${quoteId}_${new Date().toISOString().split('T')[0]}.pdf`, {
-        title: `Pro-Forma Quotation #${quoteId}`,
-        subtitle: 'Atlas Health Services — Clinical Quotation',
-      });
+      await downloadReactPdfBlob(docEl, `Atlas_Health_ProForma_${quoteId}_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (err) {
       console.error('Error generating pro-forma PDF:', err);
     } finally {

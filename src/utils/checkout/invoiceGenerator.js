@@ -1,153 +1,5 @@
 import React from 'react';
 
-export const generateInvoiceLegacyJsPdf = async (options) => {
-  const { targetItems, targetTotals, targetOrderId, targetFormData, targetShipping, protocolGroups } = options;
-
-  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-    import('jspdf'),
-    import('jspdf-autotable'),
-  ]);
-
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const W = doc.internal.pageSize.getWidth();
-
-  // Header band
-  doc.setFillColor(0, 54, 102); doc.rect(0, 0, W, 36, 'F');
-  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(20);
-  doc.text('Atlas Health', W/2, 16, { align: 'center' });
-  doc.setFontSize(10); doc.setFont('helvetica','normal');
-  doc.text('Sample Order Confirmation', W/2, 24, { align: 'center' });
-  doc.text(`Order ID: ${targetOrderId}`, W/2, 31, { align: 'center' });
-
-  // Customer info
-  doc.setTextColor(30,41,59); doc.setFontSize(11); doc.setFont('helvetica','bold');
-  doc.text('Customer Information', 15, 50);
-  doc.setFont('helvetica','normal'); doc.setFontSize(10);
-  doc.text(`Name: ${targetFormData.firstName} ${targetFormData.lastName}`, 15, 58);
-  doc.text(`Email: ${targetFormData.email}`, 15, 64);
-  doc.text(`Phone: ${targetFormData.phone || '—'}`, 15, 70);
-  if (targetFormData.clinic) doc.text(`Institution: ${targetFormData.clinic}`, 15, 76);
-  doc.text(`Country: ${targetFormData.country?.value || '—'}`, 15, targetFormData.clinic ? 82 : 76);
-  doc.text(`Date: ${new Date().toLocaleDateString('en-US', { day:'2-digit', month:'short', year:'numeric' })}`, W-15, 58, { align: 'right' });
-  doc.text(`Payment: ${targetFormData.paymentMethod === 'bank_transfer' ? 'Bank Transfer' : 'Credit Card'}`, W-15, 64, { align: 'right' });
-
-  // Products table
-  autoTable(doc, {
-    startY: 92,
-    head: [['Product','Qty.','Unit Price','Total']],
-    body: targetItems.map(i => [i.namePart + (i.dosagePart ? `\n(${i.dosagePart})` : ''), i.qty, `$${i.unitPrice.toFixed(2)}`, `$${i.lineTotal.toFixed(2)}`]),
-    theme: 'striped',
-    headStyles: { fillColor: [0,54,102], textColor: 255, fontStyle: 'bold', fontSize: 10 },
-    bodyStyles: { fontSize: 9, textColor: [30,41,59] },
-    columnStyles: { 0: { cellWidth: 90 }, 1: { halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right', fontStyle: 'bold' } },
-    margin: { left: 15, right: 15 },
-  });
-
-  let fy = doc.lastAutoTable.finalY + 8;
-  const sub = targetItems.reduce((a, i) => a + i.lineTotal, 0);
-  const shipping = targetTotals.shippingCost;
-  const total = sub + shipping;
-
-  doc.setFont('helvetica','normal'); doc.setFontSize(10);
-  doc.text('Subtotal:', W-45, fy, { align: 'right' }); doc.text(`$${sub.toFixed(2)}`, W-15, fy, { align: 'right' });
-  fy += 6;
-  doc.text(`Shipping (${targetShipping}):`, W-45, fy, { align: 'right' }); doc.text(`$${shipping.toFixed(2)}`, W-15, fy, { align: 'right' });
-  fy += 8;
-  doc.setFont('helvetica','bold'); doc.setFontSize(12);
-  doc.text('Total:', W-45, fy, { align: 'right' }); doc.text(`$${total.toFixed(2)}`, W-15, fy, { align: 'right' });
-  fy += 12;
-  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(100,116,139);
-  doc.text('*Final price subject to professional review and approval.', W-15, fy, { align: 'right' });
-
-  // Weekly Dose Calendar
-  const pGroups = Object.entries(protocolGroups || {});
-  if (pGroups.length > 0) {
-    fy += 20;
-    if (fy > doc.internal.pageSize.getHeight() - 80) { doc.addPage(); fy = 20; }
-    doc.setTextColor(0,54,102); doc.setFont('helvetica','bold'); doc.setFontSize(14);
-    doc.text('Protocol Clinical Framework', 15, fy);
-    fy += 8;
-
-    pGroups.forEach(([id, group]) => {
-      const { name, items, patientGuide } = group;
-      const totalUnits = items.reduce((a, i) => a + i.qty, 0);
-      const weeks = Math.max(1, Math.round(totalUnits / Math.max(1, items.length)));
-      
-      doc.setFillColor(248, 250, 252); doc.rect(15, fy, W-30, 10, 'F');
-      doc.setTextColor(30, 41, 59); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-      doc.text(`${name} — ${weeks} Week Research Program`, 20, fy + 6.5);
-      fy += 14;
-
-      const rows = Array.from({ length: weeks }, (_, wi) =>
-        [String(wi + 1), ...items.map(({ itemKey, qty }) => `${(qty / weeks).toFixed(1)} unit/w`)]
-      );
-      autoTable(doc, {
-        startY: fy,
-        head: [['Week', ...items.map(i => i.itemKey.length > 20 ? i.itemKey.slice(0,18)+'…' : i.itemKey)]],
-        body: rows,
-        theme: 'grid',
-        headStyles: { fillColor: [0,112,192], textColor: 255, fontSize: 8, fontStyle: 'bold' },
-        bodyStyles: { fontSize: 8, textColor: [30,41,59] },
-        columnStyles: { 0: { halign: 'center', cellWidth: 15 } },
-        margin: { left: 15, right: 15 },
-        didDrawPage: (d) => { fy = d.cursor.y; },
-      });
-      fy = doc.lastAutoTable.finalY + 12;
-
-      if (patientGuide?.expectedResults) {
-        if (fy > doc.internal.pageSize.getHeight() - 70) { doc.addPage(); fy = 20; }
-        doc.setTextColor(0, 54, 102); doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-        doc.text(`Expected Clinical Outcomes: ${patientGuide.expectedResults.metric}`, 15, fy);
-        fy += 6;
-
-        const obs = patientGuide.expectedResults.observations || [];
-        const chartW = W - 30;
-        const barH = 5;
-        const gap = 8;
-
-        obs.forEach((o, idx) => {
-          const valMatch = o.match(/([\d.]+)\s*(%|cm|kg|lb)/i);
-          const val = valMatch ? parseFloat(valMatch[1]) : 50;
-          const label = o.split(':')[0].trim();
-          const valueStr = o.split(':').pop().trim();
-          const pct = Math.min((val / 100) * chartW, chartW); 
-
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(71, 85, 105);
-          doc.text(label, 15, fy + 4);
-          doc.text(valueStr, W - 15, fy + 4, { align: 'right' });
-          fy += 6;
-          doc.setFillColor(224, 242, 254); doc.rect(15, fy, chartW, barH, 'F');
-          doc.setFillColor(0, 112, 192); doc.rect(15, fy, pct, barH, 'F');
-          fy += gap;
-        });
-        fy += 6;
-      }
-
-      if (patientGuide?.safetyNotes) {
-        if (fy > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); fy = 20; }
-        doc.setFillColor(240, 253, 244); doc.setDrawColor(220, 252, 231);
-        doc.rect(15, fy, W-30, 18, 'FD');
-        doc.setTextColor(22, 101, 52); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-        doc.text('Clinical Safety & Monitoring', 20, fy + 6);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-        const safetyText = `• Side Effects: Monitor for ${patientGuide.safetyNotes.sideEffects?.join(', ') || 'standard markers'}.\n• Labs: ${patientGuide.safetyNotes.recommendedTests?.join(', ') || 'Routine panel'}.`;
-        doc.text(safetyText, 20, fy + 11);
-        fy += 24;
-      }
-      fy += 10;
-    });
-  }
-
-  const { applyAtlasRunningFooter, previewOrSavePdf } = await import('@/lib/pdf/atlasPdfChrome');
-  applyAtlasRunningFooter(doc, {
-    disclaimer: 'Atlas Health Services — Advanced Research Solutions | info@atlashealth-services.com',
-  });
-  previewOrSavePdf(doc, `Atlas Health-Order-${targetOrderId}.pdf`, {
-    title: `Order Invoice #${targetOrderId}`,
-    subtitle: 'Atlas Health Services — Official Order Summary',
-  });
-};
-
 export const getReceiptHTML = (options) => {
   const { targetTotals, targetItems, targetOrderId, targetFormData, targetShipping } = options;
   const { subtotal, shippingCost } = targetTotals;
@@ -292,40 +144,27 @@ export const previewReceipt = (options) => {
 
 
 /**
- * Generates and downloads an Order Confirmation PDF using declarative @react-pdf/renderer
- * for standard orders, falling back to generateInvoiceLegacyJsPdf when weekly protocol
- * canvas calendars are present or if React-PDF fails.
+ * Generates and downloads an Order Confirmation PDF using declarative @react-pdf/renderer.
  */
 export const generateInvoicePDF = async (options) => {
-  const { targetItems = [], targetTotals = {}, targetOrderId = '', targetFormData = {}, targetShipping = 'Standard', protocolGroups } = options || {};
-  const hasCalendar = protocolGroups && Object.keys(protocolGroups).length > 0;
+  const { targetItems = [], targetTotals = {}, targetOrderId = '', targetFormData = {}, targetShipping = 'Standard' } = options || {};
+  const { AtlasInvoiceDocument, downloadReactPdfBlob } = await import('../../pdf/index.js');
+  const subtotal = targetItems.reduce((acc, item) => acc + Number(item.lineTotal || 0), 0);
+  const shippingCost = Number(targetTotals.shippingCost || 0);
+  const total = subtotal + shippingCost;
+  const dateLabel = new Date().toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
 
-  if (!hasCalendar) {
-    try {
-      const { AtlasInvoiceDocument, downloadReactPdfBlob } = await import('../../pdf/index.js');
-      const subtotal = targetItems.reduce((acc, item) => acc + Number(item.lineTotal || 0), 0);
-      const shippingCost = Number(targetTotals.shippingCost || 0);
-      const total = subtotal + shippingCost;
-      const dateLabel = new Date().toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+  const docEl = React.createElement(AtlasInvoiceDocument, {
+    orderId: String(targetOrderId || ''),
+    customer: targetFormData,
+    items: targetItems,
+    subtotal,
+    shippingLabel: String(targetShipping || 'Standard'),
+    shippingCost,
+    total,
+    paymentMethod: targetFormData?.paymentMethod === 'bank_transfer' ? 'Bank Transfer' : 'Credit Card',
+    dateLabel,
+  });
 
-      const docEl = React.createElement(AtlasInvoiceDocument, {
-        orderId: String(targetOrderId || ''),
-        customer: targetFormData,
-        items: targetItems,
-        subtotal,
-        shippingLabel: String(targetShipping || 'Standard'),
-        shippingCost,
-        total,
-        paymentMethod: targetFormData?.paymentMethod === 'bank_transfer' ? 'Bank Transfer' : 'Credit Card',
-        dateLabel,
-      });
-
-      await downloadReactPdfBlob(docEl, `Atlas-Order-${targetOrderId || 'confirmation'}.pdf`);
-      return;
-    } catch (err) {
-      console.warn('[generateInvoicePDF] React-PDF fallback to jsPDF:', err);
-    }
-  }
-
-  return generateInvoiceLegacyJsPdf(options);
+  await downloadReactPdfBlob(docEl, `Atlas-Order-${targetOrderId || 'confirmation'}.pdf`);
 };

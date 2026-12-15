@@ -50,9 +50,9 @@ export default function MagentaProcurementClient() {
   const [pdfBlob, setPdfBlob] = useState(null);
   const stats = useMemo(() => getNormaHellasProcurementStats(), []);
 
-  const handleOpenPdfPreview = () => {
+  const handleOpenPdfPreview = async () => {
     try {
-      const blob = buildNormaHellasStatementPdfBlob({ isEs });
+      const blob = await buildNormaHellasStatementPdfBlob({ isEs });
       setPdfBlob(blob);
       setIsPdfPreviewOpen(true);
     } catch {
