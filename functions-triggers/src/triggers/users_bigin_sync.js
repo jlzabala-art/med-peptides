@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { ZOHO_OAUTH_URL, ZOHO_OAUTH_URL_GLOBAL, ZOHO_SECRETS } = require("../lib/zoho_config");
@@ -6,8 +7,60 @@ const zohoClientId = defineSecret(ZOHO_SECRETS.CLIENT_ID);
 const zohoClientSecret = defineSecret(ZOHO_SECRETS.CLIENT_SECRET);
 const zohoRefreshToken = defineSecret(ZOHO_SECRETS.REFRESH_TOKEN);
 
-const BIGIN_BASE_URL_ME = "https://www.zohoapis.me/bigin/v1";
-const BIGIN_BASE_URL_COM = "https://www.zohoapis.com/bigin/v1";
+const BIGIN_BASE_URLS = [
+  "https://www.zohoapis.me/bigin/v2",
+  "https://www.zohoapis.com/bigin/v2",
+  "https://www.zohoapis.me/bigin/v1",
+  "https://www.zohoapis.com/bigin/v1",
+];
+const ANTI_LOOP_WINDOW_MS = 120 * 1000;
+
+function computeUserCrmHash(userData = {}) {
+  const address = userData.address && typeof userData.address === "object" ? userData.address : {};
+  const snapshot = {
+    email: String(userData.email || "").trim().toLowerCase(),
+    firstName: String(userData.firstName || "").trim(),
+    lastName: String(userData.lastName || "").trim(),
+    name: String(userData.name || userData.displayName || "").trim(),
+    phone: String(userData.phone || userData.mobile || "").trim(),
+    role: String(userData.role || "").trim(),
+    professionalRole: String(userData.professionalRole || "").trim(),
+    specialty: String(userData.specialty || "").trim(),
+    clinicName: String(userData.clinicName || userData.clinic || "").trim(),
+    medicalLicense: String(userData.medicalLicense || userData.license || "").trim(),
+    verificationStatus: String(userData.verificationStatus || "").trim(),
+    street: String(address.street || "").trim(),
+    city: String(address.city || "").trim(),
+    postalCode: String(address.postalCode || "").trim(),
+    country: String(address.country || userData.country || "").trim(),
+  };
+  return crypto.createHash("sha256").update(JSON.stringify(snapshot)).digest("hex").slice(0, 16);
+}
+
+function shouldSyncUserToBigin(beforeData, afterData, nowMs = Date.now()) {
+  if (!afterData || !afterData.email) return { shouldSync: false, reason: "missing_email" };
+
+  if (afterData.role !== "doctor" && afterData.role !== "clinic" && afterData.role !== "wholesaler") {
+    return { shouldSync: false, reason: "non_medical_role" };
+  }
+
+  // Anti-loop guard: skip echo if this write originated from Bigin inbound webhook
+  if (afterData.syncSource === "bigin_webhook" && afterData.lastBiginWebhookAt) {
+    const webhookMs = Date.parse(afterData.lastBiginWebhookAt);
+    if (Number.isFinite(webhookMs) && nowMs - webhookMs <= ANTI_LOOP_WINDOW_MS) {
+      return { shouldSync: false, reason: "origin_bigin_webhook" };
+    }
+  }
+
+  // Field-diff guard: skip if non-CRM fields changed (e.g., lastLoginAt, updatedAt, fcmToken)
+  if (beforeData) {
+    if (computeUserCrmHash(beforeData) === computeUserCrmHash(afterData)) {
+      return { shouldSync: false, reason: "no_crm_field_changes" };
+    }
+  }
+
+  return { shouldSync: true, reason: "crm_fields_changed" };
+}
 
 async function getAccessToken(clientId, clientSecret, refreshToken) {
   const urls = [ZOHO_OAUTH_URL, ZOHO_OAUTH_URL_GLOBAL];
@@ -32,9 +85,7 @@ async function getAccessToken(clientId, clientSecret, refreshToken) {
 }
 
 async function biginUpsertContact(accessToken, contactData) {
-  const bases = [BIGIN_BASE_URL_ME, BIGIN_BASE_URL_COM];
-  
-  for (const base of bases) {
+  for (const base of BIGIN_BASE_URLS) {
     try {
       const url = `${base}/Contacts/upsert`;
       const payload = {
@@ -74,12 +125,11 @@ module.exports = onDocumentWritten(
       return;
     }
 
+    const beforeData = event.data.before.exists ? event.data.before.data() : null;
     const userData = event.data.after.data();
-    if (!userData || !userData.email) return;
-
-    // Phase 3: Ensure this runs specifically for medical profiles
-    if (userData.role !== 'doctor' && userData.role !== 'clinic' && userData.role !== 'wholesaler') {
-      console.log(`[Bigin Sync] Skipping non-medical user profile: ${userData.email}`);
+    const guard = shouldSyncUserToBigin(beforeData, userData);
+    if (!guard.shouldSync) {
+      console.log(`[Bigin Sync] Skipping (${guard.reason}): ${userData?.email || event.params?.userId}`);
       return;
     }
 
