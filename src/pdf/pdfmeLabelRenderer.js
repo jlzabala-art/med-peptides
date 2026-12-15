@@ -325,6 +325,59 @@ export async function renderPdfmeVialLabelBytes(product = {}, options = {}) {
   return pdfBytes;
 }
 
+/**
+ * Compact 18x18 mm QR-only neutral label template for standard 3 mL peptide vials (Ø 16 mm).
+ */
+export function buildPdfmeQrOnlyVialTemplate({
+  widthMm = 18,
+  heightMm = 18,
+  qrSizeMm = 14,
+} = {}) {
+  const safeW = Math.max(12, Number(widthMm) || 18);
+  const safeH = Math.max(12, Number(heightMm) || 18);
+  const safeQr = Math.min(safeW - 2, safeH - 2, Math.max(10, Number(qrSizeMm) || 14));
+  const x = +((safeW - safeQr) / 2).toFixed(2);
+  const y = +((safeH - safeQr) / 2).toFixed(2);
+
+  return {
+    basePdf: {
+      width: safeW,
+      height: safeH,
+      padding: [0, 0, 0, 0],
+    },
+    schemas: [
+      {
+        qr: {
+          type: 'qrcode',
+          position: { x, y },
+          width: safeQr,
+          height: safeQr,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Generates a 1-page neutral QR-only PDF (18x18 mm by default) sharing the exact same
+ * targetShareUrl as renderPdfmeVialLabelBytes.
+ */
+export async function renderPdfmeQrOnlyVialBytes(product = {}, options = {}) {
+  const { generate, barcodes } = await loadPdfmeModules();
+  const fields = buildVialLabelFields(product, options);
+  const template = buildPdfmeQrOnlyVialTemplate({
+    widthMm: options.widthMm || 18,
+    heightMm: options.heightMm || 18,
+    qrSizeMm: options.qrSizeMm || 14,
+  });
+
+  return generate({
+    template,
+    inputs: [{ qr: fields.qrUrl }],
+    plugins: { qrcode: barcodes.qrcode },
+  });
+}
+
 export function buildPdfmeLabelTemplate({
   widthMm = 75,
   heightMm = 45,

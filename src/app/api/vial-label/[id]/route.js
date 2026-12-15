@@ -3,7 +3,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { adminDb } from '../../../../lib/firebaseAdmin';
 import { getCanonicalSupplierName } from '../../../../data/productConstants';
-import { renderPdfmeVialLabelBytes } from '../../../../pdf/pdfmeLabelRenderer';
+import { renderPdfmeVialLabelBytes, renderPdfmeQrOnlyVialBytes } from '../../../../pdf/pdfmeLabelRenderer';
 import { 
   generateDiscreetBatchCode, 
   getDiscreetProductPrefix, 
@@ -528,7 +528,7 @@ export async function GET(request, { params }) {
     const resolvedParams = await params;
     const id = resolvedParams?.id;
     const { searchParams } = new URL(request.url);
-    const format = searchParams.get('format') || '38x90'; // '38x90', '50x50', 'sheet_a4'
+    const format = (searchParams.get('format') || 'box_and_vial').toLowerCase(); // 'box_and_vial', '38x90', '18x18', '50x50', 'sheet_a4'
     const type = (searchParams.get('type') || searchParams.get('style') || 'full').toLowerCase();
     const isBarcodeOnly = type === 'barcode' || type === 'minimal' || type === 'barcode_only' || type === 'shipping';
 
@@ -725,10 +725,43 @@ export async function GET(request, { params }) {
         widthMm: format === '50x50' ? 50 : 90,
         heightMm: format === '50x50' ? 50 : 38,
       };
-      const singleLabelBytes = await renderPdfmeVialLabelBytes(product, labelOpts);
 
-      if (format === 'sheet_a4') {
+      if (format === '18x18' || format === 'vial_qr') {
+        pdfBytes = await renderPdfmeQrOnlyVialBytes(product, {
+          ...labelOpts,
+          widthMm: 18,
+          heightMm: 18,
+          qrSizeMm: 14,
+        });
+      } else if (format === 'box_and_vial') {
+        const [boxBytes, vialQrBytes] = await Promise.all([
+          renderPdfmeVialLabelBytes(product, labelOpts),
+          renderPdfmeQrOnlyVialBytes(product, {
+            ...labelOpts,
+            widthMm: 18,
+            heightMm: 18,
+            qrSizeMm: 14,
+          }),
+        ]);
+        const boxDoc = await PDFDocument.load(boxBytes);
+        const vialDoc = await PDFDocument.load(vialQrBytes);
+        const [boxPage] = await pdfDoc.copyPages(boxDoc, [0]);
+        const [vialPage] = await pdfDoc.copyPages(vialDoc, [0]);
+        pdfDoc.addPage(boxPage);
+        pdfDoc.addPage(vialPage);
+        pdfBytes = await pdfDoc.save();
+      } else if (format === 'sheet_a4') {
+        const [singleLabelBytes, vialQrBytes] = await Promise.all([
+          renderPdfmeVialLabelBytes(product, labelOpts),
+          renderPdfmeQrOnlyVialBytes(product, {
+            ...labelOpts,
+            widthMm: 18,
+            heightMm: 18,
+            qrSizeMm: 14,
+          }),
+        ]);
         const [embeddedLabel] = await pdfDoc.embedPdf(singleLabelBytes);
+        const [embeddedVialQr] = await pdfDoc.embedPdf(vialQrBytes);
         const page = pdfDoc.addPage([595.28, 841.89]);
         const labelW = mmToPt(90);
         const labelH = mmToPt(38);
@@ -753,9 +786,37 @@ export async function GET(request, { params }) {
             page.drawPage(embeddedLabel, { x, y, width: labelW, height: labelH });
           }
         }
+
+        const vialSizePt = mmToPt(18);
+        const vialGapX = mmToPt(4);
+        const vialRowY = mmToPt(22);
+        page.drawText('Vial QR Labels (18 x 18 mm)', {
+          x: marginX,
+          y: vialRowY + vialSizePt + 6,
+          size: 8.5,
+          font: fontB,
+          color: BRAND_COLOR,
+        });
+        for (let i = 0; i < 8; i++) {
+          const vx = marginX + i * (vialSizePt + vialGapX);
+          page.drawRectangle({
+            x: vx,
+            y: vialRowY,
+            width: vialSizePt,
+            height: vialSizePt,
+            borderColor: rgb(0.85, 0.88, 0.92),
+            borderWidth: 0.4,
+          });
+          page.drawPage(embeddedVialQr, {
+            x: vx,
+            y: vialRowY,
+            width: vialSizePt,
+            height: vialSizePt,
+          });
+        }
         pdfBytes = await pdfDoc.save();
       } else {
-        pdfBytes = singleLabelBytes;
+        pdfBytes = await renderPdfmeVialLabelBytes(product, labelOpts);
       }
     } else {
       const renderLabel = (doc, p, x, y, w, h) =>
@@ -804,7 +865,7 @@ export async function GET(request, { params }) {
     const fnSupp = cleanFn(resolvedSupplierName || targetSupplier || 'lotusland');
     const fnBatch = cleanFn(batchNumber || 'batch');
     const fnType = isBarcodeOnly ? 'shipping' : (type === 'client' ? 'client_vial' : 'full');
-    const fnFormat = cleanFn(format || '38x90');
+    const fnFormat = cleanFn(format || 'box_and_vial');
 
     const filename = `${fnSlug}_${fnDose}_${fnPres}_${fnSupp}_${fnBatch}_${fnType}_${fnFormat}.pdf`;
 

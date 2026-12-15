@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildVialLabelFields, renderPdfmeVialLabelBytes } from '../src/pdf/pdfmeLabelRenderer.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { PDFDocument } from 'pdf-lib';
+import {
+  buildVialLabelFields,
+  renderPdfmeVialLabelBytes,
+  buildPdfmeQrOnlyVialTemplate,
+  renderPdfmeQrOnlyVialBytes,
+} from '../src/pdf/pdfmeLabelRenderer.js';
 
 const ARCHETYPES = [
   {
@@ -122,4 +130,44 @@ test('renderPdfmeVialLabelBytes generates a valid @pdfme PDF for GLOW', async ()
   assert.ok(bytes.length > 1000, `Expected PDF > 1000 bytes, got ${bytes.length}`);
   const header = Buffer.from(bytes.slice(0, 5)).toString('ascii');
   assert.equal(header, '%PDF-');
+});
+
+test('buildPdfmeQrOnlyVialTemplate & dual Box+Vial PDF have exact 90x38mm and 18x18mm dimensions', async () => {
+  const tpl = buildPdfmeQrOnlyVialTemplate();
+  assert.deepEqual(tpl.basePdf, { width: 18, height: 18, padding: [0, 0, 0, 0] });
+  assert.deepEqual(tpl.schemas[0].qr, {
+    type: 'qrcode',
+    position: { x: 2, y: 2 },
+    width: 14,
+    height: 14,
+  });
+
+  const [boxBytes, vialBytes] = await Promise.all([
+    renderPdfmeVialLabelBytes(ARCHETYPES[0].product, ARCHETYPES[0].options),
+    renderPdfmeQrOnlyVialBytes(ARCHETYPES[0].product, ARCHETYPES[0].options),
+  ]);
+
+  const vialDoc = await PDFDocument.load(vialBytes);
+  assert.equal(vialDoc.getPageCount(), 1);
+  const vialSize = vialDoc.getPage(0).getSize();
+  assert.ok(Math.abs(vialSize.width - 51.02) < 0.6, `Expected 18mm (~51.02pt), got ${vialSize.width}`);
+  assert.ok(Math.abs(vialSize.height - 51.02) < 0.6, `Expected 18mm (~51.02pt), got ${vialSize.height}`);
+
+  const merged = await PDFDocument.create();
+  const boxDoc = await PDFDocument.load(boxBytes);
+  const [p1] = await merged.copyPages(boxDoc, [0]);
+  const [p2] = await merged.copyPages(vialDoc, [0]);
+  merged.addPage(p1);
+  merged.addPage(p2);
+  assert.equal(merged.getPageCount(), 2);
+  const p1Size = merged.getPage(0).getSize();
+  const p2Size = merged.getPage(1).getSize();
+  assert.ok(Math.abs(p1Size.width - 255.12) < 0.8);
+  assert.ok(Math.abs(p1Size.height - 107.72) < 0.8);
+  assert.ok(Math.abs(p2Size.width - 51.02) < 0.6);
+  assert.ok(Math.abs(p2Size.height - 51.02) < 0.6);
+
+  const routeSrc = fs.readFileSync(path.join(process.cwd(), 'src/app/api/vial-label/[id]/route.js'), 'utf8');
+  assert.ok(routeSrc.includes("searchParams.get('format') || 'box_and_vial'"));
+  assert.ok(routeSrc.includes('renderPdfmeQrOnlyVialBytes'));
 });

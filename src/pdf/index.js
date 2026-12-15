@@ -20,12 +20,23 @@ export {
 export {
   buildPdfmeLabelTemplate,
   renderPdfmeLabelBlob,
+  buildVialLabelFields,
+  buildPdfmeVialTemplate,
+  renderPdfmeVialLabelBytes,
+  buildPdfmeQrOnlyVialTemplate,
+  renderPdfmeQrOnlyVialBytes,
 } from './pdfmeLabelRenderer';
 
 /**
- * Renders a React-PDF <Document> element to a Blob on the client.
+ * Renders a React-PDF <Document> element to a Blob on either the client (pdf().toBlob)
+ * or Next.js server Route Handlers (renderToBuffer).
  */
 export async function renderReactPdfBlob(documentElement) {
+  if (typeof window === 'undefined') {
+    const { renderToBuffer } = await import('@react-pdf/renderer');
+    const buf = await renderToBuffer(documentElement);
+    return new Blob([buf], { type: 'application/pdf' });
+  }
   const { pdf } = await import('@react-pdf/renderer');
   return pdf(documentElement).toBlob();
 }
@@ -45,4 +56,16 @@ export async function downloadReactPdfBlob(documentElement, filename = 'atlas-do
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   return blob;
+}
+
+/**
+ * Renders a React-PDF <Document> element and opens it in a new browser tab.
+ */
+export async function openReactPdfInNewTab(documentElement) {
+  const blob = await renderReactPdfBlob(documentElement);
+  const url = URL.createObjectURL(blob);
+  if (typeof window !== 'undefined') {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+  return url;
 }
