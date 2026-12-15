@@ -33,10 +33,12 @@ export default function AtlasAiFooterBar({
   const { pricingRole, market } = usePricing();
   const isEs = lang === 'es';
   const [domTitle, setDomTitle] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return undefined;
     const rafId = window.requestAnimationFrame(() => {
+      setMounted(true);
       const h1 = document.querySelector('main h1, h1')?.textContent?.trim();
       const cleanedDocTitle = (document.title || '').split('|')[0].split('·')[0].trim();
       setDomTitle(h1 || cleanedDocTitle || '');
@@ -44,26 +46,30 @@ export default function AtlasAiFooterBar({
     return () => window.cancelAnimationFrame(rafId);
   }, [pathname]);
 
+  const activeScreenContext = mounted ? screenContext : null;
+  const activePricingRole = mounted ? pricingRole : undefined;
+  const activeMarket = mounted ? market : undefined;
+
   const contextTitle = useMemo(() => {
     return (
       resolveSafeContextTitle(portalContextTitle) ||
-      resolveSafeContextTitle(screenContext?.contextAnchor?.sectionTitle) ||
-      resolveSafeContextTitle(screenContext?.contextAnchor?.name) ||
-      resolveSafeContextTitle(screenContext?.title) ||
+      resolveSafeContextTitle(activeScreenContext?.contextAnchor?.sectionTitle) ||
+      resolveSafeContextTitle(activeScreenContext?.contextAnchor?.name) ||
+      resolveSafeContextTitle(activeScreenContext?.title) ||
       resolveFallbackContextTitle(pathname, domTitle, isEs)
     );
-  }, [portalContextTitle, screenContext, pathname, domTitle, isEs]);
+  }, [portalContextTitle, activeScreenContext, pathname, domTitle, isEs]);
 
   const chips = useMemo(
     () =>
       getContextualAtlasChips({
         pathname,
-        screenContext,
-        pricingRole,
-        market,
+        screenContext: activeScreenContext,
+        pricingRole: activePricingRole,
+        market: activeMarket,
         lang,
       }).slice(0, compact ? 2 : 3),
-    [pathname, screenContext, pricingRole, market, lang, compact]
+    [pathname, activeScreenContext, activePricingRole, activeMarket, lang, compact]
   );
 
   const handleOpen = (initialPrompt = null) => {
