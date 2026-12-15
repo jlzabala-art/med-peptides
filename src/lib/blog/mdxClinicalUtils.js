@@ -96,3 +96,30 @@ export function convertTiptapJsonToBlogBlocks(doc) {
 
   return blocks;
 }
+
+/**
+ * Normalizes stored readTime ("6 min read", 6, or missing) to a positive integer
+ * number of minutes, falling back to estimateReadingTimeMinutes(fallbackContent).
+ */
+export function normalizeReadTimeMinutes(readTime, fallbackContent = '') {
+  if (typeof readTime === 'number' && Number.isFinite(readTime) && readTime > 0) {
+    return Math.max(1, Math.round(readTime));
+  }
+  if (typeof readTime === 'string') {
+    const match = /(\d+)/.exec(readTime);
+    if (match && Number(match[1]) > 0) {
+      return Math.max(1, Number(match[1]));
+    }
+  }
+  if (Array.isArray(fallbackContent)) {
+    const joined = fallbackContent
+      .map((b) => {
+        if (!b) return '';
+        const itemsText = Array.isArray(b.items) ? b.items.join(' ') : '';
+        return [b.content, b.text, itemsText].filter(Boolean).join(' ');
+      })
+      .join(' ');
+    return estimateReadingTimeMinutes(joined);
+  }
+  return estimateReadingTimeMinutes(String(fallbackContent || ''));
+}

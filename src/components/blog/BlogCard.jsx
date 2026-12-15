@@ -4,6 +4,7 @@ import React from 'react';
 import { Bookmark } from '@/lib/icons';
 import './BlogCard.css';
 import warmBlogImg from '../../assets/images/warm_blog_image.png';
+import { normalizeReadTimeMinutes } from '@/lib/blog/mdxClinicalUtils';
 
 /**
  * BlogCard – a premium, modern card modeled after the clarity and elegance of EternaDX.
@@ -87,7 +88,7 @@ export default function BlogCard({
               </span>
             )}
             <span className="blog-card__meta-item" style={{ fontSize: '0.73rem', color: '#5f6368' }}>
-              {formattedDate} · {readTime || 6} {isEs ? 'min' : 'min read'}
+              {formattedDate} · {normalizeReadTimeMinutes(readTime, localized?.excerpt || '')} {isEs ? 'min' : 'min read'}
             </span>
           </div>
           
@@ -100,7 +101,7 @@ export default function BlogCard({
           
           <div className="blog-card__footer" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
             <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>
-              {formattedDate} · {readTime || 6} {isEs ? 'min lectura' : 'min read'}
+              {formattedDate} · {normalizeReadTimeMinutes(readTime, localized?.excerpt || '')} {isEs ? 'min lectura' : 'min read'}
             </span>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               {onQuickPreview && (

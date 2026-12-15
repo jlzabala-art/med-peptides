@@ -4,8 +4,12 @@ import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import { trackBlogView } from '../utils/analytics';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
-import AtlasMdxRenderer from '@/components/blog/AtlasMdxRenderer';
+import { normalizeReadTimeMinutes, extractMdxHeadings } from '@/lib/blog/mdxClinicalUtils';
+
+const PeptideStructureViewer = dynamic(() => import('@/components/product/PeptideStructureViewer'), { ssr: false });
+const ClinicalBiomarkerRangeChart = dynamic(() => import('@/components/diagnostic/ClinicalBiomarkerRangeChart'), { ssr: false });
 
 
 
@@ -363,7 +367,7 @@ const InteractiveResourceCard = ({ link, accentColor, bgColor }) => {
   );
 };
 
-export default function BlogPostPage() {
+export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) {
   const { slug } = useParams();
   const router = useRouter();
   const workspace = usePublicWorkspace?.() || null;
@@ -422,11 +426,24 @@ export default function BlogPostPage() {
 
   // Extract TOC headings & track active section on scroll
   const headings = useMemo(() => {
+    if (Array.isArray(mdxHeadings) && mdxHeadings.length > 0) {
+      return mdxHeadings;
+    }
+    const mdxSource = post?.bodyMdx || post?.markdown;
+    if (typeof mdxSource === 'string' && mdxSource.trim()) {
+      const extracted = extractMdxHeadings(mdxSource);
+      if (extracted.length > 0) return extracted;
+    }
     if (!Array.isArray(post?.body)) return [];
     return post.body
       .map((s, idx) => (s?.type === 'heading' && s.content ? { id: `sec-${idx}`, text: s.content, level: s.level || 2 } : null))
       .filter(Boolean);
-  }, [post?.body]);
+  }, [mdxHeadings, post?.bodyMdx, post?.markdown, post?.body]);
+
+  const readMinutes = useMemo(
+    () => normalizeReadTimeMinutes(post?.readTime, post?.bodyMdx || post?.markdown || post?.body || ''),
+    [post?.readTime, post?.bodyMdx, post?.markdown, post?.body]
+  );
 
   const [activeHeadingId, setActiveHeadingId] = useState(null);
   const [readProgress, setReadProgress] = useState(0);
@@ -733,10 +750,10 @@ export default function BlogPostPage() {
               )}
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Clock size={15} />
-                {post.readTime} {isEs ? 'min lectura' : 'min read'}
+                {readMinutes} {isEs ? 'min lectura' : 'min read'}
                 {readProgress > 5 && readProgress < 98 && (
                   <span style={{ fontSize: '0.74rem', color: '#1a73e8', fontWeight: 600 }}>
-                    · {Math.max(1, Math.ceil(((Number(post.readTime) || 6) * (100 - readProgress)) / 100))} {isEs ? 'min rest.' : 'min left'}
+                    · {Math.max(1, Math.ceil((readMinutes * (100 - readProgress)) / 100))} {isEs ? 'min rest.' : 'min left'}
                   </span>
                 )}
               </span>
@@ -786,13 +803,10 @@ export default function BlogPostPage() {
             )}
 
             {(() => {
-              if (typeof post?.bodyMdx === 'string' && post.bodyMdx.trim()) {
-                return <AtlasMdxRenderer source={post.bodyMdx} />;
+              if (mdxNode) {
+                return mdxNode;
               }
               if (!Array.isArray(post?.body) || post.body.length === 0) {
-                if (typeof post?.markdown === 'string' && post.markdown.trim()) {
-                  return <AtlasMdxRenderer source={post.markdown} />;
-                }
                 if (typeof post?.content === 'string' && post.content.trim()) {
                   return (
                     <div
@@ -807,6 +821,25 @@ export default function BlogPostPage() {
               const seenGlossaryTerms = new Set();
               return post.body.map((section, idx) => {
               switch (section.type) {
+                case 'peptide_structure': {
+                  return (
+                    <div key={`peptide-struct-${idx}`} style={{ margin: '1.5rem 0' }}>
+                      <PeptideStructureViewer product={{ slug: section.slug, name: section.name || section.title, ...section }} />
+                    </div>
+                  );
+                }
+                case 'biomarker_chart': {
+                  return (
+                    <div key={`biomarker-chart-${idx}`} style={{ margin: '1.5rem 0' }}>
+                      <ClinicalBiomarkerRangeChart
+                        title={section.title || 'Biomarker Range'}
+                        unit={section.unit || ''}
+                        dataPoints={Array.isArray(section.dataPoints) ? section.dataPoints : []}
+                        optimalRange={section.optimalRange}
+                      />
+                    </div>
+                  );
+                }
                 case 'heading': {
                   const TagHeading = `h${section.level || 2}`;
                   const headingText = section.content || section.text || '';

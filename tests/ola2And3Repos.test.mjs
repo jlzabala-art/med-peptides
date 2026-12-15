@@ -122,7 +122,12 @@ test('Ola 1-3 integrations are wired into production routes and UI primitives', 
   assert.ok(labClient.includes('ClinicalBiomarkerRangeChart'));
 
   const blogPost = fs.readFileSync(path.join(ROOT, 'src/templates/BlogPostPage.jsx'), 'utf8');
-  assert.ok(blogPost.includes('AtlasMdxRenderer'));
+  assert.ok(!blogPost.includes("from '@/components/blog/AtlasMdxRenderer'"));
+  assert.ok(blogPost.includes("case 'peptide_structure':"));
+  assert.ok(blogPost.includes("case 'biomarker_chart':"));
+
+  const blogSlugPage = fs.readFileSync(path.join(ROOT, 'src/app/blog/[slug]/page.jsx'), 'utf8');
+  assert.ok(blogSlugPage.includes('AtlasMdxRenderer'));
 
   const filtersDrawer = fs.readFileSync(path.join(ROOT, 'src/components/ui/UnifiedFiltersDrawer.jsx'), 'utf8');
   assert.ok(filtersDrawer.includes('GcpMobileSheet'));
@@ -150,6 +155,7 @@ test('Ola 1-3 integrations are wired into production routes and UI primitives', 
 
   const adminMkt = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
   assert.ok(adminMkt.includes('AtlasBlogEditor'));
+  assert.ok(adminMkt.includes('setDocByPath'));
 
   const rxPreview = fs.readFileSync(path.join(ROOT, 'src/components/prescription/preview/PrescriptionPreview.jsx'), 'utf8');
   assert.ok(rxPreview.includes('/api/fhir/export'));
@@ -206,4 +212,11 @@ test('createZodFirestoreConverter normalizes timestamps and validates schemas', 
   assert.ok(readBack.createdAt.startsWith('2023-'));
   assert.equal(normalizeFirestoreTimestamp(null), null);
   assert.equal(typeof canonicalFormResolver(PatientMini), 'function');
+});
+
+test('normalizeReadTimeMinutes normalizes strings, numbers, and fallback text', async () => {
+  const { normalizeReadTimeMinutes } = await import('../src/lib/blog/mdxClinicalUtils.js');
+  assert.equal(normalizeReadTimeMinutes('6 min read'), 6);
+  assert.equal(normalizeReadTimeMinutes(8), 8);
+  assert.equal(normalizeReadTimeMinutes(undefined, 'word '.repeat(450)), 3);
 });

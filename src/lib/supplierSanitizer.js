@@ -167,25 +167,79 @@ export function sanitizePublicProductForViewer(product, { isAdmin = false } = {}
   if (sanitized.clinicalFocus) sanitized.clinicalFocus = scrubSupplierText(sanitized.clinicalFocus);
   if (sanitized.stockStatus) sanitized.stockStatus = scrubSupplierText(sanitized.stockStatus);
 
+  const scrubVariantObject = (v) => {
+    if (!v || typeof v !== 'object') return v;
+    const cv = { ...v };
+    delete cv.supplier;
+    delete cv.supplierName;
+    delete cv.supplierId;
+    delete cv.supplierSku;
+    delete cv.netTransferPriceEur;
+    delete cv.distributorDiscountPct;
+    if (cv.sku) cv.sku = scrubSku(cv.sku);
+    if (cv.name) cv.name = scrubSupplierText(cv.name);
+    if (cv.pricing && typeof cv.pricing === 'object') {
+      const vp = { ...cv.pricing };
+      delete vp.master;
+      delete vp.costPriceEur;
+      delete vp.supplierCost;
+      cv.pricing = vp;
+    }
+    return cv;
+  };
+
   if (Array.isArray(sanitized.variants)) {
-    sanitized.variants = sanitized.variants.map((v) => {
-      if (!v || typeof v !== 'object') return v;
-      const cv = { ...v };
-      delete cv.supplier;
-      delete cv.supplierName;
-      delete cv.supplierId;
-      delete cv.supplierSku;
-      delete cv.netTransferPriceEur;
-      delete cv.distributorDiscountPct;
-      if (cv.sku) cv.sku = scrubSku(cv.sku);
-      if (cv.name) cv.name = scrubSupplierText(cv.name);
-      if (cv.pricing && typeof cv.pricing === 'object') {
-        const vp = { ...cv.pricing };
-        delete vp.master;
-        cv.pricing = vp;
+    sanitized.variants = sanitized.variants.map(scrubVariantObject);
+  }
+
+  if (sanitized.processedHierarchy && typeof sanitized.processedHierarchy === 'object') {
+    const ph = { ...sanitized.processedHierarchy };
+    const supplierTextCheck = new RegExp(SUPPLIER_TEXT_REGEX.source, 'i');
+    const supplierIdMap = new Map();
+
+    if (Array.isArray(ph.suppliers)) {
+      ph.suppliers = ph.suppliers.map((s, idx) => {
+        if (!s || typeof s !== 'object') return scrubSupplierText(s);
+        const cs = { ...s };
+        if (typeof cs.id === 'string' && supplierTextCheck.test(cs.id)) {
+          const maskedId = `supplier-eu-gmp-${idx + 1}`;
+          supplierIdMap.set(cs.id, maskedId);
+          cs.id = maskedId;
+        }
+        if (typeof cs.name === 'string') {
+          cs.name = supplierTextCheck.test(cs.name)
+            ? 'Atlas Verified Network'
+            : scrubSupplierText(cs.name);
+        }
+        if (typeof cs.label === 'string') cs.label = scrubSupplierText(cs.label);
+        if (typeof cs.displayName === 'string') cs.displayName = scrubSupplierText(cs.displayName);
+        delete cs.supplierSku;
+        delete cs.originCountry;
+        return cs;
+      });
+    }
+
+    if (ph.variantIndex && typeof ph.variantIndex === 'object') {
+      const cleanIndex = {};
+      for (const [rawKey, rawVal] of Object.entries(ph.variantIndex)) {
+        let cleanKey = rawKey;
+        for (const [oldId, newId] of supplierIdMap.entries()) {
+          if (cleanKey.includes(oldId)) {
+            cleanKey = cleanKey.split(oldId).join(newId);
+          }
+        }
+        if (supplierTextCheck.test(cleanKey)) {
+          cleanKey = cleanKey.replace(SUPPLIER_TEXT_REGEX, 'eu-gmp');
+        }
+        cleanIndex[cleanKey] = scrubVariantObject(rawVal);
       }
-      return cv;
-    });
+      ph.variantIndex = cleanIndex;
+    }
+
+    delete ph.availableSuppliers;
+    delete ph.defaultSupplierId;
+    delete ph.activeSupplierId;
+    sanitized.processedHierarchy = ph;
   }
 
   if (sanitized.pricing && typeof sanitized.pricing === 'object') {

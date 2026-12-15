@@ -16,6 +16,9 @@ import LinkedInComposer from './social/LinkedInComposer';
 import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './social/socialHelpers';
 import GcpSideDrawer from '../ui/GcpSideDrawer';
 import AtlasBlogEditor from '../blog/AtlasBlogEditor';
+import { setDocByPath } from '@/repositories/uiDataRepository';
+import { slugifyHeading, estimateReadingTimeMinutes } from '@/lib/blog/mdxClinicalUtils';
+import toast from '@/lib/toast';
 import './social/SocialMedia.css';
 
 const FN_BASE = 'https://us-central1-med-peptides-app.cloudfunctions.net';
@@ -52,6 +55,11 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const ws = useSocialMediaWorkspace();
   const [blogEditorOpen, setBlogEditorOpen] = useState(false);
   const [blogDraftMdx, setBlogDraftMdx] = useState('');
+  const [blogDraftTitle, setBlogDraftTitle] = useState('');
+  const [blogDraftCategory, setBlogDraftCategory] = useState('Clinical Science');
+  const [blogDraftTakeaways, setBlogDraftTakeaways] = useState('');
+  const [blogDraftPayload, setBlogDraftPayload] = useState(null);
+  const [savingBlogDraft, setSavingBlogDraft] = useState(false);
   const {
     posts,
     kpis,
@@ -411,11 +419,84 @@ export default function AdminMarketingTab({ isSubTab = false }) {
         title="Clinical Journal Authoring (Tiptap / MDX)"
         width="760px"
       >
-        <div style={{ padding: '16px' }}>
+        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+            <input
+              type="text"
+              value={blogDraftTitle}
+              onChange={(e) => setBlogDraftTitle(e.target.value)}
+              placeholder="Article title (e.g., BPC-157 & Tendon Remodeling)"
+              style={{ padding: '8px 12px', border: '1px solid #dadce0', borderRadius: 6, fontSize: '0.88rem' }}
+            />
+            <input
+              type="text"
+              value={blogDraftCategory}
+              onChange={(e) => setBlogDraftCategory(e.target.value)}
+              placeholder="Category"
+              style={{ padding: '8px 12px', border: '1px solid #dadce0', borderRadius: 6, fontSize: '0.88rem' }}
+            />
+          </div>
+          <textarea
+            rows={2}
+            value={blogDraftTakeaways}
+            onChange={(e) => setBlogDraftTakeaways(e.target.value)}
+            placeholder="30-second clinical takeaways (one per line)..."
+            style={{ padding: '8px 12px', border: '1px solid #dadce0', borderRadius: 6, fontSize: '0.82rem', resize: 'vertical' }}
+          />
           <AtlasBlogEditor
             initialContent={blogDraftMdx}
-            onChange={(mdx) => setBlogDraftMdx(mdx)}
+            onChange={(payload) => {
+              setBlogDraftPayload(payload);
+              if (typeof payload?.html === 'string') setBlogDraftMdx(payload.html);
+            }}
           />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 8, borderTop: '1px solid #e2e8f0' }}>
+            <button type="button" className="gcp-btn-secondary" onClick={() => setBlogEditorOpen(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="gcp-btn-primary"
+              disabled={savingBlogDraft || !blogDraftTitle.trim()}
+              onClick={async () => {
+                const title = blogDraftTitle.trim();
+                if (!title) return;
+                setSavingBlogDraft(true);
+                try {
+                  const slug = slugifyHeading(title) || `draft-${Date.now()}`;
+                  const takeaways = blogDraftTakeaways
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const readTime = estimateReadingTimeMinutes(blogDraftPayload?.html || blogDraftMdx || title);
+                  await setDocByPath(
+                    ['blog_posts', slug],
+                    {
+                      id: slug,
+                      slug,
+                      title,
+                      category: blogDraftCategory.trim() || 'Clinical Science',
+                      body: Array.isArray(blogDraftPayload?.blocks) ? blogDraftPayload.blocks : [],
+                      takeaways,
+                      readTime,
+                      status: 'draft',
+                      publishDate: new Date().toISOString().slice(0, 10),
+                      author: 'Atlas Clinical Editorial',
+                    },
+                    { merge: true, withUpdatedAt: true }
+                  );
+                  toast.success(`Draft "${title}" saved to Firestore`);
+                  setBlogEditorOpen(false);
+                } catch (err) {
+                  toast.error(err?.message || 'Failed to save draft');
+                } finally {
+                  setSavingBlogDraft(false);
+                }
+              }}
+            >
+              {savingBlogDraft ? 'Saving...' : 'Save Draft to Firestore'}
+            </button>
+          </div>
         </div>
       </GcpSideDrawer>
 
