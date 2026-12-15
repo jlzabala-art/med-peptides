@@ -15,7 +15,7 @@ import UniversalOrderBuilder from './order-builder/UniversalOrderBuilder';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 // eslint-disable-next-line no-restricted-imports
 import { db } from '../../firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc } from '@/repositories/uiDataRepository';
 import { toast } from 'react-hot-toast';
 import { getPrescriptionColumns, formatDoctorName } from '../admin/prescriptions/prescriptionColumns';
 import { classifyPrescription, PRESCRIPTION_TYPE_CONFIG } from '../../data/prescriptionTypeClassifier';

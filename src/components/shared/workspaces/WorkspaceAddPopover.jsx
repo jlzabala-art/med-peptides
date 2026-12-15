@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useWorkspaceStore, useShallow } from '../../../stores/useWorkspaceStore';
 import { Briefcase, Plus, Check, ChevronDown, Layers, ArrowRight } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export default function WorkspaceAddPopover({ item, children, buttonStyle = {}, className = '' }) {
   const {

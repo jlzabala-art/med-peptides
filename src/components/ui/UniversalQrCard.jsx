@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, Copy, Check, ExternalLink, X, Download, ShieldCheck } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 /**
  * UniversalQrCard

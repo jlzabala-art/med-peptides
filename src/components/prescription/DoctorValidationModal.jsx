@@ -17,7 +17,7 @@ import {
   CheckCircle2
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export default function DoctorValidationModal({
   isOpen,

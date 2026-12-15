@@ -22,7 +22,7 @@ import { getPharmapolisLabelsForPrescription } from '@/data/pharmapolisLabelsMap
 import { normalizeStorageCondition, getDefaultStorageForLabel } from '@/constants/labelStoragePresets';
 import { normalizeRxRefillItems, computeRxRefillIntelligence } from '@/stores/orderBuilderSlices/createOrderPrefetchSlice';
 import BuilderCatalogSearch from './BuilderCatalogSearch';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 /**

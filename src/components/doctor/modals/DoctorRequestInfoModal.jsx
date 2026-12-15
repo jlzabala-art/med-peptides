@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { MessageCircle, X, Copy } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 /**
  * DoctorRequestInfoModal (Google Cloud Standard Dialog)

@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { MessageCircle, CheckCircle2, Send } from '@/lib/icons';
 import { COUNTRY_DIAL_CODES, EMAIL_REGEX, resolveInitialPhoneState } from '@/utils/contactValidation';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export default function PatientContactAtlasCard({
   rx = null,

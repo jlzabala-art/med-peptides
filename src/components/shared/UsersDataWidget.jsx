@@ -6,7 +6,7 @@ import Shield from "lucide-react/dist/esm/icons/shield";
 import Star from "lucide-react/dist/esm/icons/star";
 import Trash2 from "lucide-react/dist/esm/icons/trash-2";
 import React, { useState, useEffect, useCallback } from 'react';
-import { collection, query, where, orderBy, limit, getDocs, startAfter, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, getDocs, startAfter, doc, updateDoc, deleteDoc } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 import DataTable from '../ui/DataTable';

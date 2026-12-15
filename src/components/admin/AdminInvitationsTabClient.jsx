@@ -8,7 +8,7 @@ import CheckCircle from "lucide-react/dist/esm/icons/check-circle";
 import TrendingUp from "lucide-react/dist/esm/icons/trending-up";
 import React, { useState, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { collection, query, getDocs, doc, deleteDoc, addDoc, updateDoc, orderBy, where, limit, startAfter, getCountFromServer } from 'firebase/firestore';
+import { collection, query, getDocs, doc, deleteDoc, addDoc, updateDoc, orderBy, where, limit, startAfter, getCountFromServer } from '@/repositories/uiDataRepository';
 import { db, functions } from '../../firebase';
 import { httpsCallable } from 'firebase/functions';
 

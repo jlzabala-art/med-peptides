@@ -30,7 +30,7 @@ import { db, storage, functions } from '../../firebase';
 
 
 
-import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, updateDoc, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, updateDoc, doc, deleteDoc } from '@/repositories/uiDataRepository';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { httpsCallable } from 'firebase/functions';
 import { useAuth } from '../../context/AuthContext';

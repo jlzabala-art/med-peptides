@@ -13,7 +13,7 @@ import {
 import { triggerHaptic } from '@/utils/haptics';
 import { generateGoogleCalendarUrl, downloadIcsFile } from '@/utils/calendarSync';
 import { extractDurationDays } from '@/utils/refillSchedule';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export default function CalendarSyncModal({
   isOpen,

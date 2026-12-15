@@ -157,6 +157,15 @@ test('Ola 1-3 integrations are wired into production routes and UI primitives', 
   const smokeSpec = fs.readFileSync(path.join(ROOT, 'e2e/smoke.spec.mjs'), 'utf8');
   assert.ok(smokeSpec.includes('#public-unified-footer'));
   assert.ok(smokeSpec.includes('pageerror'));
+
+  const panelShell = fs.readFileSync(path.join(ROOT, 'src/components/shell/PanelShell.jsx'), 'utf8');
+  assert.ok(panelShell.includes('GcpCommandPalette'));
+
+  const otpRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/payables/[token]/otp/route.js'), 'utf8');
+  assert.ok(otpRoute.includes('renderPayablesOtpEmail'));
+
+  const toastAdapter = fs.readFileSync(path.join(ROOT, 'src/lib/toast.js'), 'utf8');
+  assert.ok(toastAdapter.includes("from 'sonner'"));
 });
 
 test('pdfmeLabelRenderer builds exact-millimeter label template with QR schema', async () => {

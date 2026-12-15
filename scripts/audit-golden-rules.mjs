@@ -193,7 +193,7 @@ console.log(`Raw <table> (non-PDF)    : ${rawTables.length} (inventory)`);
 console.log(`Client-root page.jsx     : ${clientRootPages.length} (inventory)`);
 
 // 6. Enforced Firestore-in-UI Ratchet (Golden Rule #2)
-const MAX_FIRESTORE_UI_IMPORTS = 38;
+const MAX_FIRESTORE_UI_IMPORTS = 22;
 const firestoreUiImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => (rel.startsWith('src/components/') || rel.startsWith('src/templates/')))
@@ -207,7 +207,7 @@ const jspdfImports = srcFiles
   .filter((rel) => /jspdf/i.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 console.log(`jsPDF references         : ${jspdfImports.length} (ratchet <= ${MAX_JSPDF_IMPORTS})`);
 
-const MAX_REACT_HOT_TOAST_IMPORTS = 303;
+const MAX_REACT_HOT_TOAST_IMPORTS = 267;
 const hotToastImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => /from\s+['"]react-hot-toast['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));

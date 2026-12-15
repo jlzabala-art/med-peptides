@@ -13,6 +13,12 @@ import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import AtlasAiFooterBar from '../shared/AtlasAiFooterBar';
 import { useAtlasContext } from '../../context/AtlasContextProvider';
 import { resolveSafeContextTitle } from '../../constants/atlasAiContextChips';
+import {
+  GcpCommandPalette,
+  GcpCommandGroup,
+  GcpCommandItem,
+  GcpCommandSeparator,
+} from '../ui/primitives/GcpCommandPalette';
 
 const GlobalQuickCreateHandler = dynamic(() => import('../shared/GlobalQuickCreateHandler'), { ssr: false });
 const PushNotificationPrompt = dynamic(() => import('../ui/PushNotificationPrompt'), { ssr: false });
@@ -91,6 +97,19 @@ export default function PanelShell({
 
   useKeyboardShortcuts();
 
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   if (!isDevBypass && (loading || !user || (allowedRoles.length > 0 && !allowedRoles.includes(activeRole)))) {
     return <AtlasLoadingScreen />;
   }
@@ -121,6 +140,50 @@ export default function PanelShell({
           }}
         />
         <GlobalQuickCreateHandler />
+        <GcpCommandPalette
+          open={cmdOpen}
+          onOpenChange={setCmdOpen}
+          title="Atlas Command Palette"
+          placeholder="Jump to any module or ask Atlas AI..."
+        >
+          {(sidebarNavGroups || []).map((group, gIdx) => {
+            const items = Array.isArray(group?.items) ? group.items : [];
+            if (items.length === 0) return null;
+            return (
+              <GcpCommandGroup key={group.title || group.id || gIdx} heading={group.title || 'Navigation'}>
+                {items.map((item) => (
+                  <GcpCommandItem
+                    key={item.id}
+                    value={`${item.label || item.id} ${group.title || ''}`}
+                    onSelect={() => {
+                      onNavigate?.(item.id);
+                      setCmdOpen(false);
+                    }}
+                  >
+                    <span>{item.label || item.id}</span>
+                  </GcpCommandItem>
+                ))}
+              </GcpCommandGroup>
+            );
+          })}
+          <GcpCommandSeparator />
+          <GcpCommandGroup heading="Assistant">
+            <GcpCommandItem
+              value="Ask Atlas AI"
+              onSelect={() => {
+                openAtlasAi({
+                  contextType: themeRole,
+                  contextAnchor: {
+                    sectionTitle: resolveSafeContextTitle(pageContext) || portalTitle || 'Portal',
+                  },
+                });
+                setCmdOpen(false);
+              }}
+            >
+              <span>Ask Atlas AI</span>
+            </GcpCommandItem>
+          </GcpCommandGroup>
+        </GcpCommandPalette>
       </div>
     </OfflineSyncProvider>
   );

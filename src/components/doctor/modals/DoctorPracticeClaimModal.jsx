@@ -14,7 +14,7 @@ import {
   X,
   Loader2
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { triggerHaptic } from '@/utils/haptics';
 
 export default function DoctorPracticeClaimModal({

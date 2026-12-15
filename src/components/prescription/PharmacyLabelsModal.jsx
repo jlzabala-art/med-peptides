@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { X, Download, QrCode, ExternalLink, Check, Edit3, FileText, Copy, RotateCcw, Pill, AlertTriangle, Info, ShieldAlert } from '@/lib/icons';
 import '@/styles/labels-studio.css';
 import StatusBadge from '@/components/ui/StatusBadge';

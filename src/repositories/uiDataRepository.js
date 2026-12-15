@@ -19,7 +19,30 @@ import {
   limit,
   onSnapshot,
   serverTimestamp,
+  arrayUnion,
+  startAfter,
+  getCountFromServer,
 } from 'firebase/firestore';
+
+export {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  addDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot,
+  serverTimestamp,
+  arrayUnion,
+  startAfter,
+  getCountFromServer,
+};
 import { db } from '../firebase';
 
 function buildConstraints({ filters = [], orderByField = null, orderDir = 'desc', maxLimit = 50 } = {}) {

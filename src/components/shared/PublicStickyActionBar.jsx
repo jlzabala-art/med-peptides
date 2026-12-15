@@ -7,7 +7,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useB2BOrder } from '@/hooks/useB2BOrder';
 import { getPublicAiPreset } from '@/config/publicAiPresets';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import './PublicStickyActionBar.css';
 import '@/styles/publicDesignSystem.css';
 

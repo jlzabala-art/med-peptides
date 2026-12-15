@@ -7,7 +7,7 @@ import ClinicFormDrawer from '../admin/clinics/ClinicFormDrawer';
 import { default as SharedUniversalFormDrawer } from './UniversalFormDrawer';
 import { StandardDrawer } from '../ui';
 import POForm from '../purchase/POForm';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { listCollectionBounded, createDocInCollection } from '../../repositories/uiDataRepository';
 import notifier from '../../services/NotificationService';
 

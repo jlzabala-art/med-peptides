@@ -18,7 +18,7 @@ import {
   MessageCircle,
 } from '@/lib/icons';
 import notifier from '@/services/NotificationService';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { useWorkspaceStore } from '@/stores/useWorkspaceStore';
 import ClinicalSyringeHelper from './ClinicalSyringeHelper';
 import WorkspaceCompactRow from './products/WorkspaceCompactRow';

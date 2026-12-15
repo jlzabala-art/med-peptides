@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, doc, updateDoc, limit } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, doc, updateDoc, limit } from '@/repositories/uiDataRepository';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import app, { db, functions, storage, auth } from '../../firebase';

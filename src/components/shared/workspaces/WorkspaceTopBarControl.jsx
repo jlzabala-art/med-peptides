@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Briefcase, Layers, ChevronDown, Plus, Check, User, Building2, Stethoscope } from '@/lib/icons';
 import { useWorkspaceStore } from '@/stores/useWorkspaceStore';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export default function WorkspaceTopBarControl({ iconBtnStyle = {} }) {
   const {

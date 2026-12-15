@@ -15,7 +15,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 
 import * as fb from '../firebase';
 const db = fb?.db;
-import { collection, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import DiscoverySearchBar from '../components/discovery/DiscoverySearchBar';

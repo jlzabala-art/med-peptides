@@ -16,12 +16,12 @@ import { useScreenAIContext } from '../../hooks/useScreenAIContext';
 import SidebarGadget from '../shared/AppSidebar/SidebarGadget';
 import { db } from '../../firebase';
 
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from '@/repositories/uiDataRepository';
 import useSessionTracking from '../../hooks/useSessionTracking';
 
 import { useAuth } from '../../context/AuthContext';
 import { usePreferences } from '../../context/PreferencesContext.jsx';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion } from '@/repositories/uiDataRepository';
 import AvatarGenerator from './AvatarGenerator';
 import UserProfileMenu from './UserProfileMenu';
 import AdminPortalSwitcher from '../shared/AppHeader/AdminPortalSwitcher';

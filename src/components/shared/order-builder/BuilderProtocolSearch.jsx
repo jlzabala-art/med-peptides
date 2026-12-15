@@ -4,7 +4,7 @@ import { useAlgoliaSearch } from '../../../hooks/data/useAlgoliaSearch';
 import { Search, Plus, Loader, Stethoscope, Clock, Tag, AlertTriangle, ShieldAlert, Sparkles, User, SlidersHorizontal, Eye, EyeOff, ExternalLink } from 'lucide-react';
 import { getProtocolById } from '../../../services/protocolStorage';
 import { generatePrescriptionLines } from '../../../engine/protocolMath';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 
 export default function BuilderProtocolSearch({ onSelectProtocol }) {

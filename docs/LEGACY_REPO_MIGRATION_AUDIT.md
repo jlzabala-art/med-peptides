@@ -52,3 +52,10 @@ Audit of existing/legacy modules vs. the newly adopted open-source repositories,
 ### Priority 3 (CSS Consolidation)
 6. **Legacy CSS sheets (`mobile.css`, `sections.css`, `publicDesignSystem.css`)**:
    - Incrementally retire duplicated button, spacing, and card rules in favor of `src/styles/gcp-m3-tokens.css` and `src/styles/gcp-primitives.css`.
+
+
+## Fase 5 — Cierre de Adopción (2026-12-15)
+- `GcpCommandPalette` (`cmdk`, atajo `⌘K` / `Ctrl+K`) montado en `src/components/shell/PanelShell.jsx` para navegar entre módulos y abrir Atlas AI en cualquier portal.
+- Último email HTML manual en Next.js API (`/api/payables/[token]/otp/route.js`) migrado a `PayablesOtpEmail` / `renderPayablesOtpEmail` (`@react-email/render`).
+- Adaptador canónico `src/lib/toast.js` sobre `sonner` creado y adoptado en 36 componentes de `shared/`, `doctor/`, `prescription/` y `patient/` (`react-hot-toast` ratchet reducido de `303` → `267`).
+- `Firestore-in-UI` reducido de `36` → `22` archivos mediante `src/repositories/uiDataRepository.js` (ratchet ajustado a `<= 22`).

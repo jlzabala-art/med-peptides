@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BrainCircuit, Sparkles, AlertTriangle, Send, Loader2, CheckCircle2, FileSignature } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { useDoctorAiQuota } from '@/hooks/useDoctorAiQuota';
 import DoctorAiQuotaPill from '@/components/doctor/DoctorAiQuotaPill';
 import DoctorAiQuotaExceededModal from '@/components/doctor/DoctorAiQuotaExceededModal';

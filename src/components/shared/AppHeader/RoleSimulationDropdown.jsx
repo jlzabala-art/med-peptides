@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSimulationStore, ALL_ROLES } from '../../../stores/useSimulationStore';
 import { PRICING_MARKETS, getPricingMarketMeta } from '../../../constants/roles';
 import { Users, ChevronDown, Eye, X, Globe, Share2, Check } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 /**
  * RoleSimulationDropdown

@@ -41,7 +41,7 @@ import {
   serverTimestamp,
   where,
   limit,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db, auth } from '../../firebase';
 import { logAction } from '../../services/auditLogger';
 import { useBulkOrders } from '../../hooks/admin/useBulkOrders';

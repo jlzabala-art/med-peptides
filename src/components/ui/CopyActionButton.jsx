@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Copy, Check } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 /**
  * CopyActionButton — Unified GCP Clipboard Action Button

@@ -43,12 +43,21 @@ export async function POST(request, { params }) {
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_APP_PASS;
     if (gmailUser && gmailPass) {
+      const fallbackHtml = `<p>Your one-time verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>It expires in 10 minutes. If you did not request it, ignore this email.</p>`;
+      let finalHtml = fallbackHtml;
+      try {
+        const { renderPayablesOtpEmail } = await import('@/emails/renderAtlasEmail');
+        const rendered = await renderPayablesOtpEmail({ code, expiresMinutes: 10 });
+        if (rendered?.html) finalHtml = rendered.html;
+      } catch (renderErr) {
+        console.warn('[payables otp] React Email fallback:', renderErr.message);
+      }
       const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user: gmailUser, pass: gmailPass } });
       await transporter.sendMail({
         from: `"Atlas Health Accounting" <${gmailUser}>`,
         to: email,
         subject: 'Your verification code for the payables statement',
-        html: `<p>Your one-time verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>It expires in 10 minutes. If you did not request it, ignore this email.</p>`,
+        html: finalHtml,
       });
     } else {
       console.error('[payables otp] GMAIL_USER / GMAIL_APP_PASS not configured; code not delivered');

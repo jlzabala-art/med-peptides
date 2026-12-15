@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Clock, ArrowUpRight, MessageCircle, Copy } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import DataTable from '../../ui/DataTable';
 import CopyableId from '../../ui/CopyableId';
 

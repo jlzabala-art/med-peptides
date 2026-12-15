@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { RefreshCw, CheckCircle2, MessageSquare, Calendar, AlertTriangle } from '@/lib/icons';
 import { computeRefillSchedule, formatShortDate } from '@/utils/refillSchedule';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 const COUNTRY_DIAL_CODES = [
   { code: '+971', iso: 'AE', flag: '🇦🇪', name: 'UAE', aliases: ['uae', 'ae', 'united arab emirates', 'dubai', 'abu dhabi'] },

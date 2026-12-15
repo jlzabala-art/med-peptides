@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useOfflineQueueStore, useOfflineQueueStatus } from '../../stores/useOfflineQueueStore';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export function OfflineSyncProvider({ children }) {
   const [isOnline, setIsOnline] = useState(

@@ -32,7 +32,7 @@ import { createPrescription, updatePrescription } from '../../../services/prescr
 import { getPharmapolisLabelsForPrescription } from '../../../data/pharmapolisLabelsMap';
 import { createPurchaseOrder } from '../../../repositories/supplierRepository';
 import { PRESCRIPTION_STATUSES } from '../../../schemas/prescriptionSchema';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import notifier from '../../../services/NotificationService';
 
 // ─── Step definitions (full flow) ─────────────────────────────────────────────

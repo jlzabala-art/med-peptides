@@ -6,6 +6,7 @@ import { WelcomeUserEmail } from './WelcomeUserEmail.js';
 import { AdminNewUserAlertEmail } from './AdminNewUserAlertEmail.js';
 import { ClientConfirmationEmail } from './ClientConfirmationEmail.js';
 import { OrderNotificationEmail } from './OrderNotificationEmail.js';
+import { PayablesOtpEmail } from './PayablesOtpEmail.js';
 
 export async function renderPrescriptionStatusEmail(props = {}) {
   const element = React.createElement(PrescriptionStatusEmail, props);
@@ -54,6 +55,15 @@ export async function renderClientConfirmationEmail(props = {}) {
 
 export async function renderOrderNotificationEmail(props = {}) {
   const element = React.createElement(OrderNotificationEmail, props);
+  const [html, text] = await Promise.all([
+    render(element),
+    render(element, { plainText: true }),
+  ]);
+  return { html, text };
+}
+
+export async function renderPayablesOtpEmail(props = {}) {
+  const element = React.createElement(PayablesOtpEmail, props);
   const [html, text] = await Promise.all([
     render(element),
     render(element, { plainText: true }),

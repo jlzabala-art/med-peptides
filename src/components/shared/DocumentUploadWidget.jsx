@@ -12,7 +12,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as fb from '../../firebase';
 const db = fb?.db;
 const storage = fb?.storage;
-import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from '@/repositories/uiDataRepository';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useAuth } from '../../context/AuthContext';
 import notifier from '../../services/NotificationService';

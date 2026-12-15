@@ -17,7 +17,7 @@ import FlaskConical from "lucide-react/dist/esm/icons/flask-conical";
 import X from "lucide-react/dist/esm/icons/x";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, getDocs, doc, updateDoc, limit, startAfter, getCountFromServer, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, getDocs, doc, updateDoc, limit, startAfter, getCountFromServer, orderBy, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 // eslint-disable-next-line no-restricted-imports
 import { db } from '../../firebase';
 import { Card, CardContent } from '../ui/Card';

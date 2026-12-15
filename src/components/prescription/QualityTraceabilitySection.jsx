@@ -16,7 +16,7 @@ import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DataTable from '@/components/ui/DataTable';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 /**
  * QualityTraceabilitySection

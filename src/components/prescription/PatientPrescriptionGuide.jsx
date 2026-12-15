@@ -36,7 +36,7 @@ import { resolveVariantClinicalImage } from '@/utils/clinicalImageResolver';
 import { computeRefillSchedule, formatShortDate } from '@/utils/refillSchedule';
 import COMPOUND_INDEX, { resolveProductId } from '@/data/compoundIndex';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 function localizePatientText(raw, isEs) {
   if (!raw || !isEs) return raw;

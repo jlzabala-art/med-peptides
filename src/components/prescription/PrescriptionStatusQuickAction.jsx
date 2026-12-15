@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Check, ChevronDown, Clock, ShieldCheck, Tag, RotateCcw, AlertCircle, Stethoscope, LogIn, UserPlus, X } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { useAuth } from '@/context/AuthContext';
 
 export const STATUS_TAXONOMY_GROUPS = [

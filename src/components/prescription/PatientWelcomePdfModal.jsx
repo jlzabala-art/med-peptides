@@ -6,7 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Download, X, FileText, CheckCircle2, Calendar, RefreshCw, MessageCircle } from '@/lib/icons';
 import { computeRefillSchedule, formatShortDate } from '@/utils/refillSchedule';
 import { formatLabelDateDmy } from '@/constants/labelDateRules';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 function cleanTreatmentTitle(rawTitle, apis = [], pdfEs = false) {
   const firstApi = Array.isArray(apis) && apis.length > 0 ? apis[0] : null;

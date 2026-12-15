@@ -26,7 +26,7 @@ import AppActionGroup from '../ui/AppActionGroup';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
-import { collection, query, orderBy, getDocs, updateDoc, doc } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, updateDoc, doc } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 import { catalogRepository } from '../../repositories/catalogRepository';
 import { useToast } from '../../hooks/useToast';

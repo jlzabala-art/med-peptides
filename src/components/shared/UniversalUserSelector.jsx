@@ -4,7 +4,7 @@ import { useRoleAccess } from '../../hooks/useRoleAccess';
 import { useAlgoliaSearch } from '../../hooks/data/useAlgoliaSearch';
 import User from "lucide-react/dist/esm/icons/user";
 import { Search, Plus, X, UserPlus, Check, RefreshCw, History } from "lucide-react";
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 /**
  * UniversalUserSelector

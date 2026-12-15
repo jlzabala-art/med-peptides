@@ -37,7 +37,7 @@ import UniversalShareDrawer from '../ui/UniversalShareDrawer';
 import InlineEditableCell from '../ui/InlineEditableCell';
 import { calculateClinicalCompleteness, getProtocolDisplayName } from '../../utils/protocolHelpers';
 import { CANONICAL_PROTOCOL_CATEGORIES } from '../../utils/firestoreModelGuard';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 import MobileProtocolCard from './mobile/MobileProtocolCard';
 import MobileActionSheet from '../ui/MobileActionSheet';

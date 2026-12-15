@@ -14,7 +14,7 @@ import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles';
 import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check';
 import Edit3 from 'lucide-react/dist/esm/icons/edit-3';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { triggerHaptic } from '@/utils/haptics';
 import { FOLLOWUP_SCENARIOS, generatePatientFollowUpMessage } from '@/data/patientFollowUpTemplates';
 

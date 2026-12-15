@@ -6,7 +6,7 @@ import UniversalRecipientCombobox from '@/components/shared/UniversalRecipientCo
 import { useActiveWorkspaceBinding } from '@/hooks/useActiveWorkspaceBinding';
 import { QRCodeSVG } from 'qrcode.react';
 import notifier from '@/services/NotificationService';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { 
   FileText, 
   Copy, 

@@ -14,7 +14,7 @@ import {
   ExternalLink,
   Smartphone
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 export default function DoctorPatientShareModal({
   isOpen,

@@ -16,7 +16,7 @@ import {
   Sparkles,
   Layers
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { normalizeLabelsArray, getLabelDisplayTitle } from '@/utils/labels/labelContract';
 
 /**

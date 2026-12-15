@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { logEntityActivity } from '../../repositories/adminOpsRepository';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { Mail, Phone, MessageCircle, FileText, Send } from '@/lib/icons';
 
 export default function CommunicationHub({ entityId, entityType, entityName, email, phone }) {
