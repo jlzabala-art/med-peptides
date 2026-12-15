@@ -87,7 +87,7 @@ function detectMentionedPenIdsInText(text = '') {
     { id: 'dn-nad-plus', match: /\bnad\+\b/i },
     { id: 'dnlab-pen-ss31', match: /\b(?:ss[-\s]?31|elamipretide)\b/i },
     { id: 'dn-ghk-cu', match: /\bghk[-\s]?cu\b/i },
-    { id: 'dn-glow', match: /\bglow\b/i },
+    { id: 'glow', match: /\bglow\b/i },
     { id: 'dn-klow', match: /\bklow\b/i },
     { id: 'dn-hcg', match: /\bhcg\b/i },
     { id: 'dn-kisspeptin', match: /\bkisspeptin\b/i },

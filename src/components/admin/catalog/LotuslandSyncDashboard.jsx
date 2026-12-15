@@ -95,7 +95,7 @@ const CANONICAL_MAP = {
   'GW501516':                                     'lotusland-gw501516-10mgtablet',
   'MK-677':                                       'lotusland-mk677-12mgtablet',
   'SLU-PP-332':                                   'oDniHVTWA3jgssukDaKp',
-  'GLOW (BPC-157 / TB-500 / GHK)':               'glow-bpc-157-tb-500-ghk-cu',
+  'GLOW (BPC-157 / TB-500 / GHK)':               'glow',
   'KLOW (BPC-157 / TB-500 / GHKCu / KPV)':       'lotusland-klowbpc157tb500ghkcukpv-10mg10mg75mg10mgvial',
   'PT-141':                                       'pt-141',
   'MT2':                                          'o6jpvVugV0gVhpVNk5WX',

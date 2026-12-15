@@ -23,7 +23,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps || npm ci
+        run: (npm ci --legacy-peer-deps || npm ci) && (npm --prefix functions ci --legacy-peer-deps || npm --prefix functions ci)
 
       - name: Run Golden Rules Audit, Unit Tests & Invariants
         run: npm run audit:rules && npm test && npm run test:invariants

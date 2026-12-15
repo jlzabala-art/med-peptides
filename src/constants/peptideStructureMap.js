@@ -211,6 +211,15 @@ export const PEPTIDE_STRUCTURE_MAP = Object.freeze({
     molecularWeight: '1024.18 g/mol',
     sequenceNote: 'Cyclic Melanocortin Heptapeptide Amide',
   },
+  'glow': {
+    name: 'GLOW (BPC-157 / TB-500 / GHK-Cu Triple Blend)',
+    smiles: 'NCC(=O)NC(CC1=CNC=N1)C(=O)NC(CCCCN)C(=O)O.[Cu]',
+    pdbId: null,
+    pubchemCid: 342538,
+    molecularFormula: 'C14H24CuN6O4 (GHK-Cu complex) + BPC-157 + TB-500',
+    molecularWeight: '403.93 g/mol (GHK-Cu) · 1419.53 g/mol (BPC-157) · 4963.44 g/mol (TB-500)',
+    sequenceNote: 'Triple Blend: BPC-157 (10 mg) + TB-500 (10 mg) + GHK-Cu (75 mg)',
+  },
 });
 
 function normalizeKey(value) {
