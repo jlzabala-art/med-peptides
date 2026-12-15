@@ -3,8 +3,7 @@ import { useRouter } from 'next/navigation';
 import React from 'react';
 
 import toast from 'react-hot-toast';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../../../firebase';
+import { listCollectionBounded, updateDocByPath } from '../../../../repositories/uiDataRepository';
 
 import { CatalogService } from '../api/catalog.service';
 import { useCatalogSelectionStore } from '../../../../stores/useCatalogSelectionStore';
@@ -49,9 +48,11 @@ export function useCatalogActionRouter({
 
   const checkItemInTransaction = async (itemId) => {
     try {
-      const q = query(collection(db, 'transactions'), where('itemIds', 'array-contains', itemId));
-      const snap = await getDocs(q);
-      return !snap.empty;
+      const docs = await listCollectionBounded('transactions', {
+        filters: [{ field: 'itemIds', op: 'array-contains', value: itemId }],
+        maxLimit: 1,
+      });
+      return docs.length > 0;
     } catch(e) {
       console.warn("Transaction check failed", e);
       return false;
@@ -144,7 +145,7 @@ export function useCatalogActionRouter({
                     toast.dismiss(t.id);
                     try {
                       // Archive it
-                      await updateDoc(doc(db, 'products', product.id), { status: 'Archived', isArchived: true });
+                      await updateDocByPath(['products', product.id], { status: 'Archived', isArchived: true });
                       toast.success('Product archived successfully');
                     } catch (e) {
                       toast.error('Failed to archive: ' + e.message);

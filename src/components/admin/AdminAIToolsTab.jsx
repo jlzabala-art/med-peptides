@@ -15,9 +15,8 @@ import ImageIcon from "lucide-react/dist/esm/icons/image";
 import GraduationCap from "lucide-react/dist/esm/icons/graduation-cap";
 import FileOutput from "lucide-react/dist/esm/icons/file-output";
 import ShieldAlert from "lucide-react/dist/esm/icons/shield-alert";
-import { getDoc, doc } from 'firebase/firestore';
+import { getDocByPath, setDocByPath } from '../../repositories/uiDataRepository';
 import React, { useState, useEffect } from 'react';
-import { db } from '../../firebase';
 import DataTable from '../ui/DataTable';
 import PageHeader from '../ui/PageHeader';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
@@ -136,9 +135,8 @@ export default function AdminAIToolsTab() {
   async function fetchAgents() {
     setLoading(true);
     try {
-      const snap = await getDoc(doc(db, 'ai_config', 'agents'));
-      if (snap.exists()) {
-        const data = snap.data();
+      const data = await getDocByPath('ai_config', 'agents');
+      if (data) {
         // Ensure all agents have a tools array
         const normalized = {};
         for (const [key, agent] of Object.entries(data)) {
@@ -184,7 +182,7 @@ export default function AdminAIToolsTab() {
   async function handleSave() {
     setSaving(true);
     try {
-      await setDoc(doc(db, 'ai_config', 'agents'), agents, { merge: true });
+      await setDocByPath(['ai_config', 'agents'], agents, { merge: true });
       showToast('Agent toolkit updated successfully');
     } catch (error) {
       console.error('Save failed:', error);

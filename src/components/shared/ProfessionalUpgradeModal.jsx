@@ -1,8 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import { X, Building, CheckCircle, ShieldCheck, Upload, FileText } from '@/lib/icons';
-import { doc, updateDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { updateDocByPath, createDocInCollection } from '../../repositories/uiDataRepository';
 import { useAuth } from '../../context/AuthContext';
 
 export default function ProfessionalUpgradeModal({ isOpen, onClose }) {
@@ -27,29 +26,35 @@ export default function ProfessionalUpgradeModal({ isOpen, onClose }) {
     setStatus('submitting');
 
     try {
-      if (db && user?.uid) {
+      if (user?.uid) {
         // Update user profile status to pending_professional
-        await updateDoc(doc(db, 'users', user.uid), {
-          pendingRole: roleType,
-          organization: clinicName,
-          licenseNumber,
-          verificationStatus: 'pending_review',
-          updatedAt: serverTimestamp()
-        });
+        await updateDocByPath(
+          ['users', user.uid],
+          {
+            pendingRole: roleType,
+            organization: clinicName,
+            licenseNumber,
+            verificationStatus: 'pending_review',
+          },
+          { withUpdatedAt: true }
+        );
 
         // Record verification request
-        await addDoc(collection(db, 'user_verifications'), {
-          uid: user.uid,
-          email: user.email,
-          displayName: user.displayName || clinicName,
-          organization: clinicName,
+        await createDocInCollection(
+          'user_verifications',
+          {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName || clinicName,
+            organization: clinicName,
           roleType,
           licenseNumber,
           country,
           website,
           status: 'pending',
-          createdAt: serverTimestamp()
-        });
+        },
+        { withTimestamps: true }
+        );
       }
 
       setStatus('success');

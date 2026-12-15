@@ -1162,10 +1162,23 @@ function drawFooter(doc, pageNumber, totalPages, protocolId) {
  *
  * @param {Object} protocol - The full protocol data object from Firestore/local.
  */
-export function generateDoctorPdf(protocol) {
+export async function generateDoctorPdf(protocol) {
   if (!protocol) {
     console.error('[doctorPdfGenerator] No protocol data provided.');
     return;
+  }
+
+  const slug = protocol.protocol_slug || protocol.protocol_id || 'protocol';
+  const filename = `atlas-health-${slug}-doctor-review.pdf`;
+
+  try {
+    const React = (await import('react')).default;
+    const { AtlasDoctorProtocolDocument, downloadReactPdfBlob } = await import('../pdf/index.js');
+    const docEl = React.createElement(AtlasDoctorProtocolDocument, { protocol });
+    await downloadReactPdfBlob(docEl, filename);
+    return;
+  } catch (err) {
+    console.warn('[clinicalPdfEngine] React-PDF fallback to jsPDF:', err);
   }
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -1204,8 +1217,6 @@ export function generateDoctorPdf(protocol) {
   }
 
   // ── Filename & preview-first output ─────────────────────────────────────
-  const slug = protocol.protocol_slug || protocol.protocol_id || 'protocol';
-  const filename = `atlas-health-${slug}-doctor-review.pdf`;
   previewOrSavePdf(doc, filename, {
     title: `${protocol.title || slug} — Clinical Dossier`,
     subtitle: 'Atlas Health Services — Doctor Review Protocol',

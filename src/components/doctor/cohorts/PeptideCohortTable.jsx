@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { listPrescriptionsLimited } from '../../../repositories/prescriptionRepository';
 import DataTable from '../../ui/DataTable';
 import EmptyState from '../../ui/EmptyState';
 import notifier from '../../../services/NotificationService';
@@ -20,13 +19,12 @@ export default function PeptideCohortTable({ doctorId }) {
       setLoading(true);
       try {
         const effectiveDocId = doctorId || 'dr-hanieh-erdmann';
-        const snap = await getDocs(query(collection(db, 'prescriptions'), limit(100)));
+        const docs = await listPrescriptionsLimited(100);
         if (isMounted) {
-          const mapped = snap.docs
-            .map(doc => {
-              const d = doc.data();
+          const mapped = docs
+            .map((d) => {
               return {
-                id: doc.id,
+                id: d.id,
                 ...d,
                 name: d.patientName || d.patient?.name || 'Patient',
                 age: d.patientAge || d.patient?.age || 'N/A',

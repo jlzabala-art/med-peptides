@@ -3,8 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X, Dna, AlertCircle } from 'lucide-react';
-import { doc, updateDoc } from 'firebase/firestore';
-import * as fb from '@/firebase';
+import { updateProduct } from '@/repositories/productRepository';
 import { invalidateGenomicsCache } from '@/services/genomicsCatalogLookup';
 import { getProgramDisplayName } from '@/services/genomicsCatalogLookup';
 
@@ -32,15 +31,9 @@ export default function GenomicsPriorityEditorModal({ isOpen, onClose, product, 
 
   if (!isOpen || !product || !programSlug || !mounted) return null;
 
-  const db = fb?.db;
   const programTitle = getProgramDisplayName(programSlug);
 
   const handleSave = async () => {
-    if (!db) {
-      setError('Database connection not available.');
-      return;
-    }
-
     setIsSaving(true);
     setError(null);
 
@@ -82,8 +75,7 @@ export default function GenomicsPriorityEditorModal({ isOpen, onClose, product, 
         }
       }
 
-      const prodRef = doc(db, 'products', product.id);
-      await updateDoc(prodRef, {
+      await updateProduct(product.id, {
         programs: updatedPrograms,
         tags: updatedTags,
         updatedAt: new Date().toISOString()

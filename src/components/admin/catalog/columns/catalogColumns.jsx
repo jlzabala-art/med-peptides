@@ -6,8 +6,7 @@ import SearchableDropdown from '../../../ui/SearchableDropdown';
 import { formatNumberAdaptive, formatCurrencyAdaptive } from '../../../../utils/formatters';
 import { calculateTotalMg } from '../../../../utils/calculateTotalMg';
 import { PRESENTATION_LABELS } from '../../../../constants/presentationTypes';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../../../firebase';
+import { updateDocByPath } from '../../../../repositories/uiDataRepository';
 
 /**
  * catalogColumns.jsx
@@ -293,12 +292,14 @@ export const buildPeptideColumns = ({
               displayValue={PRESENTATION_LABELS[v.presentation] || v.presentation || ''}
               onChange={async (newVal) => {
                 if (!selectedProduct?.id) return;
-                const ref = doc(db, 'products', selectedProduct.id, 'variants', v.id);
-                await updateDoc(ref, {
-                  presentation:     newVal,
-                  presentationName: PRESENTATION_LABELS[newVal] || newVal,
-                  updatedAt:        new Date().toISOString(),
-                });
+                await updateDocByPath(
+                  ['products', selectedProduct.id, 'variants', v.id],
+                  {
+                    presentation:     newVal,
+                    presentationName: PRESENTATION_LABELS[newVal] || newVal,
+                    updatedAt:        new Date().toISOString(),
+                  }
+                );
               }}
             />
           </div>
@@ -382,12 +383,14 @@ export const buildPeptideColumns = ({
               displayValue={PRESENTATION_LABELS[v.presentation] || v.presentation || ''}
               onChange={async (newVal) => {
                 if (!selectedProduct?.id) return;
-                const ref = doc(db, 'products', selectedProduct.id, 'variants', v.id);
-                await updateDoc(ref, {
-                  presentation:     newVal,
-                  presentationName: PRESENTATION_LABELS[newVal] || newVal,
-                  updatedAt:        new Date().toISOString(),
-                });
+                await updateDocByPath(
+                  ['products', selectedProduct.id, 'variants', v.id],
+                  {
+                    presentation:     newVal,
+                    presentationName: PRESENTATION_LABELS[newVal] || newVal,
+                    updatedAt:        new Date().toISOString(),
+                  }
+                );
               }}
             />
           </div>

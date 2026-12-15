@@ -548,3 +548,33 @@ export function subscribeToPrescriptionById(prescriptionId, onData) {
     }
   );
 }
+
+/**
+ * Fetches a single prescription document by ID.
+ */
+export async function getPrescriptionById(prescriptionId) {
+  if (!db || !prescriptionId) return null;
+  const snap = await getDoc(doc(db, 'prescriptions', String(prescriptionId)));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+/**
+ * Fetches bounded recent prescriptions ordered by createdAt desc.
+ */
+export async function listRecentPrescriptionsLimited(maxLimit = 100) {
+  if (!db) return [];
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 100, 1), 250);
+  const q = query(collection(db, 'prescriptions'), orderBy('createdAt', 'desc'), limit(safeLimit));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Fetches bounded prescriptions (without orderBy index requirement).
+ */
+export async function listPrescriptionsLimited(maxLimit = 100) {
+  if (!db) return [];
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 100, 1), 250);
+  const snap = await getDocs(query(collection(db, 'prescriptions'), limit(safeLimit)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}

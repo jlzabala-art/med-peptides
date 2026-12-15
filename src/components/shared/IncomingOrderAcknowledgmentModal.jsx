@@ -1,15 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-  collection,
-  query,
-  where,
-  onSnapshot,
-  orderBy,
-  limit
-} from 'firebase/firestore';
-import { db } from '@/firebase';
+import { subscribeCollectionBounded } from '@/repositories/uiDataRepository';
 import { useAuth } from '@/context/AuthContext';
 import {
   AlertTriangle,
@@ -57,45 +49,34 @@ export default function IncomingOrderAcknowledgmentModal() {
 
     // Listen in real-time to unacknowledged draft orders
     try {
-      const q = query(
-        collection(db, 'orders'),
-        where('status', '==', 'draft'),
-        where('requiresAcknowledgment', '==', true),
-        where('acknowledged', '==', false),
-        limit(10)
-      );
-
-      unsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          const orders = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data()
-          }));
+      unsubscribe = subscribeCollectionBounded(
+        'orders',
+        {
+          filters: [
+            { field: 'status', op: '==', value: 'draft' },
+            { field: 'requiresAcknowledgment', op: '==', value: true },
+            { field: 'acknowledged', op: '==', value: false },
+          ],
+          maxLimit: 10,
+        },
+        (orders) => {
           setUnacknowledgedOrders(orders);
         },
         (error) => {
-          // If permission is denied, log quietly and do not trigger an uncaught fallback query
           if (error?.code === 'permission-denied') {
             console.warn('[IncomingOrderAcknowledgment] Orders subscription not permitted for current credentials.');
             return;
           }
-
           console.warn('[IncomingOrderAcknowledgment] Snapshot listener fallback:', error);
-          // Fallback query if compound index is building
           try {
-            const fallbackQ = query(
-              collection(db, 'orders'),
-              where('status', '==', 'draft'),
-              limit(20)
-            );
-            fallbackUnsubscribe = onSnapshot(
-              fallbackQ,
-              (fallbackSnap) => {
-                const filtered = fallbackSnap.docs
-                  .map((doc) => ({ id: doc.id, ...doc.data() }))
-                  .filter((o) => o.requiresAcknowledgment && !o.acknowledged);
-                setUnacknowledgedOrders(filtered);
+            fallbackUnsubscribe = subscribeCollectionBounded(
+              'orders',
+              {
+                filters: [{ field: 'status', op: '==', value: 'draft' }],
+                maxLimit: 20,
+              },
+              (docs) => {
+                setUnacknowledgedOrders(docs.filter((o) => o.requiresAcknowledgment && !o.acknowledged));
               },
               (fallbackErr) => {
                 console.warn('[IncomingOrderAcknowledgment] Fallback listener error:', fallbackErr);

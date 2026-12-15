@@ -21,6 +21,7 @@ import {
   query,
   where,
   getDocs,
+  addDoc,
   serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -471,5 +472,14 @@ export const labelsRepository = {
     };
   }
 };
+
+export async function recordCustomsProformaInvoice(payload = {}) {
+  if (!db) return null;
+  const ref = await addDoc(collection(db, 'customs_proforma_invoices'), {
+    ...payload,
+    createdAt: payload.createdAt || new Date().toISOString(),
+  });
+  return ref.id;
+}
 
 export default labelsRepository;

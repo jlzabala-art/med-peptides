@@ -2,17 +2,20 @@
 
 import { useState } from 'react';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getFacetedRowModel,
-  getFacetedUniqueValues,
+  useTable,
+  stockFeatures,
+  createCoreRowModel,
+  createSortedRowModel,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createFacetedRowModel,
+  createFacetedUniqueValues,
+  sortFns,
+  filterFns,
 } from '@tanstack/react-table';
 
 /**
- * useAtlasTableEngine — Canonical @tanstack/react-table v8 engine hook.
+ * useAtlasTableEngine — Canonical @tanstack/react-table v9 engine hook.
  * Provides sorting, global search filtering, faceted column values, row selection,
  * column visibility, and pagination for GCP console tables.
  */
@@ -33,7 +36,8 @@ export function useAtlasTableEngine({
     pageSize: initialPageSize,
   });
 
-  const table = useReactTable({
+  const table = useTable({
+    _features: stockFeatures,
     data,
     columns,
     getRowId,
@@ -52,12 +56,12 @@ export function useAtlasTableEngine({
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getFacetedRowModel: getFacetedRowModel(),
-    getFacetedUniqueValues: getFacetedUniqueValues(),
+    coreRowModel: createCoreRowModel(),
+    sortedRowModel: createSortedRowModel(sortFns),
+    filteredRowModel: createFilteredRowModel(filterFns),
+    paginatedRowModel: createPaginatedRowModel(),
+    facetedRowModel: createFacetedRowModel(),
+    facetedUniqueValues: createFacetedUniqueValues(),
   });
 
   return {

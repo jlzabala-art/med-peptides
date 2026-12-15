@@ -2,7 +2,7 @@
  * repositories/doctorLeadsRepository.js
  * Bounded repository for physician clinical inquiry leads (`doctor_leads`).
  */
-import { collection, getDocs, query, orderBy, limit, updateDoc, doc } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, limit, updateDoc, addDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export async function getDoctorLeads(maxResults = 50) {
@@ -22,4 +22,16 @@ export async function claimDoctorLead(leadId, doctorId = 'current_physician') {
     status: 'contacted',
     assignedDoctorId: doctorId,
   });
+}
+
+export async function submitDoctorLead(payload = {}) {
+  if (!db) return null;
+  const ref = await addDoc(collection(db, 'doctor_leads'), {
+    ...payload,
+    status: payload.status || 'new',
+    assignedDoctorId: payload.assignedDoctorId ?? null,
+    assignedClinicId: payload.assignedClinicId ?? null,
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
 }

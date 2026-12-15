@@ -438,3 +438,249 @@ export function AtlasInvoiceDocument({
     </AtlasPdfDocument>
   );
 }
+
+/**
+ * Declarative EU GMP Batch Picking & Verification Packing List Document
+ */
+export function AtlasPackingListDocument({
+  isEs = false,
+  operatorName = 'Pharmacy Staff',
+  generatedAt = '',
+  patientCount = 0,
+  rows = [],
+}) {
+  const columns = [
+    { key: 'idx', label: '#', flex: 0.4 },
+    { key: 'patient', label: isEs ? 'Paciente' : 'Patient', flex: 1.5 },
+    { key: 'rx', label: 'RX', flex: 0.9 },
+    { key: 'formula', label: isEs ? 'Parte / Fórmula' : 'Part / Formula', flex: 2.2 },
+    { key: 'size', label: isEs ? 'Formato' : 'Size', flex: 0.9 },
+    { key: 'batchBud', label: 'Batch / BUD', flex: 1.3 },
+    { key: 'status', label: isEs ? 'Estado' : 'Status', flex: 0.8 },
+    { key: 'check', label: isEs ? 'Verif.' : 'Check', flex: 0.6 },
+  ];
+
+  return (
+    <AtlasPdfDocument
+      title={isEs ? 'Hoja de Picking y Verificación de Lote' : 'Batch Picking & Verification List'}
+      brandHeader="PHARMAPOLIS  ·  EU GMP BATCH PACKING LIST"
+      documentCode={generatedAt ? `BATCH ${generatedAt.slice(0, 10)}` : ''}
+    >
+      <AtlasPdfHeader
+        eyebrow="PHARMAPOLIS COMPOUNDING OPERATIONS"
+        title={isEs ? 'Hoja de Picking y Verificación de Lote' : 'Batch Picking & Verification List'}
+        subtitle={`${isEs ? 'Generado' : 'Generated'}: ${generatedAt || '—'}  ·  ${isEs ? 'Operador' : 'Operator'}: ${operatorName}  ·  ${isEs ? 'Pacientes' : 'Patients'}: ${patientCount}`}
+      />
+      <AtlasPdfSection title={isEs ? 'Cola de Dispensación' : 'Dispensing Queue'}>
+        <AtlasPdfTable columns={columns} rows={rows} />
+      </AtlasPdfSection>
+    </AtlasPdfDocument>
+  );
+}
+
+/**
+ * Declarative Customs Pack Document (Datasheet or Pro-Forma Invoice)
+ */
+export function AtlasCustomsPackDocument({
+  mode = 'datasheet',
+  title = 'Customs Documentation',
+  subtitle = '',
+  documentCode = '',
+  sections = [],
+  items = [],
+  totals = [],
+}) {
+  return (
+    <AtlasPdfDocument
+      title={title}
+      brandHeader={`ATLAS HEALTH SERVICES  ·  ${mode === 'proforma' ? 'PRO-FORMA INVOICE' : 'CUSTOMS DATASHEET'}`}
+      documentCode={documentCode}
+    >
+      <AtlasPdfHeader
+        eyebrow={mode === 'proforma' ? 'CUSTOMS CLEARANCE · PRO-FORMA INVOICE' : 'CUSTOMS PRODUCT DATASHEET'}
+        title={title}
+        subtitle={subtitle}
+      />
+      {sections.map((sec, idx) => (
+        <AtlasPdfSection key={idx} title={sec.title} wrap={false}>
+          <AtlasPdfTable
+            columns={[
+              { key: 'field', label: 'Field', flex: 1.2 },
+              { key: 'value', label: 'Specification', flex: 3 },
+            ]}
+            rows={sec.rows || []}
+          />
+        </AtlasPdfSection>
+      ))}
+      {items.length > 0 && (
+        <AtlasPdfSection title="Shipment Line Items">
+          <AtlasPdfTable
+            columns={[
+              { key: 'description', label: 'Description', flex: 3 },
+              { key: 'qty', label: 'Qty', flex: 0.6 },
+              { key: 'unitPrice', label: 'Unit', flex: 1 },
+              { key: 'total', label: 'Total', flex: 1 },
+            ]}
+            rows={items}
+          />
+        </AtlasPdfSection>
+      )}
+      {totals.length > 0 && <AtlasPdfCallout title="Declaration & Totals" items={totals} />}
+    </AtlasPdfDocument>
+  );
+}
+
+/**
+ * Declarative B2B Price Schedule Document
+ */
+export function AtlasPriceScheduleDocument({
+  title = 'Price Schedule',
+  subtitle = 'Official B2B Clinical Price Schedule',
+  documentRef = '',
+  issuedDate = '',
+  tierLabel = '',
+  currency = 'EUR',
+  scopeNote = '',
+  supplier = 'Atlas Verified Network',
+  accountLabel = null,
+  columns = [],
+  rows = [],
+  isGuest = false,
+}) {
+  const summaryItems = [
+    `Currency: ${currency}`,
+    `Catalog Scope: ${scopeNote}`,
+    `Supplier: ${supplier}`,
+  ];
+  if (!isGuest && accountLabel) {
+    summaryItems.push(`Prepared For: ${accountLabel}`);
+  }
+
+  return (
+    <AtlasPdfDocument
+      title={title}
+      brandHeader="ATLAS HEALTH SERVICES  ·  OFFICIAL PRICE SCHEDULE"
+      documentCode={documentRef || issuedDate}
+    >
+      <AtlasPdfHeader
+        eyebrow={`ISSUED ${issuedDate}${tierLabel ? `  ·  ${tierLabel}` : ''}`}
+        title={title}
+        subtitle={subtitle}
+        badges={[currency, scopeNote].filter(Boolean)}
+      />
+      <AtlasPdfCallout title="Schedule Metadata" items={summaryItems} />
+      <AtlasPdfSection title="Formulations & Pricing">
+        <AtlasPdfTable columns={columns} rows={rows} />
+      </AtlasPdfSection>
+    </AtlasPdfDocument>
+  );
+}
+
+/**
+ * Declarative Doctor Clinical Protocol Dossier Document
+ */
+export function AtlasDoctorProtocolDocument({
+  protocol = {},
+}) {
+  const title = protocol.title || protocol.name || protocol.protocol_slug || 'Clinical Protocol';
+  const code = protocol.protocol_id || protocol.metadata?.shortCode || '';
+  const summary = protocol.clinical_summary || protocol.description || protocol.overview || '';
+  const phases = Array.isArray(protocol.phases) ? protocol.phases : [];
+  const compounds = Array.isArray(protocol.compounds)
+    ? protocol.compounds
+    : (Array.isArray(protocol.medications) ? protocol.medications : []);
+
+  const phaseRows = phases.map((ph, idx) => ({
+    phase: ph.name || ph.title || `Phase ${idx + 1}`,
+    duration: ph.duration || (ph.weeks ? `${ph.weeks} weeks` : '—'),
+    goal: ph.goal || ph.objective || ph.notes || '—',
+  }));
+
+  const compoundRows = compounds.map((c) => ({
+    name: c.name || c.productName || c.canonicalName || 'Compound',
+    dose: c.dose || c.dosage || 'Per protocol',
+    route: c.route || 'Subcutaneous',
+  }));
+
+  return (
+    <AtlasPdfDocument
+      title={`${title} — Doctor Review`}
+      brandHeader="ATLAS HEALTH SERVICES  ·  PHYSICIAN CLINICAL DOSSIER"
+      documentCode={code}
+    >
+      <AtlasPdfHeader
+        eyebrow="CLINICAL PROTOCOL DOSSIER"
+        title={title}
+        subtitle={summary || 'Evidence-based clinical protocol framework for licensed physician review.'}
+        badges={[
+          protocol.category || protocol.goal || '',
+          protocol.duration_weeks ? `${protocol.duration_weeks} Weeks` : '',
+        ].filter(Boolean)}
+      />
+
+      {phaseRows.length > 0 && (
+        <AtlasPdfSection title="Protocol Phases">
+          <AtlasPdfTable
+            columns={[
+              { key: 'phase', label: 'Phase', flex: 1.5 },
+              { key: 'duration', label: 'Duration', flex: 1 },
+              { key: 'goal', label: 'Clinical Objective', flex: 2.5 },
+            ]}
+            rows={phaseRows}
+          />
+        </AtlasPdfSection>
+      )}
+
+      {compoundRows.length > 0 && (
+        <AtlasPdfSection title="Formulations & Dosing">
+          <AtlasPdfTable
+            columns={[
+              { key: 'name', label: 'Compound', flex: 2 },
+              { key: 'dose', label: 'Dose / Schedule', flex: 1.8 },
+              { key: 'route', label: 'Route', flex: 1 },
+            ]}
+            rows={compoundRows}
+          />
+        </AtlasPdfSection>
+      )}
+    </AtlasPdfDocument>
+  );
+}
+
+/**
+ * Declarative Patient Welcome & Onboarding Sheet Document
+ */
+export function AtlasPatientWelcomeDocument({
+  patientName = 'Patient',
+  rxCode = '',
+  doctorName = 'Treating Physician',
+  clinicName = 'Atlas Certified Clinic',
+  instructions = [],
+}) {
+  return (
+    <AtlasPdfDocument
+      title={`Welcome Guide · ${rxCode || patientName}`}
+      brandHeader="ATLAS HEALTH SERVICES  ·  PATIENT ONBOARDING"
+      documentCode={rxCode ? `RX ${rxCode}` : ''}
+    >
+      <AtlasPdfHeader
+        eyebrow="PATIENT WELCOME & DISPENSING GUIDE"
+        title={`Hello, ${patientName}`}
+        subtitle={`Prepared by ${doctorName} · ${clinicName}`}
+        badges={rxCode ? [`Rx #${rxCode}`] : []}
+      />
+      <AtlasPdfCallout
+        title="Next Steps & Care Instructions"
+        items={
+          instructions.length > 0
+            ? instructions
+            : [
+                'Review your personalized formulation schedule and storage instructions.',
+                'Follow the prescribed administration timing and cold-chain guidance.',
+                'Contact your treating clinic for any clinical questions or refill requests.',
+              ]
+        }
+      />
+    </AtlasPdfDocument>
+  );
+}

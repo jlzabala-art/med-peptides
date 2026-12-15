@@ -15,9 +15,8 @@
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { getAllRelationships, updateRelationshipStatus } from '../../services/assignmentService';
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { getDocByPath } from '../../repositories/uiDataRepository';
 import notifier from '../../services/NotificationService';
-import { db } from '../../firebase';
 import { RefreshCw, Activity } from '@/lib/icons';
 
 import { MetricCard } from '../ui';
@@ -64,9 +63,8 @@ export default function AdminSupervisionTab({ isSubTab = false, onNavigateToClin
 
       const fetchPromises = missingIds.map(async (id) => {
         try {
-          const snap = await getDoc(doc(db, 'users', id));
-          if (snap.exists()) {
-            const u = snap.data();
+          const u = await getDocByPath('users', id);
+          if (u) {
             map[id] = {
               displayName: u.displayName || u.name || u.email || id,
               email: u.email || '',

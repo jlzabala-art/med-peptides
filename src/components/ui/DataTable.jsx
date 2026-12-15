@@ -17,6 +17,7 @@ import DataTableContextualHeader from './DataTableContextualHeader';
 import StickyBulkActionBar from './StickyBulkActionBar';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePreferences } from '../../context/PreferencesContext';
+import { useAtlasTableEngine } from '@/hooks/useAtlasTableEngine';
 
 export default function DataTable({
   columns,
@@ -131,6 +132,24 @@ export default function DataTable({
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
   const { density = 'comfortable' } = usePreferences?.() || {};
   const isCompact = density === 'compact';
+
+  const tanstackColumns = useMemo(
+    () =>
+      (Array.isArray(columns) ? columns : []).map((col) => ({
+        id: col.key,
+        accessorKey: col.key,
+        header: col.label || col.key,
+        enableSorting: col.sortable !== false,
+      })),
+    [columns]
+  );
+
+  const { setSorting: setTanstackSorting } = useAtlasTableEngine({
+    data: Array.isArray(data) ? data : [],
+    columns: tanstackColumns,
+    initialPageSize: initialRowsPerPage,
+    getRowId: (row) => String(row?.[keyField] ?? ''),
+  });
 
   const [showColMenu, setShowColMenu] = useState(false);
   const [internalAllMatching, setInternalAllMatching] = useState(false);
@@ -403,6 +422,7 @@ export default function DataTable({
       direction = 'desc';
     }
     setSortConfig({ key, direction });
+    setTanstackSorting([{ id: key, desc: direction === 'desc' }]);
   };
 
   const handleSelectAll = (e) => {

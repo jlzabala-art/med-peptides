@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { db } from '../../../firebase';
-
-import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { subscribeCollectionBounded, updateDocByPath } from '../../../repositories/uiDataRepository';
 
 
 
@@ -19,27 +17,24 @@ export default function FinanceEconomics({ dashboardData }) {
   const [marginAlerts, setMarginAlerts] = useState([]);
 
   useEffect(() => {
-    const q = query(
-      collection(db, 'financial_approvals'),
-      where('type', '==', 'margin_risk'),
-      where('status', '==', 'pending')
+    const unsubscribe = subscribeCollectionBounded(
+      'financial_approvals',
+      {
+        filters: [
+          { field: 'type', op: '==', value: 'margin_risk' },
+          { field: 'status', op: '==', value: 'pending' },
+        ],
+        maxLimit: 50,
+      },
+      (alerts) => setMarginAlerts(alerts)
     );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const alerts = [];
-      snapshot.forEach((docSnap) => {
-        alerts.push({ id: docSnap.id, ...docSnap.data() });
-      });
-      setMarginAlerts(alerts);
-    });
 
     return () => unsubscribe();
   }, []);
 
   const handleApprovePriceIncrease = async (alertId) => {
     try {
-      const alertRef = doc(db, 'financial_approvals', alertId);
-      await updateDoc(alertRef, {
+      await updateDocByPath(['financial_approvals', alertId], {
         status: 'approved',
         resolved_at: new Date().toISOString()
       });

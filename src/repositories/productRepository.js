@@ -1185,6 +1185,35 @@ export async function updateVariantPricingFields(productId, variantId, updateDat
   invalidateProductsCache();
 }
 
+/**
+ * Fetches sibling product offers sharing a canonicalKey (bounded).
+ */
+export async function listProductsByCanonicalKey(canonicalKey, maxLimit = 15) {
+  if (!db || !canonicalKey) return [];
+  const q = query(
+    collection(db, 'products'),
+    where('canonicalKey', '==', canonicalKey),
+    limit(Math.min(Math.max(Number(maxLimit) || 15, 1), 50))
+  );
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Fetches bounded products by productType (or all up to maxLimit when 'all').
+ */
+export async function listProductsByProductType(productType = 'all', maxLimit = 150) {
+  if (!db) return [];
+  const colRef = collection(db, 'products');
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 150, 1), 300);
+  const q =
+    !productType || productType === 'all'
+      ? query(colRef, limit(safeLimit))
+      : query(colRef, where('productType', '==', productType), limit(safeLimit));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
 // ── Legacy compatibility shim ─────────────────────────────────────────────────
 // Keeps existing code that imports { productRepository } working.
 

@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { functions, db, storage } from '../../../firebase';
+import { createDocInCollection } from '../../../repositories/uiDataRepository';
+import { functions, storage } from '../../../firebase';
 
 
 
@@ -165,13 +165,17 @@ export default function BaseImportTab({ title, description, context, renderDiffT
       await onSave(finalData);
 
       try {
-        await addDoc(collection(db, 'import_history'), {
-          adminEmail: user?.email || 'Unknown Admin',
-          fileNames: files.map(f => f.name),
-          context: context,
-          itemsCount: finalData.length,
-          timestamp: serverTimestamp()
-        });
+        await createDocInCollection(
+          'import_history',
+          {
+            adminEmail: user?.email || 'Unknown Admin',
+            fileNames: files.map(f => f.name),
+            context: context,
+            itemsCount: finalData.length,
+            timestamp: new Date().toISOString(),
+          },
+          { withTimestamps: true }
+        );
       } catch (e) {
         console.error('Failed to log history', e);
       }

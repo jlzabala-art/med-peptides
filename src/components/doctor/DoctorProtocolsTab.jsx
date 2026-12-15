@@ -11,9 +11,7 @@ import Briefcase from "lucide-react/dist/esm/icons/briefcase";
 import Pill from "lucide-react/dist/esm/icons/pill";
 import Share2 from "lucide-react/dist/esm/icons/share-2";
 import React, { useState, useEffect } from 'react';
-import { collection, addDoc } from 'firebase/firestore';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '../../firebase';
+import { createProtocol } from '../../repositories/protocolRepository';
 
 import Card from '../ui/Card';
 import Spinner from '../ui/Spinner';
@@ -65,7 +63,7 @@ export default function DoctorProtocolsTab({ doctorId }) {
         updated_at: new Date()
       };
       delete clone.id;
-      await addDoc(collection(db, 'protocols'), clone);
+      await createProtocol(clone);
       if (activeTab === 'private') {
         fetchProts('private');
       } else {

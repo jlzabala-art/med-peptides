@@ -32,9 +32,9 @@ import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right';
 import Send from 'lucide-react/dist/esm/icons/send';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { createDocInCollection } from '../../repositories/uiDataRepository';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from '../../firebase';
+import { storage } from '../../firebase';
 
 
 import { RX_STATUS, rxEvent } from '../../config/prescriptionConfig';
@@ -439,8 +439,8 @@ export default function FagronPhysicianWorkspace({ doctorId, doctorMeta }) {
         delivery: { method: 'direct_patient' },
       };
 
-      const docRef = await addDoc(collection(db, 'prescriptions'), rxDoc);
-      setSavedId(docRef.id);
+      const createdId = await createDocInCollection('prescriptions', rxDoc, { withTimestamps: true });
+      setSavedId(createdId);
       setStep(STEP.DONE);
     } catch (e) {
       console.error(e);

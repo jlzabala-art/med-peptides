@@ -9,9 +9,7 @@ import UserPlus from "lucide-react/dist/esm/icons/user-plus";
 import QrCode from "lucide-react/dist/esm/icons/qr-code";
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '../../firebase';
+import { listCollectionBounded, createDocInCollection } from '../../repositories/uiDataRepository';
 
 import { useAuth } from '../../context/AuthContext';
 import Card from '../ui/Card';
@@ -44,13 +42,13 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
     queryKey: ['recommendations', doctorId, selectedPatient],
     queryFn: async () => {
       if (!selectedPatient) return [];
-      const q = query(
-        collection(db, 'recommendations'),
-        where('doctorId', '==', doctorId),
-        where('patientId', '==', selectedPatient)
-      );
-      const snap = await getDocs(q);
-      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const list = await listCollectionBounded('recommendations', {
+        filters: [
+          { field: 'doctorId', op: '==', value: doctorId },
+          { field: 'patientId', op: '==', value: selectedPatient },
+        ],
+        maxLimit: 50,
+      });
       list.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
       return list;
     },
@@ -60,15 +58,18 @@ export default function DoctorRecommendationsTab({ doctorId, doctorMeta, patient
   const mutation = useMutation({
     mutationFn: async (formData) => {
       const peptidesArray = formData.peptides.split(',').map(p => p.trim()).filter(Boolean);
-      await addDoc(collection(db, 'recommendations'), {
-        doctorId,
-        patientId: selectedPatient,
-        userId: selectedPatient,
-        title: formData.title.trim(),
-        peptides: peptidesArray,
-        notes: formData.notes.trim(),
-        createdAt: serverTimestamp(),
-      });
+      await createDocInCollection(
+        'recommendations',
+        {
+          doctorId,
+          patientId: selectedPatient,
+          userId: selectedPatient,
+          title: formData.title.trim(),
+          peptides: peptidesArray,
+          notes: formData.notes.trim(),
+        },
+        { withTimestamps: true }
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['recommendations', doctorId, selectedPatient]);

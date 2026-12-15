@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, getDocs, limit } from 'firebase/firestore';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '../../../firebase';
+import { listCollectionBounded } from '../../../repositories/uiDataRepository';
 import DataTable from '../../ui/DataTable';
 import EmptyState from '../../ui/EmptyState';
 import notifier from '../../../services/NotificationService';
@@ -21,26 +19,25 @@ export default function GenomicsCohortTable({ doctorId }) {
       setLoading(true);
       try {
         const effectiveDocId = doctorId || 'dr-hanieh-erdmann';
-        let snap = await getDocs(query(collection(db, 'genomics_orders'), limit(50)));
+        let docs = await listCollectionBounded('genomics_orders', { maxLimit: 50 });
 
         // Fallback to clinical tests collection if empty
-        if (snap.empty) {
-          snap = await getDocs(query(collection(db, 'clinical_tests'), limit(50)));
+        if (docs.length === 0) {
+          docs = await listCollectionBounded('clinical_tests', { maxLimit: 50 });
         }
 
         if (isMounted) {
-          const mapped = snap.docs
-            .map(doc => {
-              const d = doc.data();
+          const mapped = docs
+            .map((d) => {
               const state = (d.status || d.testState || 'in_lab').toLowerCase();
               return {
-                id: doc.id,
+                id: d.id,
                 ...d,
                 name: d.patientName || d.patient?.name || 'Patient',
                 age: d.patientAge || d.patient?.age || 'N/A',
                 gender: d.patientGender || d.patient?.gender || 'N/A',
                 testType: d.testType || d.name || 'Fagron Precision Genomics',
-                kitId: d.kitId || `FAG-${doc.id.slice(0, 6).toUpperCase()}`,
+                kitId: d.kitId || `FAG-${String(d.id).slice(0, 6).toUpperCase()}`,
                 testStatus: state === 'ready' || state === 'completed' ? 'Report Ready (PDF)' : 'Lab Processing',
                 testState: state === 'ready' || state === 'completed' ? 'ready' : 'in_lab',
                 snpProfile: Array.isArray(d.snpProfile) ? d.snpProfile : (d.snps ? [d.snps] : ['Profile Analyzed']),

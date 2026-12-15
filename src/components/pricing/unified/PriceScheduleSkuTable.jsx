@@ -269,12 +269,12 @@ export default function PriceScheduleSkuTable({
   }, [filtered, selectedIds, effectiveTier, group.currency, group.id, priceFor]);
 
   // Export PDF (Preview first, then print/download)
-  const handleExportPdf = useCallback((onlySelected = false) => {
+  const handleExportPdf = useCallback(async (onlySelected = false) => {
     const targetRows = onlySelected && selectedIds.length
       ? filtered.filter((p) => selectedIds.includes(p.id))
       : filtered;
 
-    const blob = exportPriceSchedulePdf({
+    const blob = await exportPriceSchedulePdf({
       group,
       products: targetRows,
       tier: effectiveTier,

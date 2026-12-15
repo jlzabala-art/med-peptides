@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, getDocs, limit, onSnapshot } from 'firebase/firestore';
-import * as fb from '../../firebase';
-const db = fb?.db;
+import { subscribeCollectionBounded } from '../../repositories/uiDataRepository';
 
 
 
@@ -45,36 +43,23 @@ export default function UniversalTimeline({ entityId = null, entityType = null, 
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let q;
-    const activitiesRef = collection(db, 'activities');
-
-    if (entityId) {
-      q = query(
-        activitiesRef, 
-        where('relatedEntityId', '==', entityId),
-        orderBy('createdAt', 'desc'),
-        limit(maxItems)
-      );
-    } else {
-      // Global Timeline
-      q = query(
-        activitiesRef,
-        orderBy('createdAt', 'desc'),
-        limit(maxItems)
-      );
-    }
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedEvents = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      setEvents(fetchedEvents);
-      setLoading(false);
-    }, (err) => {
-      console.error("Error fetching timeline:", err);
-      setLoading(false);
-    });
+    const unsubscribe = subscribeCollectionBounded(
+      'activities',
+      {
+        filters: entityId ? [{ field: 'relatedEntityId', op: '==', value: entityId }] : [],
+        orderByField: 'createdAt',
+        orderDir: 'desc',
+        maxLimit: maxItems,
+      },
+      (fetchedEvents) => {
+        setEvents(fetchedEvents);
+        setLoading(false);
+      },
+      (err) => {
+        console.error("Error fetching timeline:", err);
+        setLoading(false);
+      }
+    );
 
     return () => unsubscribe();
   }, [entityId, maxItems]);

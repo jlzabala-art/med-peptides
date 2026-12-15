@@ -193,7 +193,7 @@ console.log(`Raw <table> (non-PDF)    : ${rawTables.length} (inventory)`);
 console.log(`Client-root page.jsx     : ${clientRootPages.length} (inventory)`);
 
 // 6. Enforced Firestore-in-UI Ratchet (Golden Rule #2)
-const MAX_FIRESTORE_UI_IMPORTS = 124;
+const MAX_FIRESTORE_UI_IMPORTS = 49;
 const firestoreUiImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => (rel.startsWith('src/components/') || rel.startsWith('src/templates/')))

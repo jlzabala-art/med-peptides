@@ -2,8 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { getDocByPath, setDocByPath } from '@/repositories/uiDataRepository';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import {
   PDFME_PRESET_TEMPLATES,
@@ -36,9 +35,9 @@ export default function PdfmeLabelDesignerDrawer({ isOpen, onClose }) {
 
         // Check Firestore for saved custom template override
         try {
-          const snap = await getDoc(doc(db, 'label_templates', selectedId));
-          if (snap.exists() && snap.data()?.template) {
-            initialTemplate = snap.data().template;
+          const data = await getDocByPath('label_templates', selectedId);
+          if (data?.template) {
+            initialTemplate = data.template;
           }
         } catch {
           // Non-blocking: fall back to canonical preset
@@ -96,15 +95,14 @@ export default function PdfmeLabelDesignerDrawer({ isOpen, onClose }) {
     setIsSaving(true);
     try {
       const currentTemplate = designerRef.current.getTemplate();
-      await setDoc(
-        doc(db, 'label_templates', selectedId),
+      await setDocByPath(
+        ['label_templates', selectedId],
         {
           id: selectedId,
           name: activePreset.name,
           template: currentTemplate,
-          updatedAt: serverTimestamp(),
         },
-        { merge: true }
+        { merge: true, withUpdatedAt: true }
       );
       toast.success(`Saved template "${activePreset.name}" to Firestore`);
     } catch (err) {

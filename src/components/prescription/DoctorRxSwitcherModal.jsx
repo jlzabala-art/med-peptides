@@ -20,8 +20,6 @@ import {
   Sparkles,
   RefreshCw
 } from 'lucide-react';
-import { db } from '@/firebase';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { triggerHaptic } from '@/utils/haptics';
 import { toast } from 'react-hot-toast';
 

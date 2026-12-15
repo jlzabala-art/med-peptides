@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, getDocs, limit, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { listCollectionBounded, createDocInCollection } from '../../repositories/uiDataRepository';
 import { useRoleAccess } from '../../hooks/useRoleAccess';
 import { useAlgoliaSearch } from '../../hooks/data/useAlgoliaSearch';
 import User from "lucide-react/dist/esm/icons/user";
@@ -51,30 +50,26 @@ export default function UniversalUserSelector({
     const fetchTargets = async () => {
       setLoading(true);
       try {
-        const usersRef = collection(db, 'users');
-        let q;
-        
+        let filter = null;
         if (roleFilter === 'patient') {
-           if (is('admin')) {
-             q = query(usersRef, where('role', '==', 'patient'), limit(50));
-           } else {
-             q = query(usersRef, where('assignedDoctorId', '==', currentUserId), limit(50));
-           }
+          filter = is('admin')
+            ? { field: 'role', op: '==', value: 'patient' }
+            : { field: 'assignedDoctorId', op: '==', value: currentUserId };
         } else if (roleFilter === 'clinic') {
-           if (is('admin')) {
-             q = query(usersRef, where('role', '==', 'clinic'), limit(50));
-           } else {
-             q = query(usersRef, where('assignedAccountManagerId', '==', currentUserId), limit(50));
-           }
+          filter = is('admin')
+            ? { field: 'role', op: '==', value: 'clinic' }
+            : { field: 'assignedAccountManagerId', op: '==', value: currentUserId };
         } else {
-           // For doctors, wholesalers, etc. - fetch latest 50 globally
-           q = query(usersRef, where('role', '==', roleFilter), limit(50));
+          filter = { field: 'role', op: '==', value: roleFilter };
         }
 
-        if (q) {
-          const snap = await getDocs(q);
+        if (filter) {
+          const docs = await listCollectionBounded('users', {
+            filters: [filter],
+            maxLimit: 50,
+          });
           if (active) {
-            setTargets(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            setTargets(docs);
           }
         }
       } catch (err) {
@@ -132,11 +127,10 @@ export default function UniversalUserSelector({
         role: roleFilter,
         status: 'active',
         assignedDoctorId: currentUserId || null,
-        createdAt: serverTimestamp(),
       };
       
-      const docRef = await addDoc(collection(db, 'users'), newUserPayload);
-      const createdObj = { id: docRef.id, ...newUserPayload };
+      const createdId = await createDocInCollection('users', newUserPayload, { withTimestamps: true });
+      const createdObj = { id: createdId, ...newUserPayload };
       
       // Update local cache
       setTargets(prev => [createdObj, ...prev]);

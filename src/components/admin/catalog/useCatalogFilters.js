@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
 import Fuse from 'fuse.js';
 import { useAuth } from '../../../context/AuthContext';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { getDocByPath, setDocByPath } from '../../../repositories/uiDataRepository';
 
 
 const DEFAULT_ROWS_PER_PAGE = 20;
@@ -62,9 +61,8 @@ export function useCatalogFilters(items = []) {
     if (user?.uid) {
       const loadViews = async () => {
         try {
-          const snapshot = await getDoc(doc(db, `users/${user.uid}/catalogViews/custom`));
-          if (snapshot.exists() && isMounted) {
-            const data = snapshot.data();
+          const data = await getDocByPath('users', user.uid, 'catalogViews', 'custom');
+          if (data && isMounted) {
             if (data.views) {
               setSavedViews([...PRESET_VIEWS, ...data.views]);
             }
@@ -87,8 +85,8 @@ export function useCatalogFilters(items = []) {
   const handleActiveViewChange = async (viewId) => {
     applyView(viewId);
     if (user?.uid) {
-      await setDoc(
-        doc(db, `users/${user.uid}/catalogViews/custom`),
+      await setDocByPath(
+        ['users', user.uid, 'catalogViews', 'custom'],
         { activeViewId: viewId },
         { merge: true }
       );

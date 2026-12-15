@@ -11,8 +11,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { DataTable } from '../../../ui';
 import { calculateVariantHealthScore } from '../useVariantHealthScore';
 import { useAuth } from '../../../../context/AuthContext';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../../../../firebase';
+import { getDocByPath, setDocByPath } from '../../../../repositories/uiDataRepository';
 
 import AppActionGroup from '../../../ui/AppActionGroup';
 import UnifiedItemWorkspaceDrawer from './UnifiedItemWorkspaceDrawer';
@@ -435,16 +434,11 @@ export default function CatalogTableView({
   useEffect(() => {
     let isMounted = true;
     if (user?.uid) {
-      getDoc(doc(db, `users/${user.uid}/views/catalogProducts_items`))
-        .then((snapshot) => {
+      getDocByPath('users', user.uid, 'views', 'catalogProducts_items')
+        .then((data) => {
           if (!isMounted) return;
-          if (snapshot.exists()) {
-            const data = snapshot.data();
-            if (data.visibleColumns) {
-              setVisibleColumns(data.visibleColumns);
-            } else {
-              setVisibleColumns(columns.map((c) => c.key));
-            }
+          if (data?.visibleColumns) {
+            setVisibleColumns(data.visibleColumns);
           } else {
             setVisibleColumns(columns.map((c) => c.key));
           }
@@ -468,8 +462,8 @@ export default function CatalogTableView({
     const newCols = isVisible ? [...currentCols, key] : currentCols.filter((c) => c !== key);
     setVisibleColumns(newCols);
     if (user?.uid) {
-      await setDoc(
-        doc(db, `users/${user.uid}/views/catalogProducts_items`),
+      await setDocByPath(
+        ['users', user.uid, 'views', 'catalogProducts_items'],
         { visibleColumns: newCols },
         { merge: true }
       );

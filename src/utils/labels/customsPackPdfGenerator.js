@@ -36,13 +36,59 @@ export function buildDefaultProFormaNumber(date = new Date(), seq = 1) {
  * 1. Generates the Customs Product Datasheet PDF (one clean numbered table per item).
  */
 export async function generateCustomsDatasheetPdf(items = [], options = {}) {
+  const list = Array.isArray(items) && items.length > 0 ? items : [{}];
+  const fileName = options.fileName || `Customs_Datasheet_${options.rxCode || 'Shipment'}.pdf`;
+
+  try {
+    const React = (await import('react')).default;
+    const { AtlasCustomsPackDocument, downloadReactPdfBlob } = await import('../../pdf/index.js');
+    const sections = list.map((item, idx) => {
+      const title = item.shortTitle || item.shippingTitle || item.name || `Item ${idx + 1}`;
+      const fullProductName =
+        item.fullProductName ||
+        item.shippingTitle ||
+        `${title}${item.volume ? ` — ${item.volume}` : ''}`;
+      const manufacturer =
+        item.manufacturer ||
+        'Pharmapolis Compounding Pharmacy, 1A Arhimandrit Evlogi Street, 4013 Plovdiv, Bulgaria';
+      const ingredients =
+        item.ingredients ||
+        'Aqua (Water), Glycerin, Caprylic/Capric Triglyceride, Glyceryl Stearate, Butyrospermum Parkii (Shea) Butter, Dimethicone, Tocopherol (Vitamin E), Ethylhexylglycerin. (Alcohol-Free)';
+      const directions =
+        item.directions || 'Apply as directed topically to clean, dry skin.';
+      const storage =
+        item.storage || 'Protect from direct light and moisture.';
+
+      return {
+        title: `${idx + 1}. ${title}`,
+        rows: [
+          { field: 'Product Name', value: fullProductName },
+          { field: 'Manufacturer', value: manufacturer },
+          { field: 'Ingredients', value: ingredients },
+          { field: 'Directions / Posology', value: `${directions} · Storage: ${storage}` },
+        ],
+      };
+    });
+
+    const docEl = React.createElement(AtlasCustomsPackDocument, {
+      mode: 'datasheet',
+      title: `Customs Product Datasheet${options.rxCode ? ` · #${options.rxCode}` : ''}`,
+      subtitle: `${list.length} item${list.length === 1 ? '' : 's'} · Personal Use / Customs Clearance`,
+      documentCode: options.rxCode ? `RX ${options.rxCode}` : '',
+      sections,
+    });
+    await downloadReactPdfBlob(docEl, fileName);
+    return fileName;
+  } catch (err) {
+    console.warn('[generateCustomsDatasheetPdf] React-PDF fallback to jsPDF:', err);
+  }
+
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
   ]);
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const list = Array.isArray(items) && items.length > 0 ? items : [{}];
   let cursorY = 18;
 
   list.forEach((item, idx) => {
@@ -103,7 +149,6 @@ export async function generateCustomsDatasheetPdf(items = [], options = {}) {
     cursorY = (doc.lastAutoTable?.finalY || cursorY + 60) + 12;
   });
 
-  const fileName = options.fileName || `Customs_Datasheet_${options.rxCode || 'Shipment'}.pdf`;
   doc.save(fileName);
   return fileName;
 }

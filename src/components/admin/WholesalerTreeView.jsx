@@ -10,8 +10,7 @@ import ArrowRight from "lucide-react/dist/esm/icons/arrow-right";
 import X from "lucide-react/dist/esm/icons/x";
 import ShieldAlert from "lucide-react/dist/esm/icons/shield-alert";
 import React, { useState } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { updateDocByPath } from '../../repositories/uiDataRepository';
 
 
 
@@ -81,8 +80,7 @@ export default function WholesalerTreeView({ wholesalers = [], onUpdate }) {
     }
 
     try {
-      const userRef = doc(db, 'users', draggedNodeId);
-      await updateDoc(userRef, {
+      await updateDocByPath(['users', draggedNodeId], {
         parentWholesalerId: targetParentId || null,
       });
       if (onUpdate) onUpdate();
@@ -98,8 +96,7 @@ export default function WholesalerTreeView({ wholesalers = [], onUpdate }) {
     if (!editingNode) return;
     setSavingMargin(true);
     try {
-      const userRef = doc(db, 'users', editingNode.id);
-      await updateDoc(userRef, {
+      await updateDocByPath(['users', editingNode.id], {
         marginRules: {
           marginShare: parseFloat(marginShare || 0),
           subMarginShare: parseFloat(subMarginShare || 0),

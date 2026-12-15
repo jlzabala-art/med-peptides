@@ -3,9 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Loader2, Plus, ScanLine, Package } from '@/lib/icons';
 import { searchAlgolia } from '../../../../services/algoliaSearch';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
-import * as fb from '../../../../firebase';
-const db = fb?.db;
+import { getDocByPath, listCollectionBounded } from '../../../../repositories/uiDataRepository';
 import notifier from '../../../../services/NotificationService';
 
 export default function AlgoliaProductPicker({ onProductSelect }) {
@@ -59,22 +57,16 @@ export default function AlgoliaProductPicker({ onProductSelect }) {
     setIsLoading(true);
     setResults([]);
     try {
-      // Direct Firestore query by ID or SKU
-      const productsRef = collection(db, 'products');
-      // Search by ID exact match
-      const qId = query(productsRef, where('__name__', '==', queryTerm.trim()));
-      const snapId = await getDocs(qId);
-      
+      // Direct Firestore query by ID or SKU via repository
       let found = [];
-      if (!snapId.empty) {
-        found = snapId.docs.map(d => ({ id: d.id, ...d.data() }));
+      const byId = await getDocByPath('products', queryTerm.trim());
+      if (byId) {
+        found = [byId];
       } else {
-        // Fallback to SKU exact match
-        const qSku = query(productsRef, where('sku', '==', queryTerm.trim().toUpperCase()), limit(1));
-        const snapSku = await getDocs(qSku);
-        if (!snapSku.empty) {
-          found = snapSku.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
+        found = await listCollectionBounded('products', {
+          filters: [{ field: 'sku', op: '==', value: queryTerm.trim().toUpperCase() }],
+          maxLimit: 1,
+        });
       }
 
       if (found.length > 0) {

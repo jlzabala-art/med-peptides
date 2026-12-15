@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import * as fb from '../firebase';
-const db = fb?.db;
+import { updateDocByPath } from '../repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import DoctorNav from '../components/doctor/DoctorNav';
 import styles from './DoctorProfile.module.css';
@@ -42,8 +40,7 @@ export default function DoctorProfile() {
     setSaving(true);
     setMessage('');
     try {
-      const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, {
+      await updateDocByPath(['users', user.uid], {
         name: formData.name,
         specialty: formData.specialty,
         avatar: formData.avatar,

@@ -24,9 +24,7 @@ import FileText from "lucide-react/dist/esm/icons/file-text";
 import CheckCircle2 from "lucide-react/dist/esm/icons/check-circle-2";
 import AppActionGroup from '../ui/AppActionGroup';
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '../../firebase';
+import { listCollectionBounded, updateDocByPath, deleteDocByPath } from '../../repositories/uiDataRepository';
 import DataTable from '../ui/DataTable';
 import { StatusChip, CopyableId, MetricCard } from '../ui';
 import TooltipWrapper from '../ui/TooltipWrapper';
@@ -116,10 +114,10 @@ export default function AdminAccountManagersTab() {
     let isMounted = true;
     async function loadWholesalers() {
       try {
-        const wsSnap = await getDocs(collection(db, 'wholesellers'));
+        const wsDocs = await listCollectionBounded('wholesellers', { maxLimit: 150 });
         const wsMap = {};
-        wsSnap.docs.forEach((d) => {
-          wsMap[d.id] = d.data().companyName || d.data().name || 'Unnamed Org';
+        wsDocs.forEach((d) => {
+          wsMap[d.id] = d.companyName || d.name || 'Unnamed Org';
         });
         if (isMounted) setWholesellers(wsMap);
       } catch (e) {
@@ -136,7 +134,7 @@ export default function AdminAccountManagersTab() {
 
   async function handleUpdate(id, data) {
     try {
-      await updateDoc(doc(db, 'users', id), data);
+      await updateDocByPath(['users', id], data);
       refreshManagers();
       toast.success('Manager updated');
     } catch (err) {
@@ -148,7 +146,7 @@ export default function AdminAccountManagersTab() {
   async function handleDelete(id) {
     notifier.confirmCritical('Are you sure you want to delete this manager?', async () => {
       try {
-        await deleteDoc(doc(db, 'users', id));
+        await deleteDocByPath('users', id);
         refreshManagers();
         toast.success('Manager deleted');
       } catch (err) {

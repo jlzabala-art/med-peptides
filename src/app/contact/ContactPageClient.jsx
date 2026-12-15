@@ -3,12 +3,22 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { Mail, Building2, Stethoscope, Sparkles, ArrowRight, CheckCircle2 } from '@/lib/icons';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import ContextualPublicFooter from '@/components/shared/ContextualPublicFooter';
 import PageHeader from '@/components/ui/PageHeader';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
+import { canonicalFormResolver } from '@/schemas/firestoreConverters';
+
+const contactFormSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.string().trim().email(),
+  organization: z.string().optional().default(''),
+  message: z.string().trim().min(1),
+});
 
 export default function ContactPageClient() {
   const [lang, setLang] = useSyncedLanguage();
@@ -18,19 +28,20 @@ export default function ContactPageClient() {
   const [inquiryType, setInquiryType] = useState(
     ['supplier', 'clinic', 'patient'].includes(initialType) ? initialType : 'clinic'
   );
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [organization, setOrganization] = useState('');
-  const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) {
-      toast.error(isEs ? 'Completa nombre, email y mensaje.' : 'Please complete name, email, and message.');
-      return;
-    }
+  const { register, handleSubmit: rhfHandleSubmit } = useForm({
+    resolver: canonicalFormResolver(contactFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      organization: '',
+      message: '',
+    },
+  });
+
+  const onValidSubmit = async (values) => {
     setSubmitting(true);
     try {
       const res = await fetch('/api/contact', {
@@ -38,10 +49,10 @@ export default function ContactPageClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: inquiryType,
-          name: name.trim(),
-          email: email.trim(),
-          organization: organization.trim(),
-          message: message.trim(),
+          name: values.name,
+          email: values.email,
+          organization: values.organization || '',
+          message: values.message,
           source: 'contact_page',
         }),
       });
@@ -57,6 +68,10 @@ export default function ContactPageClient() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const onInvalidSubmit = () => {
+    toast.error(isEs ? 'Completa nombre, email y mensaje.' : 'Please complete name, email, and message.');
   };
 
   const tracks = [
@@ -131,7 +146,7 @@ export default function ContactPageClient() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={rhfHandleSubmit(onValidSubmit, onInvalidSubmit)} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {tracks.map((t) => {
                   const Icon = t.icon;
@@ -168,9 +183,7 @@ export default function ContactPageClient() {
                   <span>{isEs ? 'Nombre completo *' : 'Full name *'}</span>
                   <input
                     type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    {...register('name')}
                     placeholder={isEs ? 'Dr. / Nombre' : 'Dr. / Full Name'}
                     style={{ minHeight: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid #dadce0', fontSize: '0.88rem' }}
                   />
@@ -179,9 +192,7 @@ export default function ContactPageClient() {
                   <span>{isEs ? 'Correo electrónico *' : 'Email address *'}</span>
                   <input
                     type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    {...register('email')}
                     placeholder="name@organization.com"
                     style={{ minHeight: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid #dadce0', fontSize: '0.88rem' }}
                   />
@@ -192,8 +203,7 @@ export default function ContactPageClient() {
                 <span>{isEs ? 'Clínica / Empresa (opcional)' : 'Clinic / Organization (optional)'}</span>
                 <input
                   type="text"
-                  value={organization}
-                  onChange={(e) => setOrganization(e.target.value)}
+                  {...register('organization')}
                   placeholder={isEs ? 'Nombre de clínica, farmacia o proveedor' : 'Clinic, pharmacy, or supplier name'}
                   style={{ minHeight: '42px', padding: '0 12px', borderRadius: '8px', border: '1px solid #dadce0', fontSize: '0.88rem' }}
                 />
@@ -202,10 +212,8 @@ export default function ContactPageClient() {
               <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '0.8rem', fontWeight: 600, color: '#3c4043' }}>
                 <span>{isEs ? 'Mensaje *' : 'Message *'}</span>
                 <textarea
-                  required
                   rows={4}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  {...register('message')}
                   placeholder={isEs ? 'Cuéntanos en qué podemos ayudarte...' : 'Tell us how we can help...'}
                   style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #dadce0', fontSize: '0.88rem', resize: 'vertical' }}
                 />

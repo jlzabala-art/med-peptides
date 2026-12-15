@@ -1,54 +1,72 @@
 "use client";
 import React, { useState } from 'react';
-import { X, ShieldCheck, Stethoscope, CheckCircle, ArrowRight } from '@/lib/icons';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { X, ShieldCheck, Stethoscope, CheckCircle } from '@/lib/icons';
+import { submitDoctorLead } from '@/repositories/doctorLeadsRepository';
+import { canonicalFormResolver } from '@/schemas/firestoreConverters';
 import InternationalPhoneInput from '@/components/ui/InternationalPhoneInput';
 
+const medicalSupervisionSchema = z.object({
+  fullName: z.string().trim().min(1, 'Please provide your name and email address.'),
+  email: z.string().trim().email('Please provide a valid email address.'),
+  phone: z.string().optional().default(''),
+  cityCountry: z.string().optional().default(''),
+  notes: z.string().optional().default(''),
+});
+
 export default function MedicalSupervisionModal({ isOpen, onClose, itemName, itemType = 'protocol' }) {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [cityCountry, setCityCountry] = useState('');
-  const [notes, setNotes] = useState('');
   const [status, setStatus] = useState('idle'); // idle | submitting | success | error
-  const [errorMsg, setErrorMsg] = useState('');
+  const [submitError, setSubmitError] = useState('');
+
+  const {
+    register,
+    handleSubmit: rhfHandleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm({
+    resolver: canonicalFormResolver(medicalSupervisionSchema),
+    defaultValues: {
+      fullName: '',
+      email: '',
+      phone: '',
+      cityCountry: '',
+      notes: '',
+    },
+  });
+
+  const phone = watch('phone');
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!email || !fullName) {
-      setErrorMsg('Please provide your name and email address.');
-      return;
-    }
-    setErrorMsg('');
+  const onValidSubmit = async (values) => {
+    setSubmitError('');
     setStatus('submitting');
 
     try {
-      if (db) {
-        await addDoc(collection(db, 'doctor_leads'), {
-          fullName,
-          email,
-          phone,
-          cityCountry,
-          notes,
-          sourceItemName: itemName || 'General Consultation',
-          sourceItemType: itemType,
-          status: 'new',
-          assignedDoctorId: null,
-          assignedClinicId: null,
-          createdAt: serverTimestamp()
-        });
-      }
+      await submitDoctorLead({
+        fullName: values.fullName,
+        email: values.email,
+        phone: values.phone || '',
+        cityCountry: values.cityCountry || '',
+        notes: values.notes || '',
+        sourceItemName: itemName || 'General Consultation',
+        sourceItemType: itemType,
+      });
 
       setStatus('success');
     } catch (err) {
       console.error('[DoctorLead] Error submitting lead:', err);
       setStatus('error');
-      setErrorMsg('Could not submit your request. Please try again or contact support.');
+      setSubmitError('Could not submit your request. Please try again or contact support.');
     }
   };
+
+  const errorMsg =
+    errors.fullName?.message ||
+    errors.email?.message ||
+    submitError;
 
   return (
     <div 
@@ -118,16 +136,14 @@ export default function MedicalSupervisionModal({ isOpen, onClose, itemName, ite
               Connect with a licensed clinician specialized in peptide therapy for {itemName ? <strong>{itemName}</strong> : 'your protocol'}.
             </p>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={rhfHandleSubmit(onValidSubmit)} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.35rem' }}>
                   Full Name *
                 </label>
                 <input
                   type="text"
-                  required
-                  value={fullName}
-                  onChange={e => setFullName(e.target.value)}
+                  {...register('fullName')}
                   placeholder="e.g. Carlos Mendez / Jane Doe"
                   className="msm-input"
                 />
@@ -140,9 +156,7 @@ export default function MedicalSupervisionModal({ isOpen, onClose, itemName, ite
                   </label>
                   <input
                     type="email"
-                    required
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
+                    {...register('email')}
                     placeholder="name@domain.com"
                     className="msm-input"
                   />
@@ -153,7 +167,7 @@ export default function MedicalSupervisionModal({ isOpen, onClose, itemName, ite
                   </label>
                   <InternationalPhoneInput
                     value={phone}
-                    onChange={(val) => setPhone(val)}
+                    onChange={(val) => setValue('phone', val || '', { shouldDirty: true })}
                     placeholder="612 34 56 78"
                   />
                 </div>
@@ -165,8 +179,7 @@ export default function MedicalSupervisionModal({ isOpen, onClose, itemName, ite
                 </label>
                 <input
                   type="text"
-                  value={cityCountry}
-                  onChange={e => setCityCountry(e.target.value)}
+                  {...register('cityCountry')}
                   placeholder="e.g. Madrid, Spain / Miami, USA"
                   className="msm-input"
                 />
@@ -178,8 +191,7 @@ export default function MedicalSupervisionModal({ isOpen, onClose, itemName, ite
                 </label>
                 <textarea
                   rows={3}
-                  value={notes}
-                  onChange={e => setNotes(e.target.value)}
+                  {...register('notes')}
                   placeholder="Briefly describe your objectives or questions for the doctor..."
                   className="msm-input msm-textarea"
                 />

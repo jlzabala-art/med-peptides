@@ -7,8 +7,7 @@ import XCircle from 'lucide-react/dist/esm/icons/x-circle';
 import ExternalLink from 'lucide-react/dist/esm/icons/external-link';
 import MessageCircle from 'lucide-react/dist/esm/icons/message-circle';
 import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { subscribeCollectionBounded } from '@/repositories/uiDataRepository';
 import DataTable from '@/components/ui/DataTable';
 import { Card } from '@/components/ui/Card';
 import toast from 'react-hot-toast';
@@ -20,18 +19,10 @@ export default function AdminDoctorClaimsSection({ highlightClaimId = null }) {
 
   useEffect(() => {
     // Listen to pending doctor claims in Firestore
-    const q = query(
-      collection(db, 'doctor_claims'),
-      where('status', '==', 'pending')
-    );
-
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const items = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data()
-        }));
+    const unsubscribe = subscribeCollectionBounded(
+      'doctor_claims',
+      { filters: [{ field: 'status', op: '==', value: 'pending' }], maxLimit: 50 },
+      (items) => {
         // Sort newest first
         items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
         setClaims(items);

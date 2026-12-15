@@ -5,8 +5,7 @@ import toast from 'react-hot-toast';
 
 import { normalizer } from '../../../lib/supplierImport/normalizer';
 import { createProduct, createVariant, getActiveProducts } from '../../../repositories/productRepository';
-import { doc, setDoc, serverTimestamp, collection, getDocs } from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { setDocByPath } from '../../../repositories/uiDataRepository';
 
 export default function SupplierImportWorkflow({ isOpen, onClose }) {
   const [step, setStep] = useState(1);
@@ -154,12 +153,15 @@ export default function SupplierImportWorkflow({ isOpen, onClose }) {
         const supplierId = sup.supplier_id || sup.id;
         if (!supplierId) continue;
         
-        await setDoc(doc(db, 'suppliers', supplierId), {
-          ...sup,
-          id: supplierId,
-          name: sup.name || sup.companyName || supplierId,
-          updatedAt: serverTimestamp(),
-        }, { merge: true });
+        await setDocByPath(
+          ['suppliers', supplierId],
+          {
+            ...sup,
+            id: supplierId,
+            name: sup.name || sup.companyName || supplierId,
+          },
+          { merge: true, withUpdatedAt: true }
+        );
         written++;
       }
 

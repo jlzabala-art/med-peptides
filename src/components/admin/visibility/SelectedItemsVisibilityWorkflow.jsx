@@ -4,8 +4,7 @@ import { useRouter } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
 
 import { ArrowLeft, Plus, X, Globe, Users, DollarSign, Shield, RefreshCw, Save, Archive } from '@/lib/icons';
-import { db } from '../../../firebase.js';
-import { doc, getDoc } from 'firebase/firestore';
+import { getDocByPath } from '../../../repositories/uiDataRepository';
 import { toast } from 'react-hot-toast';
 
 export default function SelectedItemsVisibilityWorkflow({ selectedItemIds, onClearSelection }) {
@@ -36,16 +35,14 @@ export default function SelectedItemsVisibilityWorkflow({ selectedItemIds, onCle
         const fetchedItems = [];
         for (const id of selectedItemIds) {
           // Attempt to fetch from variants first (as per user instruction "only variants")
-          const variantRef = doc(db, 'variants', id);
-          const variantSnap = await getDoc(variantRef);
-          if (variantSnap.exists()) {
-            fetchedItems.push({ id: variantSnap.id, ...variantSnap.data(), _type: 'variant' });
+          const variantData = await getDocByPath('variants', id);
+          if (variantData) {
+            fetchedItems.push({ ...variantData, _type: 'variant' });
           } else {
             // Fallback to products if for some reason a product ID slipped through
-            const productRef = doc(db, 'products', id);
-            const productSnap = await getDoc(productRef);
-            if (productSnap.exists()) {
-              fetchedItems.push({ id: productSnap.id, ...productSnap.data(), _type: 'product' });
+            const productData = await getDocByPath('products', id);
+            if (productData) {
+              fetchedItems.push({ ...productData, _type: 'product' });
             }
           }
         }

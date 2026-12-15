@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { listProductsByProductType } from '../../../repositories/productRepository';
 import toast from 'react-hot-toast';
-import { db } from '../../../firebase';
 import { DataTable, GlobalSearchBar, StatusBadge, CopyableId, MetricCard } from '../../ui';
 import { buildSupplierComparisonRows } from '@/utils/supplierComparison';
 import { Layers, CheckCircle, AlertTriangle, DollarSign, Download } from '@/lib/icons';
@@ -19,13 +18,8 @@ export default function PelletSupplierComparison({ defaultCategory = 'pellet' })
   const loadProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const colRef = collection(db, 'products');
-      const q =
-        categoryFilter === 'all'
-          ? query(colRef, limit(150))
-          : query(colRef, where('productType', '==', categoryFilter), limit(150));
-      const snap = await getDocs(q);
-      setRawProducts(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const docs = await listProductsByProductType(categoryFilter, 150);
+      setRawProducts(docs);
     } catch (err) {
       console.error('[SupplierBenchmark] Failed to load products:', err);
       toast.error('Failed to load supplier benchmark data');

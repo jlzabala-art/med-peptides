@@ -2,8 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { FileText, Download, ShieldCheck, Globe } from '@/lib/icons';
-import { collection, addDoc } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { recordCustomsProformaInvoice } from '@/repositories/labelsRepository';
 import {
   buildDefaultProFormaNumber,
   generateCustomsDatasheetPdf,
@@ -173,7 +172,7 @@ export default function CustomsPackPanel({
 
       // Persist Pro-Forma record in Firestore for audit & reprinting
       try {
-        await addDoc(collection(db, 'customs_proforma_invoices'), {
+        await recordCustomsProformaInvoice({
           invoiceNumber: result.invoiceNumber,
           rxCode: sourceRx?.code || sourceRx?.rxCode || null,
           destinationCountry,
@@ -183,7 +182,6 @@ export default function CustomsPackPanel({
           items: [lineDefaults],
           declaredTotalEur: result.declaredTotal,
           totalWeightKg: result.totalWeight,
-          createdAt: new Date().toISOString(),
         });
       } catch (e) {
         console.warn('[CustomsPackPanel] Firestore audit log skipped:', e?.message);

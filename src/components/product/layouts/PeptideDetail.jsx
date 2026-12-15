@@ -64,7 +64,6 @@ import PeptideClinicalEvidence from './detail/PeptideClinicalEvidence';
 import PeptideResearchAccordions from './detail/PeptideResearchAccordions';
 import FdaRegulatoryBadge from '@/components/product/FdaRegulatoryBadge';
 
-import { collection, doc, updateDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import * as protocolRepository from '@/repositories/protocolRepository';
 import * as productRepository from '@/repositories/productRepository';
 import { mapSourcingToCategory } from '@/repositories/mappers';

@@ -393,7 +393,7 @@ export default function UnifiedPriceHub({
     const toastId = toast.loading(`Building official PDF for ${group.label}...`);
     try {
       const items = await fetchGroupProductsWithCache(group.id, group.fetchGroup, { isAdmin });
-      exportPriceSchedulePdf({
+      await exportPriceSchedulePdf({
         group,
         products: items,
         tier: effectiveTier,

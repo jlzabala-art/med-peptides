@@ -6,9 +6,7 @@ import FileText from "lucide-react/dist/esm/icons/file-text";
 import Settings from "lucide-react/dist/esm/icons/settings";
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as fb from '../../config/firebase';
-const db = fb?.db;
-import { doc, updateDoc } from 'firebase/firestore';
+import { updateDocByPath } from '../../repositories/uiDataRepository';
 import { useAuth } from '../../context/AuthContext';
 
 
@@ -26,7 +24,7 @@ export default function OnboardingWizard({ onClose }) {
     setLoading(true);
     try {
       if (user?.uid) {
-        await updateDoc(doc(db, 'users', user.uid), {
+        await updateDocByPath(['users', user.uid], {
           onboardingCompleted: true,
           onboardingDate: new Date().toISOString()
         });

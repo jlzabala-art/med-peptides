@@ -2,9 +2,8 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { TrendingUp, ExternalLink, Sliders, ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { listProductsByCanonicalKey } from '../../../repositories/productRepository';
 import toast from 'react-hot-toast';
-import { db } from '../../../firebase';
 import { getProductVariantsCompetitorReport, isFinishedPeptide, isDiagnosticProduct } from '../../../services/algoliaCompetitorService';
 import { buildSupplierComparisonRows, computeCanonicalKey } from '../../../utils/supplierComparison';
 import DataTable from '../../ui/DataTable';
@@ -39,13 +38,8 @@ export default function VariantCompetitorComparisonTable({
   const loadSiblingOffers = useCallback(async () => {
     if (!canonicalKey) return;
     try {
-      const q = query(
-        collection(db, 'products'),
-        where('canonicalKey', '==', canonicalKey),
-        limit(15)
-      );
-      const snap = await getDocs(q);
-      setSiblingDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const docs = await listProductsByCanonicalKey(canonicalKey, 15);
+      setSiblingDocs(docs);
     } catch (err) {
       console.warn('[VariantCompetitorComparisonTable] Could not load sibling canonicalKey offers:', err);
     }

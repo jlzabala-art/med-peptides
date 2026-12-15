@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { getPrescriptionById } from '@/repositories/prescriptionRepository';
 import {
   FlaskConical,
   Pill,
@@ -73,10 +71,10 @@ export default function PrescriptionPreview({
       (!rx.parts || (Array.isArray(rx.items) && rx.items.some(i => i.activeIngredient == null)));
     if (!needsHydration) return;
     let cancelled = false;
-    getDoc(doc(db, 'prescriptions', rx.id))
-      .then(snap => {
-        if (!cancelled && snap.exists()) {
-          setLiveRx({ id: snap.id, ...snap.data() });
+    getPrescriptionById(rx.id)
+      .then((docData) => {
+        if (!cancelled && docData) {
+          setLiveRx(docData);
         }
       })
       .catch(() => { /* silent – fall back to slim rx */ });

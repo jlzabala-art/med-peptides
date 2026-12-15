@@ -20,9 +20,7 @@ import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list';
 import FilePlus from 'lucide-react/dist/esm/icons/file-plus';
 /* eslint-disable no-unused-vars, react-hooks/set-state-in-effect */
 import React, { useState, useEffect } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
-import * as fb from '../firebase';
-const db = fb?.db;
+import { getDocByPath } from '../repositories/uiDataRepository';
 
 import { useAuth } from '../context/AuthContext';
 
@@ -145,10 +143,8 @@ export default function RoleDashboard({ onBack, defaultTab = '' }) {
         searchKey = searchKey.replace('_pending', '');
       }
 
-      const docRef = doc(db, 'viewConfigs', searchKey);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const configData = docSnap.data();
+      const configData = await getDocByPath('viewConfigs', searchKey);
+      if (configData) {
         setViewConfig(configData);
         const availableTabs = Object.keys(configData.tabs || {});
         if (availableTabs.length > 0) {

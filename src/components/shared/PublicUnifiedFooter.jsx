@@ -99,16 +99,27 @@ export default function PublicUnifiedFooter({ lang = 'en', minimal = false, hide
   const { user } = useAuth();
   const isGuest = !user;
   const activeSections = isGuest ? GUEST_FOOTER_SECTIONS : FOOTER_SECTIONS;
-  const [currentLang, setCurrentLang] = useState(() => {
-    if (workspace?.lang === 'es' || workspace?.lang === 'en') return workspace.lang;
-    if (typeof window !== 'undefined') {
-      const p = new URLSearchParams(window.location.search).get('lang');
-      if (p === 'es' || p === 'en') return p;
-      const s = localStorage.getItem('atlas_portal_lang');
-      if (s === 'es' || s === 'en') return s;
+  const [currentLang, setCurrentLang] = useState(
+    workspace?.lang === 'es' || workspace?.lang === 'en' ? workspace.lang : lang
+  );
+
+  // Sync URL ?lang= and localStorage after mount so SSR and initial client hydration match
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const p = new URLSearchParams(window.location.search).get('lang');
+    if (p === 'es' || p === 'en') {
+      setCurrentLang(p);
+      return;
     }
-    return lang;
-  });
+    try {
+      const s = localStorage.getItem('atlas_portal_lang');
+      if (s === 'es' || s === 'en') {
+        setCurrentLang(s);
+      }
+    } catch {
+      /* ignore storage errors */
+    }
+  }, []);
 
   // Reactively sync footer language with workspace context, lang prop, and global language events
   useEffect(() => {

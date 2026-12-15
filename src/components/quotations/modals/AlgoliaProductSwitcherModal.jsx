@@ -3,8 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Package, ShieldCheck, Sparkles, Loader2, ArrowRight } from 'lucide-react';
 import { searchAlgolia } from '../../../services/algoliaSearch';
-import { db } from '../../../firebase';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { getActiveProductsPaginated } from '../../../repositories/productRepository';
 
 export default function AlgoliaProductSwitcherModal({
   isOpen,
@@ -43,14 +42,8 @@ export default function AlgoliaProductSwitcherModal({
         }
       }
 
-      // 2. Fallback: Quick Firestore products query
-      const q = query(
-        collection(db, 'products'),
-        where('isActive', '!=', false),
-        limit(15)
-      );
-      const snap = await getDocs(q);
-      const firestoreProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // 2. Fallback: Quick Firestore products query via repository
+      const { products: firestoreProducts } = await getActiveProductsPaginated(15);
 
       if (term && term.trim().length > 0) {
         const lower = term.toLowerCase();

@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import * as fb from '../firebase';
-const db = fb?.db;
+import { listCollectionBounded } from '../repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import { Calendar, Clock, Globe, CheckCircle2, CalendarDays, ArrowRight, Info, Beaker, AlertTriangle, RefreshCw, X } from '@/lib/icons';
 import notifier from '../services/NotificationService';
@@ -40,26 +38,20 @@ export default function PatientAppointments() {
     const fetchTimelineData = async () => {
       setLoading(true);
       try {
-        const qRefills = query(
-          collection(db, 'refill_reminders'),
-          where('patientId', '==', uid),
-          limit(10)
-        );
-        const snap = await getDocs(qRefills);
-        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const docs = await listCollectionBounded('refill_reminders', {
+          filters: [{ field: 'patientId', op: '==', value: uid }],
+          maxLimit: 10,
+        });
         setRefills(docs);
 
-        const qApp = query(
-          collection(db, 'appointments'),
-          where('patientId', '==', uid),
-          limit(10)
-        );
-        const appSnap = await getDocs(qApp);
-        const apps = appSnap.docs.map(d => {
-          const data = d.data();
+        const appDocs = await listCollectionBounded('appointments', {
+          filters: [{ field: 'patientId', op: '==', value: uid }],
+          maxLimit: 10,
+        });
+        const apps = appDocs.map((data) => {
           const dDate = data.date?.toDate ? data.date.toDate() : (data.date ? new Date(data.date) : new Date());
           return {
-            id: d.id,
+            id: data.id,
             date: dDate.toLocaleDateString(),
             time: data.time || dDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             doctor: data.doctorName || 'Assigned Physician',

@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import * as fb from '../firebase';
-const db = fb?.db;
+import { updateDocByPath } from '../repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import DoctorNav from '../components/doctor/DoctorNav';
 import styles from './DoctorSettings.module.css';
@@ -37,8 +35,7 @@ export default function DoctorSettings() {
     setSaving(true);
     setMessage('');
     try {
-      const userRef = doc(db, 'users', user.uid);
-      await updateDoc(userRef, { settings });
+      await updateDocByPath(['users', user.uid], { settings });
       setMessage('Settings saved successfully!');
     } catch (error) {
       console.error('Error saving settings:', error);

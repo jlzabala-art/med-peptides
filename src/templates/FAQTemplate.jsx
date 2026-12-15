@@ -3,9 +3,7 @@
 import { useRouter, useParams } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
 import FAQDiscoveryView from './FAQDiscoveryView';
-import * as fb from '../firebase';
-const db = fb?.db;
-import { collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { listCollectionBounded } from '../repositories/uiDataRepository';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
 /**
@@ -31,12 +29,13 @@ export default function FAQTemplate({ initialProducts = [] }) {
     let isMounted = true;
     async function loadFaqData() {
       try {
-        if (!db) return;
         // Strict limit to prevent unpaginated client bulk read (Golden Rule #1)
-        const q = query(collection(db, 'products'), where('isActive', '==', true), limit(30));
-        const snap = await getDocs(q);
+        const docs = await listCollectionBounded('products', {
+          filters: [{ field: 'isActive', op: '==', value: true }],
+          maxLimit: 30,
+        });
         if (isMounted) {
-          setProducts(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+          setProducts(docs);
         }
       } catch (err) {
         console.error("FAQTemplate Error:", err);

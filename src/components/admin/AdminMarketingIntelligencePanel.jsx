@@ -1,15 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  collection,
-  query,
-  orderBy,
-  limit,
-  onSnapshot,
-} from 'firebase/firestore';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '../../firebase';
+import { subscribeCollectionBounded } from '../../repositories/uiDataRepository';
 import DataTable from '../ui/DataTable';
 import StatusBadge from '../ui/StatusBadge';
 import EmptyState from '../ui/EmptyState';
@@ -204,41 +196,37 @@ export default function AdminMarketingIntelligencePanel() {
 
   // ── 1. Listen to catalog_generation_logs (info requests + shared catalogs) ─
   useEffect(() => {
-    const q = query(
-      collection(db, 'catalog_generation_logs'),
-      orderBy('generatedAt', 'desc'),
-      limit(100)
+    const unsub = subscribeCollectionBounded(
+      'catalog_generation_logs',
+      { orderByField: 'generatedAt', orderDir: 'desc', maxLimit: 100 },
+      (docs) => {
+        setCatalogLogs(docs);
+        setLoading(false);
+      },
+      () => setLoading(false)
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setCatalogLogs(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
     return unsub;
   }, []);
 
   // ── 2. Listen to shared_catalog_telemetry (webshare interactions) ──────────
   useEffect(() => {
-    const q = query(
-      collection(db, 'shared_catalog_telemetry'),
-      orderBy('lastActiveAt', 'desc'),
-      limit(100)
+    const unsub = subscribeCollectionBounded(
+      'shared_catalog_telemetry',
+      { orderByField: 'lastActiveAt', orderDir: 'desc', maxLimit: 100 },
+      (docs) => setTelemetry(docs),
+      () => {}
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setTelemetry(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
     return unsub;
   }, []);
 
   // ── 3. Listen to qr_scans analytics ─────────────────────────────────────
   useEffect(() => {
-    const q = query(
-      collection(db, 'qr_scans'),
-      orderBy('scannedAt', 'desc'),
-      limit(100)
+    const unsub = subscribeCollectionBounded(
+      'qr_scans',
+      { orderByField: 'scannedAt', orderDir: 'desc', maxLimit: 100 },
+      (docs) => setQrScans(docs),
+      () => {}
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setQrScans(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
     return unsub;
   }, []);
 

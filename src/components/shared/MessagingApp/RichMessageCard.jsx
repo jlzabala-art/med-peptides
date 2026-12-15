@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import { Package, ShoppingBag, CreditCard, ExternalLink, Calendar, CheckCircle, Download, Clock } from '@/lib/icons';
 import { toast } from 'react-hot-toast';
-import { db } from '../../../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { createDocInCollection } from '../../../repositories/uiDataRepository';
 import { downloadSingleAppointmentICS } from '../../../services/calendarService';
 
 export default function RichMessageCard({ type, referenceId, text }) {
@@ -35,10 +34,11 @@ export default function RichMessageCard({ type, referenceId, text }) {
       e.stopPropagation();
       setLoadingAction(true);
       try {
-        if (db) {
-          const startDate = new Date(dateTime || Date.now());
-          const endDate = new Date(startDate.getTime() + (Number(duration) || 30) * 60000);
-          await addDoc(collection(db, 'calendar_events'), {
+        const startDate = new Date(dateTime || Date.now());
+        const endDate = new Date(startDate.getTime() + (Number(duration) || 30) * 60000);
+        await createDocInCollection(
+          'calendar_events',
+          {
             title: title || 'Clinical Consultation',
             start: startDate.toISOString(),
             end: endDate.toISOString(),
@@ -47,9 +47,9 @@ export default function RichMessageCard({ type, referenceId, text }) {
             patientName: patientName || '',
             notes: notes || '',
             status: 'confirmed',
-            createdAt: serverTimestamp()
-          });
-        }
+          },
+          { withTimestamps: true }
+        );
         setConfirmed(true);
         toast.success('Appointment confirmed & saved to your calendar!');
       } catch (err) {

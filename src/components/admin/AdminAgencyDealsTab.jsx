@@ -8,9 +8,9 @@ import FileText from "lucide-react/dist/esm/icons/file-text";
 import User from "lucide-react/dist/esm/icons/user";
 import Building from "lucide-react/dist/esm/icons/building";
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
+import { createDocInCollection, updateDocByPath } from '../../repositories/uiDataRepository';
 import { httpsCallable } from 'firebase/functions';
-import { db, functions } from '../../firebase';
+import { functions } from '../../firebase';
 import { Card, TextField, Select } from '../ui';
 import toast from 'react-hot-toast';
 import notifier from '../../services/NotificationService';
@@ -84,10 +84,9 @@ export default function AdminAgencyDealsTab({ isSubTab = false }) {
         commissionTotal: calculatedCommission,
         status: 'DRAFT',
         accountManagerId: 'admin', // or from Auth
-        createdAt: serverTimestamp(),
       };
 
-      await addDoc(collection(db, 'agency_orders'), newDeal);
+      await createDocInCollection('agency_orders', newDeal, { withTimestamps: true });
       setShowModal(false);
       setFormData({
         supplierId: '', customerId: '', supplierName: '', customerName: '',
@@ -104,10 +103,10 @@ export default function AdminAgencyDealsTab({ isSubTab = false }) {
   const handleInvoiceDeal = async (dealId) => {
     notifier.confirmCritical("This will mark the deal as INVOICED. In a full implementation, this triggers a Zoho Books Sales Invoice generation. Proceed?", async () => {
       try {
-        await updateDoc(doc(db, 'agency_orders', dealId), {
+        await updateDocByPath(['agency_orders', dealId], {
           status: 'INVOICED',
-          invoicedAt: serverTimestamp()
-        });
+          invoicedAt: new Date().toISOString(),
+        }, { withUpdatedAt: true });
         fetchAgencyDeals();
       } catch (err) {
         console.error(err);

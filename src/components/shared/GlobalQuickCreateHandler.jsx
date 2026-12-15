@@ -8,24 +8,21 @@ import { default as SharedUniversalFormDrawer } from './UniversalFormDrawer';
 import { StandardDrawer } from '../ui';
 import POForm from '../purchase/POForm';
 import toast from 'react-hot-toast';
-import { collection, addDoc, serverTimestamp, query, where, limit, getDocs } from 'firebase/firestore';
-import * as fb from '../../firebase';
+import { listCollectionBounded, createDocInCollection } from '../../repositories/uiDataRepository';
 import notifier from '../../services/NotificationService';
-const db = fb?.db;
 
-// Helper to fetch basic autocomplete suggestions from Firestore
+// Helper to fetch basic autocomplete suggestions from Firestore via repository
 const fetchFirestoreSuggestions = async (collectionName, searchField, queryText) => {
   if (!queryText || queryText.length < 2) return [];
   try {
-    // Prefix search (Case sensitive in Firestore)
-    const q = query(
-      collection(db, collectionName),
-      where(searchField, '>=', queryText),
-      where(searchField, '<=', queryText + '\uf8ff'),
-      limit(10)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map(doc => ({ label: doc.data()[searchField] || doc.id, value: doc.id }));
+    const docs = await listCollectionBounded(collectionName, {
+      filters: [
+        { field: searchField, op: '>=', value: queryText },
+        { field: searchField, op: '<=', value: queryText + '\uf8ff' },
+      ],
+      maxLimit: 10,
+    });
+    return docs.map((d) => ({ label: d[searchField] || d.id, value: d.id }));
   } catch (err) {
     console.error('Error fetching suggestions:', err);
     return [];
@@ -247,11 +244,15 @@ export default function GlobalQuickCreateHandler() {
                   };
                   const targetCollection = collectionMap[activeForm] || 'misc_quick_creates';
                   
-                  const docRef = await addDoc(collection(db, targetCollection), {
-                    ...data,
-                    createdAt: serverTimestamp(),
-                    source: 'quick-create'
-                  });
+                  const createdId = await createDocInCollection(
+                    targetCollection,
+                    {
+                      ...data,
+                      source: 'quick-create',
+                    },
+                    { withTimestamps: true }
+                  );
+                  const docRef = { id: createdId };
                   
                   toast.success(`${mappedSchema ? mappedSchema.title : activeForm} created successfully!`);
                   

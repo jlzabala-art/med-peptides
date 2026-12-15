@@ -3,8 +3,7 @@ import Layers from "lucide-react/dist/esm/icons/layers";
 import Search from "lucide-react/dist/esm/icons/search";
 import Filter from "lucide-react/dist/esm/icons/filter";
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, getDocs, doc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { listCollectionBounded, updateDocByPath } from '../../repositories/uiDataRepository';
 
 
 
@@ -41,12 +40,7 @@ export default function AdminRelationshipsTabClient({ readOnly = false, initialP
       if (!initialProducts) {
         setLoading(true);
       }
-      const q = query(collection(db, 'products'));
-      const querySnapshot = await getDocs(q);
-      const productsList = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
+      const productsList = await listCollectionBounded('products', { maxLimit: 250 });
       setProducts(productsList);
     } catch (err) {
       console.error('Error fetching products:', err);
@@ -58,8 +52,7 @@ export default function AdminRelationshipsTabClient({ readOnly = false, initialP
   async function handleUpdateProduct(id, updates) {
     setSavingProduct(id);
     try {
-      const productRef = doc(db, 'products', id);
-      await updateDoc(productRef, {
+      await updateDocByPath(['products', id], {
         ...updates,
         updatedAt: new Date().toISOString(),
       });
