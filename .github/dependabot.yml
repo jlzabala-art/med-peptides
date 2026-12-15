@@ -9,10 +9,24 @@ updates:
       timezone: "Europe/Madrid"
     open-pull-requests-limit: 10
     ignore:
-      # @pdfme@6.x currently references a non-existent pako@^3.0.2 dependency on npm
+      # @pdfme@5.x/6.x pulls @pdfme/pdf-lib with an invalid pako@^3.0.2 dependency on npm
       - dependency-name: "@pdfme/*"
-        versions: [">=6.0.0"]
+        versions: [">=5.0.0"]
+      # Keep React 18.x until a dedicated React 19 migration is scheduled
+      - dependency-name: "react"
+        versions: [">=19.0.0"]
+      - dependency-name: "react-dom"
+        versions: [">=19.0.0"]
+      - dependency-name: "@types/react"
+        versions: [">=19.0.0"]
+      - dependency-name: "@types/react-dom"
+        versions: [">=19.0.0"]
     groups:
+      nextjs-core:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
       radix-and-ui:
         patterns:
           - "@radix-ui/*"
