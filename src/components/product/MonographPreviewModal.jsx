@@ -12,6 +12,7 @@ import { prefetchPdf } from '../../utils/pdfPrefetch';
 import { getReconstitutionBaseline, parseMgFromPresentation } from '../../utils/reconstitutionBaseline';
 import { getPeptideScientificData } from '../../utils/knownPeptideData';
 import { STANDARD_PRESENTATIONS } from './monograph/monographCalculationEngine';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 
 export default function MonographPreviewModal({
   isOpen,
@@ -31,6 +32,8 @@ export default function MonographPreviewModal({
   isCosmetic = false,
   initialTab = 'monograph',
 }) {
+  const { is } = useRoleAccess();
+  const canSeeShippingLabel = is('admin') || is('wholeseller') || is('wholesaler') || is('pharmacy');
   const isDiagnostic = Boolean(
     String(product?.category || '').toLowerCase().includes('diagnostic') ||
     String(product?.productType || '').toLowerCase().includes('diagnostic') ||
@@ -204,24 +207,20 @@ export default function MonographPreviewModal({
     const rawQs = labelQueryString.startsWith('&') ? labelQueryString.slice(1) : labelQueryString;
     const p = new URLSearchParams(rawQs);
     p.set('presentation', selectedLabelFormatId);
-    p.set('format', selectedLabelFormatId);
     p.set('dose', targetLabelDoseName);
     if (lot) p.set('batch', lot);
     const qs = p.toString();
     return qs ? `&${qs}` : '';
   })();
 
-  // Direct PDF Download Endpoints
+  // Direct PDF Download & Live Preview Endpoints (100% WYSIWYG @pdfme)
   const monographPdfUrl = `/api/product-sheet/${encodeURIComponent(product?.id || slug)}?format=all`;
+  const shippingPreviewUrl = `/api/vial-label/${encodeURIComponent(slug)}?format=38x90&type=shipping${labelQueryString}`;
   const shippingLabelPdfUrl = `/api/vial-label/${encodeURIComponent(slug)}?format=38x90&type=shipping&download=1${labelQueryString}`;
   const shippingSheetPdfUrl = `/api/vial-label/${encodeURIComponent(slug)}?format=sheet_a4&type=shipping&download=1${labelQueryString}`;
+  const clientPreviewUrl = `/api/vial-label/${encodeURIComponent(slug)}?format=38x90&type=client${customLabelQuery}`;
   const dynamicClientLabelPdfUrl = `/api/vial-label/${encodeURIComponent(slug)}?format=38x90&type=client&download=1${customLabelQuery}`;
   const dynamicClientSheetPdfUrl = `/api/vial-label/${encodeURIComponent(slug)}?format=sheet_a4&type=client&download=1${customLabelQuery}`;
-
-  // QR URL for the client label reflecting presentation and dose
-  const dynamicClientQrUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/p/${slug}?presentation=${encodeURIComponent(selectedLabelFormatId)}&dose=${encodeURIComponent(targetLabelDoseName)}`
-    : `https://www.atlashealth-services.com/p/${slug}?presentation=${encodeURIComponent(selectedLabelFormatId)}&dose=${encodeURIComponent(targetLabelDoseName)}`;
 
   const currentDownloadUrl = activeTab === 'shipping'
     ? shippingLabelPdfUrl
@@ -296,7 +295,7 @@ export default function MonographPreviewModal({
                 <span className="mpm-tab-short">{isCosmetic ? '1. Dossier' : '1. Monograph'}</span>
               </button>
 
-              {!isCosmetic && (
+              {!isCosmetic && canSeeShippingLabel && (
                 <button
                   type="button"
                   onClick={() => { triggerHaptic('selection'); setActiveTab('shipping'); }}
@@ -304,8 +303,8 @@ export default function MonographPreviewModal({
                   title="Outer courier box label with discreet encrypted batch barcode"
                 >
                   <Box size={14} />
-                  <span className="mpm-tab-long">2. Shipping Box Label (38×90mm)</span>
-                  <span className="mpm-tab-short">2. Shipping</span>
+                  <span className="mpm-tab-long">Shipping Box Label (38×90mm)</span>
+                  <span className="mpm-tab-short">Shipping</span>
                 </button>
               )}
 
@@ -314,11 +313,11 @@ export default function MonographPreviewModal({
                   type="button"
                   onClick={() => { triggerHaptic('selection'); setActiveTab('client'); }}
                   className={`mpm-tab-btn ${activeTab === 'client' ? 'active' : ''}`}
-                  title={`Thermal adhesive label applied to the client ${isNasalLabel ? 'spray bottle' : isPenLabel ? 'pen' : 'vial'}`}
+                  title={`Thermal adhesive label applied to the ${isNasalLabel ? 'spray bottle' : isPenLabel ? 'pen' : 'vial'}`}
                 >
                   <Tag size={14} />
-                  <span className="mpm-tab-long">3. Client {isNasalLabel ? 'Spray' : isPenLabel ? 'Pen' : 'Vial'} Label (38×90mm)</span>
-                  <span className="mpm-tab-short">3. {isNasalLabel ? 'Spray' : isPenLabel ? 'Pen' : 'Vial'}</span>
+                  <span className="mpm-tab-long">{isNasalLabel ? 'Spray' : isPenLabel ? 'Pen' : 'Vial'} Label (38×90mm)</span>
+                  <span className="mpm-tab-short">{isNasalLabel ? 'Spray' : isPenLabel ? 'Pen' : 'Vial'}</span>
                 </button>
               )}
             </div>
@@ -634,49 +633,25 @@ export default function MonographPreviewModal({
               </div>
             )}
 
-            {/* TAB 2: Shipping Label (38×90mm) */}
-            {activeTab === 'shipping' && (
+            {/* TAB 2: Shipping Label (38×90mm) — Live @pdfme PDF Preview */}
+            {activeTab === 'shipping' && canSeeShippingLabel && (
               <div className="mpm-label-card-wrap">
                 <div style={{ textAlign: 'center' }}>
                   <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.7rem', fontWeight: 700, background: '#0f172a', color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    📦 38 × 90 mm Discreet Shipping Label (PDF)
+                    38 × 90 mm Discreet Shipping Label (PDF)
                   </span>
                   <p style={{ fontSize: '0.74rem', color: '#64748b', margin: '0.35rem 0 0 0' }}>
-                    Outer courier box packaging label with scannable barcode and secure batch QR code.
+                    Live preview of the exact PDF printed for outer courier parcel packaging.
                   </p>
                 </div>
 
-                <div className="mpm-label-physical">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
-                    <div>
-                      <span style={{ fontSize: '0.6rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>DESTINATION BATCH</span>
-                      <span style={{ fontSize: '1rem', fontWeight: 900, color: '#0f172a', display: 'block', letterSpacing: '0.04em' }}>{lot}</span>
-                    </div>
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f766e', background: '#f0fdfa', border: '1px solid #ccfbf1', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
-                      38×90mm
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.3rem 0' }}>
-                    <div style={{ flex: 1 }}>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#334155', display: 'block' }}>SCAN QR FOR GUIDE</span>
-                      <p style={{ fontSize: '0.64rem', color: '#64748b', margin: '0.15rem 0 0 0', lineHeight: 1.25, fontFamily: 'sans-serif' }}>
-                        Camera scan resolves directly to the verified clinical monograph without revealing commercial branding on courier packaging.
-                      </p>
-                      <div style={{ marginTop: '0.4rem', fontFamily: 'monospace', fontWeight: 700, fontSize: '0.78rem', color: '#0f172a' }}>
-                        * {lot} *
-                      </div>
-                    </div>
-
-                    <div style={{ padding: '0.35rem', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', flexShrink: 0 }}>
-                      <QRCodeSVG value={effectivePublicUrl} size={64} level="M" />
-                    </div>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.4rem', display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem', color: '#64748b', fontFamily: 'sans-serif' }}>
-                    <span>Authorized Cold-Chain Logistics</span>
-                    <span>Reconstituted: Store at 2–8°C</span>
-                  </div>
+                <div style={{ width: '100%', maxWidth: '560px', border: '1px solid #cbd5e1', borderRadius: '10px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}>
+                  <iframe
+                    key={shippingPreviewUrl}
+                    src={`${shippingPreviewUrl}#toolbar=0&navpanes=0&view=FitH`}
+                    title="Official Discreet Shipping Label PDF Preview"
+                    style={{ width: '100%', height: '300px', border: 'none', display: 'block', background: '#f8fafc' }}
+                  />
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -693,15 +668,15 @@ export default function MonographPreviewModal({
               </div>
             )}
 
-            {/* TAB 3: Client Presentation Label (38×90mm) — Format-Aware */}
+            {/* TAB 3: Presentation Label (38×90mm) — Live @pdfme PDF Preview */}
             {activeTab === 'client' && (
               <div className="mpm-label-card-wrap">
                 <div style={{ textAlign: 'center' }}>
                   <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', borderRadius: '20px', fontSize: '0.7rem', fontWeight: 700, background: '#0f766e', color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    🏷️ 38 × 90 mm Client {isNasalLabel ? 'Spray' : isPenLabel ? 'Pen' : 'Vial'} Label (PDF)
+                    38 × 90 mm {isNasalLabel ? 'Spray' : isPenLabel ? 'Pen' : 'Vial'} Label (PDF)
                   </span>
                   <p style={{ fontSize: '0.74rem', color: '#64748b', margin: '0.35rem 0 0 0' }}>
-                    Adhesive label for {isNasalLabel ? 'nasal spray bottle' : isPenLabel ? 'pen cartridge' : 'customer vial'} with dose, purity, and {isNasalLabel ? 'usage instructions' : isPenLabel ? 'pen dosing info' : 'reconstitution spaces'}.
+                    Live WYSIWYG preview of the official @pdfme label PDF.
                   </p>
                 </div>
 
@@ -717,67 +692,20 @@ export default function MonographPreviewModal({
                           className={`mpm-format-pill-btn ${selectedLabelFormatId === fmt.id ? 'active' : ''}`}
                           onClick={() => { triggerHaptic('selection'); setSelectedLabelFormatId(fmt.id); }}
                         >
-                          {/spray|nasal/i.test(fmt.id || fmt.name || '') ? '💨' : /pen|cartridge/i.test(fmt.id || fmt.name || '') ? '🖊️' : '💉'} {fmt.name}
+                          {fmt.name}
                         </button>
                       ))}
                     </div>
                   </div>
                 )}
 
-                <div className="mpm-label-physical client-mode">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.4rem' }}>
-                    <div>
-                      <span style={{ fontSize: '0.62rem', fontWeight: 900, color: '#0f766e', letterSpacing: '0.05em', textTransform: 'uppercase' }}>ATLAS CLINICAL LAB</span>
-                      <span style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a', display: 'block', lineHeight: 1.1 }}>{name}</span>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#15803d' }}>Dose: {targetLabelDoseName}</span>
-                    </div>
-
-                    <div style={{ textAlign: 'right', fontSize: '0.65rem' }}>
-                      <span style={{ color: '#64748b', display: 'block', fontFamily: 'monospace' }}>LOT: {lot}</span>
-                      <span style={{ fontWeight: 700, color: '#0f172a', display: 'block' }}>Purity: ≥ {purity}%</span>
-                      <span style={{ color: '#0f766e', fontWeight: 600, display: 'block' }}>{supplierName || 'Atlas Services'}</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.25rem 0' }}>
-                    <div style={{ flex: 1, fontSize: '0.65rem', fontFamily: 'monospace', color: '#334155', lineHeight: 1.35 }}>
-                      {isNasalLabel ? (
-                        <>
-                          <div>Pre-Metered Nasal Solution</div>
-                          <div>Metered Dose · Intranasal</div>
-                          <div>Opened: [ ___ / ___ / 2026 ]</div>
-                          <div>Discard: 45 Days post-opening (2-8°C)</div>
-                        </>
-                      ) : isPenLabel ? (
-                        <>
-                          <div>Pre-filled Cartridge Solution</div>
-                          <div>Pre-formulated · SubQ Pen</div>
-                          <div>First Use: [ ___ / ___ / 2026 ]</div>
-                          <div>Discard: 28 Days in-use (2-8°C)</div>
-                        </>
-                      ) : (
-                        <>
-                          <div>Reconstitute: 2.0 mL BAC Water</div>
-                          <div>
-                            Conc: {(() => {
-                              const m = targetLabelDoseName.match(/(\d+(?:\.\d+)?)\s*mg/i);
-                              return m ? (parseFloat(m[1]) / 2.0).toFixed(1) : '5.0';
-                            })()} mg/mL · SubQ
-                          </div>
-                          <div>Recon Date: [ ___ / ___ / 2026 ]</div>
-                          <div>Discard: 28 Days post-recon (2-8°C)</div>
-                        </>
-                      )}
-                    </div>
-
-                    <div style={{ padding: '0.35rem', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '4px', flexShrink: 0 }}>
-                      <QRCodeSVG value={dynamicClientQrUrl} size={58} level="M" />
-                    </div>
-                  </div>
-
-                  <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.35rem', textAlign: 'center', fontSize: '0.6rem', color: '#64748b', fontFamily: 'monospace' }}>
-                    For Research &amp; Clinical Administration • Protect From Light
-                  </div>
+                <div style={{ width: '100%', maxWidth: '560px', border: '1px solid #cbd5e1', borderRadius: '10px', overflow: 'hidden', background: '#ffffff', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}>
+                  <iframe
+                    key={clientPreviewUrl}
+                    src={`${clientPreviewUrl}#toolbar=0&navpanes=0&view=FitH`}
+                    title="Official Vial Label PDF Preview"
+                    style={{ width: '100%', height: '300px', border: 'none', display: 'block', background: '#f8fafc' }}
+                  />
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>

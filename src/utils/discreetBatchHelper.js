@@ -1,4 +1,4 @@
-import { BRAND_CONFIG } from '../config/brandConfig';
+import { BRAND_CONFIG } from '../config/brandConfig.js';
 
 /**
  * discreetBatchHelper.js
@@ -131,13 +131,13 @@ export function getDiscreetProductPrefix(slug) {
 export function getSupplierCode(supplierIdOrName) {
   if (!supplierIdOrName) return 'MED';
   const clean = String(supplierIdOrName).toLowerCase().replace(/^supplier[-_]/, '').trim();
-  if (clean.includes('lotus')) return 'MED';
+  if (!clean || clean.includes('lotus') || clean.includes('eu-gmp') || clean.includes('atlas')) return 'MED';
   if (clean.includes('pod')) return 'POD';
   if (clean.includes('np')) return 'NPL';
   if (clean.includes('magenta')) return 'MAG';
   const match = SUPPLIER_CODES[clean];
   if (match) return match;
-  return clean.slice(0, 3).toUpperCase();
+  return clean.replace(/[^a-z0-9]/g, '').slice(0, 3).toUpperCase() || 'MED';
 }
 
 export function formatDoseCode(doseStr) {
