@@ -36,12 +36,12 @@ import { KNOWN_PEPTIDE_DATA } from '@/utils/knownPeptideData';
 import PeptideStructureViewer from '@/components/product/PeptideStructureViewer';
 import { CURATED_CAS_REGISTRY } from '@/utils/casResolver';
 import { deriveCanonicalIdentity } from '@/utils/canonicalProductRegistry';
+import { resolveRawApiSpecs } from '@/lib/rawApiSpecResolver';
 import toast from 'react-hot-toast';
 
 export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://www.atlashealth-services.com' }) {
   const [copiedCas, setCopiedCas] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [selectedPack, setSelectedPack] = useState(product?.packSize || '10g');
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('identification'); // 'identification' | 'compounding' | 'safety'
 
@@ -49,29 +49,39 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
   const canonicalIdent = deriveCanonicalIdentity({ id: product?.id || rawSlug, name: product?.name || rawSlug });
   const cleanKey = canonicalIdent.canonicalKey || rawSlug.replace(/^api-/, '').replace(/-bulk$/, '');
   const peptideData = KNOWN_PEPTIDE_DATA[cleanKey] || null;
+  const specs = resolveRawApiSpecs(product, {
+    peptideData,
+    curatedCas: CURATED_CAS_REGISTRY[cleanKey] || null,
+  });
 
-  const prodType = (product?.type || product?.productType || '').toLowerCase();
-  const prodCat = (product?.category || product?.therapeutic_category || '').toLowerCase();
-  const isPeptide = Boolean(
-    peptideData ||
-    product?.is_peptide === true ||
-    prodType === 'peptide' ||
-    prodCat.includes('peptide') ||
-    product?.sequence
-  );
+  const [selectedPack, setSelectedPack] = useState(specs.defaultPack);
+  const {
+    productName,
+    isPeptide,
+    isExcipientOrVehicle,
+    casNumber,
+    molecularFormula,
+    molecularWeight,
+    purity,
+    grade,
+    physicalAppearance: format,
+    hsnCode,
+    storageCondition,
+    supplierName,
+    substanceClass,
+    classBadge,
+    assayLabel,
+    solubilityOrWater,
+    packOptions,
+    packagingDescription,
+    bannerText,
+    safetyTitle,
+    safetyText,
+    incompatibilities,
+    applicationCards,
+  } = specs;
 
-  const productName = product?.canonicalName || peptideData?.targetSystem || product?.name || 'Chemical API';
-  const displayName = product?.displayName || `${productName} (${selectedPack} Bulk API)`;
-  
-  const casNumber = product?.casNumber || product?.cas_number || product?.cas || CURATED_CAS_REGISTRY[cleanKey] || peptideData?.casNumber || (isPeptide ? '2381089-83-2' : '10102-18-8');
-  const molecularFormula = product?.molecularFormula || product?.molecular_formula || peptideData?.molecularFormula || (isPeptide ? 'C221H342N46O68' : 'Na2SeO3');
-  const molecularWeight = product?.molecularWeight || product?.molecular_weight || (peptideData?.molecularWeight ? `${peptideData.molecularWeight} g/mol` : null) || (isPeptide ? '4731.33 g/mol' : '172.94 g/mol');
-  const purity = product?.purity || (isPeptide ? '≥98.5% (RP-HPLC)' : '≥98.0% (Assay)');
-  const grade = product?.grade || (isPeptide ? 'cGMP / Compounding Reference Grade' : 'USP / Ph. Eur. Pharmacopeia Grade');
-  const format = product?.format || (isPeptide ? 'Lyophilized Solid Powder' : 'Fine White Crystalline Powder');
-  const hsnCode = product?.hsnCode || (isPeptide ? '29371900' : '28429090');
-  const storageCondition = product?.storageCondition || (isPeptide ? 'Store desiccated at -20°C in an airtight container protected from light. Stable 24 months.' : 'Store in airtight containers at 15–25°C, protected from light and moisture.');
-  const supplierName = product?.supplier || (isPeptide ? 'Licensed Peptide Synthesis Laboratory (cGMP)' : 'Licensed Pharmaceutical Synthesis Laboratory');
+  const displayName = product?.displayName || `${productName} (${selectedPack} ${isExcipientOrVehicle ? 'Compounding' : 'Bulk API'})`;
   
   const targetUrl = `${baseUrl}/raw/${cleanKey}`;
   const finishedProductUrl = `/p/${cleanKey}`;
@@ -187,12 +197,12 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
           activeNavId={activeTab}
           propertiesTitle="API Specifications"
           properties={[
-            { label: 'CAS Number', value: casNumber, copyable: true },
-            { label: 'Formula', value: molecularFormula },
-            { label: 'MW', value: molecularWeight },
+            { label: 'CAS Number', value: casNumber || 'Per Batch COA', copyable: Boolean(casNumber) },
+            { label: 'Formula', value: molecularFormula || 'Per Batch COA' },
+            { label: 'MW', value: molecularWeight || 'Per Batch COA' },
             { label: 'Purity', value: purity },
             { label: 'Pack Size', value: selectedPack },
-            { label: 'HSN Code', value: hsnCode, copyable: true },
+            ...(hsnCode ? [{ label: 'HSN Code', value: hsnCode, copyable: true }] : []),
           ]}
           primaryAction={{
             label: `Inquire Raw API (${selectedPack})`,
@@ -272,21 +282,7 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
         }}>
           <Info size={18} color="#0d9488" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '0.82rem', lineHeight: 1.5, color: '#134e4a' }}>
-            <strong style={{ color: '#115e59' }}>
-              {isPeptide ? 'Pharma-Grade Bulk Peptide Active Ingredient (API):' : 'Pharma Grade Raw Material & Active Ingredient (API):'}
-            </strong>{' '}
-            {isPeptide ? (
-              <>
-                This product is high-purity Active Pharmaceutical Ingredient (API) bulk powder supplied strictly for licensed compounding pharmacies, contract manufacturing (CDMO), and laboratory formulation. 
-                Supplied by weight in 10g, 50g, 100g, and 1kg units with full analytical batch Certificate of Analysis (HPLC &amp; LC-MS).
-              </>
-            ) : (
-              <>
-                This product is a pharmaceutical active substance / essential mineral trace element for licensed compounding and laboratory use. 
-                It is <strong style={{ textDecoration: 'underline' }}>not a peptide</strong> and must not be reconstituted with bacteriostatic water. 
-                Prepared strictly under USP / Ph. Eur. Compounding Pharmacopeia monographs.
-              </>
-            )}
+            {bannerText}
           </div>
         </div>
 
@@ -324,7 +320,7 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
                   padding: '2px 8px',
                   borderRadius: '4px'
                 }}>
-                  {isPeptide ? 'Synthetic Peptide' : 'Essential Trace Element'}
+                  {classBadge}
                 </span>
                 <span style={{
                   background: '#e0f2fe',
@@ -408,26 +404,28 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
             <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.70rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>CAS Registry</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                <span style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', fontFamily: 'monospace' }}>{casNumber}</span>
-                <button
-                  type="button"
-                  onClick={handleCopyCas}
-                  title="Copy CAS"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0d9488', padding: '2px' }}
-                >
-                  {copiedCas ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                </button>
+                <span style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', fontFamily: 'monospace' }}>{casNumber || 'Per Batch COA'}</span>
+                {casNumber && (
+                  <button
+                    type="button"
+                    onClick={handleCopyCas}
+                    title="Copy CAS"
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0d9488', padding: '2px' }}
+                  >
+                    {copiedCas ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
+                  </button>
+                )}
               </div>
             </div>
 
             <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.70rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Molecular Formula</div>
-              <div style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>{molecularFormula}</div>
+              <div style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>{molecularFormula || 'Per Batch COA'}</div>
             </div>
 
             <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.70rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Molecular Weight</div>
-              <div style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>{molecularWeight}</div>
+              <div style={{ fontSize: '0.90rem', fontWeight: 700, color: '#0f172a', marginTop: '2px' }}>{molecularWeight || 'Per Batch COA'}</div>
             </div>
 
             <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
@@ -502,19 +500,19 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
                   <div style={{ padding: '8px 12px', background: '#f8fafc', borderRadius: '6px' }}>
                     <div style={{ color: '#64748b', fontSize: '0.72rem', textTransform: 'uppercase' }}>Substance Class</div>
                     <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
-                      {isPeptide ? 'Synthetic Peptide Active Pharmaceutical Ingredient (API)' : 'Inorganic Salt / Essential Trace Element'}
+                      {substanceClass}
                     </div>
                   </div>
                   <div style={{ padding: '8px 12px', background: '#f8fafc', borderRadius: '6px' }}>
-                    <div style={{ color: '#64748b', fontSize: '0.72rem', textTransform: 'uppercase' }}>Assay (RP-HPLC / Titration)</div>
+                    <div style={{ color: '#64748b', fontSize: '0.72rem', textTransform: 'uppercase' }}>Assay / Monograph</div>
                     <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
-                      {isPeptide ? '≥ 98.5% (Single Major Peak)' : '98.0% – 100.5% (Anhydrous Basis)'}
+                      {assayLabel}
                     </div>
                   </div>
                   <div style={{ padding: '8px 12px', background: '#f8fafc', borderRadius: '6px' }}>
-                    <div style={{ color: '#64748b', fontSize: '0.72rem', textTransform: 'uppercase' }}>Water Content (Karl Fischer)</div>
+                    <div style={{ color: '#64748b', fontSize: '0.72rem', textTransform: 'uppercase' }}>Solubility / Moisture</div>
                     <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
-                      {isPeptide ? '≤ 5.0% (Lyophilized state)' : 'Freely soluble in water (~85 g/100 mL)'}
+                      {solubilityOrWater}
                     </div>
                   </div>
                   <div style={{ padding: '8px 12px', background: '#f8fafc', borderRadius: '6px' }}>
@@ -562,26 +560,16 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
                     {peptideData?.mechanismOfAction || product.description || 'Targeted active pharmaceutical substance optimizing specific physiological signaling axes.'}
                   </p>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' }}>
-                    <div style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '12px' }}>
-                      <h4 style={{ margin: '0 0 6px', fontSize: '0.84rem', fontWeight: 700, color: '#0d9488' }}>
-                        {isPeptide ? 'Aseptic Compounding (Cleanroom ISO 5)' : 'Oral Compounding (Nutrigenomics)'}
-                      </h4>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                        {isPeptide
-                          ? 'Sterile reconstitution and membrane filtration (0.22 µm PES) inside laminar flow biosafety cabinets for customized multi-dose patient vials.'
-                          : 'Incorporated into customized oral capsules or multi-mineral formulas. Formulated according to validated master formulation records.'}
+                    {applicationCards.map((card, cIdx) => (
+                      <div key={cIdx} style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '12px' }}>
+                        <h4 style={{ margin: '0 0 6px', fontSize: '0.84rem', fontWeight: 700, color: cIdx === 0 ? '#0d9488' : '#0284c7' }}>
+                          {card.title}
+                        </h4>
+                        <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                          {card.body}
+                        </div>
                       </div>
-                    </div>
-                    <div style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '12px' }}>
-                      <h4 style={{ margin: '0 0 6px', fontSize: '0.84rem', fontWeight: 700, color: '#0284c7' }}>
-                        {isPeptide ? 'CDMO Lyophilization & Batch Fill' : 'Parenteral Cleanroom Solutions'}
-                      </h4>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                        {isPeptide
-                          ? 'Suitable for automated lyophilization cycles, pre-filled syringe (PFS) filling, and stable peptide matrix formulations under cGMP supervision.'
-                          : 'Aseptic formulation in certified ISO Class 5 compounding suites for targeted intravenous infusion under physician supervision.'}
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -598,27 +586,23 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
                     display: 'flex',
                     gap: '10px',
                     alignItems: 'center',
-                    background: isPeptide ? '#f0fdf4' : '#fef2f2',
-                    border: `1px solid ${isPeptide ? '#bbf7d0' : '#fecaca'}`,
+                    background: isExcipientOrVehicle ? '#f8fafc' : '#f0fdf4',
+                    border: `1px solid ${isExcipientOrVehicle ? '#cbd5e1' : '#bbf7d0'}`,
                     padding: '10px 14px',
                     borderRadius: '6px',
                     marginBottom: '12px'
                   }}>
-                    <AlertTriangle size={18} color={isPeptide ? '#16a34a' : '#dc2626'} style={{ flexShrink: 0 }} />
-                    <div style={{ color: isPeptide ? '#166534' : '#991b1b', fontSize: '0.80rem' }}>
-                      <strong>{isPeptide ? 'Laboratory Handling Protocol:' : 'Laboratory Safety Warning (GHS06):'}</strong>{' '}
-                      {isPeptide
-                        ? 'High-potency peptide active ingredient. Handle in cleanroom or biosafety hood with standard PPE (nitrile gloves, lab coat, face protection). Avoid repeated freeze-thaw cycles after reconstitution.'
-                        : 'Pure inorganic active compound with high physiological potency. Weighing and galenic preparation must be performed inside a certified fume hood with PPE.'}
+                    <AlertTriangle size={18} color={isExcipientOrVehicle ? '#475569' : '#16a34a'} style={{ flexShrink: 0 }} />
+                    <div style={{ color: isExcipientOrVehicle ? '#334155' : '#166534', fontSize: '0.80rem' }}>
+                      <strong>{safetyTitle}</strong>{' '}
+                      {safetyText}
                     </div>
                   </div>
                   <p>
                     <strong>Storage Requirements:</strong> {storageCondition}
                   </p>
                   <p>
-                    <strong>Incompatibilities:</strong> {isPeptide
-                      ? 'Avoid exposure to strong oxidizing agents, extreme pH (< 3 or > 9), and prolonged heat above 25°C to preserve peptide tertiary structure.'
-                      : 'Avoid contact with strong reducing agents, acids, and heavy metal oxidizers to prevent chemical reduction or precipitation.'}
+                    <strong>Incompatibilities:</strong> {incompatibilities}
                   </p>
                 </div>
               </div>
@@ -643,7 +627,7 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
-                {['10g', '50g', '100g', '1kg'].map(size => {
+                {packOptions.map(size => {
                   const isSel = selectedPack === size;
                   return (
                     <button
@@ -669,8 +653,8 @@ export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://
 
               <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '12px', fontSize: '0.78rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div><strong>Primary Supplier:</strong> {supplierName}</div>
-                <div><strong>Packaging:</strong> Sealed HDPE Amber Laboratory Bottle / Vacuum Lyophilized Vial</div>
-                <div><strong>Tariff HSN:</strong> {hsnCode}</div>
+                <div><strong>Packaging:</strong> {packagingDescription}</div>
+                {hsnCode && <div><strong>Tariff HSN:</strong> {hsnCode}</div>}
                 <div><strong>Lead Time:</strong> 2–4 Business Days (Express B2B)</div>
               </div>
 
