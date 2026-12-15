@@ -12,7 +12,7 @@ export const PDFME_PRESET_TEMPLATES = Object.freeze({
       compound: 'BPC-157 Lyophilized',
       strength: '5 mg / vial · Sterile',
       lotExp: 'LOT AT-2612 · EXP 12/2027',
-      storage: 'Store 2-8 C · EU GMP',
+      storage: 'Store 2-8 C · Protect from light',
       qr: 'https://www.atlashealth-services.com/verify/AT-2612',
     },
     template: {
@@ -72,7 +72,7 @@ export const PDFME_PRESET_TEMPLATES = Object.freeze({
     name: 'Pharmacy Dispensing Label (80 x 50 mm)',
     description: 'Compounding pharmacy dispensing label with patient, Rx code, physician, posology, and QR.',
     sampleInput: {
-      clinicBrand: 'ATLAS HEALTH SERVICES · EU GMP COMPOUNDING',
+      clinicBrand: 'ATLAS HEALTH SERVICES · FORMULATION LABEL',
       rxCode: 'RX-261201',
       patient: 'Patient: Elena Vance',
       doctor: 'Prescriber: Dr. M. Laurent',
@@ -159,7 +159,7 @@ export const PDFME_PRESET_TEMPLATES = Object.freeze({
       batchId: 'Batch ID: AT-HPLC-2026-12',
       compound: 'Compound: BPC-157 (Acetate Salt) · 5 mg Lyophilized',
       purity: 'HPLC Purity: 99.4% · Endotoxin: < 0.5 EU/mg · Sterility: Pass',
-      notes: 'Verified under EU GMP Annex 1 / ISO 17025 analytical standards.',
+      notes: 'Analytical batch verification · ISO 17025 methodology.',
       qr: 'https://www.atlashealth-services.com/verify/AT-HPLC-2026-12',
     },
     template: {

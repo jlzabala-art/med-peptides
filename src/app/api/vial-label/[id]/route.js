@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { adminDb } from '../../../../lib/firebaseAdmin';
 import { getCanonicalSupplierName } from '../../../../data/productConstants';
+import { renderPdfmeVialLabelBytes } from '../../../../pdf/pdfmeLabelRenderer';
 import { 
   generateDiscreetBatchCode, 
   getDiscreetProductPrefix, 
@@ -713,54 +714,89 @@ export async function GET(request, { params }) {
     // Discreet coding number invented to identify the product internally
     const discreetCode = getDiscreetProductCode(product, customCode, uniqueSeq);
 
-    const renderLabel = isBarcodeOnly
-      ? (doc, p, x, y, w, h) => renderBarcodeOnlyLabel(doc, p, x, y, w, h, product, font, fontB, batchNumber, targetShareUrl, discreetCode)
-      : (doc, p, x, y, w, h) => renderFullInfoLabel(doc, p, x, y, w, h, product, font, fontB, targetShareUrl, batchNumber, discreetCode, targetVariant, resolvedSupplierName, targetDose);
+    let pdfBytes;
+    if (!isBarcodeOnly) {
+      const labelOpts = {
+        targetShareUrl,
+        batchNumber,
+        targetVariant,
+        targetDose,
+        targetFormat,
+        widthMm: format === '50x50' ? 50 : 90,
+        heightMm: format === '50x50' ? 50 : 38,
+      };
+      const singleLabelBytes = await renderPdfmeVialLabelBytes(product, labelOpts);
 
-    if (format === 'sheet_a4') {
-      // A4 sheet (595.28 x 841.89 pt) with a 2x4 grid (8 labels)
-      const page = pdfDoc.addPage([595.28, 841.89]);
-      const labelW = mmToPt(90);
-      const labelH = mmToPt(38);
-      const marginX = mmToPt(12);
-      const marginY = mmToPt(18);
-      const gapX = mmToPt(5);
-      const gapY = mmToPt(8);
+      if (format === 'sheet_a4') {
+        const [embeddedLabel] = await pdfDoc.embedPdf(singleLabelBytes);
+        const page = pdfDoc.addPage([595.28, 841.89]);
+        const labelW = mmToPt(90);
+        const labelH = mmToPt(38);
+        const marginX = mmToPt(12);
+        const marginY = mmToPt(18);
+        const gapX = mmToPt(5);
+        const gapY = mmToPt(8);
 
-      // Title banner on A4
-      const sheetTitle = isBarcodeOnly
-        ? `Atlas Logistics Discreet Batch & Monograph Traceability Labels`
-        : `Atlas Services Complete Clinical Vial Label Sheet - ${product.name || id}`;
+        const sheetTitle = `Atlas Services Vial Label Sheet - ${product.name || id}`;
+        page.drawText(toSafePdfText(sheetTitle), {
+          x: marginX,
+          y: 841.89 - marginY + 6,
+          size: 9,
+          font: fontB,
+          color: BRAND_COLOR,
+        });
 
-      page.drawText(toSafePdfText(sheetTitle), {
-        x: marginX,
-        y: 841.89 - marginY + 6,
-        size: 9,
-        font: fontB,
-        color: BRAND_COLOR,
-      });
-
-      for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 2; col++) {
-          const x = marginX + col * (labelW + gapX);
-          const y = 841.89 - marginY - (row + 1) * labelH - row * gapY;
-          await renderLabel(pdfDoc, page, x, y, labelW, labelH);
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 2; col++) {
+            const x = marginX + col * (labelW + gapX);
+            const y = 841.89 - marginY - (row + 1) * labelH - row * gapY;
+            page.drawPage(embeddedLabel, { x, y, width: labelW, height: labelH });
+          }
         }
+        pdfBytes = await pdfDoc.save();
+      } else {
+        pdfBytes = singleLabelBytes;
       }
-    } else if (format === '50x50') {
-      // Square 50x50mm
-      const sizePt = mmToPt(50);
-      const page = pdfDoc.addPage([sizePt, sizePt]);
-      await renderLabel(pdfDoc, page, 0, 0, sizePt, sizePt);
     } else {
-      // Default 38x90mm thermal label
-      const labelW = mmToPt(90); // ~255 pt
-      const labelH = mmToPt(38); // ~108 pt
-      const page = pdfDoc.addPage([labelW, labelH]);
-      await renderLabel(pdfDoc, page, 0, 0, labelW, labelH);
-    }
+      const renderLabel = (doc, p, x, y, w, h) =>
+        renderBarcodeOnlyLabel(doc, p, x, y, w, h, product, font, fontB, batchNumber, targetShareUrl, discreetCode);
 
-    const pdfBytes = await pdfDoc.save();
+      if (format === 'sheet_a4') {
+        const page = pdfDoc.addPage([595.28, 841.89]);
+        const labelW = mmToPt(90);
+        const labelH = mmToPt(38);
+        const marginX = mmToPt(12);
+        const marginY = mmToPt(18);
+        const gapX = mmToPt(5);
+        const gapY = mmToPt(8);
+
+        page.drawText(toSafePdfText('Atlas Logistics Discreet Batch & Monograph Traceability Labels'), {
+          x: marginX,
+          y: 841.89 - marginY + 6,
+          size: 9,
+          font: fontB,
+          color: BRAND_COLOR,
+        });
+
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 2; col++) {
+            const x = marginX + col * (labelW + gapX);
+            const y = 841.89 - marginY - (row + 1) * labelH - row * gapY;
+            await renderLabel(pdfDoc, page, x, y, labelW, labelH);
+          }
+        }
+      } else if (format === '50x50') {
+        const sizePt = mmToPt(50);
+        const page = pdfDoc.addPage([sizePt, sizePt]);
+        await renderLabel(pdfDoc, page, 0, 0, sizePt, sizePt);
+      } else {
+        const labelW = mmToPt(90);
+        const labelH = mmToPt(38);
+        const page = pdfDoc.addPage([labelW, labelH]);
+        await renderLabel(pdfDoc, page, 0, 0, labelW, labelH);
+      }
+      pdfBytes = await pdfDoc.save();
+    }
     const cleanFn = (s) => String(s || '').trim().replace(/^supplier[-_]/i, '').replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').toLowerCase();
     const fnSlug = cleanFn(product.slug || cleanSlug || id);
     const fnDose = cleanFn(targetDose || 'dose');
