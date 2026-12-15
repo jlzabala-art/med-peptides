@@ -98,6 +98,12 @@ for (const tc of ARCHETYPES) {
     const allText = Object.values(fields).join(' | ');
 
     assert.equal(fields.headerLeft, tc.expectHeader);
+    assert.equal(fields.headerRight, '');
+    const printableText = Object.entries(fields)
+      .filter(([k]) => k !== 'qrUrl')
+      .map(([, v]) => v)
+      .join(' | ');
+    assert.equal(/atlas\s*health/i.test(printableText), false, `Found "Atlas Health" in ${tc.label}: ${printableText}`);
     assert.equal(/\bclinical\b/i.test(allText), false, `Found "clinical" in ${tc.label}: ${allText}`);
     assert.equal(/\beu\s*gmp\b/i.test(allText), false, `Found "EU GMP" in ${tc.label}: ${allText}`);
     assert.equal(/lotusland/i.test(allText), false, `Found "Lotusland" in ${tc.label}`);

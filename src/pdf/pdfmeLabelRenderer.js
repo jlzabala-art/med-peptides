@@ -121,7 +121,7 @@ export function buildVialLabelFields(product = {}, options = {}) {
 
   return {
     headerLeft,
-    headerRight: 'ATLAS HEALTH SERVICES',
+    headerRight: options.brandText ? stripRegulatoryWords(options.brandText) : '',
     title,
     doseLine: `Dose: ${dosage}`,
     metaLine,

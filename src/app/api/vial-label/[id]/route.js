@@ -737,7 +737,7 @@ export async function GET(request, { params }) {
         const gapX = mmToPt(5);
         const gapY = mmToPt(8);
 
-        const sheetTitle = `Atlas Services Vial Label Sheet - ${product.name || id}`;
+        const sheetTitle = `Vial Label Sheet - ${product.name || id}`;
         page.drawText(toSafePdfText(sheetTitle), {
           x: marginX,
           y: 841.89 - marginY + 6,
@@ -770,7 +770,7 @@ export async function GET(request, { params }) {
         const gapX = mmToPt(5);
         const gapY = mmToPt(8);
 
-        page.drawText(toSafePdfText('Atlas Logistics Discreet Batch & Monograph Traceability Labels'), {
+        page.drawText(toSafePdfText('Discreet Batch & Monograph Traceability Labels'), {
           x: marginX,
           y: 841.89 - marginY + 6,
           size: 9,
