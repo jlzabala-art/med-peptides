@@ -231,6 +231,7 @@ export default function GlobalClientWrapper({ children }) {
               <EntityInspectorHost />
               <GlobalHelpDrawer />
               <GlobalQuoteCartDrawer />
+              <GcpToaster />
               <PWAInstallPrompt />
             </AppErrorBoundary>
           </PdfPreviewProvider>

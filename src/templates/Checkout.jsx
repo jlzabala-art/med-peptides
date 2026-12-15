@@ -66,7 +66,6 @@ import { useOrderSubmit } from '../hooks/shared/useOrderSubmit';
 // import TermsOfSale from './snippets/TermsOfSale';
 import { useAuth } from '../context/AuthContext';
 import { db, storage, ref, uploadBytes, getDownloadURL } from '../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { resolveVariantPrice } from '../utils/resolvePrice';
 import { useB2CPricing } from '../hooks/checkout/useB2CPricing';
 import { usePricingTier } from '../hooks/usePricingTier';

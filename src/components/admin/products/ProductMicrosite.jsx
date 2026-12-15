@@ -5,9 +5,8 @@ import React, { useState, useEffect } from 'react';
 
 import { httpsCallable } from 'firebase/functions';
 import * as fb from '../../../firebase';
-const db = fb?.db;
 const functions = fb?.functions;
-import { collection, getDocs } from 'firebase/firestore';
+import { listCollectionBounded } from '../../../repositories/uiDataRepository';
 
 
 
@@ -60,13 +59,10 @@ export default function ProductMicrosite({ product, onUpdateProduct }) {
     async function fetchBatches() {
       setLoadingBatches(true);
       try {
-        // Querying all batches for this product (needs where if it scales, but filtering here for now to avoid needing composite indexes if we order)
-        // A simple where is fine:
-        const { query, where, collection, getDocs } = await import('firebase/firestore');
-        const docsRef = collection(db, 'uploaded_documents');
-        const q = query(docsRef, where('productId', '==', product.id));
-        const snap = await getDocs(q);
-        const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const data = await listCollectionBounded('uploaded_documents', {
+          filters: [{ field: 'productId', op: '==', value: product.id }],
+          maxLimit: 50,
+        });
         // Sort manually by date
         data.sort((a, b) => {
           const d1 = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0);
@@ -87,9 +83,7 @@ export default function ProductMicrosite({ product, onUpdateProduct }) {
     async function fetchRelatedProtocols() {
       setLoadingProtocols(true);
       try {
-        const protocolsRef = collection(db, 'protocols');
-        const snap = await getDocs(protocolsRef);
-        const allProtocols = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const allProtocols = await listCollectionBounded('protocols', { maxLimit: 150 });
         const matched = allProtocols.filter(p => {
           if (!p.phases) return false;
           return p.phases.some(phase => 

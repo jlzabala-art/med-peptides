@@ -137,11 +137,26 @@ export async function POST(request) {
           </div>
         `;
 
+        let finalHtml = emailHtml;
+        try {
+          const { renderB2BQuoteReadyEmail } = await import('@/emails/renderAtlasEmail');
+          const rendered = await renderB2BQuoteReadyEmail({
+            recipientName: `${clientName} (${contactPerson})`,
+            quoteCode: String(quotationNumber),
+            totalLabel: `${Number(grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2 })} QAR`,
+            validUntil: '100% Advance Wire Transfer with PO',
+            quoteUrl: 'https://www.atlashealth-services.com/admin/quotations',
+          });
+          if (rendered?.html) finalHtml = rendered.html;
+        } catch (renderErr) {
+          console.warn('[POST /api/quotes/create] React Email fallback:', renderErr.message);
+        }
+
         await transporter.sendMail({
           from: `"Atlas AI Orders Desk" <${gmailUser}>`,
           to: 'jose@mediluxeme.com',
           subject: `[Atlas Quotation] New B2B Distributor Quotation #${quotationNumber} - ${clientName}`,
-          html: emailHtml
+          html: finalHtml
         });
       }
     } catch (mailErr) {

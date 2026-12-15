@@ -1,10 +1,7 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import {
-  collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp
-} from 'firebase/firestore';
-import { db } from '../../../firebase';
+import { createDocInCollection, updateDocByPath, deleteDocByPath } from '../../../repositories/uiDataRepository';
 import { usePresentations } from '../../../hooks/admin/usePresentations';
 import { Package, Plus, Pencil, Trash2, Check, X, Grip } from 'lucide-react';
 import notifier from '../../../services/NotificationService';
@@ -33,11 +30,7 @@ export default function PresentationsManager() {
     }
     setSaving(true);
     try {
-      await addDoc(collection(db, 'presentations'), {
-        name: trimmed,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await createDocInCollection('presentations', { name: trimmed }, { withTimestamps: true });
       setNewName('');
       setIsAdding(false);
       notifier.success(`Presentation "${trimmed}" added.`);
@@ -54,10 +47,7 @@ export default function PresentationsManager() {
     if (!trimmed) return;
     setSaving(true);
     try {
-      await updateDoc(doc(db, 'presentations', id), {
-        name: trimmed,
-        updatedAt: serverTimestamp(),
-      });
+      await updateDocByPath(['presentations', id], { name: trimmed }, { withUpdatedAt: true });
       setEditingId(null);
       notifier.success(`Presentation updated.`);
     } catch (e) {
@@ -73,7 +63,7 @@ export default function PresentationsManager() {
       `Delete presentation "${name}"? This action cannot be undone.`,
       async () => {
         try {
-          await deleteDoc(doc(db, 'presentations', id));
+          await deleteDocByPath('presentations', id);
           notifier.success(`"${name}" deleted.`);
         } catch (e) {
           notifier.error('Failed to delete presentation.');

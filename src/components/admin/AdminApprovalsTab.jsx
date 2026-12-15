@@ -6,9 +6,7 @@ import CheckCircle from "lucide-react/dist/esm/icons/check-circle";
 import XCircle from "lucide-react/dist/esm/icons/x-circle";
 import Bot from "lucide-react/dist/esm/icons/bot";
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
-// eslint-disable-next-line no-restricted-imports
-import { db } from '../../firebase';
+import { subscribeCollectionBounded, updateDocByPath } from '../../repositories/uiDataRepository';
 import PageHeader from '../ui/PageHeader';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
 import StatusChip from '../ui/StatusChip';
@@ -27,43 +25,39 @@ export default function AdminApprovalsTab({ isSubTab }) {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    // Escuchar POs y Bills pendientes de aprobación
-    const q1 = query(
-      collection(db, 'purchaseOrders'),
-      where('status', '==', 'pending_approval')
-    );
-    const q2 = query(
-      collection(db, 'purchaseBills'),
-      where('status', '==', 'pending_approval')
+    const unsub1 = subscribeCollectionBounded(
+      'purchaseOrders',
+      { filters: [{ field: 'status', op: '==', value: 'pending_approval' }], maxLimit: 50 },
+      (poDocs) => {
+        setPendingDocs(prev => {
+          const others = prev.filter(p => p.docType !== 'Purchase Order');
+          const docs = poDocs.map(d => ({
+            ...d,
+            docType: 'Purchase Order',
+            displayNumber: d.poNumber,
+          }));
+          return [...others, ...docs];
+        });
+        setLoading(false);
+      }
     );
 
-    const unsub1 = onSnapshot(q1, (snap) => {
-      setPendingDocs(prev => {
-        const others = prev.filter(p => p.docType !== 'Purchase Order');
-        const docs = snap.docs.map(d => ({
-          id: d.id,
-          docType: 'Purchase Order',
-          displayNumber: d.data().poNumber,
-          ...d.data()
-        }));
-        return [...others, ...docs];
-      });
-      setLoading(false);
-    });
-
-    const unsub2 = onSnapshot(q2, (snap) => {
-      setPendingDocs(prev => {
-        const others = prev.filter(p => p.docType !== 'Bill');
-        const docs = snap.docs.map(d => ({
-          id: d.id,
-          docType: 'Bill',
-          displayNumber: d.data().billNumber,
-          ...d.data()
-        }));
-        return [...others, ...docs];
-      });
-      setLoading(false);
-    });
+    const unsub2 = subscribeCollectionBounded(
+      'purchaseBills',
+      { filters: [{ field: 'status', op: '==', value: 'pending_approval' }], maxLimit: 50 },
+      (billDocs) => {
+        setPendingDocs(prev => {
+          const others = prev.filter(p => p.docType !== 'Bill');
+          const docs = billDocs.map(d => ({
+            ...d,
+            docType: 'Bill',
+            displayNumber: d.billNumber,
+          }));
+          return [...others, ...docs];
+        });
+        setLoading(false);
+      }
+    );
 
     return () => {
       unsub1();
@@ -76,7 +70,7 @@ export default function AdminApprovalsTab({ isSubTab }) {
       try {
         const collectionName = type === 'Purchase Order' ? 'purchaseOrders' : 'purchaseBills';
         const approvedStatus = type === 'Purchase Order' ? 'open' : 'unpaid';
-        await updateDoc(doc(db, collectionName, id), { status: approvedStatus });
+        await updateDocByPath([collectionName, id], { status: approvedStatus });
         toast.success('Documento aprobado.');
       } catch (e) {
         console.error(e);
@@ -103,7 +97,7 @@ export default function AdminApprovalsTab({ isSubTab }) {
         try {
           const collectionName = type === 'Purchase Order' ? 'purchaseOrders' : 'purchaseBills';
           const rejectedStatus = type === 'Purchase Order' ? 'closed' : 'void';
-          await updateDoc(doc(db, collectionName, id), {
+          await updateDocByPath([collectionName, id], {
             rejectReason: reason.trim(),
             status: rejectedStatus
           });

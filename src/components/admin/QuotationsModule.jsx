@@ -13,10 +13,8 @@ import Trash from "lucide-react/dist/esm/icons/trash";
 import Bot from "lucide-react/dist/esm/icons/bot";
 import Loader2 from "lucide-react/dist/esm/icons/loader-2";
 import React, { useState, useEffect } from 'react';
-import { db, functions } from '../../firebase';
-
-
-import { collection, addDoc, query, orderBy, limit, doc, updateDoc, getDocs, serverTimestamp } from 'firebase/firestore';
+import { functions } from '../../firebase';
+import { listCollectionBounded, createDocInCollection, updateDocByPath } from '../../repositories/uiDataRepository';
 import { httpsCallable } from 'firebase/functions';
 import B2BDocumentsLayout from './B2BDocumentsLayout';
 import ZohoPaperPreview from './ZohoPaperPreview';
@@ -56,9 +54,11 @@ export default function QuotationsModule() {
   const { data: documents = [], isLoading: loading } = useQuery({
     queryKey: ['b2b_quotations'],
     queryFn: async () => {
-      const q = query(collection(db, 'b2b_quotations'), orderBy('createdAt', 'desc'), limit(50));
-      const snap = await getDocs(q);
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      return listCollectionBounded('b2b_quotations', {
+        orderByField: 'createdAt',
+        orderDir: 'desc',
+        maxLimit: 50,
+      });
     },
     staleTime: 60000,
     refetchInterval: 60000, // Poll every minute
@@ -96,12 +96,11 @@ export default function QuotationsModule() {
       notes,
       isDropship,
       status: 'Draft',
-      createdAt: serverTimestamp(),
       createdBy: user?.uid
     };
 
     try {
-      await addDoc(collection(db, 'b2b_quotations'), payload);
+      await createDocInCollection('b2b_quotations', payload, { withTimestamps: true });
       toast.success("Quotation saved successfully");
       setIsCreatingNew(false);
       queryClient.invalidateQueries({ queryKey: ['b2b_quotations'] });
@@ -167,7 +166,7 @@ export default function QuotationsModule() {
   const markAsAccepted = async () => {
     if (!selectedDoc) return;
     try {
-      await updateDoc(doc(db, 'b2b_quotations', selectedDoc.id), { status: 'Accepted' });
+      await updateDocByPath(['b2b_quotations', selectedDoc.id], { status: 'Accepted' });
       toast.success("Quotation marked as Accepted");
       queryClient.invalidateQueries({ queryKey: ['b2b_quotations'] });
     } catch (e) {
@@ -192,10 +191,9 @@ export default function QuotationsModule() {
         status: 'Confirmed',
         linkedDocumentId: selectedDoc.id,
         linkedDocumentNumber: selectedDoc.documentNumber,
-        createdAt: serverTimestamp(),
         createdBy: user?.uid
       };
-      await addDoc(collection(db, 'b2b_sales_orders'), payload);
+      await createDocInCollection('b2b_sales_orders', payload, { withTimestamps: true });
       toast.success("Sales Order generated successfully.");
       queryClient.invalidateQueries({ queryKey: ['b2b_quotations'] });
     } catch (e) {

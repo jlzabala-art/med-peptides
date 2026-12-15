@@ -33,6 +33,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import ClinicalBiomarkerRangeChart from '@/components/diagnostic/ClinicalBiomarkerRangeChart';
 import { useAuth } from '@/context/AuthContext';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
@@ -571,6 +572,19 @@ export default function PublicLabResultClient({ initialData, code }) {
                   ? `Circulating blood proteomics analysis confirms a biological age profile of ${bioAgeYears} years and ${bioAgeMonths} months. The aging rate of ${agingRate} places the patient in the ${percentile}th percentile of cellular resilience. Organ-specific proteomic weighting shows preserved cardiovascular and central molecular repair capacity.`
                   : `Intracellular NAD+ concentration is measured at ${val} ${unit}, falling into the suboptimal range for cellular longevity. At this concentration, sirtuin activation (SIRT1/SIRT3) and PARP1 DNA repair machinery exhibit reduced enzymatic kinetics.`}
               </p>
+
+              {!isEternaProteomics && Number.isFinite(Number(val)) && (
+                <ClinicalBiomarkerRangeChart
+                  title="Intracellular NAD+ Reference Trajectory"
+                  unit={unit || 'µM'}
+                  dataPoints={[
+                    { date: 'Current', value: Number(val) },
+                  ]}
+                  optimalRange={[45, 75]}
+                  borderlineRange={[30, 45]}
+                  height={220}
+                />
+              )}
             </div>
           )}
 

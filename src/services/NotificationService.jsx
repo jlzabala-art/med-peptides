@@ -6,7 +6,7 @@ import Info from "lucide-react/dist/esm/icons/info";
 import XCircle from "lucide-react/dist/esm/icons/x-circle";
 import AlertTriangle from "lucide-react/dist/esm/icons/alert-triangle";
 import React from 'react';
-import { toast } from 'react-hot-toast';
+import { toast } from 'sonner';
 import { createRoot } from 'react-dom/client';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -33,10 +33,10 @@ class NotificationService {
         toast.error(message);
         break;
       case 'warning':
-        toast(message, { icon: '⚠️' });
+        toast.warning(message);
         break;
       default:
-        toast(message, { icon: 'ℹ️' });
+        toast.info(message);
         break;
     }
   }

@@ -22,8 +22,7 @@ import {
   RefreshCw,
   MessageSquare
 } from '@/lib/icons';
-import { doc, updateDoc, serverTimestamp, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { listCollectionBounded, updateDocByPath } from '@/repositories/uiDataRepository';
 import notifier from '@/services/NotificationService';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -123,25 +122,21 @@ export default function User360Drawer({
     try {
       const links = [];
       if (userId) {
-        const q = query(
-          collection(db, 'shared_catalog_links'),
-          where('recipientUserId', '==', userId),
-          limit(25)
-        );
-        const snap = await getDocs(q);
-        snap.forEach(d => links.push({ id: d.id, ...d.data() }));
+        const docs = await listCollectionBounded('shared_catalog_links', {
+          filters: [{ field: 'recipientUserId', op: '==', value: userId }],
+          maxLimit: 25,
+        });
+        links.push(...docs);
       }
       // Also fallback by phone if available
       const phone = user.phone || user.phoneNumber;
       if (phone && links.length === 0) {
-        const qPhone = query(
-          collection(db, 'shared_catalog_links'),
-          where('recipientPhone', '==', phone),
-          limit(25)
-        );
-        const snapPhone = await getDocs(qPhone);
-        snapPhone.forEach(d => {
-          if (!links.some(l => l.id === d.id)) links.push({ id: d.id, ...d.data() });
+        const docsPhone = await listCollectionBounded('shared_catalog_links', {
+          filters: [{ field: 'recipientPhone', op: '==', value: phone }],
+          maxLimit: 25,
+        });
+        docsPhone.forEach((d) => {
+          if (!links.some(l => l.id === d.id)) links.push(d);
         });
       }
       // Sort newest first
@@ -277,7 +272,6 @@ export default function User360Drawer({
 
     try {
       setIsSaving(true);
-      const userRef = doc(db, 'users', userId);
 
       const updates = {
         displayName: formData.displayName,
@@ -295,10 +289,9 @@ export default function User360Drawer({
         phone: formData.phone,
         zohoContactId: formData.zohoContactId,
         permissions: formData.permissions,
-        updatedAt: serverTimestamp()
       };
 
-      await updateDoc(userRef, updates);
+      await updateDocByPath(['users', userId], updates, { withUpdatedAt: true });
 
       // Synchronize Firebase Auth custom claims and authoritative server doc
       try {

@@ -111,6 +111,29 @@ test('AtlasPdfKit and pdf index export newly migrated declarative PDF documents'
   assert.ok(fs.existsSync(path.join(ROOT, 'src/repositories/uiDataRepository.js')));
 });
 
+test('Ola 1-3 integrations are wired into production routes and UI primitives', () => {
+  const quotesRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/quotes/create/route.js'), 'utf8');
+  assert.ok(quotesRoute.includes('renderB2BQuoteReadyEmail'));
+
+  const refillRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/prescriptions/[code]/request-refill/route.js'), 'utf8');
+  assert.ok(refillRoute.includes('renderPrescriptionStatusEmail'));
+
+  const labClient = fs.readFileSync(path.join(ROOT, 'src/app/lab/[code]/PublicLabResultClient.jsx'), 'utf8');
+  assert.ok(labClient.includes('ClinicalBiomarkerRangeChart'));
+
+  const blogPost = fs.readFileSync(path.join(ROOT, 'src/templates/BlogPostPage.jsx'), 'utf8');
+  assert.ok(blogPost.includes('AtlasMdxRenderer'));
+
+  const filtersDrawer = fs.readFileSync(path.join(ROOT, 'src/components/ui/UnifiedFiltersDrawer.jsx'), 'utf8');
+  assert.ok(filtersDrawer.includes('GcpMobileSheet'));
+
+  const tooltipWrapper = fs.readFileSync(path.join(ROOT, 'src/components/ui/TooltipWrapper.jsx'), 'utf8');
+  assert.ok(tooltipWrapper.includes('GcpTooltip'));
+
+  const notifSvc = fs.readFileSync(path.join(ROOT, 'src/services/NotificationService.jsx'), 'utf8');
+  assert.ok(notifSvc.includes("from 'sonner'"));
+});
+
 test('createZodFirestoreConverter normalizes timestamps and validates schemas', () => {
   const PatientMini = z.object({
     id: z.string().optional(),

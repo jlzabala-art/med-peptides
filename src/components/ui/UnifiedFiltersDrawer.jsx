@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import GcpSideDrawer from './GcpSideDrawer';
+import { GcpMobileSheet, GcpMobileSheetContent } from './primitives/GcpMobileSheet';
 import { 
   X, 
   Check, 
@@ -440,18 +441,7 @@ export default function UnifiedFiltersDrawer({
 
   if (!isOpen || !mounted) return null;
 
-  return (
-    <GcpSideDrawer
-      isOpen={isOpen}
-      onClose={onClose}
-      width={isMobile ? '100vw' : '480px'}
-      zIndex={99999}
-      hideHeader={true}
-      disableBodyScroll={true}
-      expandable={false}
-      bodyPadding="0"
-      ariaLabel="Filter & Refine"
-    >
+  const drawerBody = (
       <div
         style={{
           display: 'flex',
@@ -753,6 +743,31 @@ export default function UnifiedFiltersDrawer({
           </div>
         </div>
       </div>
+  );
+
+  if (isMobile) {
+    return (
+      <GcpMobileSheet open={isOpen} onOpenChange={(open) => { if (!open) onClose?.(); }}>
+        <GcpMobileSheetContent title="Filter & Refine" style={{ padding: 0, maxHeight: '88dvh' }}>
+          {drawerBody}
+        </GcpMobileSheetContent>
+      </GcpMobileSheet>
+    );
+  }
+
+  return (
+    <GcpSideDrawer
+      isOpen={isOpen}
+      onClose={onClose}
+      width="480px"
+      zIndex={99999}
+      hideHeader={true}
+      disableBodyScroll={true}
+      expandable={false}
+      bodyPadding="0"
+      ariaLabel="Filter & Refine"
+    >
+      {drawerBody}
     </GcpSideDrawer>
   );
 }

@@ -17,7 +17,13 @@ Audit of existing/legacy modules vs. the newly adopted open-source repositories,
 | `src/components/ui/DataTable.jsx` | `@tanstack/react-table` (`useAtlasTableEngine.js` v9) | TanStack Table v9.3.1 sorting/row-model engine synchronized with existing virtualized & mobile card UI |
 | `src/components/shared/MedicalSupervisionModal.jsx` & `src/app/contact/ContactPageClient.jsx` | `react-hook-form` + `canonicalFormResolver` (Zod) | Type-safe Zod schema validation via `canonicalFormResolver` and repository-backed / API submission |
 | `src/emails/*` (`WelcomeUserEmail`, `AdminNewUserAlertEmail`, `ClientConfirmationEmail`, `OrderNotificationEmail`) | `@react-email/render` (`AtlasEmailLayout`) | Complete declarative React Email suite (`renderAtlasEmail.js`) covering onboarding, admin alerts, client confirmations, and orders |
-| 47 `Firestore-in-UI` components/templates migrated | `src/repositories/*` + `uiDataRepository.js` | Removed direct `firebase/firestore` imports from 47 UI files (94 → 47) and tightened CI ratchet to `<= 49` |
+| 58 `Firestore-in-UI` components/templates migrated | `src/repositories/*` + `uiDataRepository.js` | Removed direct `firebase/firestore` imports from 58 UI files (94 → 36) and tightened CI ratchet to `<= 38` |
+| `src/templates/BlogPostPage.jsx` | `@tiptap/react` + MDX (`AtlasMdxRenderer`) | Mounted `AtlasMdxRenderer` for rich MDX/Markdown clinical journal articles |
+| `src/app/lab/[code]/PublicLabResultClient.jsx` | `echarts` (`ClinicalBiomarkerRangeChart`) | Mounted interactive SVG biomarker range trajectory chart on quantitative NAD+ lab reports |
+| `src/app/api/quotes/create/route.js` & `src/app/api/prescriptions/[code]/request-refill/route.js` | `@react-email/render` (`renderAtlasEmail`) | Wired React Email rendering into live B2B quotation and patient refill notification routes |
+| `src/components/ui/UnifiedFiltersDrawer.jsx` | `vaul` (`GcpMobileSheet`) | Native swipe-to-dismiss mobile bottom sheet for catalog/portal filters on `<= 768px` |
+| `src/services/NotificationService.jsx` & `src/app/GlobalClientWrapper.jsx` | `sonner` (`<GcpToaster />`) | Unified `NotificationService` and portal routes onto `sonner` toast notifications |
+| `src/components/ui/TooltipWrapper.jsx` | `@radix-ui/react-tooltip` (`GcpTooltip`) | Upgraded legacy hover tooltip wrapper to accessible Radix Tooltip primitive |
 | `src/components/product/layouts/PeptideDetail.jsx` & `RawApiDatasheetView.jsx` | `smiles-drawer` + `3dmol` (`PeptideStructureViewer`) | Interactive 2D chemical diagrams & 3D PDB/PubChem conformer models on peptide monographs |
 | `src/app/labels/LabelsPageClient.jsx` | `@pdfme/ui` + `@pdfme/generator` (`PdfmeLabelDesignerDrawer`) | Visual drag-and-drop JSON label template studio persisted in Firestore |
 | `src/lib/api/withApiHandler.js` | `rateLimit.js` + `reportError.js` | Sliding-window rate limiting (HTTP `429`) and PII-scrubbing Cloud Logging JSON |
@@ -31,7 +37,7 @@ Audit of existing/legacy modules vs. the newly adopted open-source repositories,
 1. **Remaining `jsPDF` generators → `src/pdf/AtlasPdfKit.jsx` (`@react-pdf/renderer`)**:
    - `src/utils/a4BatchPdfGenerator.js` (thermal/A4 label vector grid)
    - Component-embedded PDF modals (`PatientWelcomePdfModal.jsx`, `ProtocolPreviewModal.jsx`, `FinanceReporting.jsx`, `PhysicianProfileDrawer.jsx`, `ClinicProfileWorkspace.jsx`, etc.)
-2. **47 remaining direct `Firestore-in-UI` imports (ratchet `<= 49`) → `useFirestoreCanonicalQuery.js` + `firestoreConverters.js` / `src/repositories/*`**:
+2. **36 remaining direct `Firestore-in-UI` imports (ratchet `<= 38`) → `useFirestoreCanonicalQuery.js` + `firestoreConverters.js` / `src/repositories/*`**:
    - Migrate remaining direct `firebase/firestore` calls inside `src/components/*` to bounded React Query hooks (`limit(50|100)`) backed by Zod `DataConverter`s.
 
 ### Priority 2 (Architecture — Tables, Forms, Emails)

@@ -3,9 +3,7 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import React, { useState, useEffect } from 'react';
 import {  useParams } from 'next/navigation';
-import { collection, query, getDocs, doc, getDoc } from 'firebase/firestore';
-import * as fb from '../../../firebase';
-const db = fb?.db;
+import { listCollectionBounded } from '../../../repositories/uiDataRepository';
 import { useCatalogSelectionStore } from '../../../stores/useCatalogSelectionStore';
 import TransactionItemTable from './TransactionItemTable';
 import { ChevronLeft, Save, Send, Box, Filter } from '@/lib/icons';
@@ -94,9 +92,7 @@ export default function TransactionEditor() {
     const fetchEntities = async () => {
       try {
         // Querying 'customers' if it exists, otherwise fallbacks
-        const q = query(collection(db, 'customers'));
-        const snap = await getDocs(q);
-        let fetched = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        let fetched = await listCollectionBounded('customers', { maxLimit: 100 });
         if (fetched.length > 0) {
           setCustomers(fetched);
         } else {

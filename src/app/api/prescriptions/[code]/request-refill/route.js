@@ -139,6 +139,23 @@ export async function POST(request, { params }) {
       </div>
     `;
 
+    let finalHtmlBody = htmlBody;
+    let finalTextBody = textBody;
+    try {
+      const { renderPrescriptionStatusEmail } = await import('@/emails/renderAtlasEmail');
+      const rendered = await renderPrescriptionStatusEmail({
+        patientName,
+        rxCode,
+        status: `refill_requested (${productName} · qty ${quantity})`,
+        doctorName,
+        rxUrl: `https://www.atlashealth-services.com/rx/${encodeURIComponent(rxCode)}`,
+      });
+      if (rendered?.html) finalHtmlBody = rendered.html;
+      if (rendered?.text) finalTextBody = rendered.text;
+    } catch (renderErr) {
+      console.warn('[request-refill] React Email fallback:', renderErr.message);
+    }
+
     if (smtpUser && smtpPass) {
       try {
         const nodemailer = await import('nodemailer');
@@ -152,8 +169,8 @@ export async function POST(request, { params }) {
           from: `"Atlas Health Operations" <${smtpUser}>`,
           to: ATLAS_REFILL_ALERT_EMAIL,
           subject,
-          text: textBody,
-          html: htmlBody,
+          text: finalTextBody,
+          html: finalHtmlBody,
         });
         smtpSent = true;
       } catch (smtpErr) {

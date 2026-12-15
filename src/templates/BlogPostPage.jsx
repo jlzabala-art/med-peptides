@@ -5,6 +5,7 @@ import { trackBlogView } from '../utils/analytics';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import AtlasMdxRenderer from '@/components/blog/AtlasMdxRenderer';
 
 
 
@@ -785,7 +786,13 @@ export default function BlogPostPage() {
             )}
 
             {(() => {
+              if (typeof post?.bodyMdx === 'string' && post.bodyMdx.trim()) {
+                return <AtlasMdxRenderer source={post.bodyMdx} />;
+              }
               if (!Array.isArray(post?.body) || post.body.length === 0) {
+                if (typeof post?.markdown === 'string' && post.markdown.trim()) {
+                  return <AtlasMdxRenderer source={post.markdown} />;
+                }
                 if (typeof post?.content === 'string' && post.content.trim()) {
                   return (
                     <div

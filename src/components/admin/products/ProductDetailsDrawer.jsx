@@ -45,9 +45,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 
 import { Button, StatusChip, Card, AIContextBadge } from '../../ui';
-import { doc, updateDoc, deleteDoc, addDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
-import * as fb from '../../../firebase';
-const db = fb?.db;
+import { listCollectionBounded } from '../../../repositories/uiDataRepository';
 import { createProduct, updateProduct, deleteProduct } from '../../../repositories/productRepository';
 import { useToast } from '../../../hooks/useToast';
 import { useAlgoliaSearch } from '../../../hooks/data/useAlgoliaSearch';
@@ -220,15 +218,17 @@ export default function ProductDetailsDrawer({ isOpen, onClose, product, onSave 
     let active = true;
     const fetchTimeline = async () => {
       try {
-        const q = query(collection(db, 'audit_logs'), where('targetId', '==', targetId));
-        const snapshot = await getDocs(q);
+        const docs = await listCollectionBounded('audit_logs', {
+          filters: [{ field: 'targetId', op: '==', value: targetId }],
+          maxLimit: 50,
+        });
         if (!active) return;
-        let events = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-          date: doc.data().timestamp ? new Date(doc.data().timestamp.toDate()).toLocaleString() : 'Just now',
-          event: doc.data().action || 'Action',
-          user: doc.data().operatorRole || 'System',
+        let events = docs.map((d) => ({
+          id: d.id,
+          ...d,
+          date: d.timestamp?.toDate ? new Date(d.timestamp.toDate()).toLocaleString() : 'Just now',
+          event: d.action || 'Action',
+          user: d.operatorRole || 'System',
           icon: Activity,
           color: '#3b82f6'
         }));

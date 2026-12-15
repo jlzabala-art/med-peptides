@@ -29,9 +29,7 @@ import DocumentPreviewModal from "../ui/DocumentPreviewModal";
  */
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import * as fb from '../../firebase';
-const db = fb?.db;
+import { subscribeCollectionBounded, updateDocByPath } from '../../repositories/uiDataRepository';
 
 
 
@@ -285,17 +283,20 @@ function PrescriptionCard({ rx, onPay, onViewPdf }) {
                   e.stopPropagation();
                   // Notify doctor by adding a timeline event and updating a refill flag
                   try {
-                    await updateDoc(doc(db, 'prescriptions', rx.id), {
-                      refillRequested: true,
-                      updatedAt: serverTimestamp(),
-                      timeline:  [...(rx.timeline || []), {
-                        event: 'refill_requested',
-                        actorId: rx.patient?.uid || 'patient',
-                        actorRole: 'patient',
-                        note: 'Patient requested a refill for this prescription',
-                        timestamp: new Date().toISOString(),
-                      }],
-                    });
+                    await updateDocByPath(
+                      ['prescriptions', rx.id],
+                      {
+                        refillRequested: true,
+                        timeline: [...(rx.timeline || []), {
+                          event: 'refill_requested',
+                          actorId: rx.patient?.uid || 'patient',
+                          actorRole: 'patient',
+                          note: 'Patient requested a refill for this prescription',
+                          timestamp: new Date().toISOString(),
+                        }],
+                      },
+                      { withUpdatedAt: true }
+                    );
                     toast('Refill request sent to your doctor.');
                   } catch (err) {
                     console.error('Error requesting refill:', err);
@@ -339,24 +340,24 @@ export default function PatientPrescriptionPanel({ patientUid, onAddToCart }) {
   useEffect(() => {
     if (!patientUid) { setLoading(false); return; }
 
-    const q = query(
-      collection(db, 'prescriptions'),
-      where('patient.uid', '==', patientUid),
+    const unsub = subscribeCollectionBounded(
+      'prescriptions',
+      { filters: [{ field: 'patient.uid', op: '==', value: patientUid }], maxLimit: 50 },
+      (all) => {
+        // Sort: pending first, then by date desc
+        all.sort((a, b) => {
+          const aActive = ['sent', 'viewed_by_patient'].includes(a.status);
+          const bActive = ['sent', 'viewed_by_patient'].includes(b.status);
+          if (aActive !== bActive) return aActive ? -1 : 1;
+          const aDate = a.createdAt?.toDate?.() ?? new Date(0);
+          const bDate = b.createdAt?.toDate?.() ?? new Date(0);
+          return bDate - aDate;
+        });
+        setPrescriptions(all);
+        setLoading(false);
+      },
+      () => setLoading(false)
     );
-    const unsub = onSnapshot(q, snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      // Sort: pending first, then by date desc
-      all.sort((a, b) => {
-        const aActive = ['sent', 'viewed_by_patient'].includes(a.status);
-        const bActive = ['sent', 'viewed_by_patient'].includes(b.status);
-        if (aActive !== bActive) return aActive ? -1 : 1;
-        const aDate = a.createdAt?.toDate?.() ?? new Date(0);
-        const bDate = b.createdAt?.toDate?.() ?? new Date(0);
-        return bDate - aDate;
-      });
-      setPrescriptions(all);
-      setLoading(false);
-    }, () => setLoading(false));
 
     return () => unsub();
   }, [patientUid]);
@@ -367,14 +368,17 @@ export default function PatientPrescriptionPanel({ patientUid, onAddToCart }) {
     prescriptions
       .filter(rx => rx.status === RX_STATUS.SENT)
       .forEach(rx => {
-        updateDoc(doc(db, 'prescriptions', rx.id), {
-          status:    RX_STATUS.VIEWED_BY_PATIENT,
-          updatedAt: serverTimestamp(),
-          timeline:  [...(rx.timeline || []), {
-            event: 'viewed_by_patient', actorId: patientUid, actorRole: 'patient',
-            note: '', timestamp: new Date().toISOString(),
-          }],
-        }).catch(() => {});
+        updateDocByPath(
+          ['prescriptions', rx.id],
+          {
+            status: RX_STATUS.VIEWED_BY_PATIENT,
+            timeline: [...(rx.timeline || []), {
+              event: 'viewed_by_patient', actorId: patientUid, actorRole: 'patient',
+              note: '', timestamp: new Date().toISOString(),
+            }],
+          },
+          { withUpdatedAt: true }
+        ).catch(() => {});
       });
   }, [prescriptions, patientUid]);
 
@@ -414,15 +418,18 @@ export default function PatientPrescriptionPanel({ patientUid, onAddToCart }) {
     }, 200);
 
     // Update prescription status → ordered (notifies doctor in real-time)
-    await updateDoc(doc(db, 'prescriptions', rx.id), {
-      status:    RX_STATUS.ORDERED,
-      updatedAt: serverTimestamp(),
-      timeline:  [...(rx.timeline || []), {
-        event: 'ordered', actorId: patientUid, actorRole: 'patient',
-        note: 'Patient added to cart from prescription',
-        timestamp: new Date().toISOString(),
-      }],
-    }).catch(() => {});
+    await updateDocByPath(
+      ['prescriptions', rx.id],
+      {
+        status: RX_STATUS.ORDERED,
+        timeline: [...(rx.timeline || []), {
+          event: 'ordered', actorId: patientUid, actorRole: 'patient',
+          note: 'Patient added to cart from prescription',
+          timestamp: new Date().toISOString(),
+        }],
+      },
+      { withUpdatedAt: true }
+    ).catch(() => {});
   };
 
   // Don't render if no prescriptions at all

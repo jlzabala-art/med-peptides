@@ -4,9 +4,7 @@ import Link from 'next/link';
 import React, { useState, useEffect, useMemo } from 'react';
 import { TextField, Checkbox, MetricCard } from '../../../components/ui';
 
-import { doc, updateDoc, setDoc } from 'firebase/firestore';
-import * as fb from '../../../firebase';
-const db = fb?.db;
+import { updateDocByPath, setDocByPath } from '../../../repositories/uiDataRepository';
 import { findMatchingProduct, getFuzzySuggestions, slugify } from './LeadUtils';
 import { Edit2, Plus, Check, X, Trash2, ArrowUpRight, AlertTriangle } from 'lucide-react';
 import DataTable from '../../ui/DataTable';
@@ -44,11 +42,9 @@ function ProductDetailsPane({ item, catalogProducts, onProductCreated, onStockUp
     if (!match) return;
     setIsUpdatingStock(true);
     try {
-      const productRef = doc(db, 'products', match.id);
-      await updateDoc(productRef, { stock: stockInput, updatedAt: new Date().toISOString() });
+      await updateDocByPath(['products', match.id], { stock: stockInput, updatedAt: new Date().toISOString() });
       try {
-        const variantRef = doc(db, 'products', match.id, 'variants', 'default');
-        await updateDoc(variantRef, { 'stock.quantity': stockInput, 'stock.available': stockInput > 0 });
+        await updateDocByPath(['products', match.id, 'variants', 'default'], { 'stock.quantity': stockInput, 'stock.available': stockInput > 0 });
       } catch (err) {}
       onStockUpdated(match.id, stockInput);
       toast.success('Stock updated successfully!');
@@ -83,7 +79,7 @@ function ProductDetailsPane({ item, catalogProducts, onProductCreated, onStockUp
         updatedAt: new Date().toISOString()
       };
 
-      await setDoc(doc(db, 'products', docId), newProduct);
+      await setDocByPath(['products', docId], newProduct, { merge: false });
 
       const variantDoc = {
         id: 'default',
@@ -98,7 +94,7 @@ function ProductDetailsPane({ item, catalogProducts, onProductCreated, onStockUp
         stock: { quantity: parseInt(stock) || 0, available: parseInt(stock) > 0 },
         warehouse: warehouse
       };
-      await setDoc(doc(db, 'products', docId, 'variants', 'default'), variantDoc);
+      await setDocByPath(['products', docId, 'variants', 'default'], variantDoc, { merge: false });
 
       onProductCreated(newProduct);
       toast.success('Product quick-registered successfully in catalog!');
