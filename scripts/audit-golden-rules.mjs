@@ -210,7 +210,7 @@ console.log(`jsPDF references         : ${jspdfImports.length} (ratchet <= ${MAX
 const MAX_REACT_HOT_TOAST_IMPORTS = 0;
 const hotToastImports = srcFiles
   .map((f) => path.relative(ROOT, f))
-  .filter((rel) => /from\s+['"]react-hot-toast['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
+  .filter((rel) => /['"]react-hot-toast['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 console.log(`react-hot-toast imports  : ${hotToastImports.length} (ratchet <= ${MAX_REACT_HOT_TOAST_IMPORTS})`);
 
 // 7. Enforced GcpSideDrawer CSS SSOT (no inline <style> in canonical drawer shells)

@@ -1180,7 +1180,7 @@ const createWorkspaceIntentSlice = (set, get) => ({
       targetWsId = existingWsEntry[0];
       setActiveWorkspace(targetWsId);
       if (typeof window !== 'undefined') {
-        import('react-hot-toast').then(({ default: toast }) => {
+        import('@/components/ui/primitives/GcpToaster').then(({ gcpToast: toast }) => {
           toast.success(`Workspace activo para ${userName} seleccionado ✓`);
         });
       }
@@ -1209,7 +1209,7 @@ const createWorkspaceIntentSlice = (set, get) => ({
         renameWorkspace(activeWorkspaceId, `WS: ${userName}`);
         setTargetEntity(targetEntity, activeWorkspaceId);
         if (typeof window !== 'undefined') {
-          import('react-hot-toast').then(({ default: toast }) => {
+          import('@/components/ui/primitives/GcpToaster').then(({ gcpToast: toast }) => {
             toast.success(`Workspace asignado a ${userName} ✓`);
           });
         }
@@ -1218,7 +1218,7 @@ const createWorkspaceIntentSlice = (set, get) => ({
         targetWsId = createWorkspace(`WS: ${userName}`, role === 'supplier' ? 'buy' : 'sell');
         setTargetEntity(targetEntity, targetWsId);
         if (typeof window !== 'undefined') {
-          import('react-hot-toast').then(({ default: toast }) => {
+          import('@/components/ui/primitives/GcpToaster').then(({ gcpToast: toast }) => {
             toast.success(`Nuevo Workspace creado para ${userName} (máx 3 activos) ✓`);
           });
         }
