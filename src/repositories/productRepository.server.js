@@ -488,35 +488,37 @@ export const productRepositoryServer = {
           .get();
       }
 
-      const products = [];
+      const resolved = await Promise.all(
+        snapshot.docs.map(async (doc) => {
+          const pData = { id: doc.id, ...doc.data() };
 
-      for (const doc of snapshot.docs) {
-        const pData = { id: doc.id, ...doc.data() };
-
-        const vSnap = await doc.ref.collection('variants').get();
-        if (!vSnap.empty) {
-          pData.variants = vSnap.docs.map((vd) => ({ id: vd.id, ...vd.data() }));
-        }
-
-        const filteredVariants = filterProductVariantsStrictly(pData, {
-          supplierId,
-          catalogueFilter,
-          categoryFilter: category !== 'all' ? category : null,
-        });
-
-        if (supplierId || catalogueFilter || category !== 'all') {
-          if (filteredVariants.length > 0) {
-            products.push({
-              ...normalizeProduct(pData, pData.id),
-              variants: filteredVariants,
-            });
+          if (!Array.isArray(pData.variants) || pData.variants.length === 0) {
+            const vSnap = await doc.ref.collection('variants').limit(50).get();
+            if (!vSnap.empty) {
+              pData.variants = vSnap.docs.map((vd) => ({ id: vd.id, ...vd.data() }));
+            }
           }
-        } else {
-          products.push(normalizeProduct(pData, pData.id));
-        }
-      }
 
-      return products;
+          const filteredVariants = filterProductVariantsStrictly(pData, {
+            supplierId,
+            catalogueFilter,
+            categoryFilter: category !== 'all' ? category : null,
+          });
+
+          if (supplierId || catalogueFilter || category !== 'all') {
+            if (filteredVariants.length > 0) {
+              return {
+                ...normalizeProduct(pData, pData.id),
+                variants: filteredVariants,
+              };
+            }
+            return null;
+          }
+          return normalizeProduct(pData, pData.id);
+        })
+      );
+
+      return resolved.filter(Boolean);
     } catch (err) {
       console.error('[productRepositoryServer.getProducts] Error executing query:', err);
       return [];

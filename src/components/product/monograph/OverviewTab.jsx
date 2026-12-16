@@ -11,6 +11,8 @@ import { triggerHaptic } from '@/utils/haptics';
 import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getMonographStrings } from '@/utils/monographTranslations';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
+import PeptideStructureViewer from '@/components/product/PeptideStructureViewer';
+import { resolvePeptideMonographProfile } from '@/lib/products/peptideMonographAdapter';
 
 /**
  * OverviewTab
@@ -157,9 +159,11 @@ export default function OverviewTab({
   const currentLang = lang || syncedLang || 'en';
   const isEs = String(currentLang).toLowerCase().startsWith('es');
   const tM = getMonographStrings(currentLang);
-  const resolvedSlug = slug || product.slug || product.canonicalName || product.id || 'pt-141';
-  const isPt141 = (product.slug || product.canonicalName || product.name || '').toLowerCase().includes('pt-141') || (product.slug || '').toLowerCase().includes('pt141');
+  const resolvedSlug = slug || product.slug || product.canonicalName || product.id || '';
+  const monographProfile = resolvePeptideMonographProfile(product, resolvedSlug, currentLang);
+  const isPt141 = resolvedSlug.toLowerCase().includes('pt-141') || resolvedSlug.toLowerCase().includes('pt141') || (product.canonicalName || product.name || '').toLowerCase().includes('pt-141');
   const isBlendProduct = Boolean(
+    monographProfile.isBlend ||
     product?.isBlend ||
     String(product?.name || product?.canonicalName || '').includes('/') ||
     String(product?.name || product?.canonicalName || '').includes('+') ||
@@ -192,7 +196,7 @@ export default function OverviewTab({
             ? 'Glycated Hemoglobin (HbA1c) 90-Day Glycemic Control Assay'
             : isTeletestHla
               ? 'HLA-DQ2 / HLA-DQ8 Celiac Disease Genetic Susceptibility Screen'
-              : (product.scientificName || product.chemical_name || product.genericName || 
+              : (product.scientificName || product.chemical_name || product.genericName || monographProfile.genericName ||
                 (isDiagnostic ? (product.name || product.canonicalName || 'Diagnostic Laboratory Test Panel') : (isPt141 ? 'Bremelanotide' : (product.canonicalName || product.name || ''))));
 
   const targetReceptor = isTeletestHtma
@@ -201,7 +205,7 @@ export default function OverviewTab({
       ? 'Liquid Chromatography Tandem Mass Spectrometry (UHPLC-MS/MS) / Intracellular Sirtuin-Active NAD+ Pool'
       : isBloodoCortisol
         ? 'LC-MS/MS Diurnal Adrenal Cortisol & Circadian Rhythms'
-        : ((isEs && (product.targetSystem_es || product.mechanism_of_action_es)) || product.targetSystem || product.mechanism_of_action || 
+        : ((isEs && (product.targetSystem_es || product.mechanism_of_action_es)) || product.targetSystem || product.mechanism_of_action || monographProfile.targetSystem ||
           (isDiagnostic 
             ? (product.methodology || 'High-Resolution Clinical Mass Spectrometry & Validated Immunoassay Spectrum')
             : (isPt141 ? 'Central Melanocortin MC3R / MC4R Receptors' : 'Target Receptor / Biomolecular Pathway')));
@@ -210,12 +214,12 @@ export default function OverviewTab({
     ? 'Hair tissue mineral analysis (HTMA) measures the accumulation and intracellular tissue balance of essential minerals and toxic heavy metals over the preceding 2–3 months. Accurately quantifies parts-per-million (ppm / µg/g) levels of 21 nutritional minerals, 12 environmental toxins (including lead, mercury, arsenic, and cadmium), and 10 critical physiological ratios assessing adrenal output, thyroid cellular sensitivity, and oxidative stress. Includes comprehensive analytical report with clinical interpretation across fatigue, autonomic balance, bone metabolism, and cellular detoxification.'
     : isBloodoNad
       ? 'CE-IVDR capillary dried blood spot (DBS) diagnostic test measuring total intracellular nicotinamide adenine dinucleotide (NAD+) pool in whole blood via tandem mass spectrometry (UHPLC-MS/MS) at accredited central clinical lab (LifeLab1, ISO 15189 certified). Accurately establishes biological baseline for cellular bioenergetics, sirtuin longevity activity, and clinical NAD+ supplementation titration.'
-      : ((isEs && (product.clinical_overview_es || product.description_es || product.overview_summary_es)) || product.overview_summary || product.summary || product.clinical_overview || product.description || product.desc || 
+      : ((isEs && (product.clinical_overview_es || product.description_es || product.overview_summary_es)) || product.overview_summary || product.summary || product.clinical_overview || product.description || product.desc || monographProfile.pharmacologicalSummary ||
         (isDiagnostic
           ? 'Clinical laboratory diagnostic kit for comprehensive biomarker quantification and metabolic profiling under certified European ISO 15189/17025 laboratory standards.'
           : (isPt141 ? 'Synthetic cyclic heptapeptide analogue of alpha-melanocyte-stimulating hormone (α-MSH). Acts centrally across the blood-brain barrier to stimulate hypothalamic melanocortin receptors (primarily MC3R and MC4R), promoting dopamine release in the medial preoptic area to restore sexual desire and arousal without vascular dependency.' : 'Authoritative pharmaceutical technical profile and clinical reference data for therapeutic peptides.')));
 
-  const fdaStatusObj = getFdaPeptideStatus(product.slug || product.canonicalName || product.name || '');
+  const fdaStatusObj = monographProfile.fdaStatus || getFdaPeptideStatus(product.slug || product.canonicalName || product.name || '');
   const rawRef = product.referenceBrand 
     ? `${product.referenceBrand}${product.referenceApprovalYear ? ` (Approved ${product.referenceApprovalYear})` : ''}` 
     : (isDiagnostic 
@@ -235,7 +239,8 @@ export default function OverviewTab({
     product.indication ||
     product.objective ||
     goalLabels ||
-    product.clinicalCategory;
+    product.clinicalCategory ||
+    monographProfile.primaryIndication;
   const defaultIndication = isTeletestHtma
     ? '33 Toxic Heavy Metals, Nutritional Trace Minerals & 10 Critical Metabolic Ratios'
     : isBloodoNad
@@ -266,6 +271,7 @@ export default function OverviewTab({
     product.pharmacokinetics?.half_life ||
     product.molecular?.halfLife ||
     product.scientificData?.halfLife ||
+    monographProfile.halfLife ||
     null;
 
   const structuredPkParts = [];
@@ -299,7 +305,7 @@ export default function OverviewTab({
         ? 'Collect early morning fasting specimen (8–12h water only) prior to therapeutic interventions'
         : isPt141
           ? (isEs ? 'Administrar al menos 45 minutos antes de la actividad (máx. 1 dosis/24h, máx. 8/mes)' : 'Administer at least 45 minutes prior to anticipated activity (max 1 dose/24h, max 8 doses/month)')
-          : ((isEs && (product.clinicalDosingWindow_es || product.missedDoseRule_es)) || product.clinicalDosingWindow || product.missedDoseRule || dosingFallback));
+          : ((isEs && (product.clinicalDosingWindow_es || product.missedDoseRule_es)) || product.clinicalDosingWindow || product.missedDoseRule || monographProfile.clinicalDosingWindow || dosingFallback));
 
   const clinicalConsiderations = [
     ...(defaultIndication !== targetReceptor
@@ -1142,6 +1148,10 @@ export default function OverviewTab({
           </button>
         </div>
       </section>
+
+      {!isDiagnostic && (
+        <PeptideStructureViewer product={{ ...product, slug: resolvedSlug }} />
+      )}
     </div>
   );
 }

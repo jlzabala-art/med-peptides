@@ -16,15 +16,18 @@ import {
 import { triggerHaptic } from '@/utils/haptics';
 import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
 import { getCuratedClinicalEvidence } from '@/data/peptideClinicalEvidence';
+import { resolvePeptideMonographProfile } from '@/lib/products/peptideMonographAdapter';
 
-export default function ReferencesTab({ product = {}, slug = 'tirzepatide', lang = 'en' }) {
+export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) {
   const isEs = String(lang || 'en').toLowerCase().startsWith('es');
   const [activeRefCategory, setActiveRefCategory] = useState('regulatory'); // 'regulatory' | 'pharmacology' | 'literature' | 'safety'
 
-  const activeData = getPeptideReferenceDossier(product?.slug || product?.canonicalName || product?.name || slug);
+  const monographProfile = resolvePeptideMonographProfile(product, slug, lang);
+  const resolvedSlug = slug || product?.slug || product?.canonicalName || product?.name || '';
+  const activeData = getPeptideReferenceDossier(resolvedSlug);
   const literatureList = (activeData.literature && activeData.literature.length > 0)
     ? activeData.literature
-    : (getCuratedClinicalEvidence(product?.canonicalName || product?.name || slug) || []).map((s, idx) => ({
+    : (getCuratedClinicalEvidence(product?.canonicalName || product?.name || resolvedSlug) || []).map((s, idx) => ({
         id: `curated-${idx}`,
         pmid: s.pmid,
         title: s.title,
@@ -238,8 +241,14 @@ export default function ReferencesTab({ product = {}, slug = 'tirzepatide', lang
             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px' }}>
               <strong style={{ fontSize: '0.80rem', color: '#003666' }}>Molecular Mechanism of Action:</strong>
               <p style={{ margin: '6px 0 0 0', fontSize: '0.76rem', color: '#475569', lineHeight: 1.5 }}>
-                {activeData.pharmacology.moa}
+                {monographProfile.mechanismOfAction || activeData.pharmacology.moa}
               </p>
+              {monographProfile.casNumber && (
+                <div style={{ marginTop: '6px', fontSize: '0.70rem', color: '#64748b', fontFamily: 'monospace' }}>
+                  CAS: {monographProfile.casNumber}
+                  {monographProfile.molecularFormula ? ` · Formula: ${monographProfile.molecularFormula}` : ''}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -268,10 +277,10 @@ export default function ReferencesTab({ product = {}, slug = 'tirzepatide', lang
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '0.70rem', color: '#64748b' }}>
-                {activeData.literature.length} Primary Citations
+                {literatureList.length} Primary Citations
               </span>
               <a
-                href={`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(activeData.canonicalName)}`}
+                href={`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(activeData.canonicalName || product?.canonicalName || product?.name || resolvedSlug)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{

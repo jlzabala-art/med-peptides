@@ -4,9 +4,9 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { AtlasProductMonographDocument } from '@/pdf/AtlasPdfKit';
 import { productRepositoryServer } from '@/repositories/productRepository.server';
 import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
-import { getPeptideScientificData } from '@/utils/knownPeptideData';
 import { processProductVariants } from '@/utils/productVariantProcessing';
 import { getMatrixReconstitutionDisplay } from '@/components/product/monograph/monographCalculationEngine';
+import { resolvePeptideMonographProfile, parsePresentationStrength } from '@/lib/products/peptideMonographAdapter';
 
 export const runtime = 'nodejs';
 
@@ -50,8 +50,8 @@ async function resolveProductForSheet(rawId) {
       : null);
 
   if (!found) {
-    const sci = getPeptideScientificData(cleanBase);
-    if (sci) {
+    const profile = resolvePeptideMonographProfile({}, cleanBase, 'en');
+    if (profile.knownKey || profile.casNumber || profile.targetSystem) {
       const displayName = cleanBase.toUpperCase().replace(/-/g, ' ');
       found = {
         id: cleanBase,
@@ -59,10 +59,10 @@ async function resolveProductForSheet(rawId) {
         canonicalName: displayName,
         slug: cleanBase,
         category: 'Clinical Peptides',
-        description: sci.targetSystem || 'Sterile Lyophilized Bioactive Formulation (USP Type I Borosilicate Glass).',
-        casNumber: sci.casNumber,
-        molecularFormula: sci.molecularFormula,
-        molecularWeight: sci.molecularWeight,
+        description: profile.targetSystem || profile.pharmacologicalSummary || 'Sterile Lyophilized Bioactive Formulation (USP Type I Borosilicate Glass).',
+        casNumber: profile.casNumber,
+        molecularFormula: profile.molecularFormula,
+        molecularWeight: profile.molecularWeight,
         status: 'active',
         variants: [
           {
@@ -148,24 +148,21 @@ export async function GET(request, context) {
       });
     }
 
-    const sciData = getPeptideScientificData(name) || {};
-    const rawCas = product.casNumber || product.cas || product.cas_number || product.molecular?.casNumber || sciData.casNumber;
-    const cleanCas = !rawCas || /available on request/i.test(rawCas) ? sciData.casNumber || null : rawCas;
+    const monographProfile = resolvePeptideMonographProfile(product, id, 'en');
+    const rawCas = product.casNumber || product.cas || product.cas_number || product.molecular?.casNumber || monographProfile.casNumber;
+    const cleanCas = !rawCas || /available on request/i.test(rawCas) ? monographProfile.casNumber || null : rawCas;
     const casNumber = cleanCas || (isDevice ? 'N/A (Medical Device)' : 'N/A');
-    const molecularWeight = product.molecularWeight || sciData.molecularWeight || '';
+    const molecularWeight = monographProfile.molecularWeight || product.molecularWeight || '';
     const targetSystem = cleanPdfText(
-      product.targetSystem || product.target || sciData.targetSystem || 'Cellular Receptor Signaling & Homeostasis'
+      monographProfile.targetSystem || 'Cellular Receptor Signaling & Homeostasis'
     );
     const description = cleanPdfText(
-      product.desc ||
-        product.description ||
-        product.objective ||
-        sciData.mechanismOfAction ||
+      monographProfile.pharmacologicalSummary ||
         'Standardized clinical formulation engineered for physiological optimization.'
     );
     const mechanisms = Array.isArray(product.mechanisms) && product.mechanisms.length > 0
       ? product.mechanisms.map(cleanPdfText)
-      : [cleanPdfText(sciData.mechanismOfAction || 'Targeted physiological receptor modulation with high affinity binding profile.')];
+      : [cleanPdfText(monographProfile.mechanismOfAction || 'Targeted physiological receptor modulation with high affinity binding profile.')];
 
     const rawUpdated = product.updatedAt || product._updatedAt;
     let updatedDate = new Date();
@@ -193,10 +190,7 @@ export async function GET(request, context) {
       if (variants.length === 0) return [];
       const { formats, strengths, variantIndex } = processProductVariants(variants);
       const strengthById = new Map(strengths.map((s) => [s.id, s]));
-      const parseMg = (s) => {
-        const m = String(s || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
-        return m ? parseFloat(m[1]) : 9999;
-      };
+      const parseMg = (s) => parsePresentationStrength(s, 9999);
       const fallbackDose = product.dosage || product.dose || '';
       const rows = [];
       for (const fmt of formats) {

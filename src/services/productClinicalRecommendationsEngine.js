@@ -22,7 +22,7 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
   const cat = String(product?.category || product?.therapeutic_category || '').toLowerCase();
   const type = String(product?.type || product?.productType || '').toLowerCase();
 
-  let list = [];
+  let list;
 
   // ─────────────────────────────────────────────────────────────────────────
   // 1. BLOOD & SALIVA DIAGNOSTIC TESTS (BLOODO NAD+, TELETEST PANELS)
@@ -326,6 +326,59 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
         }
       ];
     }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // 2B. MULTI-PEPTIDE REGENERATIVE STACKS (GLOW, KLOW — avoid ingredient overlap)
+  // ─────────────────────────────────────────────────────────────────────────
+  else if (pSlug.includes('glow') || pSlug.includes('klow') || pName.includes('glow') || pName.includes('klow')) {
+    list = [
+      {
+        id: 'bac-water-30ml',
+        slug: 'bac-water-30ml',
+        name: 'Bacteriostatic Water USP (30 mL)',
+        category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
+        presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
+        image: '/images/products/lotusland/bac-water.png',
+        url: '/p/bac-water-30ml',
+        synergyBadge: isEs ? 'Vehículo de Reconstitución (≤ 3.0 mL)' : 'Reconstitution Vehicle (≤ 3.0 mL)',
+        synergyBadgeColor: '#003666',
+        clinicalRationale: isEs
+          ? 'Diluyente bacteriostático USP estéril requerido para reconstituir el stack multidosis en un volumen máximo de 3.0 mL.'
+          : 'Sterile USP bacteriostatic diluent required for multi-dose stack reconstitution within the 3.0 mL vial ceiling.',
+        role: isEs ? 'Vehículo Clínico' : 'Clinical Vehicle'
+      },
+      {
+        id: 'colway-colvita',
+        slug: 'colway-colvita',
+        name: 'Colvita Bioactive Native Collagen',
+        category: isEs ? 'Sustrato de Matriz Extracelular' : 'Extracellular Matrix Substrate',
+        presentation: isEs ? 'Cápsulas Orales (60 / 120 cápsulas)' : 'Oral Capsules (60 / 120 capsules)',
+        image: '/images/products/colway/colvita.png',
+        url: '/p/colway-colvita',
+        synergyBadge: isEs ? 'Cofactor Dérmico GHK-Cu' : 'GHK-Cu Dermal Matrix Co-Factor',
+        synergyBadgeColor: '#0284c7',
+        clinicalRationale: isEs
+          ? 'Aporta aminoácidos y tropocolágeno nativo como sustrato estructural para maximizar la remodelación de colágeno activada por GHK-Cu.'
+          : 'Supplies native tropocollagen building blocks to support GHK-Cu-mediated dermal collagen and elastin remodeling.',
+        role: isEs ? 'Sustrato Conectivo' : 'Connective Substrate'
+      },
+      {
+        id: 'nad',
+        slug: 'nad',
+        name: 'NAD+ (Nicotinamide Adenine Dinucleotide)',
+        category: isEs ? 'Soporte Bioenergético Celular' : 'Cellular Bioenergetic Support',
+        presentation: isEs ? 'Vial Liofilizado (500 mg / 1000 mg)' : 'Lyophilized Vial (500 mg / 1000 mg)',
+        image: '/assets/vials/nadplus.png',
+        url: '/p/nad',
+        synergyBadge: isEs ? 'Cofactor Mitocondrial' : 'Mitochondrial Recovery Co-Factor',
+        synergyBadgeColor: '#0d9488',
+        clinicalRationale: isEs
+          ? 'Respalda la síntesis de ATP y reparación celular durante protocolos intensivos de recuperación tisular sin solapar los activos del stack.'
+          : 'Supports ATP biosynthesis and cellular repair alongside intensive tissue regeneration without overlapping stack ingredients.',
+        role: isEs ? 'Coenzima Celular' : 'Cellular Coenzyme'
+      }
+    ];
   }
 
   // ─────────────────────────────────────────────────────────────────────────

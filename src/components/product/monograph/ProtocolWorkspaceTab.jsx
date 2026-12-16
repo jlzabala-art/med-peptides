@@ -37,6 +37,7 @@ import { resolveVialSizeMg } from '@/utils/supplyMath';
 import { calculateReconstitution, calculateProtocolProcurement } from './monographCalculationEngine';
 import { matchClinicalBenchmark, CLINICAL_BENCHMARKS } from '@/utils/clinicalDosingEngine';
 import PrecisionSyringeVisualizer from './PrecisionSyringeVisualizer';
+import { resolvePeptideMonographProfile, parsePresentationStrength } from '@/lib/products/peptideMonographAdapter';
 
 /**
  * Built-in canonical protocol definitions for PT-141 & Peptide compounds
@@ -139,21 +140,23 @@ function sanitizeProtocolTitle(rawName = '', canonicalCompound = '') {
   return cleaned || rawName;
 }
 
-export function buildCanonicalCompoundProtocols(canonicalName = 'PT-141', format = 'vial') {
+export function buildCanonicalCompoundProtocols(canonicalName = '', format = 'vial') {
   const bm = matchClinicalBenchmark(canonicalName);
   const name = bm?.canonicalName || canonicalName || 'Peptide';
   const isPt141 = name.toLowerCase().includes('pt-141') || name.toLowerCase().includes('bremelanotide');
   if (isPt141) return CANONICAL_PT141_PROTOCOLS;
+
+  const adaptedProfile = resolvePeptideMonographProfile({ canonicalName: name, format }, name, 'en');
 
   const isNasalFormat = String(format).toLowerCase().includes('nasal') || String(format).toLowerCase().includes('spray');
   const isPenFormat = String(format).toLowerCase().includes('pen') || String(format).toLowerCase().includes('cartridge');
   const defaultRoute = isNasalFormat ? 'Intranasal' : isPenFormat ? 'Subcutaneous (Pen)' : 'Subcutaneous';
 
   const unit = bm?.unit || 'mg';
-  const steps = bm?.steps || [2.5, 5.0, 7.5];
-  const cadence = bm?.cadence || (isNasalFormat ? 'Daily (morning or BID)' : 'Once weekly');
-  const shortCadence = bm?.shortCadence || (isNasalFormat ? 'Daily' : '1x/wk');
-  const timesPerWeek = bm?.timesPerWeek || (isNasalFormat ? 7 : 1);
+  const steps = bm?.steps || adaptedProfile.dosePresetsMg || [0.5, 1.0, 1.5, 2.0];
+  const cadence = bm?.cadence || (adaptedProfile.isBlend ? 'Daily or 5d/wk cycle' : (isNasalFormat ? 'Daily (morning or BID)' : 'Once weekly'));
+  const shortCadence = bm?.shortCadence || (adaptedProfile.isBlend ? 'Daily' : (isNasalFormat ? 'Daily' : '1x/wk'));
+  const timesPerWeek = bm?.timesPerWeek || (adaptedProfile.isBlend ? 7 : (isNasalFormat ? 7 : 1));
   const route = defaultRoute;
   const isWeekly = timesPerWeek === 1;
 
@@ -377,9 +380,13 @@ function extractProtocolClinicalSpecs(p, canonicalCompound = '', isNasal = false
   }
 
   if (!extractedFreqPerWeek) {
+    const compoundProfile = resolvePeptideMonographProfile({ canonicalName }, canonicalCompound, 'en');
     if (benchmark) {
       extractedFreqPerWeek = benchmark.timesPerWeek;
       extractedFreqDesc = benchmark.cadence;
+    } else if (compoundProfile.isBlend) {
+      extractedFreqPerWeek = compoundProfile.timesPerWeek || 7;
+      extractedFreqDesc = compoundProfile.clinicalDosingWindow || 'Daily regenerative cycle';
     } else if (compoundLower.includes('tirzepatide') || compoundLower.includes('semaglutide') || compoundLower.includes('retatrutide')) {
       extractedFreqPerWeek = 1;
       extractedFreqDesc = 'Once weekly subcutaneous injection';
@@ -387,7 +394,7 @@ function extractProtocolClinicalSpecs(p, canonicalCompound = '', isNasal = false
       extractedFreqPerWeek = 2;
       extractedFreqDesc = 'As needed (1–2x per week, 45 min prior)';
     } else {
-      extractedFreqPerWeek = 1;
+      extractedFreqPerWeek = compoundProfile.timesPerWeek || 1;
       extractedFreqDesc = 'Weekly';
     }
   }
@@ -692,9 +699,9 @@ export default function ProtocolWorkspaceTab({
   // Synchronize vial / unit strength when active strength changes in parent
   useEffect(() => {
     if (selectedStrength?.name) {
-      const match = String(selectedStrength.name).match(/(\d+(\.\d+)?)/);
-      if (match) {
-        setSelectedVialStrength(parseFloat(match[1]));
+      const parsed = parsePresentationStrength(selectedStrength.name, null);
+      if (parsed) {
+        setSelectedVialStrength(parsed);
       }
     }
   }, [selectedStrength?.name, selectedStrength?.id]);

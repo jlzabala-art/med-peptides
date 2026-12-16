@@ -8,15 +8,17 @@ import { PRICING_TIER } from '@/constants/productEnums';
 import { deduplicateVariants } from '@/utils/variantSorter';
 import { SUPPORTED_COLLECTIONS } from '@/constants/supportedCollections';
 import { toProductViewModel } from '@/utils/productViewModel';
+import { productRepositoryServer } from '@/repositories/productRepository.server';
+import { scrubSupplierText } from '@/lib/supplierSanitizer';
 
 /**
  * Sanitizes any proprietary supplier or partner brand name from display texts.
- * Strict White-labeling: No mention of Lotusland, NP Labs, or internal brand names.
+ * Strict White-labeling: delegates to centralized supplierSanitizer + strips personal clinical descriptors.
  */
 function sanitizeBrandName(text) {
   if (!text) return '';
-  return String(text)
-    .replace(/\b(?:lotusland|lotus\s*land|nplabs|np\s*labs|regenpept|psathas|nikolaos)\b/gi, '')
+  return scrubSupplierText(String(text))
+    .replace(/\b(?:nplabs|np\s*labs|regenpept|psathas|nikolaos)\b/gi, '')
     .replace(/\s*[•\-–]\s*Medical\b/gi, '')
     .replace(/\bMedical\s*[•\-–]\s*/gi, '')
     .replace(/\s*[•\-–]\s*$/g, '')
@@ -154,19 +156,19 @@ export async function fetchLotuslandVialsAction(referralRef = null) {
   return fetchCollectionProductsAction('vials', referralRef);
 }
 
-/** 1. Peptides & Vials Fetcher (Lotusland Finished Peptide Vials at +15% Mediluxe + 15% Wholeseller) */
+/** 1. Peptides & Vials Fetcher (Lotusland Finished Peptide Vials via canonical productRepositoryServer) */
 async function fetchLotuslandVials(referralRef = null) {
   if (!adminDb) return [];
   const isDistributor = String(referralRef || '').toLowerCase().includes('distrib');
-  const snapshot = await adminDb.collection('products')
-    .where('supplierIds', 'array-contains', 'supplier-lotusland')
-    .limit(150)
-    .get();
+  const lotusProducts = await productRepositoryServer.getProducts({
+    supplierId: 'lotusland',
+    status: null,
+    limitCount: 150,
+  });
 
   const vials = [];
-  for (const doc of snapshot.docs) {
-    const data = doc.data();
-    const productId = doc.id;
+  for (const data of lotusProducts) {
+    const productId = data.id;
 
     if (data.status === 'archived' || data.status === 'hidden') continue;
     if (data.productType === 'raw_material' || data.category === 'raw_material') continue;

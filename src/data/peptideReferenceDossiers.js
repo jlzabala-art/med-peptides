@@ -7,8 +7,8 @@
  * PubChem, ClinicalTrials.gov).
  */
 
-import { getFdaPeptideStatus } from './fdaPeptidesRegistry';
-import { getCuratedPeptideLiterature } from './peptideLiteratureRegistry';
+import { getFdaPeptideStatus } from './fdaPeptidesRegistry.js';
+import { getCuratedPeptideLiterature } from './peptideLiteratureRegistry.js';
 
 export const PEPTIDE_REFERENCE_DOSSIERS = {
   tirzepatide: {

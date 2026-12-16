@@ -138,6 +138,7 @@ function SupplierDocumentsTab({ supplierName, supplierId }) {
             <option value="coa">🧪 Certificate of Analysis (CoA)</option>
             <option value="pricing_agreement">💳 Pricing Agreement</option>
             <option value="license">🏥 Operating License</option>
+            <option value="bank_details">🏦 Bank Coordinates (IBAN/SWIFT)</option>
             <option value="audit_report">📋 Quality Audit Report</option>
           </select>
 
@@ -179,11 +180,21 @@ function SupplierDocumentsTab({ supplierName, supplierId }) {
               id: 'type',
               header: 'Classification',
               width: '20%',
-              render: (docItem) => (
-                <span style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: '4px', backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 700, border: '1px solid #bfdbfe' }}>
-                  {docItem.type === 'gmp_certificate' ? 'GMP Certificate' : docItem.type === 'coa' ? 'CoA Document' : 'Contract'}
-                </span>
-              ),
+              render: (docItem) => {
+                const labelMap = {
+                  gmp_certificate: 'GMP Certificate',
+                  coa: 'CoA Document',
+                  pricing_agreement: 'Pricing Agreement',
+                  license: 'Operating License',
+                  bank_details: 'Bank Coordinates',
+                  audit_report: 'Quality Audit',
+                };
+                return (
+                  <span style={{ fontSize: '0.72rem', padding: '2px 8px', borderRadius: '4px', backgroundColor: '#eff6ff', color: '#1d4ed8', fontWeight: 700, border: '1px solid #bfdbfe' }}>
+                    {labelMap[docItem.type] || 'Document'}
+                  </span>
+                );
+              },
             },
             {
               id: 'size',
@@ -208,9 +219,16 @@ function SupplierDocumentsTab({ supplierName, supplierId }) {
               render: (docItem) => (
                 <div style={{ display: 'inline-flex', gap: '6px' }}>
                   <button 
-                    onClick={() => toast.success(`Viewing ${docItem.name}`)}
+                    onClick={() => {
+                      const targetUrl = docItem.fileUrl || docItem.url;
+                      if (targetUrl) {
+                        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                      } else {
+                        toast.success(`Viewing ${docItem.name}`);
+                      }
+                    }}
                     className="gcp-btn-icon" 
-                    title="Download Document"
+                    title="View / Download Document"
                     style={{ padding: '4px 6px', border: '1px solid var(--border)', borderRadius: '4px', background: 'white', cursor: 'pointer' }}
                   >
                     <Download size={13} />

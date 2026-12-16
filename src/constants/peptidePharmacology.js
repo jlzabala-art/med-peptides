@@ -1,6 +1,6 @@
-import { KNOWN_PEPTIDE_DATA } from '@/utils/knownPeptideData';
-import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
-import { computeDynamicVialReconstitution } from '@/utils/vialReconstitutionMath';
+import { KNOWN_PEPTIDE_DATA } from '../utils/knownPeptideData.js';
+import { getPeptideReferenceDossier } from '../data/peptideReferenceDossiers.js';
+import { computeDynamicVialReconstitution } from '../utils/vialReconstitutionMath.js';
 
 export { computeDynamicVialReconstitution };
 

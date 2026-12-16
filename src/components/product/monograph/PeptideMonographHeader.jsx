@@ -10,6 +10,7 @@ import { getFdaPeptideStatus } from '@/data/fdaPeptidesRegistry';
 import { getMonographStrings } from '@/utils/monographTranslations';
 import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
+import { resolvePeptideMonographProfile } from '@/lib/products/peptideMonographAdapter';
 
 /**
  * PeptideMonographHeader
@@ -37,10 +38,11 @@ export default function PeptideMonographHeader({
 }) {
   const [copied, setCopied] = useState(false);
 
-  // Clean primary and generic names to prevent duplicate printing like "PT-141 (Bremelanotide) Bremelanotide"
+  const monographProfile = resolvePeptideMonographProfile(product, slug, lang);
+
+  // Clean primary and generic names to prevent duplicate printing
   const rawName = product.canonicalName || product.name || 'Peptide';
-  const isPt141 = slug?.toLowerCase().includes('pt-141') || slug?.toLowerCase().includes('pt141') || rawName?.toLowerCase().includes('pt-141');
-  const rawScientific = product.scientificName || product.chemical_name || product.genericName || (isPt141 ? 'Bremelanotide' : '');
+  const rawScientific = product.scientificName || product.chemical_name || product.genericName || monographProfile.genericName || '';
 
   let primaryName = rawName;
   let cleanScientific = rawScientific;
@@ -66,10 +68,10 @@ export default function PeptideMonographHeader({
   const tM = getMonographStrings(lang);
 
   // FDA reference formulation details (authoritative registry + Firestore flags)
-  const fdaInfo = getFdaPeptideStatus(slug || product.slug || product.canonicalName || product.name || '');
-  const hasFdaRef = Boolean(fdaInfo?.hasFdaReference || product.hasFdaReference || product.isFdaApproved || isPt141);
-  const fdaRefBrand = fdaInfo?.referenceBrand || product.referenceBrand || (isPt141 ? 'Vyleesi® (bremelanotide)' : '');
-  const fdaRefYear = fdaInfo?.referenceApprovalYear || product.referenceApprovalYear || (isPt141 ? '2019' : '');
+  const fdaInfo = monographProfile.fdaStatus || getFdaPeptideStatus(slug || product.slug || product.canonicalName || product.name || '');
+  const hasFdaRef = Boolean(fdaInfo?.hasFdaReference || product.hasFdaReference || product.isFdaApproved);
+  const fdaRefBrand = fdaInfo?.referenceBrand || product.referenceBrand || '';
+  const fdaRefYear = fdaInfo?.referenceApprovalYear || product.referenceApprovalYear || '';
 
   // Dynamic Strengths Resolution (strictly filtered for active format to prevent cross-format contamination)
   const formatKey = String(activeFormat?.id || activeFormat?.name || '').toLowerCase();

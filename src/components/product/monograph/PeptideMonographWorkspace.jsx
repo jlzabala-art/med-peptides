@@ -35,9 +35,9 @@ import './monographWorkspace.css';
  */
 export default function PeptideMonographWorkspace({
   product = {},
-  slug = 'pt-141',
+  slug = '',
   lang = 'en',
-  effectiveBatch = 'AS-MED-PT05-2609',
+  effectiveBatch = null,
   associatedProtocols = [],
   onAddToCart,
   baseUrl,

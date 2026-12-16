@@ -19,6 +19,12 @@ import {
 } from '../src/utils/protocolMathGuard.js';
 import { validateProtocolWrite } from '../src/repositories/protocolWriteGuard.js';
 import { MONOGRAPH_I18N } from '../src/utils/monographTranslations.js';
+import {
+  resolvePeptideMonographProfile,
+  parsePresentationStrength,
+  extractBlendComponents,
+} from '../src/lib/products/peptideMonographAdapter.js';
+import { getProductClinicalRecommendations } from '../src/services/productClinicalRecommendationsEngine.js';
 
 test('parseMgFromPresentation converts mcg/µg accurately to mg (prevents 1000x overdose bug)', () => {
   assert.equal(parseMgFromPresentation('2000 mcg'), 2);
@@ -165,4 +171,41 @@ test('getMatrixReconstitutionDisplay keeps GLOW blend strictly within 3.0 mL phy
   assert.ok(Number(glowRecon.volume) <= 3.0, `Expected <= 3.0 mL, got ${glowRecon.volume} mL`);
   assert.equal(glowRecon.volume, '3.0');
   assert.equal(glowRecon.diluentDisplay, '3.0 mL BAC Water');
+});
+
+test('peptideMonographAdapter enriches Lotusland peptides & blends without supplier leaks (Rule #73)', () => {
+  assert.equal(parsePresentationStrength('10 mg + 10 mg + 75 mg'), 95);
+  const glowParts = extractBlendComponents(
+    { name: 'GLOW (BPC-157 / TB-500 / GHK-Cu)' },
+    '10 mg + 10 mg + 75 mg'
+  );
+  assert.equal(glowParts.length, 3);
+  assert.equal(glowParts[2].mg, 75);
+
+  for (const slug of ['glow', 'klow', 'bpc-157', 'tb-500', 'ghk-cu', 'epithalon', 'mots-c', 'ss-31']) {
+    const profile = resolvePeptideMonographProfile(
+      { slug, supplierName: 'Lotusland Limited', coaData: { labName: 'Lotusland Lab' } },
+      slug,
+      'en'
+    );
+    assert.ok(profile.targetSystem, `${slug} must resolve targetSystem`);
+    assert.ok(profile.halfLife, `${slug} must resolve halfLife`);
+    assert.ok(profile.casNumber, `${slug} must resolve casNumber`);
+    assert.ok(profile.molecularFormula, `${slug} must resolve molecularFormula`);
+    assert.ok(Array.isArray(profile.dosePresetsMg) && profile.dosePresetsMg.length > 0, `${slug} must resolve dosePresetsMg`);
+    assert.ok(!/lotusland/i.test(profile.safeTestingLabName), `${slug} must scrub internal supplier name`);
+  }
+});
+
+test('GLOW recommendations never duplicate ingredients already in the vial', () => {
+  const recs = getProductClinicalRecommendations(
+    { id: 'glow', slug: 'glow', name: 'GLOW (BPC-157 / TB-500 / GHK-Cu)' },
+    'glow',
+    'en'
+  );
+  assert.ok(recs.length >= 2);
+  const recSlugs = recs.map((r) => r.slug);
+  assert.equal(recSlugs.includes('bpc-157'), false);
+  assert.equal(recSlugs.includes('tb-500'), false);
+  assert.equal(recSlugs.includes('bac-water-30ml'), true);
 });

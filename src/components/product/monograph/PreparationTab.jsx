@@ -31,23 +31,17 @@ import PrecisionSyringeVisualizer from './PrecisionSyringeVisualizer';
 import { calculateReconstitution, STANDARD_PRESENTATIONS } from './monographCalculationEngine';
 import { getMonographStrings } from '@/utils/monographTranslations';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
+import { resolvePeptideMonographProfile, parsePresentationStrength } from '@/lib/products/peptideMonographAdapter';
 
 function parseNumber(val, fallback = 10) {
-  if (!val) return fallback;
-  const m = String(val).match(/([\d.]+)\s*(mg|mcg|µg|iu)?/i);
-  if (!m) return fallback;
-  let n = parseFloat(m[1]);
-  if (m[2] && (m[2].toLowerCase() === 'mcg' || m[2].toLowerCase() === 'µg')) {
-    n = n / 1000;
-  }
-  return isNaN(n) ? fallback : n;
+  return parsePresentationStrength(val, fallback);
 }
 
 export default function PreparationTab({
   product = {},
-  slug = 'pt-141',
+  slug = '',
   lang = 'en',
-  effectiveBatch = 'AS-MED-PT05-2609',
+  effectiveBatch = null,
   activeFormat,
   selectedStrength,
   availableFormats = [],
@@ -134,16 +128,17 @@ export default function PreparationTab({
   const isSemaglutide = slugStr.includes('semaglutide');
   const isRetatrutide = slugStr.includes('retatrutide');
 
-  const clinicalDosePresets = useMemo(() => {
-    if (isTirzepatide) return [2.5, 5.0, 7.5, 10.0, 12.5, 15.0];
-    if (isSemaglutide) return [0.25, 0.5, 1.0, 1.7, 2.4];
-    if (isRetatrutide) return [1.0, 2.0, 4.0, 8.0, 12.0];
-    if (slugStr.includes('pt-141') || slugStr.includes('bremelanotide')) return [0.5, 1.0, 1.25, 1.5, 1.75, 2.0];
-    if (slugStr.includes('bpc')) return [0.25, 0.5, 0.75, 1.0];
-    return [0.5, 1.0, 1.25, 1.5, 2.0, 2.5];
-  }, [isTirzepatide, isSemaglutide, isRetatrutide, slugStr]);
+  const monographProfile = useMemo(
+    () => resolvePeptideMonographProfile(product, slug, lang),
+    [product, slug, lang]
+  );
 
-  const defaultInitialDose = isTirzepatide ? 2.5 : isSemaglutide ? 0.25 : isRetatrutide ? 2.0 : 1.25;
+  const clinicalDosePresets = useMemo(
+    () => monographProfile.dosePresetsMg || [0.5, 1.0, 1.5, 2.0, 2.5],
+    [monographProfile]
+  );
+
+  const defaultInitialDose = monographProfile.defaultDoseMg || clinicalDosePresets[0] || 1.0;
 
   const tM = getMonographStrings(lang);
   const isEs = String(lang || 'en').toLowerCase().startsWith('es');
@@ -234,13 +229,8 @@ export default function PreparationTab({
     }
   }, [selectedStrength]);
 
-  // Infer typical weekly cadence for USP <797> 28-day beyond-use calculation
-  const inferredDosesPerWeek = useMemo(() => {
-    if (isTirzepatide || isSemaglutide || isRetatrutide || slugStr.includes('cagrilintide')) return 1;
-    if (slugStr.includes('tb-500') || slugStr.includes('tb500') || slugStr.includes('thymosin')) return 2;
-    if (slugStr.includes('mots') || slugStr.includes('nad')) return 3;
-    return 7;
-  }, [isTirzepatide, isSemaglutide, isRetatrutide, slugStr]);
+  // Infer typical weekly cadence dynamically from benchmark/blend profile for USP <797> beyond-use calculation
+  const inferredDosesPerWeek = monographProfile.timesPerWeek || 7;
 
   // Calculations for Vial Reconstitution (with physical vial, solubility, syringe & USP <797> guardrails)
   const recon = useMemo(() => {

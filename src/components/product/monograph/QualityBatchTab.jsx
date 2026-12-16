@@ -21,6 +21,7 @@ import { triggerHaptic } from '@/utils/haptics';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getMonographStrings } from '@/utils/monographTranslations';
+import { resolvePeptideMonographProfile } from '@/lib/products/peptideMonographAdapter';
 
 export default function QualityBatchTab({
   product = {},
@@ -33,6 +34,7 @@ export default function QualityBatchTab({
   const [copiedBatch, setCopiedBatch] = useState(false);
 
   const { isDiagnostic } = classifyProductDomain(product, { slug });
+  const monographProfile = resolvePeptideMonographProfile(product, slug, lang);
 
   const coa = product?.coaData || null;
   const hasVerifiedCoa = Boolean(coa?.lotNumber || coa?.purity || product?.coaUrl);
@@ -44,16 +46,18 @@ export default function QualityBatchTab({
     ? 'GC-FID / FAME 24 Fatty Acid Spectrum'
     : (coa?.identityMethod || 'LC-MS Confirmed (ESI-TOF / Single Quadrupole)');
 
-  const rawMw = coa?.theoreticalMass || product.molecularWeight || product.molecular?.molecularWeight;
-  const formattedMw = rawMw ? (String(rawMw).includes('Da') ? String(rawMw) : `${rawMw} Da`) : '—';
-  const molecularMass = isDiagnostic ? 'ISO 15189:2022' : formattedMw;
+  const molecularMass = isDiagnostic
+    ? 'ISO 15189:2022'
+    : (monographProfile.molecularWeight || '—');
   const molecularFormula = isDiagnostic
     ? 'NIST SRM 1950'
-    : (coa?.molecularFormula || product.molecularFormula || product.formula || product.molecular?.molecularFormula || '—');
+    : (monographProfile.molecularFormula || '—');
   const casNumber = isDiagnostic
     ? 'CE-IVDR 2017/746'
-    : (coa?.casNumber || product.casNumber || product.cas || product.molecular?.casNumber || '—');
-  const labName = product.supplierName || (isDiagnostic ? 'TeleTest Analytika S.A.' : 'ISO/IEC 17025 Analytical Testing Laboratory');
+    : (monographProfile.casNumber || '—');
+  const labName = isDiagnostic
+    ? 'TeleTest Analytika S.A.'
+    : monographProfile.safeTestingLabName;
 
   const handleCopyBatch = () => {
     if (!batchId) return;
@@ -292,20 +296,13 @@ export default function QualityBatchTab({
                   window.open(coaUrl, '_blank', 'noopener,noreferrer');
                 }
               }}
-              className="pds-coa-btn pds-coa-btn--view"
+              className="gcp-btn-secondary pds-coa-btn pds-coa-btn--view"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
                 padding: '8px 16px',
-                borderRadius: '8px',
                 fontSize: '0.82rem',
-                fontWeight: 700,
-                backgroundColor: '#003666',
-                color: '#ffffff',
-                border: 'none',
-                cursor: 'pointer',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
               }}
             >
               <ExternalLink size={15} /> Preview Certificate of Analysis
