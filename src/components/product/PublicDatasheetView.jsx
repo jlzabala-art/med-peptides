@@ -1637,6 +1637,7 @@ export default function PublicDatasheetView({
       body: JSON.stringify({
         targetUrl: dynamicPublicUrl,
         slug,
+        lang,
         recipient: { type: 'public' }
       })
     })

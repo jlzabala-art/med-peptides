@@ -1,6 +1,8 @@
 import React from 'react';
 import { unstable_cache } from 'next/cache';
+import { headers, cookies } from 'next/headers';
 import { verifySignedQuoteToken } from '@/services/dynamicPricingEngine';
+import { resolveMetadataLang } from '@/utils/socialImageResolver';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { FieldPath } from 'firebase-admin/firestore';
 import { sanitizeForClient } from '@/utils/sanitizeForClient';
@@ -36,6 +38,18 @@ export async function generateMetadata({ params, searchParams }) {
       }
     }
   }
+
+  const [headersList, cookieStore] = await Promise.all([
+    headers().catch(() => null),
+    cookies().catch(() => null),
+  ]);
+  const lang = resolveMetadataLang({
+    searchParams: resolvedSearch,
+    linkData: catalogData,
+    cookieLang: cookieStore?.get?.('atlas_lang')?.value || '',
+    acceptLanguage: headersList?.get?.('accept-language') || '',
+  });
+  const isEs = lang === 'es';
 
   const recipientName = catalogData.recipientName;
   const currency = catalogData.currency || 'USD';
@@ -105,36 +119,64 @@ export async function generateMetadata({ params, searchParams }) {
     normTitle.includes('colway') || normFilt === 'colway' || normSupp === 'supplier-colway' ||
     (hasSpecificProductIds && catalogData.productIds.every(id => String(id).toLowerCase().includes('colway')));
 
-  // Generic metadata definition — never leaks partner, wholesaler, or supplier brand names
-  let title = '';
-  let description = '';
-  let ogSiteName = '';
+  // Localized generic metadata definition — never leaks partner, wholesaler, or supplier brand names
+  let title;
+  let description;
+  let ogSiteName;
+  let ogTopic;
 
   if (isDiagnosticMeta) {
-    ogSiteName = 'Clinical Diagnostics & Biomarkers';
-    title = hasFilter
-      ? `Clinical Diagnostics: ${filterSummary} • Formulations Directory`
-      : 'Bloodo™ Clinical Diagnostics & Biomarkers • Formulations Directory';
-    description = `CE-IVDR & CLIA/CAP certified blood biomarker panels, capillary dried blood spot (DBS) tests & multi-omics telemetry in ${currency}. Verified institutional delivery terms.`;
+    ogTopic = 'bloodo';
+    ogSiteName = isEs ? 'Diagnóstico Clínico y Biomarcadores' : 'Clinical Diagnostics & Biomarkers';
+    title = isEs
+      ? (hasFilter
+        ? `Diagnóstico Clínico: ${filterSummary} • Directorio de Formulaciones`
+        : 'Bloodo™ Diagnóstico Clínico y Biomarcadores • Directorio')
+      : (hasFilter
+        ? `Clinical Diagnostics: ${filterSummary} • Formulations Directory`
+        : 'Bloodo™ Clinical Diagnostics & Biomarkers • Formulations Directory');
+    description = isEs
+      ? `Paneles de biomarcadores sanguíneos CE-IVDR y CLIA/CAP, análisis en gota capilar (DBS) y telemetría multiómica. Condiciones institucionales verificadas.`
+      : `CE-IVDR & CLIA/CAP certified blood biomarker panels, capillary dried blood spot (DBS) tests & multi-omics telemetry in ${currency}. Verified institutional delivery terms.`;
   } else if (isNutraMeta) {
-    ogSiteName = 'Precision Nutraceuticals Portfolio';
-    title = hasFilter
-      ? `Precision Nutraceuticals: ${filterSummary} • Formulations Directory`
-      : 'UltraPerson™ Precision Nutraceuticals • Formulations Directory';
-    description = `Clinical-grade precision nutraceuticals, liposomal bio-actives and therapeutic micronutrient complexes in ${currency}. Verified institutional delivery terms.`;
+    ogTopic = 'compendium';
+    ogSiteName = isEs ? 'Catálogo de Nutracéuticos de Precisión' : 'Precision Nutraceuticals Portfolio';
+    title = isEs
+      ? (hasFilter
+        ? `Nutracéuticos de Precisión: ${filterSummary} • Directorio`
+        : 'UltraPerson™ Nutracéuticos de Precisión • Directorio')
+      : (hasFilter
+        ? `Precision Nutraceuticals: ${filterSummary} • Formulations Directory`
+        : 'UltraPerson™ Precision Nutraceuticals • Formulations Directory');
+    description = isEs
+      ? 'Nutracéuticos de precisión de grado clínico, bioactivos liposomales y complejos micronutricionales terapéuticos con disponibilidad verificada.'
+      : `Clinical-grade precision nutraceuticals, liposomal bio-actives and therapeutic micronutrient complexes in ${currency}. Verified institutional delivery terms.`;
   } else if (isColwayOrCosmeticMeta) {
-    ogSiteName = 'Colway Clinical Portfolio';
-    title = hasFilter
-      ? `Curated Dermocosmetics: ${filterSummary} • Formulations Directory`
-      : 'Dermocosmetic & Nutricosmetic Portfolio • Formulations Directory';
-    description = `Biologically active tropocollagen, botanical complexes and specialized dermocosmetic systems in ${currency}. Verified institutional delivery terms. Live synchronized stock and registered safety dossiers.`;
+    ogTopic = 'colway';
+    ogSiteName = isEs ? 'Portfolio Clínico Colway' : 'Colway Clinical Portfolio';
+    title = isEs
+      ? (hasFilter
+        ? `Dermocosmética Seleccionada: ${filterSummary} • Directorio`
+        : 'Portfolio Dermocosmético y Nutricosmético • Directorio')
+      : (hasFilter
+        ? `Curated Dermocosmetics: ${filterSummary} • Formulations Directory`
+        : 'Dermocosmetic & Nutricosmetic Portfolio • Formulations Directory');
+    description = isEs
+      ? 'Tropocolágeno nativo biológicamente activo, complejos botánicos y sistemas dermocosméticos especializados con stock sincronizado y dossiers registrados.'
+      : `Biologically active tropocollagen, botanical complexes and specialized dermocosmetic systems in ${currency}. Verified institutional delivery terms. Live synchronized stock and registered safety dossiers.`;
   } else {
-    // Standard generic peptide catalog metadata
-    ogSiteName = 'Clinical Peptide Catalog';
-    title = hasFilter
-      ? `Clinical Peptide Catalog: ${filterSummary} • Formulations Directory`
-      : 'Clinical Peptide Formulations • Specialized Portfolio';
-    description = `Clinical peptide portfolio and analytical-grade lyophilized formulations in ${currency}. Verified institutional delivery terms. Live synchronized stock, batch traceability & verified analytical assays.`;
+    ogTopic = 'peptides';
+    ogSiteName = isEs ? 'Catálogo Clínico de Péptidos' : 'Clinical Peptide Catalog';
+    title = isEs
+      ? (hasFilter
+        ? `Catálogo Clínico de Péptidos: ${filterSummary} • Directorio`
+        : 'Formulaciones Clínicas de Péptidos • Portfolio Especializado')
+      : (hasFilter
+        ? `Clinical Peptide Catalog: ${filterSummary} • Formulations Directory`
+        : 'Clinical Peptide Formulations • Specialized Portfolio');
+    description = isEs
+      ? 'Portfolio clínico de péptidos y formulaciones liofilizadas de grado analítico con trazabilidad de lote y ensayos RP-HPLC / ESI-MS verificados.'
+      : `Clinical peptide portfolio and analytical-grade lyophilized formulations in ${currency}. Verified institutional delivery terms. Live synchronized stock, batch traceability & verified analytical assays.`;
   }
 
   // Ensure strict brand sanitization across all metadata strings
@@ -143,7 +185,7 @@ export async function generateMetadata({ params, searchParams }) {
 
   const appUrl = 'https://www.atlashealth-services.com';
   const catalogCode = catalogData.catalogId || token || '';
-  const ogImageUrl = `${appUrl}/og-catalog.png`;
+  const ogImageUrl = `${appUrl}/api/og?topic=${ogTopic}&lang=${lang}`;
 
   const queryParts = [];
   if (goal) queryParts.push(`g=${encodeURIComponent(goal)}`);
@@ -151,6 +193,7 @@ export async function generateMetadata({ params, searchParams }) {
   if (q) queryParts.push(`q=${encodeURIComponent(q)}`);
   if (fmt && fmt !== 'all') queryParts.push(`fmt=${encodeURIComponent(fmt)}`);
   if (dose && dose !== 'all') queryParts.push(`dose=${encodeURIComponent(dose)}`);
+  if (isEs) queryParts.push('lang=es');
   const qs = queryParts.join('&');
   const canonicalUrl = `${appUrl}/c/${catalogCode}${qs ? `?${qs}` : ''}`;
 
@@ -163,13 +206,14 @@ export async function generateMetadata({ params, searchParams }) {
       type: 'website',
       siteName: ogSiteName,
       url: canonicalUrl,
-      locale: 'en_US',
+      locale: isEs ? 'es_ES' : 'en_US',
       images: [
         {
           url: ogImageUrl,
+          secureUrl: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: `${ogSiteName} Verification`,
+          alt: `${ogSiteName}`,
           type: 'image/png',
         }
       ]
@@ -180,10 +224,6 @@ export async function generateMetadata({ params, searchParams }) {
       description,
       images: [ogImageUrl]
     },
-    other: {
-      'whatsapp:title': title,
-      'whatsapp:description': description
-    }
   };
 }
 
@@ -613,7 +653,9 @@ export default async function SharedCatalogPage({ params }) {
           catalogMeta.priceSource = liveChannel === 'wholesale' ? 'wholeseller' : liveChannel;
         }
       }
-    } catch (_) {}
+    } catch {
+      /* Ignore optional live user pricing lookup errors */
+    }
   }
 
   if (catalogMeta.title && /bloodo.*diagnostics/i.test(String(catalogMeta.title))) {

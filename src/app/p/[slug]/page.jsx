@@ -3,7 +3,9 @@ import React from 'react';
 import { PricingVisibilityProvider } from '@/context/PricingVisibilityContext';
 import { isBlogReferral } from '@/utils/blogReferral';
 import { notFound, redirect } from 'next/navigation';
+import { headers, cookies } from 'next/headers';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
+import { resolveMetadataLang } from '@/utils/socialImageResolver';
 import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 import { productRepositoryServer } from '@/repositories/productRepository.server';
 import { protocolRepositoryServer } from '@/repositories/protocolRepository.server';
@@ -55,7 +57,16 @@ export async function generateMetadata({ params, searchParams }) {
   const resolvedParams = await params;
   const resolvedSearchParams = await searchParams;
   const slug = resolvedParams?.slug;
-  const lang = String(resolvedSearchParams?.lang || '').toLowerCase() === 'es' ? 'es' : 'en';
+
+  const [headersList, cookieStore] = await Promise.all([
+    headers().catch(() => null),
+    cookies().catch(() => null),
+  ]);
+  const lang = resolveMetadataLang({
+    searchParams: resolvedSearchParams,
+    cookieLang: cookieStore?.get?.('atlas_lang')?.value || '',
+    acceptLanguage: headersList?.get?.('accept-language') || '',
+  });
   const isEs = lang === 'es';
   const viewMode = String(resolvedSearchParams?.view || '').toLowerCase() === 'patient' ? 'patient' : 'doctor';
   const supplierFilter = resolvedSearchParams?.supplier || resolvedSearchParams?.supplierId || null;
@@ -71,12 +82,6 @@ export async function generateMetadata({ params, searchParams }) {
   }
 
   const name = product.canonicalName || product.name || product.title || slug;
-  const isLotus = (product.supplierName || product.supplier || '').toLowerCase().includes('lotusland');
-  const supplierName = product.isSingleSupplierLocked
-    ? (product.supplierName || product.supplier || supplierFilter || 'Certified Laboratory')
-    : 'Certified Clinical Laboratories';
-  const purity = product.purity || '≥ 99.0% (RP-HPLC & ESI-MS)';
-
   const formatSuffix = formatParam ? ` [${formatParam.toUpperCase()}]` : '';
   const doseSuffix = doseParam ? ` (${doseParam.replace(/_/g, ' ')})` : '';
 
@@ -84,56 +89,69 @@ export async function generateMetadata({ params, searchParams }) {
   const resolvedSocial = resolveSocialContent({
     product,
     variant: { dose: doseParam, format: formatParam },
-    recipient: null
+    recipient: null,
+    lang,
   });
 
   const domainInfo = resolveProductDomain(product, slug);
-  const { isCosmetics: isCosmetic, isAesthetic, isEterna, isTeletest, isNorma, isPellet, isLabEquipment, typeSuffix } = domainInfo;
+  const { isCosmetics: isCosmetic, isEterna, isTeletest, isNorma, isPellet, isLabEquipment, typeSuffix } = domainInfo;
 
   const pageTitle = viewMode === 'patient'
     ? (isEs ? `${name} — Guía del Paciente y Reconstitución | Atlas Health` : `${name} — Patient Guide & Reconstitution | Atlas Health`)
     : isLabEquipment
-    ? `${name} | Telstar — A Syntegon Company • 2027 Laboratory & GMP Freeze Dryers`
+    ? (isEs
+      ? `${name} | Telstar (Syntegon) · Liofilizadores GMP y de Laboratorio`
+      : `${name} | Telstar — A Syntegon Company • 2027 Laboratory & GMP Freeze Dryers`)
     : isPellet
-    ? `${name} | Atlas Health Services • EU GMP Subcutaneous Pellets`
+    ? (isEs
+      ? `${name} | Atlas Health Services • Pellets Subcutáneos EU GMP`
+      : `${name} | Atlas Health Services • EU GMP Subcutaneous Pellets`)
     : isNorma
     ? `${name} | Norma Hellas S.A. • EU GMP Human Pharmaceuticals & TRT`
     : isTeletest
-    ? `${name} | TeleTest Analytika® ISO 17025 Clinical Diagnostics`
+    ? `${name} | TeleTest Analytika® ISO 17025`
     : isEterna
-    ? 'ETERNA® DNA & Epigenetic Longevity Test | ETERNA DX · Fagron Genomics'
+    ? (isEs
+      ? 'ETERNA® Test de ADN y Longevidad Epigenética | ETERNA DX'
+      : 'ETERNA® DNA & Epigenetic Longevity Test | ETERNA DX · Fagron Genomics')
     : (resolvedSocial.title || `${name}${formatSuffix}${doseSuffix} — ${typeSuffix}`);
   const pageDesc = viewMode === 'patient'
     ? (isEs
       ? `Guía clara para el paciente sobre ${name}: qué es, pasos de reconstitución, conservación y preguntas frecuentes.`
       : `Clear patient guide for ${name}: overview, step-by-step reconstitution instructions, storage, and safety FAQ.`)
     : isPellet
-    ? (product.shortDescription || product.description || 'Bioidentical Hormone Subcutaneous Pellet (EU GMP certified). 100% pure crystalline implant.')
+    ? (isEs
+      ? (product.es?.shortDescription || 'Pellet subcutáneo de hormonas bioidénticas certificado EU GMP. Implante cristalino 100% puro.')
+      : (product.shortDescription || product.description || 'Bioidentical Hormone Subcutaneous Pellet (EU GMP certified). 100% pure crystalline implant.'))
     : isNorma
-    ? 'Testosterone Enanthate/Norma® 250 mg/ml oily solution for injection (1 mL ampoule). EOF Greece MA # 45945/03-10-2008. Batch release by EVER Pharma Jena GmbH. Authoritative SmPC and clinical monograph.'
+    ? (isEs
+      ? 'Testosterona Enantato Norma® 250 mg/ml solución oleosa inyectable (ampolla 1 mL). Monografía técnica clínica y ficha técnica autorizada.'
+      : 'Testosterone Enanthate/Norma® 250 mg/ml oily solution for injection (1 mL ampoule). EOF Greece MA # 45945/03-10-2008. Batch release by EVER Pharma Jena GmbH. Authoritative SmPC and clinical monograph.')
     : isTeletest
-    ? (product.shortDescription || product.description || 'TeleTest Analytika® accredited clinical diagnostics: High-resolution HLA immunogenetics, heavy metal toxicology, and cellular fatty acid profiling. Generalitat de Catalunya E08750211 & ISO 17025 accredited.')
+    ? (isEs
+      ? (product.es?.shortDescription || 'Diagnóstico clínico acreditado TeleTest Analytika® (ISO 17025): inmunogenética HLA, toxicología de metales pesados y ácidos grasos.')
+      : (product.shortDescription || product.description || 'TeleTest Analytika® accredited clinical diagnostics: High-resolution HLA immunogenetics, heavy metal toxicology, and cellular fatty acid profiling. Generalitat de Catalunya E08750211 & ISO 17025 accredited.'))
     : isEterna
     ? (isEs
       ? 'Prueba genética y epigenética de alta resolución a partir de saliva (+700.000 SNPs). Mide edad biológica, 5 pilares de salud y sincronización con wearables (Apple, Garmin, Oura).'
       : 'High-resolution genetic & epigenetic longevity test from saliva (+700,000 SNPs). Measures biological age, 5 health pillars, and wearable sync (Apple, Garmin, Oura).')
     : resolvedSocial.description;
   const rawExplicitImage = product.image || product.image_url || product.imageUrl || product.photo_url || null;
-  const explicitProductImage = rawExplicitImage
+  const explicitProductImage = rawExplicitImage && !String(rawExplicitImage).toLowerCase().includes('.svg')
     ? (rawExplicitImage.startsWith('http') ? rawExplicitImage : `${BASE_URL}${rawExplicitImage.startsWith('/') ? '' : '/'}${rawExplicitImage}`)
     : null;
   const rawResolvedImage = isTeletest
-    ? (explicitProductImage || `${BASE_URL}/images/products/teletest/mineralograma-cabello.svg`)
+    ? (explicitProductImage || `${BASE_URL}/api/og?topic=genomics&lang=${lang}`)
     : isEterna
     ? `${BASE_URL}/images/products/eterna/eterna-kit-box.png`
     : ((isCosmetic && explicitProductImage)
       ? explicitProductImage
-      : resolveSocialImage(product, formatParam));
+      : resolveSocialImage(product, formatParam, lang));
   const isPenFormat = String(formatParam || '').toLowerCase().includes('pen');
-  const previewImageUrl = !rawResolvedImage || rawResolvedImage.endsWith('/og-catalog.png')
-    ? `${BASE_URL}/api/og?topic=${isPellet ? 'pellets' : isPenFormat ? 'pens' : 'peptides'}&lang=${isEs ? 'es' : 'en'}`
+  const previewImageUrl = !rawResolvedImage || rawResolvedImage.endsWith('/og-catalog.png') || rawResolvedImage.toLowerCase().includes('.svg')
+    ? `${BASE_URL}/api/og?topic=${isPellet ? 'pellets' : isPenFormat ? 'pens' : 'peptides'}&lang=${lang}`
     : rawResolvedImage;
-  const isPng = previewImageUrl.toLowerCase().endsWith('.png') || previewImageUrl.includes('/api/og?');
+  const isPng = previewImageUrl.toLowerCase().endsWith('.png') || previewImageUrl.includes('/api/og');
   const imageType = isPng ? 'image/png' : 'image/jpeg';
   const canonicalUrl = viewMode === 'patient'
     ? `${BASE_URL}/p/${slug}?view=patient${isEs ? '&lang=es' : ''}`
@@ -144,23 +162,28 @@ export async function generateMetadata({ params, searchParams }) {
     description: pageDesc,
     alternates: {
       canonical: canonicalUrl,
+      languages: {
+        en: `${BASE_URL}/p/${slug}?lang=en`,
+        es: `${BASE_URL}/p/${slug}?lang=es`,
+      },
     },
     openGraph: {
       title: pageTitle,
       description: pageDesc,
       url: canonicalUrl,
       siteName: viewMode === 'patient'
-        ? 'Atlas Health · Patient Education'
+        ? (isEs ? 'Atlas Health · Guía para Pacientes' : 'Atlas Health · Patient Education')
         : isTeletest
-        ? 'TeleTest Analytika® · ISO 17025 Clinical Reference Lab'
+        ? 'TeleTest Analytika® · ISO 17025'
         : isEterna
         ? 'ETERNA Diagnostics · Fagron Genomics'
         : isCosmetic
         ? ((product.brand || '').toLowerCase().includes('mcg') ? 'MCG Cosmetics' : 'Colway Clinical Care')
-        : 'Atlas Health Services · Clinical Reference',
+        : (isEs ? 'Atlas Health Services · Referencia Clínica' : 'Atlas Health Services · Clinical Reference'),
       images: [
         {
           url: previewImageUrl,
+          secureUrl: previewImageUrl,
           width: 1200,
           height: 630,
           type: imageType,

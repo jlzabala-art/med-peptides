@@ -152,8 +152,8 @@ export async function generateMetadata({ params, searchParams }) {
   const isEs = lang === 'es';
   const code = resolvedParams?.code || '';
   
-  // 🎨 Dynamic OpenGraph preview card
-  const ogImageUrl = `${BASE_URL}/api/og-card?type=verify&title=${encodeURIComponent(`${isEs ? 'Lote' : 'Batch'} #${code}`)}&badge=${encodeURIComponent(isEs ? 'AUTENTICIDAD VERIFICADA' : 'VERIFIED AUTHENTIC')}&subtitle=${encodeURIComponent(isEs ? 'Certificado Oficial de Análisis y Ensayo HPLC' : 'Official Certificate of Analysis & HPLC Assay')}`;
+  // Dynamic PNG OpenGraph preview card (WhatsApp/Telegram compatible)
+  const ogImageUrl = `${BASE_URL}/api/og-card?type=verify&lang=${lang}&title=${encodeURIComponent(`${isEs ? 'Lote' : 'Batch'} #${code}`)}&badge=${encodeURIComponent(isEs ? 'AUTENTICIDAD VERIFICADA' : 'VERIFIED AUTHENTIC')}&subtitle=${encodeURIComponent(isEs ? 'Certificado Oficial de Análisis y Ensayo HPLC' : 'Official Certificate of Analysis & HPLC Assay')}`;
 
   return {
     title: isEs

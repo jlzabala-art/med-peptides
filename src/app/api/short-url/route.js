@@ -71,6 +71,20 @@ export async function POST(req) {
       cleanTargetUrl = `${appUrl}/p/${encodeURIComponent(slug)}${qStr ? `?${qStr}` : ''}`;
     }
 
+    // Resolve normalized language from explicit body param or targetUrl query
+    let resolvedLang = String(lang || '').toLowerCase().startsWith('es') ? 'es' : '';
+    if (!resolvedLang && cleanTargetUrl) {
+      try {
+        const parsedTarget = new URL(cleanTargetUrl, appUrl);
+        if (String(parsedTarget.searchParams.get('lang') || '').toLowerCase().startsWith('es')) {
+          resolvedLang = 'es';
+        }
+      } catch {
+        if (/[?&]lang=es\b/i.test(cleanTargetUrl)) resolvedLang = 'es';
+      }
+    }
+    if (!resolvedLang) resolvedLang = 'en';
+
     // Distinguish between Doctor Portals, Prescriptions, and Product Monographs
     const isDoctorTarget = cleanTargetUrl.includes('/dr/') || cleanTargetUrl.includes('/doctor/') || body.assetType === 'doctor_portal' || Boolean(body.doctorName);
     const isRxTarget = cleanTargetUrl.includes('/rx/') || body.assetType === 'prescription';
@@ -144,7 +158,7 @@ export async function POST(req) {
         format: format || '',
         supplier: supplier || '',
         batch: batch || '',
-        lang: lang || 'en',
+        lang: resolvedLang,
         recipient: recipientData,
         variant: variantData,
         sharedBy: sharedByData,

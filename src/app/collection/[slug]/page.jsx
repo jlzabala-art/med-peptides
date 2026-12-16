@@ -71,23 +71,34 @@ const BRAND_METADATA = {
   },
   peptides: {
     title: 'Clinical Peptides Portfolio & Lyophilized Vials | Atlas Collection',
+    titleEs: 'Catálogo de Péptidos Clínicos y Viales Liofilizados | Colección Atlas',
     description: 'Explore the official clinical peptide collection: high-purity lyophilized 10R vials (≥99.0% HPLC purity, certified mass spectrometry, endotoxin-tested). BPC-157, TB-500, GHK-Cu, Epithalon, MOTS-c, GLP-1 analogues, and secretagogues.',
-    image: `${BASE_URL}/images/og-peptides.png`,
+    descriptionEs: 'Explora la colección clínica oficial de péptidos: viales estériles 10R liofilizados de alta pureza (≥99,0% RP-HPLC, ESI-MS y LAL verificados). BPC-157, TB-500, GHK-Cu, GLOW, Epithalon y análogos GLP-1.',
+    ogTopic: 'peptides',
+    image: `${BASE_URL}/og-peptides.png`,
     section: 'Lyophilized Clinical Peptides & Monographs',
+    sectionEs: 'Péptidos Clínicos Liofilizados y Monografías',
     keywords: ['Clinical Peptides', 'Research Peptides', 'BPC-157', 'TB-500', 'GHK-Cu', 'Epithalon', 'Peptides Catalog', 'Lyophilized Vials']
   },
   supplements: {
     title: 'Clinical Grade Supplements & Nutraceuticals | Atlas Platform',
+    titleEs: 'Suplementos de Grado Clínico y Nutracéuticos | Plataforma Atlas',
     description: 'Explore high-purity therapeutic cofactors, mitochondrial precursors, and targeted nutraceuticals formulated to clinical research standards.',
+    descriptionEs: 'Explora cofactores terapéuticos de alta pureza, precursores mitocondriales y nutracéuticos formulados bajo estándares de investigación clínica.',
     image: `${BASE_URL}/images/longevity_supps.png`,
     section: 'Clinical Supplements',
+    sectionEs: 'Suplementación Clínica',
     keywords: ['Supplements', 'NAD Precursors', 'Mitochondrial Support', 'Nutraceuticals']
   },
   protocols: {
     title: 'Clinical Peptide Protocols & Therapeutic Pathways | Atlas Platform',
+    titleEs: 'Protocolos Clínicos con Péptidos y Vías Terapéuticas | Plataforma Atlas',
     description: 'Explore validated clinical protocols for tissue repair, metabolic optimization, neuro-cognitive resilience, and biological longevity.',
-    image: `${BASE_URL}/images/og-protocols.png`,
+    descriptionEs: 'Explora protocolos clínicos validados para reparación tisular, optimización metabólica, resiliencia neurocognitiva y longevidad biológica.',
+    ogTopic: 'compendium',
+    image: `${BASE_URL}/og-peptides.png`,
     section: 'Clinical Protocols',
+    sectionEs: 'Protocolos Clínicos',
     keywords: ['Peptide Protocols', 'Longevity Protocols', 'Tissue Repair Pathways']
   },
   'hair-treatments': {
@@ -99,23 +110,35 @@ const BRAND_METADATA = {
   },
   'weight-management': {
     title: 'Precision Weight Management & Metabolic Health | Peptides & Fagron NutriGen™ | Atlas Collection',
+    titleEs: 'Control Metabólico y Gestión de Peso de Precisión | Péptidos y NutriGen™',
     description: 'Evidence-based precision clinical weight management: Dual/triple incretin mimetics (Tirzepatide, Semaglutide, Retatrutide, AOD-9604, Tesofensine), Fagron Genomics NutriGen™ compounded oral formulations, and CE-IVDR Bloodo™ HbA1c telemetry.',
-    image: `${BASE_URL}/images/products/compounding/nutrigen-capsule-bottle.svg`,
+    descriptionEs: 'Gestión clínica metabólica y de peso de precisión: miméticos incretínicos duales y triples (Tirzepatida, Semaglutida, Retatrutida, AOD-9604, Tesofensina) y formulaciones personalizadas.',
+    ogTopic: 'peptides',
+    image: `${BASE_URL}/og-peptides.png`,
     section: 'Precision Weight Management & Metabolic Compounding',
+    sectionEs: 'Gestión Metabólica y Formulación Clínica',
     keywords: ['Weight Management', 'Incretin Agonists', 'Tirzepatide', 'Semaglutide', 'Retatrutide', 'AOD-9604', 'Tesofensine', 'NutriGen', 'Berberine', 'Fagron Genomics', 'HbA1c']
   },
   'weight-loss': {
     title: 'Precision Weight Management & Metabolic Health | Peptides & Fagron NutriGen™ | Atlas Collection',
+    titleEs: 'Control Metabólico y Gestión de Peso de Precisión | Péptidos y NutriGen™',
     description: 'Evidence-based precision clinical weight management: Dual/triple incretin mimetics (Tirzepatide, Semaglutide, Retatrutide, AOD-9604, Tesofensine), Fagron Genomics NutriGen™ compounded oral formulations, and CE-IVDR Bloodo™ HbA1c telemetry.',
-    image: `${BASE_URL}/images/products/compounding/nutrigen-capsule-bottle.svg`,
+    descriptionEs: 'Gestión clínica metabólica y de peso de precisión: miméticos incretínicos duales y triples (Tirzepatida, Semaglutida, Retatrutida, AOD-9604, Tesofensina) y formulaciones personalizadas.',
+    ogTopic: 'peptides',
+    image: `${BASE_URL}/og-peptides.png`,
     section: 'Precision Weight Management & Metabolic Compounding',
+    sectionEs: 'Gestión Metabólica y Formulación Clínica',
     keywords: ['Weight Management', 'Incretin Agonists', 'Tirzepatide', 'Semaglutide', 'Retatrutide', 'AOD-9604', 'Tesofensine', 'NutriGen', 'Berberine', 'Fagron Genomics', 'HbA1c']
   },
   'tissue-repair': {
     title: 'Tissue Repair & Rapid Recovery | BPC-157, TB-500 & Native Tropocollagen | Atlas Collection',
+    titleEs: 'Reparación Tisular y Recuperación Acelerada | BPC-157, TB-500 y Tropocolágeno',
     description: 'Advanced cellular reconstruction and musculoskeletal recovery: BPC-157, TB-500, KPV, Colway biologically active freshwater fish tropocollagen, and TeleTest® mineral balance.',
-    image: `${BASE_URL}/images/og-protocols.png`,
+    descriptionEs: 'Reconstrucción celular avanzada y recuperación musculoesquelética con BPC-157, TB-500, GHK-Cu, KPV y tropocolágeno nativo.',
+    ogTopic: 'peptides',
+    image: `${BASE_URL}/og-peptides.png`,
     section: 'Cellular Reconstruction & Musculoskeletal Recovery',
+    sectionEs: 'Reconstrucción Celular y Recuperación',
     keywords: ['Tissue Repair', 'BPC-157', 'TB-500', 'Tendon Healing', 'Tropocollagen', 'Wound Healing', 'Recovery']
   },
   'longevity-cellular': {
@@ -151,7 +174,8 @@ const BRAND_METADATA = {
     titleEs: 'Liofilizadores Telstar® (Syntegon) Laboratorio y GMP • Catálogo 2027 | Colección Atlas',
     description: 'Official 2027 Syntegon Telstar Technologies freeze dryers portfolio: LYOQUEST (-55/-85/Arctic/Teflon), LYOALFA floor-standing, and LYOBETA pilot/GMP cabinet lyophilizers with modular chambers, pumps & IQ-OQ services.',
     descriptionEs: 'Catálogo oficial 2027 de liofilizadores Syntegon Telstar Technologies: series LYOQUEST (-55/-85/Arctic/Teflon), LYOALFA de pie y LYOBETA GMP/piloto con configurador modular.',
-    image: `${BASE_URL}/images/og-catalog.png`,
+    ogTopic: 'compendium',
+    image: `${BASE_URL}/og-catalog.png`,
     section: 'Laboratory & GMP Lyophilization Equipment',
     sectionEs: 'Equipos de Liofilización de Laboratorio y GMP',
     keywords: ['Telstar', 'Syntegon', 'LyoQuest', 'LyoAlfa', 'LyoBeta', 'Freeze Dryer', 'Lyophilizer', 'Lyosuite', 'GMP']
@@ -196,7 +220,8 @@ export async function generateMetadata({ params, searchParams }) {
     description: isEs
       ? `Explora nuestro catálogo especializado de ${slug} y formulaciones clínicas en Atlas Health.`
       : `Explore our specialized ${slug} catalog and clinical formulations at Atlas Health.`,
-    image: `${BASE_URL}/images/og-peptides.png`,
+    ogTopic: 'peptides',
+    image: `${BASE_URL}/api/og?topic=peptides&lang=${lang}`,
     section: isEs ? 'Catálogo Clínico' : 'Clinical Catalog'
   };
 
@@ -204,8 +229,24 @@ export async function generateMetadata({ params, searchParams }) {
   const localizedDescription = isEs ? (meta.descriptionEs || meta.description) : meta.description;
   const localizedSection = isEs ? (meta.sectionEs || meta.section) : meta.section;
 
-  const canonicalUrl = `${BASE_URL}/collection/${slug}`;
-  const isPng = meta.image.toLowerCase().endsWith('.png');
+  // Resolve WhatsApp-compatible raster PNG (never broken /images/og-* or .svg)
+  const rawMetaImage = String(meta.image || '');
+  const inferredTopic = meta.ogTopic
+    || (slug.includes('teletest') || slug.includes('eterna') ? 'genomics'
+      : slug.includes('bloodo') ? 'bloodo'
+      : slug.includes('colway') ? 'colway'
+      : slug.includes('fillers') || slug.includes('aesthetic') ? 'fillers'
+      : slug.includes('telstar') || slug.includes('lyophil') ? 'compendium'
+      : 'peptides');
+  const resolvedImage = (!rawMetaImage
+    || rawMetaImage.includes('/images/og-')
+    || rawMetaImage.toLowerCase().endsWith('.svg')
+    || isEs && meta.ogTopic)
+    ? `${BASE_URL}/api/og?topic=${inferredTopic}&lang=${lang}`
+    : rawMetaImage;
+
+  const canonicalUrl = `${BASE_URL}/collection/${slug}${isEs ? '?lang=es' : ''}`;
+  const isPng = resolvedImage.toLowerCase().endsWith('.png') || resolvedImage.includes('/api/og');
   const imageType = isPng ? 'image/png' : 'image/jpeg';
 
   return {
@@ -214,18 +255,19 @@ export async function generateMetadata({ params, searchParams }) {
     alternates: {
       canonical: canonicalUrl,
       languages: {
-        en: `${canonicalUrl}?lang=en`,
-        es: `${canonicalUrl}?lang=es`,
+        en: `${BASE_URL}/collection/${slug}?lang=en`,
+        es: `${BASE_URL}/collection/${slug}?lang=es`,
       },
     },
     openGraph: {
       title: localizedTitle,
       description: localizedDescription,
       url: canonicalUrl,
-      siteName: 'Atlas Clinical Healthcare Platform',
+      siteName: isEs ? 'Plataforma Clínica Atlas Health' : 'Atlas Clinical Healthcare Platform',
       images: [
         {
-          url: meta.image,
+          url: resolvedImage,
+          secureUrl: resolvedImage,
           width: 1200,
           height: 630,
           type: imageType,
@@ -239,15 +281,9 @@ export async function generateMetadata({ params, searchParams }) {
       card: 'summary_large_image',
       title: localizedTitle,
       description: localizedDescription,
-      images: [meta.image],
+      images: [resolvedImage],
     },
     other: {
-      'og:image': meta.image,
-      'og:image:secure_url': meta.image,
-      'og:image:type': imageType,
-      'og:image:width': '1200',
-      'og:image:height': '630',
-      'og:image:alt': localizedTitle,
       'article:section': localizedSection,
     },
     robots: { index: true, follow: true },

@@ -1,6 +1,8 @@
 import React from 'react';
 import { PricingVisibilityProvider } from '@/context/PricingVisibilityContext';
 import { isBlogReferral } from '@/utils/blogReferral';
+import { resolveMetadataLang } from '@/utils/socialImageResolver';
+import { headers, cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { adminDb } from '../../../lib/firebaseAdmin';
 import { sanitizePublicProtocol } from '../../../repositories/publicDataSanitizer';
@@ -315,7 +317,15 @@ async function getSimilarProtocols(goal, excludeSlug) {
 export async function generateMetadata({ params, searchParams }) {
   const resolvedParams = await params;
   const resolvedSearch = await searchParams;
-  const lang = String(resolvedSearch?.lang || '').toLowerCase() === 'es' ? 'es' : 'en';
+  const [headersList, cookieStore] = await Promise.all([
+    headers().catch(() => null),
+    cookies().catch(() => null),
+  ]);
+  const lang = resolveMetadataLang({
+    searchParams: resolvedSearch,
+    cookieLang: cookieStore?.get?.('atlas_lang')?.value || '',
+    acceptLanguage: headersList?.get?.('accept-language') || '',
+  });
   const isEs = lang === 'es';
   const slug = resolvedParams?.slug;
   const protocol = await getPublicProtocol(slug);
@@ -329,29 +339,42 @@ export async function generateMetadata({ params, searchParams }) {
 
   const name = protocol.name || (isEs ? 'Protocolo Clínico' : 'Clinical Protocol');
   const category = protocol.categoryId || (isEs ? 'Protocolo Clínico' : 'Clinical Protocol');
-  const desc = (protocol.overview_summary || protocol.description || protocol.clinical_rationale || (isEs ? 'Guía clínica detallada de protocolo, dosificación y administración.' : 'Detailed clinical protocol schedule and administration guidance.')).substring(0, 160);
+  const desc = (
+    (isEs ? (protocol.es?.overview_summary || protocol.es?.description) : null) ||
+    protocol.overview_summary ||
+    protocol.description ||
+    protocol.clinical_rationale ||
+    (isEs ? 'Guía clínica detallada de protocolo, dosificación y administración.' : 'Detailed clinical protocol schedule and administration guidance.')
+  ).substring(0, 160);
 
-  // 🎨 Dynamic OpenGraph preview card
-  const ogImageUrl = `${BASE_URL}/api/og-card?type=protocol&title=${encodeURIComponent(name)}&badge=${encodeURIComponent(category)}&subtitle=${encodeURIComponent(`${protocol.duration_weeks || 8} ${isEs ? 'Semanas · Guía de Protocolo Clínico' : 'Weeks · Clinical Protocol Guide'}`)}`;
+  // Dynamic PNG OpenGraph preview card (WhatsApp/Telegram compatible)
+  const ogImageUrl = `${BASE_URL}/api/og-card?type=protocol&lang=${lang}&title=${encodeURIComponent(name)}&badge=${encodeURIComponent(category)}&subtitle=${encodeURIComponent(`${protocol.duration_weeks || 8} ${isEs ? 'Semanas · Guía de Protocolo Clínico' : 'Weeks · Clinical Protocol Guide'}`)}`;
   const pageTitle = isEs ? `${name} — Guía de Protocolo | Atlas App` : `${name} — Protocol Guide | Atlas App`;
+  const canonicalUrl = `${BASE_URL}/proto/${slug}${isEs ? '?lang=es' : ''}`;
 
   return {
     title: pageTitle,
     description: desc,
     alternates: {
-      canonical: `${BASE_URL}/proto/${slug}`,
+      canonical: canonicalUrl,
+      languages: {
+        en: `${BASE_URL}/proto/${slug}?lang=en`,
+        es: `${BASE_URL}/proto/${slug}?lang=es`,
+      },
     },
     openGraph: {
       title: pageTitle,
       description: desc,
-      url: `${BASE_URL}/proto/${slug}`,
-      siteName: 'Atlas Health Clinical',
+      url: canonicalUrl,
+      siteName: isEs ? 'Atlas Health Clínica' : 'Atlas Health Clinical',
       locale: isEs ? 'es_ES' : 'en_US',
       images: [
         {
           url: ogImageUrl,
+          secureUrl: ogImageUrl,
           width: 1200,
           height: 630,
+          type: 'image/png',
           alt: isEs ? `${name} Guía de Protocolo Clínico` : `${name} Clinical Protocol Guide`,
         }
       ],

@@ -13,7 +13,7 @@
  */
 
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
+import { headers, cookies } from 'next/headers';
 import { adminDb } from '@/lib/firebaseAdmin';
 
 export const dynamic = 'force-dynamic';
@@ -21,91 +21,138 @@ export const revalidate = 0;
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
 
-import { resolveSocialImage, resolveSocialContent } from '@/utils/socialImageResolver';
+import { resolveSocialImage, resolveSocialContent, resolveMetadataLang } from '@/utils/socialImageResolver';
 import { KNOWN_DOCTORS_DIRECTORY } from '@/services/doctorDirectoryService';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
 
 /**
  * Dynamic OpenGraph & Twitter Metadata for WhatsApp / Telegram / Social Previews.
- * Resolves exact compound, doctor practice portal, prescription, and related image.
+ * Resolves exact compound, doctor practice portal, prescription, and localized language (EN/ES).
  */
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const resolvedParams = await params;
+  const resolvedSearch = await searchParams;
   const code = resolvedParams?.code;
 
-  let title = 'Clinical Technical Monograph & Protocol Reference';
-  let description = 'Verified analytical reference, standardized dosing specifications, and clinical administration guidelines. Confidential medical reference.';
-  let previewImage = `${BASE_URL}/og-catalog.png`;
-  let siteName = 'Atlas Health Services';
-  let ogType = 'article';
+  const [headersList, cookieStore] = await Promise.all([
+    headers().catch(() => null),
+    cookies().catch(() => null),
+  ]);
+  const acceptLanguage = headersList?.get?.('accept-language') || '';
+  const cookieLang = cookieStore?.get?.('atlas_lang')?.value || '';
 
+  let linkData = null;
   if (adminDb && code) {
     try {
       const snap = await adminDb.collection('datasheet_short_links').doc(code).get();
       if (snap.exists) {
-        const linkData = snap.data();
-        const targetUrl = linkData.targetUrl || '';
-        const isDoctorLink = targetUrl.includes('/dr/') || targetUrl.includes('/doctor/') || linkData.assetType === 'doctor_portal' || Boolean(linkData.doctorName);
-        const isRxLink = targetUrl.includes('/rx/') || linkData.assetType === 'prescription';
-
-        if (isDoctorLink) {
-          ogType = 'profile';
-          title = 'Physician Clinical Practice Portal · Atlas Health Services';
-          description = 'Official digital clinical practice portal. Authorized medical practitioners can sign in to view dossiers and compounding formulations.';
-          previewImage = linkData.clinicLogo || linkData.logoUrl || `${BASE_URL}/og-card.png`;
-          siteName = 'Atlas Health Platform';
-        } else if (isRxLink) {
-          const rawRxCode = targetUrl.match(/\/rx\/([^/?#]+)/)?.[1] || code;
-          const cleanRxCode = sanitizePrescriptionCode(rawRxCode);
-          title = `Medical Prescription #${cleanRxCode} · Clinical Treatment Dossier`;
-          description = `Verified clinical formulation monograph and pharmaceutical posology protocol. Authorized medical practice access.`;
-          previewImage = `${BASE_URL}/og-card.png`;
-          siteName = 'Atlas Health Clinical Prescriptions';
-        } else {
-          // Standard product monograph resolution
-          const slug = linkData.slug || linkData.variant?.productId || '';
-          let productData = null;
-
-          if (slug) {
-            const prodSnap = await adminDb.collection('products').doc(slug).get().catch(() => null);
-            if (prodSnap?.exists) {
-              productData = { id: prodSnap.id, ...prodSnap.data() };
-            }
-          }
-
-          const resolved = resolveSocialContent({
-            product: productData,
-            variant: linkData.variant,
-            code,
-            recipient: linkData.recipient
-          });
-
-          title = resolved.title || title;
-          description = resolved.description || description;
-          previewImage = resolveSocialImage(productData || slug, linkData.format || linkData.variant?.format);
-          siteName = 'Clinical Reference Library';
-        }
+        linkData = snap.data();
       }
     } catch (err) {
       console.warn('[d/[code]/generateMetadata] Error resolving short link metadata:', err.message);
     }
   }
 
-  const isPng = previewImage.toLowerCase().endsWith('.png');
+  const lang = resolveMetadataLang({
+    searchParams: resolvedSearch,
+    linkData,
+    targetUrl: linkData?.targetUrl,
+    cookieLang,
+    acceptLanguage,
+  });
+  const isEs = lang === 'es';
+
+  let title = isEs
+    ? 'Monografía Técnica Clínica y Referencia de Protocolos'
+    : 'Clinical Technical Monograph & Protocol Reference';
+  let description = isEs
+    ? 'Referencia analítica verificada, especificaciones estandarizadas de dosificación y pautas de administración clínica. Documentación médica confidencial.'
+    : 'Verified analytical reference, standardized dosing specifications, and clinical administration guidelines. Confidential medical reference.';
+  let previewImage = `${BASE_URL}/api/og?topic=peptides&lang=${lang}`;
+  let siteName = isEs ? 'Biblioteca de Referencia Clínica · Atlas Health' : 'Atlas Health Services';
+  let ogType = 'article';
+
+  if (linkData) {
+    try {
+      const targetUrl = linkData.targetUrl || '';
+      const isDoctorLink = targetUrl.includes('/dr/') || targetUrl.includes('/doctor/') || linkData.assetType === 'doctor_portal' || Boolean(linkData.doctorName);
+      const isRxLink = targetUrl.includes('/rx/') || linkData.assetType === 'prescription';
+
+      if (isDoctorLink) {
+        ogType = 'profile';
+        title = isEs
+          ? 'Portal Clínico de Práctica Médica · Atlas Health Services'
+          : 'Physician Clinical Practice Portal · Atlas Health Services';
+        description = isEs
+          ? 'Portal digital oficial de consulta clínica. Los profesionales médicos autorizados pueden iniciar sesión para revisar dossiers y formulaciones.'
+          : 'Official digital clinical practice portal. Authorized medical practitioners can sign in to view dossiers and compounding formulations.';
+        previewImage = linkData.clinicLogo || linkData.logoUrl || `${BASE_URL}/api/og?topic=doctors&lang=${lang}`;
+        siteName = isEs ? 'Plataforma Clínica Atlas Health' : 'Atlas Health Platform';
+      } else if (isRxLink) {
+        const rawRxCode = targetUrl.match(/\/rx\/([^/?#]+)/)?.[1] || code;
+        const cleanRxCode = sanitizePrescriptionCode(rawRxCode);
+        title = isEs
+          ? `Prescripción Médica #${cleanRxCode} · Dossier Clínico de Tratamiento`
+          : `Medical Prescription #${cleanRxCode} · Clinical Treatment Dossier`;
+        description = isEs
+          ? 'Monografía de formulación clínica verificada y protocolo posológico farmacéutico. Acceso autorizado para práctica médica.'
+          : 'Verified clinical formulation monograph and pharmaceutical posology protocol. Authorized medical practice access.';
+        previewImage = `${BASE_URL}/api/og?topic=rx&lang=${lang}`;
+        siteName = isEs ? 'Prescripciones Clínicas Atlas Health' : 'Atlas Health Clinical Prescriptions';
+      } else {
+        const slug = linkData.slug || linkData.variant?.productId || '';
+        let productData = null;
+
+        if (adminDb && slug) {
+          const prodSnap = await adminDb.collection('products').doc(slug).get().catch(() => null);
+          if (prodSnap?.exists) {
+            productData = { id: prodSnap.id, ...prodSnap.data() };
+          }
+        }
+
+        const resolved = resolveSocialContent({
+          product: productData,
+          variant: linkData.variant,
+          code,
+          recipient: linkData.recipient,
+          lang,
+        });
+
+        title = resolved.title || title;
+        description = resolved.description || description;
+        previewImage = resolveSocialImage(productData || slug, linkData.format || linkData.variant?.format, lang);
+        siteName = isEs ? 'Biblioteca de Referencia Clínica' : 'Clinical Reference Library';
+      }
+    } catch (err) {
+      console.warn('[d/[code]/generateMetadata] Error formatting short link metadata:', err.message);
+    }
+  }
+
+  const isPng = previewImage.toLowerCase().endsWith('.png') || previewImage.includes('/api/og');
   const imageType = isPng ? 'image/png' : 'image/jpeg';
+  const canonicalUrl = `${BASE_URL}/d/${code}${resolvedSearch?.lang ? `?lang=${lang}` : ''}`;
 
   return {
     title,
     description,
+    alternates: {
+      canonical: canonicalUrl,
+      languages: {
+        en: `${BASE_URL}/d/${code}?lang=en`,
+        es: `${BASE_URL}/d/${code}?lang=es`,
+      },
+    },
     openGraph: {
       title,
       description,
       type: ogType || 'article',
       siteName: siteName || 'Atlas Health Services',
-      url: `${BASE_URL}/d/${code}`,
+      url: canonicalUrl,
+      locale: isEs ? 'es_ES' : 'en_US',
       images: [
         {
           url: previewImage,
+          secureUrl: previewImage,
           width: 1200,
           height: 630,
           type: imageType,
@@ -119,24 +166,27 @@ export async function generateMetadata({ params }) {
       description,
       images: [previewImage]
     },
-    other: {
-      'og:image': previewImage,
-      'og:image:secure_url': previewImage,
-      'og:image:type': imageType,
-      'og:image:width': '1200',
-      'og:image:height': '630',
-      'og:image:alt': title
-    },
     robots: { index: false, follow: true }
   };
 }
 
-export default async function ShortDatasheetPage({ params }) {
+export default async function ShortDatasheetPage({ params, searchParams }) {
   const resolvedParams = await params;
+  const resolvedSearch = await searchParams;
   const code = resolvedParams?.code;
+
+  const [headersList, cookieStore] = await Promise.all([
+    headers().catch(() => null),
+    cookies().catch(() => null),
+  ]);
+  const userAgent = headersList?.get?.('user-agent') || '';
+  const isSocialCrawler = /whatsapp|facebookexternalhit|telegrambot|twitterbot|linkedinbot|slackbot|applebot/i.test(userAgent);
+  const acceptLanguage = headersList?.get?.('accept-language') || '';
+  const cookieLang = cookieStore?.get?.('atlas_lang')?.value || '';
 
   let targetUrl = `${BASE_URL}/catalog`;
   let isRevoked = false;
+  let linkDocData = null;
 
   if (adminDb && code) {
     try {
@@ -144,96 +194,92 @@ export default async function ShortDatasheetPage({ params }) {
       const snap = await docRef.get();
       if (snap.exists) {
         const data = snap.data();
+        linkDocData = data;
 
         if (data.status === 'revoked') {
           isRevoked = true;
         } else if (data?.targetUrl) {
           targetUrl = data.targetUrl;
 
-          // Extract client request headers for audit logging
-          const headersList = await headers();
-          const userAgent = headersList.get('user-agent') || 'unknown';
-          const ip = headersList.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-          const referer = headersList.get('referer') || null;
+          if (!isSocialCrawler) {
+            // Extract client request headers for audit logging (exclude link-preview bots)
+            const ip = headersList?.get?.('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+            const referer = headersList?.get?.('referer') || null;
 
-          const now = new Date().toISOString();
-          const viewCount = (data.viewCount || data.hits || 0) + 1;
-          const viewEntry = {
-            timestamp: now,
-            userAgent,
-            ip,
-            referer
-          };
+            const now = new Date().toISOString();
+            const viewCount = (data.viewCount || data.hits || 0) + 1;
+            const viewEntry = {
+              timestamp: now,
+              userAgent,
+              ip,
+              referer
+            };
 
-          const updatePayload = {
-            hits: viewCount,
-            viewCount,
-            readStatus: 'read',
-            firstViewedAt: data.firstViewedAt || now,
-            lastViewedAt: now,
-            lastAccessedAt: now,
-            views: [...(data.views || []).slice(-49), viewEntry]
-          };
+            const updatePayload = {
+              hits: viewCount,
+              viewCount,
+              readStatus: 'read',
+              firstViewedAt: data.firstViewedAt || now,
+              lastViewedAt: now,
+              lastAccessedAt: now,
+              views: [...(data.views || []).slice(-49), viewEntry]
+            };
 
-          // 1. Update datasheet_short_links record
-          docRef.update(updatePayload).catch((err) => {
-            console.warn('[ShortDatasheetPage] Failed to update short link tracking:', err.message);
-          });
+            docRef.update(updatePayload).catch((err) => {
+              console.warn('[ShortDatasheetPage] Failed to update short link tracking:', err.message);
+            });
 
-          // 2. Mirror read event to central shared_records collection for CRM visibility
-          adminDb.collection('shared_records').doc(code).update({
-            status: 'read',
-            readStatus: 'read',
-            viewCount,
-            firstViewedAt: data.firstViewedAt || now,
-            lastViewedAt: now,
-            views: [...(data.views || []).slice(-49), viewEntry]
-          }).catch(() => {});
-
-          // 3. Mirror read event to shared_catalog_links for User360Drawer
-          adminDb.collection('shared_catalog_links').doc(code).update({
-            status: 'read',
-            readStatus: 'read',
-            visitsCount: viewCount,
-            viewCount,
-            lastViewedAt: now,
-            lastVisitedAt: now
-          }).catch(() => {});
-
-          // 4. Update recipient user profile subcollection if registered
-          if (data.recipient?.id) {
-            adminDb.collection('users').doc(data.recipient.id).collection('shared_datasheets').doc(code).update({
+            adminDb.collection('shared_records').doc(code).update({
               status: 'read',
               readStatus: 'read',
               viewCount,
               firstViewedAt: data.firstViewedAt || now,
               lastViewedAt: now,
+              views: [...(data.views || []).slice(-49), viewEntry]
             }).catch(() => {});
-          }
 
-          // 5. Emit proactive read notification to Admin / Commercial desk on first view
-          if (!data.firstViewedAt) {
-            const recipientName = data.recipient?.name || 'Un cliente';
-            const recipientOrg = data.recipient?.company ? ` (${data.recipient.company})` : '';
-            const compoundName = data.variant?.productName || data.productName || data.slug || 'la ficha técnica';
-            const doseText = data.variant?.dose || data.dose ? ` ${data.variant?.dose || data.dose}` : '';
+            adminDb.collection('shared_catalog_links').doc(code).update({
+              status: 'read',
+              readStatus: 'read',
+              visitsCount: viewCount,
+              viewCount,
+              lastViewedAt: now,
+              lastVisitedAt: now
+            }).catch(() => {});
 
-            adminDb.collection('notifications').add({
-              title: 'Confirmación de Lectura',
-              message: `${recipientName}${recipientOrg} ha abierto la ficha técnica de ${compoundName}${doseText}.`,
-              type: 'read_receipt',
-              link: `/d/${code}`,
-              targetRoles: ['admin', 'account_manager'],
-              read: false,
-              createdAt: now,
-              metadata: {
-                code,
-                recipientId: data.recipient?.id || null,
-                recipientType: data.recipient?.type || 'client',
-                compound: compoundName,
-                dose: doseText.trim(),
-              }
-            }).catch(err => console.warn('[ReadNotification /d] Note:', err.message));
+            if (data.recipient?.id) {
+              adminDb.collection('users').doc(data.recipient.id).collection('shared_datasheets').doc(code).update({
+                status: 'read',
+                readStatus: 'read',
+                viewCount,
+                firstViewedAt: data.firstViewedAt || now,
+                lastViewedAt: now,
+              }).catch(() => {});
+            }
+
+            if (!data.firstViewedAt) {
+              const recipientName = data.recipient?.name || 'Un cliente';
+              const recipientOrg = data.recipient?.company ? ` (${data.recipient.company})` : '';
+              const compoundName = data.variant?.productName || data.productName || data.slug || 'la ficha técnica';
+              const doseText = data.variant?.dose || data.dose ? ` ${data.variant?.dose || data.dose}` : '';
+
+              adminDb.collection('notifications').add({
+                title: 'Confirmación de Lectura',
+                message: `${recipientName}${recipientOrg} ha abierto la ficha técnica de ${compoundName}${doseText}.`,
+                type: 'read_receipt',
+                link: `/d/${code}`,
+                targetRoles: ['admin', 'account_manager'],
+                read: false,
+                createdAt: now,
+                metadata: {
+                  code,
+                  recipientId: data.recipient?.id || null,
+                  recipientType: data.recipient?.type || 'client',
+                  compound: compoundName,
+                  dose: doseText.trim(),
+                }
+              }).catch(err => console.warn('[ReadNotification /d] Note:', err.message));
+            }
           }
         }
       }
@@ -241,6 +287,15 @@ export default async function ShortDatasheetPage({ params }) {
       console.error('[ShortDatasheetPage] Error fetching short link:', err);
     }
   }
+
+  const effectiveLang = resolveMetadataLang({
+    searchParams: resolvedSearch,
+    linkData: linkDocData,
+    targetUrl,
+    cookieLang,
+    acceptLanguage,
+  });
+  const isEs = effectiveLang === 'es';
 
   if (isRevoked) {
     return (
@@ -288,28 +343,9 @@ export default async function ShortDatasheetPage({ params }) {
     );
   }
 
-  // Check if request is from a social preview crawler (WhatsApp, Telegram, etc.)
-  const headersList = await headers();
-  const userAgent = headersList.get('user-agent') || '';
-  const isSocialCrawler = /whatsapp|facebookexternalhit|telegrambot|twitterbot|linkedinbot|slackbot|applebot/i.test(userAgent);
-
   // Modernize legacy URLs: seamlessly route /product/ to /p/ for clinical monograph
   if (targetUrl && targetUrl.includes('/product/')) {
     targetUrl = targetUrl.replace('/product/', '/p/');
-  }
-
-  if (isSocialCrawler) {
-    return (
-      <html lang="en">
-        <head>
-          <meta httpEquiv="refresh" content={`0;url=${targetUrl}`} />
-        </head>
-        <body style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem', textAlign: 'center', backgroundColor: '#f8fafc' }}>
-          <p style={{ color: '#64748b' }}>Redirecting to clinical technical documentation...</p>
-          <a href={targetUrl} style={{ color: '#0d9488', fontWeight: 600 }}>Click here if not redirected automatically</a>
-        </body>
-      </html>
-    );
   }
 
   let effectiveRedirectUrl = targetUrl;
@@ -343,15 +379,31 @@ export default async function ShortDatasheetPage({ params }) {
       if (/^\/(?:p|raw|proto|c|collection|dr|rx)\//.test(parsed.pathname)) {
         parsed.searchParams.set('pricing', '0');
       }
+      if (isEs && !parsed.searchParams.get('lang')) {
+        parsed.searchParams.set('lang', 'es');
+      }
       effectiveRedirectUrl = /^https?:\/\//i.test(effectiveRedirectUrl)
         ? parsed.toString()
         : `${parsed.pathname}${parsed.search}${parsed.hash}`;
     } catch {
       if (code) {
         const sep = effectiveRedirectUrl.includes('?') ? '&' : '?';
-        effectiveRedirectUrl = `${effectiveRedirectUrl}${sep}tc=${encodeURIComponent(code)}&pricing=0`;
+        effectiveRedirectUrl = `${effectiveRedirectUrl}${sep}tc=${encodeURIComponent(code)}&pricing=0${isEs ? '&lang=es' : ''}`;
       }
     }
+  }
+
+  if (isSocialCrawler) {
+    return (
+      <main lang={effectiveLang} style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem', textAlign: 'center', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
+        <p style={{ color: '#475569', fontSize: '0.95rem' }}>
+          {isEs ? 'Documentación técnica clínica verificada — Atlas Health Services' : 'Verified Clinical Technical Reference — Atlas Health Services'}
+        </p>
+        <a href={effectiveRedirectUrl} style={{ color: '#0d9488', fontWeight: 600 }}>
+          {isEs ? 'Abrir ficha técnica clínica' : 'Open Clinical Datasheet'}
+        </a>
+      </main>
+    );
   }
 
   // Redirect instantly to the complete target URL for regular browser visitors
