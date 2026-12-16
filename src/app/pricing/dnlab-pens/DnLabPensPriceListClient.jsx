@@ -1238,6 +1238,7 @@ export default function DnLabPensClient({
         onLangChange: handleLangChange,
         currency,
         onCurrencyChange: handleCurrencyChange,
+        hideCurrencySelector: !canViewPrices || (!isAdmin && (isPenGuest || !pricingRole || pricingRole === 'guest')),
         hideAiButton: false,
         hideContactButton: true,
         breadcrumb: breadcrumbItems,

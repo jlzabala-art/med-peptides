@@ -2,18 +2,18 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { BLOG_REFERRAL_PARAM, BLOG_REFERRAL_VALUE } from '@/utils/blogReferral';
+import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 
 /**
  * PricingVisibilityContext
  * ─────────────────────────────────────────────────────────────────────────────
- * Lets a detail page (/p/[slug], /proto/[slug]) suppress every price surface
- * and order/cart control when the visitor arrives from editorial content
- * (blog → `?from=blog`).
- *
- * - Accepts `hidden` from the Server Component `searchParams` AND verifies
- *   `window.location.search` on mount so ISR / client navigations never leak prices.
- * - Price components read `useHidePricing()` and render nothing when true.
- * - Wraps children in `.atlas-no-pricing` as CSS defense-in-depth.
+ * Enforces strict pricing visibility governance across public & shared routes
+ * (/d/[code], /p/[slug], /raw/[slug], /proto/[slug], etc.):
+ *   1. Blog referrals (?from=blog) NEVER show pricing.
+ *   2. Shared clinical links (/d/[code] -> ?tc=...&pricing=0) NEVER unlock pricing
+ *      without authenticated account sign-in.
+ *   3. Unauthenticated visitors without an explicit signed pricing share token
+ *      NEVER see pricing controls anywhere.
  */
 const PricingVisibilityContext = createContext(false);
 
@@ -37,32 +37,53 @@ const NO_PRICING_CSS = `
 }
 `;
 
+function checkUrlSuppressesPricing() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    return (
+      sp.get(BLOG_REFERRAL_PARAM) === BLOG_REFERRAL_VALUE ||
+      sp.get('pricing') === '0'
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function PricingVisibilityProvider({ hidden = false, children }) {
-  const [clientReferral, setClientReferral] = useState(false);
+  const [clientSuppressed, setClientSuppressed] = useState(false);
+  const surfacePolicy = useSurfacePolicy();
 
   useEffect(() => {
-    if (hidden || typeof window === 'undefined') return;
-    try {
-      const sp = new URLSearchParams(window.location.search);
-      if (sp.get(BLOG_REFERRAL_PARAM) === BLOG_REFERRAL_VALUE) {
-        setClientReferral(true);
-      }
-    } catch {
-      // ignore URL parsing errors
+    if (hidden || typeof window === 'undefined') return undefined;
+    if (checkUrlSuppressesPricing()) {
+      Promise.resolve().then(() => setClientSuppressed(true));
     }
+    return undefined;
   }, [hidden]);
 
-  const isHidden = Boolean(hidden || clientReferral);
+  const isHidden = Boolean(hidden || clientSuppressed || !surfacePolicy.canSeePricing);
 
-  if (!isHidden) return children;
   return (
-    <PricingVisibilityContext.Provider value={true}>
-      <style>{NO_PRICING_CSS}</style>
-      <div className="atlas-no-pricing">{children}</div>
+    <PricingVisibilityContext.Provider value={isHidden}>
+      {isHidden ? <style>{NO_PRICING_CSS}</style> : null}
+      <div className={isHidden ? 'atlas-no-pricing' : undefined} style={isHidden ? undefined : { display: 'contents' }}>
+        {children}
+      </div>
     </PricingVisibilityContext.Provider>
   );
 }
 
 export function useHidePricing() {
-  return useContext(PricingVisibilityContext);
+  const ctxHidden = useContext(PricingVisibilityContext);
+  const surfacePolicy = useSurfacePolicy();
+  const [urlSuppressed, setUrlSuppressed] = useState(false);
+
+  useEffect(() => {
+    if (checkUrlSuppressesPricing()) {
+      Promise.resolve().then(() => setUrlSuppressed(true));
+    }
+  }, []);
+
+  return Boolean(ctxHidden || urlSuppressed || !surfacePolicy.canSeePricing);
 }

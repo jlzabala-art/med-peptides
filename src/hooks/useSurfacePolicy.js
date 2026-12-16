@@ -21,12 +21,17 @@ export function useSurfacePolicy() {
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     let active = true;
-    const urlHasToken = new URLSearchParams(window.location.search).has('share_token');
+    const sp = new URLSearchParams(window.location.search);
+    const isSuppressedClinicalLink =
+      sp.has('tc') || sp.get('pricing') === '0' || sp.get('from') === 'blog';
+    const urlHasToken = !isSuppressedClinicalLink && sp.has('share_token');
     let storageHasGrant = false;
-    try {
-      storageHasGrant = Boolean(sessionStorage.getItem('atlas_share_pricing_grant'));
-    } catch {
-      // ignore storage errors
+    if (!isSuppressedClinicalLink) {
+      try {
+        storageHasGrant = Boolean(sessionStorage.getItem('atlas_share_pricing_grant'));
+      } catch {
+        // ignore storage errors
+      }
     }
     Promise.resolve().then(() => {
       if (active) {

@@ -16,6 +16,7 @@ import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitut
 import ShareProductMonographDrawer from '@/components/admin/catalog/drawers/ShareProductMonographDrawer';
 import PublicAtlasAIDrawer from '@/components/shared/PublicAtlasAIDrawer';
 import ProductDetailSidebar from '@/components/product/ProductDetailSidebar';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import CopyableId from '@/components/ui/CopyableId';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import ImageModal from '@/snippets/ImageModal';
@@ -111,6 +112,7 @@ export default function AestheticInjectableDetail({
 }) {
   const [lang, setLang] = useState('en');
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'protocol' | 'safety' | 'regulatory'
+  const hidePricing = useHidePricing();
 
   // Sync URL #hash (#overview, #protocol, #safety, #regulatory, #clinical-synergy) with active tab & scroll
   useEffect(() => {
@@ -497,14 +499,16 @@ export default function AestheticInjectableDetail({
               </div>
             </div>
 
-            <Link
-              href="/pricing/fillers"
-              className="gcp-btn-secondary"
-              style={{ justifyContent: 'center', textDecoration: 'none' }}
-            >
-              <Package size={14} />
-              <span>{isEs ? 'Ver Tarifa B2B Fillers →' : 'View Fillers Price Schedule →'}</span>
-            </Link>
+            {!hidePricing && (
+              <Link
+                href="/pricing/fillers"
+                className="gcp-btn-secondary"
+                style={{ justifyContent: 'center', textDecoration: 'none' }}
+              >
+                <Package size={14} />
+                <span>{isEs ? 'Ver Tarifa B2B Fillers →' : 'View Fillers Price Schedule →'}</span>
+              </Link>
+            )}
 
             <div style={{ fontSize: '0.69rem', color: '#64748b', lineHeight: 1.4, display: 'flex', alignItems: 'flex-start', gap: '6px', marginTop: '2px' }}>
               <ShieldCheck size={13} color="#047857" style={{ flexShrink: 0, marginTop: '1px' }} />

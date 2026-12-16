@@ -321,9 +321,37 @@ export default async function ShortDatasheetPage({ params }) {
     }
   }
 
-  if (code && effectiveRedirectUrl) {
-    const sep = effectiveRedirectUrl.includes('?') ? '&' : '?';
-    effectiveRedirectUrl = `${effectiveRedirectUrl}${sep}tc=${encodeURIComponent(code)}`;
+  if (effectiveRedirectUrl) {
+    try {
+      const parsed = new URL(effectiveRedirectUrl, BASE_URL);
+      // Shared datasheet links (/d/[code]) NEVER grant unauthenticated pricing tiers or currency locks
+      for (const blockedParam of [
+        'share_token',
+        'tier',
+        'priceSource',
+        'markup',
+        'cur',
+        'currency',
+        'unlockPricing',
+        'showPrices',
+      ]) {
+        parsed.searchParams.delete(blockedParam);
+      }
+      if (code) {
+        parsed.searchParams.set('tc', code);
+      }
+      if (/^\/(?:p|raw|proto|c|collection|dr|rx)\//.test(parsed.pathname)) {
+        parsed.searchParams.set('pricing', '0');
+      }
+      effectiveRedirectUrl = /^https?:\/\//i.test(effectiveRedirectUrl)
+        ? parsed.toString()
+        : `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch {
+      if (code) {
+        const sep = effectiveRedirectUrl.includes('?') ? '&' : '?';
+        effectiveRedirectUrl = `${effectiveRedirectUrl}${sep}tc=${encodeURIComponent(code)}&pricing=0`;
+      }
+    }
   }
 
   // Redirect instantly to the complete target URL for regular browser visitors

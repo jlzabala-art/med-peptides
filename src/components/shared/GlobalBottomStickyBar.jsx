@@ -6,6 +6,8 @@ import { FileText, ShoppingBag, Calculator, FlaskConical, Compass, Syringe, Chev
 import FloatingActionDock from './public/FloatingActionDock';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 
 /**
  * GlobalBottomStickyBar
@@ -21,6 +23,9 @@ export default function GlobalBottomStickyBar() {
   const router = useRouter();
   const { screenContext, openAtlasAi } = useAtlasContext();
   const { currency, isSpanish, rfqItems, setIsQuoteDrawerOpen } = usePublicWorkspace();
+  const { canSeePricing } = useSurfacePolicy();
+  const hidePricing = useHidePricing();
+  const allowPricingNavigation = canSeePricing && !hidePricing;
   const [tocProgress, setTocProgress] = useState({
     currentProgress: 1,
     totalSections: 0,
@@ -78,7 +83,7 @@ export default function GlobalBottomStickyBar() {
   );
 
   const checkoutAction = useMemo(() => {
-    if (isClinicalNonQuoteRoute) return null;
+    if (isClinicalNonQuoteRoute || !allowPricingNavigation) return null;
     if (!isPricingRoute && totalRfqQty === 0) return null;
     return {
       label: totalRfqQty > 0
@@ -88,7 +93,7 @@ export default function GlobalBottomStickyBar() {
       onClick: () => setIsQuoteDrawerOpen(true),
       badgeCount: totalRfqQty,
     };
-  }, [isClinicalNonQuoteRoute, isPricingRoute, totalRfqQty, isSpanish, setIsQuoteDrawerOpen]);
+  }, [allowPricingNavigation, isClinicalNonQuoteRoute, isPricingRoute, totalRfqQty, isSpanish, setIsQuoteDrawerOpen]);
 
   const resolvedConfig = useMemo(() => {
     // 1. Live page-registered bottomBar takes top priority
@@ -239,11 +244,13 @@ export default function GlobalBottomStickyBar() {
           : (isSpanish ? 'Monografía Técnica & Especificaciones' : 'Clinical Monograph & Specifications'),
         atlasAiLabel: isSpanish ? 'Consultar a Atlas AI' : 'Ask Atlas AI',
         secondaryAction: quoteAction,
-        primaryAction: {
-          label: isSpanish ? 'Tarifas B2B' : 'Price Schedules',
-          icon: <FileText size={14} />,
-          onClick: () => router.push(isCosmeceutical ? '/pricing/colway' : '/pricing'),
-        },
+        primaryAction: allowPricingNavigation
+          ? {
+              label: isSpanish ? 'Tarifas B2B' : 'Price Schedules',
+              icon: <FileText size={14} />,
+              onClick: () => router.push(isCosmeceutical ? '/pricing/colway' : '/pricing'),
+            }
+          : null,
       };
     }
 
@@ -266,13 +273,15 @@ export default function GlobalBottomStickyBar() {
       summarySubtitle: isSpanish ? 'Medicina de Precisión y Regenerativa' : 'Precision & Regenerative Medicine',
       atlasAiLabel: isSpanish ? 'Preguntar a Atlas AI' : 'Ask Atlas AI',
       secondaryAction: quoteAction,
-      primaryAction: {
-        label: isSpanish ? 'Explorar Tarifas' : 'Price Schedules',
-        icon: <FileText size={14} />,
-        onClick: () => router.push('/pricing'),
-      },
+      primaryAction: allowPricingNavigation
+        ? {
+            label: isSpanish ? 'Explorar Tarifas' : 'Price Schedules',
+            icon: <FileText size={14} />,
+            onClick: () => router.push('/pricing'),
+          }
+        : null,
     };
-  }, [screenContext, pathname, currency, isSpanish, rfqItems.length, setIsQuoteDrawerOpen, router]);
+  }, [screenContext, pathname, currency, isSpanish, rfqItems.length, setIsQuoteDrawerOpen, router, allowPricingNavigation]);
 
   if (resolvedConfig?.hidden) {
     return null;

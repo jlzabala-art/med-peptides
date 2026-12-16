@@ -20,6 +20,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import CopyableId from '@/components/ui/CopyableId';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import ProductDetailInline from './ProductDetailInline';
+import PriceDisplay from '@/components/pricing/PriceDisplay';
 import PriceScheduleRowActions from '@/components/pricing/shared/PriceScheduleRowActions';
 
 import {
@@ -52,6 +53,7 @@ export default function PriceScheduleSkuTable({
   inStockOnly = false,
   onClearFilters,
   onStatsChange,
+  canViewPrices = effectiveTier !== 'guest',
 }) {
   const isEs = lang === 'es';
   const [products, setProducts] = useState([]);
@@ -155,13 +157,15 @@ export default function PriceScheduleSkuTable({
     if (!onStatsChange) return;
     const inStockCount = filtered.filter((p) => p.inStock).length;
     const coldChainCount = filtered.filter((p) => p.requiresColdChain).length;
-    const prices = filtered
-      .map((p) => {
-        const r = priceFor(p);
-        if (effectiveTier === 'clinic') return r.clinicPrice ?? p.pricing?.clinicPrice ?? r.price;
-        return r.wholesalePrice ?? p.pricing?.wholesalePrice ?? r.price;
-      })
-      .filter((v) => typeof v === 'number' && !Number.isNaN(v) && v > 0);
+    const prices = canViewPrices
+      ? filtered
+          .map((p) => {
+            const r = priceFor(p);
+            if (effectiveTier === 'clinic') return r.clinicPrice ?? p.pricing?.clinicPrice ?? r.price;
+            return r.wholesalePrice ?? p.pricing?.wholesalePrice ?? r.price;
+          })
+          .filter((v) => typeof v === 'number' && !Number.isNaN(v) && v > 0)
+      : [];
 
     onStatsChange({
       totalCount: products.length,
@@ -172,7 +176,7 @@ export default function PriceScheduleSkuTable({
       minPrice: prices.length ? Math.min(...prices) : null,
       maxPrice: prices.length ? Math.max(...prices) : null,
     });
-  }, [filtered, products.length, availableBrands.length, effectiveTier, priceFor, onStatsChange]);
+  }, [filtered, products.length, availableBrands.length, effectiveTier, priceFor, onStatsChange, canViewPrices]);
 
   // Inline Cost Update (Admin only -> Firestore SSOT)
   const handleSaveCost = useCallback(async (row, newCost) => {
@@ -531,6 +535,9 @@ export default function PriceScheduleSkuTable({
           ) || 0;
         },
         render: (val, row) => {
+          if (!canViewPrices || effectiveTier === 'guest') {
+            return <PriceDisplay resolved={{ canViewPrices: false }} isEs={isEs} />;
+          }
           const resolved = priceFor(row);
           const amount =
             effectiveTier === 'clinic'
@@ -561,11 +568,12 @@ export default function PriceScheduleSkuTable({
       width: '120px',
       align: 'right',
       render: (_val, row) => {
-        const resolved = priceFor(row);
-        const amount =
-          effectiveTier === 'clinic'
-            ? (resolved.clinicPrice ?? row.pricing?.clinicPrice ?? resolved.price ?? row.price)
-            : (resolved.wholesalePrice ?? row.pricing?.wholesalePrice ?? resolved.price ?? row.price);
+        const resolved = canViewPrices && effectiveTier !== 'guest' ? priceFor(row) : {};
+        const amount = canViewPrices && effectiveTier !== 'guest'
+          ? (effectiveTier === 'clinic'
+              ? (resolved.clinicPrice ?? row.pricing?.clinicPrice ?? resolved.price ?? row.price)
+              : (resolved.wholesalePrice ?? row.pricing?.wholesalePrice ?? resolved.price ?? row.price))
+          : 0;
         return (
           <PriceScheduleRowActions
             item={row}
@@ -606,9 +614,11 @@ export default function PriceScheduleSkuTable({
           <span style={{ fontSize: 13, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {isEs ? `Referencias en Vivo (${filtered.length} SKUs)` : `Live References (${filtered.length} SKUs)`}
           </span>
-          <span style={{ fontSize: 11, color: '#64748b' }}>
-            · {isEs ? 'Divisa:' : 'Currency:'} <strong>{group.currency}</strong>
-          </span>
+          {canViewPrices && effectiveTier !== 'guest' && (
+            <span style={{ fontSize: 11, color: '#64748b' }}>
+              · {isEs ? 'Divisa:' : 'Currency:'} <strong>{group.currency}</strong>
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -630,41 +640,45 @@ export default function PriceScheduleSkuTable({
             <span>Sync</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="gcp-btn-secondary"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '6px 12px',
-              fontSize: 12,
-              fontWeight: 600,
-            }}
-            title="Export filtered references to CSV"
-          >
-            <FileDown size={13} />
-            <span>CSV</span>
-          </button>
+          {canViewPrices && effectiveTier !== 'guest' && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="gcp-btn-secondary"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '6px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+                title="Export filtered references to CSV"
+              >
+                <FileDown size={13} />
+                <span>CSV</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => handleExportPdf(false)}
-            className="gcp-btn-secondary"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '6px 12px',
-              fontSize: 12,
-              fontWeight: 600,
-            }}
-            title="Download filtered PDF price schedule"
-          >
-            <FileText size={13} />
-            <span>PDF</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => handleExportPdf(false)}
+                className="gcp-btn-secondary"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '6px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+                title="Download filtered PDF price schedule"
+              >
+                <FileText size={13} />
+                <span>PDF</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 

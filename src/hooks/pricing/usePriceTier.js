@@ -114,6 +114,18 @@ export function extractCost(product) {
  */
 export function resolvePriceForTier(product, tier) {
   if (!product) return { price: null, tierUsed: tier, label: TIER_LABELS[tier] };
+  if (tier === 'guest') {
+    return {
+      price: null,
+      costPrice: null,
+      mediluxePrice: null,
+      distributorPrice: null,
+      wholesalePrice: null,
+      clinicPrice: null,
+      tierUsed: 'guest',
+      label: 'Sign in required',
+    };
+  }
 
   const p = product.pricing || {};
 

@@ -756,7 +756,7 @@ export default function UnifiedPriceHub({
                 </div>
               )}
             </div>
-          ) : (
+          ) : (isAuthenticated && tier !== 'guest') ? (
             <div className="atlas-chip-rail" style={{ maxWidth: '100%', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', flexShrink: 0 }}>{isEs ? 'Divisa:' : 'Currency:'}</span>
               {[
@@ -786,7 +786,7 @@ export default function UnifiedPriceHub({
                 </button>
               ))}
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Row 2: Category Filter Pills (Overview Mode — 1-line scrollable rail) */}
@@ -925,6 +925,7 @@ export default function UnifiedPriceHub({
             group={selectedGroup}
             tier={tier}
             effectiveTier={effectiveTier}
+            canViewPrices={isAuthenticated && tier !== 'guest'}
             priceFor={priceFor}
             formatPrice={formatPrice}
             isAdmin={isAdmin}

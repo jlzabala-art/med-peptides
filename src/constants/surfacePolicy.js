@@ -50,11 +50,17 @@ export function getSurfacePolicy({
   // - Authenticated non-admin (not via guest share link) -> concise role-scoped menu
   // - Guest or signed share link (/s/[token]) -> zero navigation menus
   const isEffectiveAdmin = normalized === 'admin' && !hasShareGrant;
+  const isGuestVisitor = normalized === 'guest' && !hasShareGrant;
   const canSeeGlobalMenus = isEffectiveAdmin;
   const canSeeRoleMenu = !isEffectiveAdmin && !hasShareGrant && normalized !== 'guest';
+  const canSeePricing = !isGuestVisitor;
+  const canSeeCurrencySelector = canSeePricing;
 
   return Object.freeze({
     effectiveRole: normalized,
+    isGuest: isGuestVisitor,
+    canSeePricing,
+    canSeeCurrencySelector,
     canSeeGlobalMenus,
     canSeeRoleMenu,
     canSeeAppSwitcher: canSeeGlobalMenus,

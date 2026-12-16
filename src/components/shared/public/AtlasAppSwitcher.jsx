@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGrid, ChevronRight, Clock, Search } from 'lucide-react';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
+import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 
 /**
  * AtlasAppSwitcher
@@ -23,6 +24,7 @@ export default function AtlasAppSwitcher({
   const containerRef = useRef(null);
   const pathname = usePathname() || '/';
   const { recentItems } = useAtlasContext();
+  const { canSeePricing } = useSurfacePolicy();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -45,9 +47,13 @@ export default function AtlasAppSwitcher({
   const apps = [
     { label: isSpanish ? 'Catálogo Clínico' : 'Clinical Catalog', href: '/c/CAT-MU9L9GBN' },
     { label: isSpanish ? 'Protocolos Clínicos' : 'Clinical Protocols', href: '/proto' },
-    { label: isSpanish ? 'Hub de Precios B2B' : 'B2B Price Hub', href: '/pricing' },
-    { label: isSpanish ? 'Lista de Péptidos' : 'Peptides Schedule', href: '/pricing/peptides' },
-    { label: isSpanish ? 'Tarifa de Pellets' : 'Pellets Price Schedule', href: '/pricing/pellets' },
+    ...(canSeePricing
+      ? [
+          { label: isSpanish ? 'Hub de Precios B2B' : 'B2B Price Hub', href: '/pricing' },
+          { label: isSpanish ? 'Lista de Péptidos' : 'Peptides Schedule', href: '/pricing/peptides' },
+          { label: isSpanish ? 'Tarifa de Pellets' : 'Pellets Price Schedule', href: '/pricing/pellets' },
+        ]
+      : []),
     { label: isSpanish ? 'Guías para Pacientes' : 'Patient Guides', href: '/vials?view=patient' },
     { label: isSpanish ? 'Guía Implante Pellets' : 'Trocar Pellets Guide', href: '/guides/hormone-pellets-implantation' },
     { label: isSpanish ? 'Calculadora de Dosis' : 'Dosing Calculator', href: '/calculator' },

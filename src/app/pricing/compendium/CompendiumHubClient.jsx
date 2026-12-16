@@ -692,6 +692,7 @@ export default function CompendiumHubClient({
         onLangChange: handleLangChange,
         currency,
         onCurrencyChange: handleCurrencyChange,
+        hideCurrencySelector: !isAdmin && (isGuest || !pricingRole || pricingRole === 'guest'),
         hideAiButton: false,
         hideContactButton: true,
         breadcrumb: [

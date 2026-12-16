@@ -654,6 +654,7 @@ export default function PeptidesPriceListClient({
         onLangChange: handleLanguageChange,
         currency,
         onCurrencyChange: handleCurrencyChange,
+        hideCurrencySelector: !canViewPrices || (!isAdmin && (!pricingRole || pricingRole === 'guest')),
         hideAiButton: false,
         hideContactButton: true,
         breadcrumb: [

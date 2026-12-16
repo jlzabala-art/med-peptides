@@ -795,6 +795,7 @@ export default function GenomicsPriceListClient({
           setLocalCurrency(nextCurr);
           workspace?.setCurrency?.(nextCurr);
         },
+        hideCurrencySelector: isGuest,
         lang,
         onLangChange: (nextLang) => {
           setLocalLang(nextLang);

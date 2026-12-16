@@ -20,6 +20,7 @@ import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '../../utils/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useSurfacePolicy } from '../../hooks/useSurfacePolicy';
+import { useHidePricing } from '@/context/PricingVisibilityContext';
 import { usePublicWorkspace } from '../../context/PublicWorkspaceContext';
 import { useAtlasContext } from '../../context/AtlasContextProvider';
 import PublicInstitutionalInquiryDrawer from './PublicInstitutionalInquiryDrawer';
@@ -128,6 +129,7 @@ export default function PublicUnifiedHeader({
 }) {
   const pathname = usePathname();
   const surfacePolicy = useSurfacePolicy();
+  const hidePricing = useHidePricing();
   const isPublicProductOrCatalogPage =
     pathname?.startsWith('/p/') ||
     pathname?.startsWith('/product/') ||
@@ -176,7 +178,11 @@ export default function PublicUnifiedHeader({
     pathname?.startsWith('/collection') ||
     pathname?.startsWith('/vials') ||
     pathname?.startsWith('/b2b');
-  const effectiveHideCurrencySelector = hideCurrencySelector || (!onCurrencyChange && !isPricingOrCatalogRoute);
+  const effectiveHideCurrencySelector =
+    Boolean(hideCurrencySelector) ||
+    Boolean(hidePricing) ||
+    !surfacePolicy.canSeeCurrencySelector ||
+    (!onCurrencyChange && !isPricingOrCatalogRoute);
   const effectiveHideCopyButton = hideCopyButton || Boolean(pathname?.startsWith('/rx/intake'));
   const effectiveHideContactButton = hideContactButton || Boolean(screenContext?.bottomBar?.primaryAction);
   const isAuthorizedDoctorRole = ['doctor', 'medical_director', 'admin'].includes(activeRole);

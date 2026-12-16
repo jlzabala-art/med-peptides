@@ -1031,6 +1031,7 @@ export default function PelletsPriceListClient({
         lang,
         currency,
         onCurrencyChange: (c) => workspace?.setCurrency?.(c),
+        hideCurrencySelector: !canViewPrices || (!isAdmin && (!pricingRole || pricingRole === 'guest')),
         onLangChange: (l) => workspace?.setLang?.(l),
         hideAiButton: false,
         hideContactButton: true,

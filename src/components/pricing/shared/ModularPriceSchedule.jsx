@@ -348,6 +348,7 @@ export default function ModularPriceSchedule({
         brandHref="/"
         loginRedirect={loginRedirect}
         currency={currency}
+        hideCurrencySelector={isGuest}
         onCurrencyChange={(c) => {
           setCurrency(c);
           workspace?.setCurrency?.(c);

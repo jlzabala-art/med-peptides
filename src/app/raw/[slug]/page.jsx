@@ -8,6 +8,8 @@ import { deriveCanonicalIdentity } from '../../../utils/canonicalProductRegistry
 import { KNOWN_PEPTIDE_DATA } from '../../../utils/knownPeptideData';
 import { CURATED_CAS_REGISTRY } from '../../../utils/casResolver';
 import RawApiDatasheetView from '../../../components/product/layouts/RawApiDatasheetView';
+import { PricingVisibilityProvider } from '@/context/PricingVisibilityContext';
+import { isBlogReferral } from '@/utils/blogReferral';
 import { generateBreadcrumbJsonLd } from '../../../utils/seoStructuredData';
 
 export const revalidate = 3600; // ISR: regenerate at most every 60 min
@@ -60,7 +62,7 @@ async function getRawApiProduct(slug) {
     if (bySlug && !bySlug.empty) doc = bySlug.docs[0];
   }
 
-  let raw = null;
+  let raw;
   if (doc?.exists) {
     raw = { id: doc.id, ...doc.data() };
   } else if (peptideData) {
@@ -166,8 +168,9 @@ export async function generateMetadata({ params, searchParams }) {
   };
 }
 
-export default async function PublicRawApiRoute({ params }) {
+export default async function PublicRawApiRoute({ params, searchParams }) {
   const resolvedParams = await params;
+  const resolvedSearch = await searchParams;
   const slug = resolvedParams?.slug;
   const product = await getRawApiProduct(slug);
 
@@ -183,7 +186,7 @@ export default async function PublicRawApiRoute({ params }) {
   ], BASE_URL);
 
   return (
-    <>
+    <PricingVisibilityProvider hidden={isBlogReferral(resolvedSearch)}>
       {breadcrumbJsonLd && (
         <script
           type="application/ld+json"
@@ -191,6 +194,6 @@ export default async function PublicRawApiRoute({ params }) {
         />
       )}
       <RawApiDatasheetView product={product} slug={slug} baseUrl={BASE_URL} />
-    </>
+    </PricingVisibilityProvider>
   );
 }

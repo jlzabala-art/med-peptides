@@ -45,6 +45,7 @@ import PublicDatasheetTableOfContents from '@/components/product/PublicDatasheet
 import CopyableId from '@/components/ui/CopyableId';
 import { getNormaProductBySlug } from '@/data/normaHellasRegistry';
 import { useHidePricing } from '@/context/PricingVisibilityContext';
+import { useAuth } from '@/context/AuthContext';
 import './NormaPharmaceuticalDetail.css';
 
 export default function NormaPharmaceuticalDetail({
@@ -57,8 +58,10 @@ export default function NormaPharmaceuticalDetail({
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'protocols' | 'administration' | 'monitoring' | 'coa' | 'b2b'
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
+  const { user } = useAuth();
   const [isDoctorUnlocked, setIsDoctorUnlocked] = useState(false);
   const hidePricing = useHidePricing();
+  const effectiveDoctorUnlocked = Boolean(user) && isDoctorUnlocked;
 
   const isEs = lang === 'es';
 
@@ -848,7 +851,7 @@ export default function NormaPharmaceuticalDetail({
                       <span>{isEs ? 'Tarifas Comerciales Oficiales para Clínicas y Hospitales B2B' : 'Authoritative B2B Procurement Schedule for Licensed Clinics'}</span>
                     </div>
 
-                    {!isDoctorUnlocked ? (
+                    {!effectiveDoctorUnlocked ? (
                       <div style={{
                         padding: '24px',
                         backgroundColor: '#f8fafc',
@@ -866,16 +869,22 @@ export default function NormaPharmaceuticalDetail({
                         </div>
                         <p style={{ fontSize: '0.80rem', color: '#64748b', maxWidth: '440px', margin: 0, lineHeight: '1.45' }}>
                           {isEs
-                            ? 'Conforme a la normativa farmacéutica europea y del Ministerio de Salud (MOHAP/DHA), los precios de medicamentos sujetos a prescripción no son públicos para pacientes generales.'
-                            : 'In strict compliance with EU EMA and regional DHA/MOHAP medical guidelines, commercial terms for prescription-only pharmaceuticals are gated for licensed healthcare facilities.'}
+                            ? 'Conforme a la normativa farmacéutica europea y del Ministerio de Salud (MOHAP/DHA), los precios de medicamentos sujetos a prescripción requieren registro e inicio de sesión.'
+                            : 'In strict compliance with EU EMA and regional DHA/MOHAP medical guidelines, commercial terms for prescription-only pharmaceuticals require an authenticated practitioner account.'}
                         </p>
                         <button
-                          onClick={() => setIsDoctorUnlocked(true)}
+                          onClick={() => {
+                            if (!user) {
+                              window.location.assign(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+                              return;
+                            }
+                            setIsDoctorUnlocked(true);
+                          }}
                           className="gcp-btn-primary"
                           style={{ width: 'auto', padding: '10px 22px' }}
                         >
                           <ShieldCheck size={16} />
-                          <span>{isEs ? 'Desbloquear como Médico Colegiado / Clínica' : 'Instant Unlock as Licensed Physician / Clinic'}</span>
+                          <span>{user ? (isEs ? 'Mostrar Tarifas Clínicas' : 'Reveal Clinic / Hospital Allocation') : (isEs ? 'Iniciar Sesión para Ver Tarifas' : 'Sign In to View Clinic Allocation')}</span>
                         </button>
                       </div>
                     ) : (
