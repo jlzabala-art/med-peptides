@@ -24,13 +24,15 @@ import {
   Plus,
   Lock,
   ExternalLink,
-  X,
   Sparkles,
   Microscope,
-  Snowflake
+  Snowflake,
+  Search
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
+import { GcpMobileSheet, GcpMobileSheetContent } from '@/components/ui/primitives';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { resolveVialSizeMg } from '@/utils/supplyMath';
@@ -381,7 +383,7 @@ function extractProtocolClinicalSpecs(p, canonicalCompound = '', isNasal = false
   }
 
   if (!extractedFreqPerWeek) {
-    const compoundProfile = resolvePeptideMonographProfile({ canonicalName }, canonicalCompound, 'en');
+    const compoundProfile = resolvePeptideMonographProfile({ canonicalName: canonicalCompound }, canonicalCompound, 'en');
     if (benchmark) {
       extractedFreqPerWeek = benchmark.timesPerWeek;
       extractedFreqDesc = benchmark.cadence;
@@ -670,8 +672,39 @@ export default function ProtocolWorkspaceTab({
     return availableProtocols.filter(p => p.id !== (activeProtocol?.id || selectedProtocolId));
   }, [availableProtocols, selectedProtocolId, activeProtocol]);
 
-  // Modal / Bottom Sheet state for Google Cloud UX protocol inspection
+  // Progressive disclosure for protocol deck (show up to 4 full cards inline, keeping active visible)
+  const visibleDeckProtocols = useMemo(() => {
+    if (availableProtocols.length <= 4) return availableProtocols;
+    const topFour = availableProtocols.slice(0, 4);
+    const activeInTop = topFour.some((p) => p.id === (activeProtocol?.id || selectedProtocolId));
+    if (activeInTop || !activeProtocol) return topFour;
+    return [...availableProtocols.slice(0, 3), activeProtocol];
+  }, [availableProtocols, activeProtocol, selectedProtocolId]);
+
+  // Responsive drawer vs Vaul mobile sheet state
   const [isProtocolModalOpen, setIsProtocolModalOpen] = useState(false);
+  const [protocolSearchQuery, setProtocolSearchQuery] = useState('');
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const media = window.matchMedia('(max-width: 768px)');
+    const syncViewport = () => setIsMobileViewport(Boolean(media.matches));
+    syncViewport();
+    media.addEventListener?.('change', syncViewport);
+    return () => media.removeEventListener?.('change', syncViewport);
+  }, []);
+
+  const filteredModalProtocols = useMemo(() => {
+    const q = protocolSearchQuery.trim().toLowerCase();
+    if (!q) return availableProtocols;
+    return availableProtocols.filter((proto) => {
+      const title = sanitizeProtocolTitle(proto.name, canonicalName).toLowerCase();
+      const category = String(proto.category || '').toLowerCase();
+      const objective = String(proto.objective || '').toLowerCase();
+      return title.includes(q) || category.includes(q) || objective.includes(q);
+    });
+  }, [availableProtocols, protocolSearchQuery, canonicalName]);
 
   // ── Horizontal Stepper State: 1 to 5 ──
   const [currentStep, setCurrentStep] = useState(1);
@@ -1024,7 +1057,7 @@ export default function ProtocolWorkspaceTab({
 
       {/* ── MAIN WORKSPACE AREA ── */}
       <main className="pds-protocol-main-workspace">
-        {/* ── Google Cloud UX Protocol Switcher (Mobile & Desktop) ── */}
+        {/* ── Google Cloud UX Protocol Switcher (Full Readable Titles, Mobile & Desktop) ── */}
         <div className="pds-gcp-protocol-switcher">
           <div className="pds-gcp-switcher-header">
             <div className="pds-gcp-switcher-header-left">
@@ -1032,10 +1065,12 @@ export default function ProtocolWorkspaceTab({
                 <FlaskConical size={16} />
               </div>
               <div>
-                <span className="pds-gcp-switcher-eyebrow">{isEs ? 'Protocolos Clínicos Disponibles' : 'Available Protocol Blueprints'}</span>
+                <span className="pds-gcp-switcher-eyebrow">
+                  {isEs ? 'Protocolos Clínicos Disponibles' : 'Available Protocol Blueprints'}
+                </span>
                 <div className="pds-gcp-switcher-title-row">
                   <h3 className="pds-gcp-switcher-title">
-                    {sanitizeProtocolTitle(activeProtocol.name, canonicalName)}
+                    {isEs ? 'Seleccionar protocolo clínico' : 'Select Clinical Protocol Blueprint'}
                   </h3>
                   <span className="pds-gcp-switcher-pill">
                     {availableProtocols.length} {isEs ? 'disponibles' : 'available'}
@@ -1044,55 +1079,69 @@ export default function ProtocolWorkspaceTab({
               </div>
             </div>
 
-            <button
-              type="button"
-              className="pds-gcp-switcher-compare-btn"
-              onClick={() => {
-                triggerHaptic('light');
-                setIsProtocolModalOpen(true);
-              }}
-              aria-label="Compare all protocols"
-            >
-              <Layers size={13} />
-              <span>{isEs ? 'Comparar' : 'Compare All'} ({availableProtocols.length})</span>
-            </button>
+            {availableProtocols.length > 1 && (
+              <button
+                type="button"
+                className="pds-gcp-switcher-compare-btn"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setProtocolSearchQuery('');
+                  setIsProtocolModalOpen(true);
+                }}
+                aria-label={isEs ? 'Comparar todos los protocolos' : 'Compare all protocol blueprints'}
+              >
+                <Layers size={13} />
+                <span>{isEs ? 'Comparar protocolos' : 'Compare Blueprints'} ({availableProtocols.length})</span>
+              </button>
+            )}
           </div>
 
-          {/* Clean Google Cloud Dropdown Field for Mobile (No horizontal scroll) */}
+          {/* Mobile Outlined Selector Field + Meta Strip (Full multi-line title, opens Vaul Sheet) */}
           <div className="pds-gcp-mobile-select-wrapper">
-            <div className="pds-gcp-select-container">
-              <select
-                className="pds-gcp-native-select"
-                value={selectedProtocolId}
-                onChange={(e) => handleSelectProtocol(e.target.value)}
-                aria-label="Select Clinical Protocol Blueprint"
-              >
-                {availableProtocols.map((proto, idx) => (
-                  <option key={proto.id} value={proto.id}>
-                    #{idx + 1} · {sanitizeProtocolTitle(proto.name, canonicalName)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="pds-gcp-select-arrow" />
-            </div>
+            <button
+              type="button"
+              className="pds-gcp-mobile-trigger-btn"
+              onClick={() => {
+                triggerHaptic('light');
+                setProtocolSearchQuery('');
+                setIsProtocolModalOpen(true);
+              }}
+              aria-label={isEs ? 'Seleccionar protocolo clínico' : 'Select Clinical Protocol Blueprint'}
+            >
+              <div className="pds-gcp-mobile-trigger-top">
+                <span className="pds-gcp-mobile-trigger-eyebrow">
+                  #{Math.max(1, availableProtocols.findIndex((p) => p.id === activeProtocol.id) + 1)} · {activeProtocol.category || 'Clinical'}
+                </span>
+                <span className="pds-gcp-mobile-trigger-action">
+                  <span>{isEs ? `Cambiar (${availableProtocols.length})` : `Switch (${availableProtocols.length})`}</span>
+                  <ChevronDown size={13} />
+                </span>
+              </div>
+              <span className="pds-gcp-mobile-trigger-name">
+                {sanitizeProtocolTitle(activeProtocol.name, canonicalName)}
+              </span>
+            </button>
 
             <div className="pds-gcp-select-meta-strip">
               <span className="pds-gcp-meta-pill">
-                <Clock size={11} /> {activeProtocol.durationWeeks} Weeks
+                <Clock size={11} /> {activeProtocol.durationWeeks} {isEs ? 'semanas' : 'Weeks'}
               </span>
               <span className="pds-gcp-meta-pill dose">
-                • {activeProtocol.defaultDoseMg || activeProtocol.phases?.[0]?.doseMg || 2.5} mg / admin
+                • {formatClinicalDose(activeProtocol.defaultDoseMg || activeProtocol.phases?.[0]?.doseMg || 2.5)} / admin
               </span>
               <span className="pds-gcp-meta-pill">
-                • {activeProtocol.difficulty || 'Clinical'}
+                • {activeProtocol.route || activeProtocol.difficulty || 'Clinical'}
               </span>
             </div>
           </div>
 
-          {/* Desktop/Tablet Segmented Switcher Deck */}
+          {/* Desktop/Tablet Google Cloud Selection Cards Grid (Zero Ellipsis) */}
           <div className="pds-gcp-switcher-deck hide-on-mobile" role="tablist" aria-label="Clinical Protocol Options">
-            {availableProtocols.map((proto, idx) => {
+            {visibleDeckProtocols.map((proto) => {
+              const idx = availableProtocols.findIndex((item) => item.id === proto.id);
               const isSelected = proto.id === selectedProtocolId;
+              const fullTitle = sanitizeProtocolTitle(proto.name, canonicalName);
+              const doseValue = proto.defaultDoseMg || proto.phases?.[0]?.doseMg || 2.5;
               return (
                 <button
                   key={proto.id}
@@ -1103,28 +1152,35 @@ export default function ProtocolWorkspaceTab({
                   onClick={() => handleSelectProtocol(proto.id)}
                 >
                   <div className="pds-gcp-card-top">
-                    <span className={`pds-gcp-card-step ${isSelected ? 'is-selected' : ''}`}>
-                      {idx + 1}
-                    </span>
-                    <span className="pds-gcp-card-name" title={proto.name}>
-                      {sanitizeProtocolTitle(proto.name, canonicalName)}
-                    </span>
+                    <div className="pds-gcp-card-eyebrow-left">
+                      <span className={`pds-gcp-card-step ${isSelected ? 'is-selected' : ''}`}>
+                        {idx + 1}
+                      </span>
+                      <span className="pds-gcp-card-category">
+                        {proto.category || 'Clinical'}
+                      </span>
+                    </div>
                     {isSelected ? (
                       <span className="pds-gcp-card-active-tag">
-                        <Check size={10} /> Active
+                        <Check size={10} /> {isEs ? 'Activo' : 'Active'}
                       </span>
                     ) : (
                       <span className="pds-gcp-card-switch-tag">
-                        Select
+                        {isEs ? 'Elegir' : 'Select'}
                       </span>
                     )}
                   </div>
+
+                  <span className="pds-gcp-card-name">
+                    {fullTitle}
+                  </span>
+
                   <div className="pds-gcp-card-meta">
                     <span className="pds-gcp-meta-pill">
-                      <Clock size={10} /> {proto.durationWeeks} Wks
+                      <Clock size={11} /> {proto.durationWeeks} Wks
                     </span>
                     <span className="pds-gcp-meta-pill dose">
-                      • {proto.defaultDoseMg || proto.phases?.[0]?.doseMg || 2.5} mg
+                      • {formatClinicalDose(doseValue)} / admin
                     </span>
                     <span className="pds-gcp-meta-pill">
                       • {proto.difficulty || 'Clinical'}
@@ -1134,6 +1190,32 @@ export default function ProtocolWorkspaceTab({
               );
             })}
           </div>
+
+          {availableProtocols.length > 4 && (
+            <div className="pds-gcp-deck-footer hide-on-mobile">
+              <span className="pds-gcp-deck-footer-count">
+                {isEs
+                  ? `Mostrando 4 de ${availableProtocols.length} protocolos disponibles`
+                  : `Showing 4 of ${availableProtocols.length} verified blueprints`}
+              </span>
+              <button
+                type="button"
+                className="pds-gcp-deck-browse-btn"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setProtocolSearchQuery('');
+                  setIsProtocolModalOpen(true);
+                }}
+              >
+                <Layers size={13} />
+                <span>
+                  {isEs
+                    ? `Ver y buscar los ${availableProtocols.length} protocolos`
+                    : `Browse & search all ${availableProtocols.length} blueprints`}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Workspace Title & Current Protocol Context (Google Cloud Console Resource Header) */}
@@ -3128,209 +3210,149 @@ export default function ProtocolWorkspaceTab({
         )}
       </main>
 
-      {/* ── Google Cloud Console Protocol Selector & Comparison Modal (Mobile/Tablet Sheet) ── */}
-      {isProtocolModalOpen && (
-        <div
-          className="pds-gcp-bottom-sheet-backdrop"
-          onClick={() => setIsProtocolModalOpen(false)}
-        >
-          <div
-            className="pds-gcp-bottom-sheet-panel"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="pds-protocol-modal-title"
-          >
-            <div className="pds-gcp-bottom-sheet-drag-handle" />
+      {/* ── Google Cloud UX Protocol Comparison & Selection (GcpMobileSheet on Mobile, GcpSideDrawer on Desktop) ── */}
+      {(() => {
+        const drawerTitle = isEs ? 'Protocolos Clínicos' : 'Clinical Protocol Blueprints';
+        const drawerSubtitle = isEs
+          ? `Compara los ${availableProtocols.length} protocolos verificados para ${canonicalName}`
+          : `Compare all ${availableProtocols.length} verified pathways for ${canonicalName}`;
 
-            <div className="pds-gcp-bottom-sheet-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  background: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#003666',
-                  flexShrink: 0
-                }}>
-                  <Layers size={16} />
-                </div>
-                <div>
-                  <h3 id="pds-protocol-modal-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 850, color: '#003666' }}>
-                    Clinical Protocol Blueprints
-                  </h3>
-                  <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748b' }}>
-                    Compare available treatment strategies for {canonicalName} ({availableProtocols.length} verified)
-                  </p>
-                </div>
+        const comparisonBody = (
+          <div>
+            {availableProtocols.length > 3 && (
+              <div className="pds-gcp-compare-search-wrap">
+                <Search size={15} className="pds-gcp-compare-search-icon" />
+                <input
+                  type="search"
+                  className="pds-gcp-compare-search-input"
+                  value={protocolSearchQuery}
+                  onChange={(e) => setProtocolSearchQuery(e.target.value)}
+                  placeholder={isEs ? 'Buscar por nombre, indicación o categoría...' : 'Filter blueprints by name, indication, or category...'}
+                  aria-label={isEs ? 'Filtrar protocolos' : 'Filter protocol blueprints'}
+                />
               </div>
+            )}
 
-              <button
-                type="button"
-                onClick={() => setIsProtocolModalOpen(false)}
-                style={{
-                  background: '#f1f5f9',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  color: '#475569'
-                }}
-                aria-label="Close dialog"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="pds-gcp-bottom-sheet-body">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {availableProtocols.map((proto, idx) => {
-                  const isSelected = proto.id === selectedProtocolId;
-                  return (
-                    <div
-                      key={proto.id}
-                      style={{
-                        background: isSelected ? '#eff6ff' : '#ffffff',
-                        border: isSelected ? '2px solid #003666' : '1px solid #e2e8f0',
-                        borderRadius: '10px',
-                        padding: '12px 14px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '8px',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
-                            <span style={{
-                              fontSize: '0.66rem',
-                              fontWeight: 800,
-                              color: isSelected ? '#003666' : '#64748b',
-                              background: isSelected ? '#dbeafe' : '#f1f5f9',
-                              padding: '1px 6px',
-                              borderRadius: '4px'
-                            }}>
-                              Blueprint #{idx + 1}
-                            </span>
-                            <span style={{
-                              fontSize: '0.66rem',
-                              fontWeight: 700,
-                              color: '#0284c7'
-                            }}>
-                              {proto.category}
-                            </span>
-                          </div>
-                          <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 850, color: isSelected ? '#003666' : '#0f172a' }}>
-                            {sanitizeProtocolTitle(proto.name, canonicalName)}
-                          </h4>
-                        </div>
-
-                        {isSelected && (
-                          <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            fontSize: '0.70rem',
-                            fontWeight: 800,
-                            background: '#003666',
-                            color: '#ffffff',
-                            padding: '3px 8px',
-                            borderRadius: '12px',
-                            flexShrink: 0
-                          }}>
-                            <Check size={11} /> Selected
-                          </span>
-                        )}
+            <div className="pds-gcp-compare-list">
+              {filteredModalProtocols.map((proto) => {
+                const idx = availableProtocols.findIndex((item) => item.id === proto.id);
+                const isSelected = proto.id === selectedProtocolId;
+                const fullTitle = sanitizeProtocolTitle(proto.name, canonicalName);
+                const doseValue = proto.defaultDoseMg || proto.phases?.[0]?.doseMg || 2.5;
+                return (
+                  <div
+                    key={proto.id}
+                    className={`pds-gcp-compare-card ${isSelected ? 'is-selected' : ''}`}
+                  >
+                    <div className="pds-gcp-card-top">
+                      <div className="pds-gcp-card-eyebrow-left">
+                        <span className={`pds-gcp-card-step ${isSelected ? 'is-selected' : ''}`}>
+                          {idx + 1}
+                        </span>
+                        <span className="pds-gcp-card-category">
+                          {proto.category || 'Clinical'}
+                        </span>
                       </div>
 
-                      <p style={{ margin: 0, fontSize: '0.78rem', color: '#475569', lineHeight: 1.45 }}>
+                      {isSelected && (
+                        <span className="pds-gcp-card-active-tag">
+                          <Check size={10} /> {isEs ? 'Activo' : 'Active'}
+                        </span>
+                      )}
+                    </div>
+
+                    <h4 className="pds-gcp-compare-card-title">
+                      {fullTitle}
+                    </h4>
+
+                    {proto.objective && (
+                      <p style={{ margin: 0, fontSize: '0.8rem', color: '#475569', lineHeight: 1.45 }}>
                         {proto.objective}
                       </p>
+                    )}
 
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        paddingTop: '8px',
-                        borderTop: '1px solid #f1f5f9',
-                        flexWrap: 'wrap',
-                        gap: '8px'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.74rem' }}>
-                          <span style={{ fontWeight: 700, color: '#334155', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                            <Clock size={12} /> {proto.durationWeeks} Weeks
-                          </span>
-                          <span style={{ fontWeight: 700, color: '#166534', background: '#f0fdf4', padding: '1px 6px', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
-                            {proto.defaultDoseMg || proto.phases?.[0]?.doseMg || 2.5} mg / dose
-                          </span>
-                        </div>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingTop: '8px',
+                      borderTop: '1px solid #f1f5f9',
+                      flexWrap: 'wrap',
+                      gap: '8px'
+                    }}>
+                      <div className="pds-gcp-card-meta">
+                        <span className="pds-gcp-meta-pill">
+                          <Clock size={12} /> {proto.durationWeeks} {isEs ? 'semanas' : 'Weeks'}
+                        </span>
+                        <span className="pds-gcp-meta-pill dose">
+                          • {formatClinicalDose(doseValue)} / admin
+                        </span>
+                        <span className="pds-gcp-meta-pill">
+                          • {proto.route || 'Subcutaneous'}
+                        </span>
+                      </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <a
-                            href={proto.slug ? `/proto/${proto.slug}` : `/proto/${product.slug || 'protocol'}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '5px 9px',
-                              background: '#ffffff',
-                              border: '1px solid #cbd5e1',
-                              borderRadius: '6px',
-                              color: '#003666',
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                              textDecoration: 'none'
+                      <div className="pds-gcp-compare-actions">
+                        <a
+                          href={proto.slug ? `/proto/${proto.slug}` : `/proto/${product.slug || 'protocol'}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="pds-gcp-compare-link"
+                        >
+                          <span>Blueprint</span>
+                          <ExternalLink size={11} />
+                        </a>
+
+                        {!isSelected && (
+                          <button
+                            type="button"
+                            className="pds-gcp-compare-apply"
+                            onClick={() => {
+                              handleSelectProtocol(proto.id);
+                              setIsProtocolModalOpen(false);
                             }}
                           >
-                            <span>Blueprint</span>
-                            <ExternalLink size={11} />
-                          </a>
-
-                          {!isSelected && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleSelectProtocol(proto.id);
-                                setIsProtocolModalOpen(false);
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '5px 12px',
-                                background: '#003666',
-                                border: 'none',
-                                borderRadius: '6px',
-                                color: '#ffffff',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <span>Apply Protocol</span>
-                            </button>
-                          )}
-                        </div>
+                            <Check size={12} />
+                            <span>{isEs ? 'Seleccionar' : 'Apply Protocol'}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
+
+              {filteredModalProtocols.length === 0 && (
+                <p style={{ margin: '1rem 0', fontSize: '0.84rem', color: '#64748b', textAlign: 'center' }}>
+                  {isEs ? 'No se encontraron protocolos con ese filtro.' : 'No protocol blueprints match that filter.'}
+                </p>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+
+        if (isMobileViewport) {
+          return (
+            <GcpMobileSheet open={isProtocolModalOpen} onOpenChange={setIsProtocolModalOpen}>
+              <GcpMobileSheetContent title={drawerTitle} description={drawerSubtitle}>
+                {comparisonBody}
+              </GcpMobileSheetContent>
+            </GcpMobileSheet>
+          );
+        }
+
+        return (
+          <GcpSideDrawer
+            isOpen={isProtocolModalOpen}
+            onClose={() => setIsProtocolModalOpen(false)}
+            title={drawerTitle}
+            subtitle={drawerSubtitle}
+            size="md"
+          >
+            {comparisonBody}
+          </GcpSideDrawer>
+        );
+      })()}
     </div>
   );
 }

@@ -1,22 +1,25 @@
 "use client";
 
 import React, { useState } from 'react';
-import { 
-  BookOpen, 
-  ExternalLink, 
-  ShieldAlert, 
-  Layers, 
-  FileText, 
-  ChevronRight, 
-  Search,
+import {
+  ExternalLink,
   CheckCircle2,
-  ShieldCheck,
-  FlaskConical
+  ChevronDown,
+  FlaskConical,
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
 import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
 import { getCuratedClinicalEvidence } from '@/data/peptideClinicalEvidence';
 import { resolvePeptideMonographProfile } from '@/lib/products/peptideMonographAdapter';
+
+function getDatabaseSourceLabel(type = '', isEs = false) {
+  const normalized = String(type || '').toLowerCase();
+  if (normalized === 'fda') return isEs ? 'Ficha FDA / DailyMed' : 'FDA / DailyMed';
+  if (normalized === 'ema') return isEs ? 'Evaluación EMA' : 'EMA EPAR';
+  if (normalized === 'pubchem') return 'NCBI PubChem';
+  if (normalized === 'clinicaltrials') return 'ClinicalTrials.gov';
+  return 'NCBI PubMed';
+}
 
 export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) {
   const isEs = String(lang || 'en').toLowerCase().startsWith('es');
@@ -25,7 +28,15 @@ export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) 
   const monographProfile = resolvePeptideMonographProfile(product, slug, lang);
   const resolvedSlug = slug || product?.slug || product?.canonicalName || product?.name || '';
   const activeData = getPeptideReferenceDossier({ ...product, slug: resolvedSlug });
-  const literatureList = (activeData.literature && activeData.literature.length > 0)
+  const isBlendProduct = Boolean(activeData?.isBlend);
+
+  const officialLinks = Array.isArray(activeData?.regulatory?.officialLinks)
+    ? activeData.regulatory.officialLinks
+    : [];
+  const blendOfficialLinks = officialLinks.filter((lk) => lk?.scope === 'blend');
+  const componentOfficialLinks = officialLinks.filter((lk) => lk?.scope !== 'blend');
+
+  const rawLiteratureList = (activeData.literature && activeData.literature.length > 0)
     ? activeData.literature
     : (getCuratedClinicalEvidence(product?.canonicalName || product?.name || resolvedSlug) || []).map((s, idx) => ({
         id: `curated-${idx}`,
@@ -34,7 +45,129 @@ export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) 
         authors: s.authors,
         journal: s.journal,
         year: s.pubdate,
+        summary: s.clinicalSummary || s.summary,
       }));
+
+  // Ensure blend citations strictly precede constituent component studies
+  const blendLiterature = rawLiteratureList.filter((item) => item?.scope === 'blend');
+  const componentLiterature = rawLiteratureList.filter((item) => item?.scope !== 'blend');
+  const literatureList = [...blendLiterature, ...componentLiterature];
+
+  const topPubmedSearchUrl = (isBlendProduct && blendOfficialLinks.find((lk) => lk.type === 'pubmed')?.url)
+    || `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(activeData.canonicalName || product?.canonicalName || product?.name || resolvedSlug)}`;
+
+  const renderDatabaseLinkCard = (link, idx, isBlendCard = false) => {
+    const localizedSummary = (isEs ? (link.summaryEs || link.summary) : link.summary)
+      || (isEs
+        ? `Consulta directa de referencia clínica y técnica para ${link.componentLabel || activeData.canonicalName}.`
+        : `Official technical and clinical reference record for ${link.componentLabel || activeData.canonicalName}.`);
+
+    return (
+      <article
+        key={`${link.url}-${idx}`}
+        className={`pds-ref-link-card ${isBlendCard ? 'is-blend' : ''}`}
+      >
+        <div className="pds-ref-link-top">
+          <span className={`pds-ref-scope-badge ${isBlendCard ? 'is-blend' : 'is-component'}`}>
+            {isBlendCard
+              ? (isEs ? 'Referencia del Blend' : 'Blend Co-Formulation')
+              : (link.componentLabel || (isEs ? 'Referencia del Activo' : 'Active Reference'))}
+          </span>
+          <span className="pds-ref-source-type">
+            {getDatabaseSourceLabel(link.type, isEs)}
+          </span>
+        </div>
+
+        <h4 className="pds-ref-link-title">{link.label}</h4>
+
+        <p className="pds-ref-link-summary">{localizedSummary}</p>
+
+        <div className="pds-ref-link-footer">
+          <a
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pds-ref-link-cta"
+          >
+            <span>{isEs ? 'Ir a la referencia oficial' : 'Open Reference'}</span>
+            <ExternalLink size={12} />
+          </a>
+        </div>
+      </article>
+    );
+  };
+
+  const renderStudyCard = (study) => {
+    const isBlendStudy = study?.scope === 'blend';
+    const localizedSummary = (isEs ? (study.summaryEs || study.summary) : study.summary)
+      || (isEs
+        ? `Publicación indexada sobre la farmacología y resultados clínicos de ${study.componentLabel || activeData.canonicalName}.`
+        : `Peer-reviewed publication evaluating clinical pharmacology and outcomes for ${study.componentLabel || activeData.canonicalName}.`);
+    const primaryHref = study.customUrl
+      || (study.pmid && study.pmid !== 'NCBI'
+        ? `https://pubmed.ncbi.nlm.nih.gov/${study.pmid}/`
+        : topPubmedSearchUrl);
+    const primaryLabel = study.isBlendIndex
+      ? (isEs ? 'Abrir búsqueda combinada en PubMed' : 'Open Combined PubMed Search')
+      : (study.pmid && study.pmid !== 'NCBI'
+        ? `PMID: ${study.pmid}`
+        : (isEs ? 'Consultar en NCBI PubMed' : 'View in NCBI PubMed'));
+
+    return (
+      <article
+        key={study.id}
+        className={`pds-ref-study-card ${isBlendStudy ? 'is-blend' : ''}`}
+      >
+        <div className="pds-ref-link-top">
+          <span className={`pds-ref-scope-badge ${isBlendStudy ? 'is-blend' : 'is-component'}`}>
+            {isBlendStudy
+              ? (isEs ? 'Evidencia Combinada (Blend)' : 'Blend Co-Formulation')
+              : (study.componentLabel ? `${isEs ? 'Componente' : 'Component'}: ${study.componentLabel}` : (isEs ? 'Estudio Clínico' : 'Peer-Reviewed Study'))}
+          </span>
+          <span className="pds-ref-source-type">
+            {study.journal}{study.year ? ` · ${study.year}` : ''}
+          </span>
+        </div>
+
+        <h3 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 750, color: '#0f172a', lineHeight: 1.38 }}>
+          {study.title}
+        </h3>
+
+        {study.authors && (
+          <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+            {study.authors}
+          </div>
+        )}
+
+        <p className="pds-ref-link-summary">{localizedSummary}</p>
+
+        <div className="pds-ref-study-actions">
+          <a
+            href={primaryHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pds-ref-link-cta"
+            title={isEs ? 'Abrir publicación en NCBI PubMed' : 'Open publication directly in NCBI PubMed'}
+          >
+            <span>{primaryLabel}</span>
+            <ExternalLink size={12} />
+          </a>
+
+          {study.clinicalTrialId && (
+            <a
+              href={`https://clinicaltrials.gov/study/${study.clinicalTrialId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pds-ref-link-cta"
+            >
+              <span>{study.clinicalTrialId}</span>
+              <ExternalLink size={11} />
+            </a>
+          )}
+        </div>
+      </article>
+    );
+  };
 
   return (
     <div className="pds-tab-content pds-references-tab">
@@ -165,46 +298,49 @@ export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) 
             </div>
           </div>
 
-          {/* Official Verification Links Strip */}
-          {activeData.regulatory.officialLinks && activeData.regulatory.officialLinks.length > 0 && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '6px',
-              marginBottom: '0.85rem',
-              padding: '8px 12px',
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '6px'
-            }}>
-              <span style={{ fontSize: '0.70rem', fontWeight: 800, textTransform: 'uppercase', color: '#475569', marginRight: '4px' }}>
-                Official Databases:
-              </span>
-              {activeData.regulatory.officialLinks.map((link, idx) => (
-                <a
-                  key={idx}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    color: '#0284c7',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    textDecoration: 'none'
-                  }}
-                >
-                  <span>{link.label}</span>
-                  <ExternalLink size={10} />
-                </a>
-              ))}
+          {/* Official Verification Links (Blend-First with Summary Before Link) */}
+          {officialLinks.length > 0 && (
+            <div className="pds-ref-links-group">
+              {isBlendProduct && blendOfficialLinks.length > 0 ? (
+                <>
+                  <div className="pds-ref-group-heading">
+                    <span className="pds-ref-group-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                      <FlaskConical size={12} />
+                      {isEs ? '1. Referencias de la Combinación (Blend)' : '1. Co-Formulation & Blend References'}
+                    </span>
+                  </div>
+                  <div className="pds-ref-links-grid">
+                    {blendOfficialLinks.map((link, idx) => renderDatabaseLinkCard(link, idx, true))}
+                  </div>
+
+                  {componentOfficialLinks.length > 0 && (
+                    <details className="pds-ref-component-details">
+                      <summary className="pds-ref-component-summary-toggle">
+                        <span>
+                          {isEs
+                            ? `2. Bases de datos por componente individual (${componentOfficialLinks.length})`
+                            : `2. Supporting Individual Component Databases (${componentOfficialLinks.length})`}
+                        </span>
+                        <ChevronDown size={14} />
+                      </summary>
+                      <div className="pds-ref-links-grid">
+                        {componentOfficialLinks.map((link, idx) => renderDatabaseLinkCard(link, idx, false))}
+                      </div>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="pds-ref-group-heading">
+                    <span className="pds-ref-group-label">
+                      {isEs ? 'Bases de Datos Oficiales' : 'Official Databases'}
+                    </span>
+                  </div>
+                  <div className="pds-ref-links-grid">
+                    {officialLinks.map((link, idx) => renderDatabaseLinkCard(link, idx, false))}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -280,7 +416,7 @@ export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) 
                 {literatureList.length} Primary Citations
               </span>
               <a
-                href={`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(activeData.canonicalName || product?.canonicalName || product?.name || resolvedSlug)}`}
+                href={topPubmedSearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -293,115 +429,37 @@ export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) 
                   textDecoration: 'none'
                 }}
               >
-                <span>Search PubMed</span>
+                <span>{isEs ? 'Buscar en PubMed' : 'Search PubMed'}</span>
                 <ExternalLink size={10} />
               </a>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {literatureList.map((study) => (
-              <div
-                key={study.id}
-                className="pds-ref-study-card"
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  padding: '12px 14px'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                    <h3 style={{ margin: '0 0 4px 0', fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.35 }}>
-                      {study.title}
-                    </h3>
-                    <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '6px' }}>
-                      {study.authors} — <em style={{ color: '#003666', fontWeight: 600 }}>{study.journal}</em> ({study.year})
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
-                    {study.pmid && study.pmid !== 'NCBI' ? (
-                      <a
-                        href={`https://pubmed.ncbi.nlm.nih.gov/${study.pmid}/`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          background: '#eff6ff',
-                          border: '1px solid #bfdbfe',
-                          padding: '3px 8px',
-                          borderRadius: '999px',
-                          color: '#1d4ed8',
-                          fontSize: '0.70rem',
-                          fontWeight: 800,
-                          textDecoration: 'none',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title="Open publication directly in NCBI PubMed"
-                      >
-                        <span>PMID: {study.pmid}</span>
-                        <ExternalLink size={11} />
-                      </a>
-                    ) : (
-                      <a
-                        href={`https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(activeData.canonicalName)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          background: '#eff6ff',
-                          border: '1px solid #bfdbfe',
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          color: '#1d4ed8',
-                          fontSize: '0.70rem',
-                          fontWeight: 800,
-                          textDecoration: 'none'
-                        }}
-                      >
-                        <span>NCBI PubMed</span>
-                        <ExternalLink size={11} />
-                      </a>
-                    )}
-
-                    {study.clinicalTrialId && (
-                      <a
-                        href={`https://clinicaltrials.gov/study/${study.clinicalTrialId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          background: '#f8fafc',
-                          border: '1px solid #cbd5e1',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          color: '#475569',
-                          fontSize: '0.66rem',
-                          fontWeight: 700,
-                          textDecoration: 'none'
-                        }}
-                      >
-                        <span>{study.clinicalTrialId}</span>
-                        <ExternalLink size={9} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                <p style={{ margin: '6px 0 0 0', fontSize: '0.76rem', color: '#334155', lineHeight: 1.5 }}>
-                  {study.summary}
-                </p>
+          {isBlendProduct && blendLiterature.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                <span className="pds-ref-group-label">
+                  {isEs ? '1. Referencias de la Combinación (Blend)' : '1. Co-Formulation & Combination Evidence'}
+                </span>
+                {blendLiterature.map((study) => renderStudyCard(study))}
               </div>
-            ))}
-          </div>
+
+              {componentLiterature.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <span className="pds-ref-group-label" style={{ color: '#475569' }}>
+                    {isEs
+                      ? `2. Estudios de Apoyo por Componente (${componentLiterature.length})`
+                      : `2. Supporting Individual Component Studies (${componentLiterature.length})`}
+                  </span>
+                  {componentLiterature.map((study) => renderStudyCard(study))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {literatureList.map((study) => renderStudyCard(study))}
+            </div>
+          )}
         </section>
       )}
 

@@ -11,6 +11,133 @@ import { getFdaPeptideStatus } from './fdaPeptidesRegistry.js';
 import { getCuratedPeptideLiterature } from './peptideLiteratureRegistry.js';
 import { resolveProductBlendSpec } from '../lib/products/blendProtocolMatcher.js';
 
+function ensureLinkSummary(link, compoundLabel = '') {
+  if (!link || (link.summary && link.summaryEs)) return link;
+  const labelLower = String(link?.label || '').toLowerCase();
+  const type = String(link?.type || '').toLowerCase();
+  const target = compoundLabel || 'this compound';
+
+  let summary = link?.summary || '';
+  let summaryEs = link?.summaryEs || '';
+
+  if (!summary) {
+    if (type === 'fda' || labelLower.includes('dailymed')) {
+      summary = `Official prescribing information, approved indications, dosing warnings, and regulatory labeling for ${target}.`;
+      summaryEs = `Ficha técnica oficial aprobada, indicaciones autorizadas, advertencias de dosificación y etiquetado regulatorio de ${target}.`;
+    } else if (type === 'ema') {
+      summary = `European Medicines Agency public assessment report detailing benefit-risk review and pharmacology for ${target}.`;
+      summaryEs = `Informe europeo de evaluación (EPAR) de la EMA con el análisis beneficio-riesgo y farmacología de ${target}.`;
+    } else if (type === 'pubchem') {
+      summary = `Verified NCBI PubChem chemical record covering molecular weight, SMILES structure, CAS registry, and bioassay identifiers for ${target}.`;
+      summaryEs = `Registro químico oficial en NCBI PubChem con peso molecular, estructura SMILES, número CAS y bioensayos de ${target}.`;
+    } else if (type === 'clinicaltrials') {
+      summary = `Live ClinicalTrials.gov registry listing interventional protocols, recruiting status, endpoints, and safety outcomes for ${target}.`;
+      summaryEs = `Registro oficial en ClinicalTrials.gov con ensayos clínicos intervencionistas, estado de reclutamiento y criterios de seguridad de ${target}.`;
+    } else {
+      summary = `Curated NCBI PubMed index retrieving peer-reviewed mechanistic, pharmacokinetic, and preclinical/clinical studies on ${target}.`;
+      summaryEs = `Índice bibliográfico en NCBI PubMed con estudios revisados por pares sobre mecanismo de acción, farmacocinética y eficacia de ${target}.`;
+    }
+  }
+
+  return {
+    ...link,
+    summary,
+    summaryEs: summaryEs || summary,
+  };
+}
+
+const CURATED_BLEND_SUMMARIES = Object.freeze({
+  'bpc-157+tb-500+ghk-cu': {
+    title: 'Multi-Pathway Regenerative Blend Overview: BPC-157 + TB-500 + GHK-Cu Co-Formulation',
+    summary: 'Reviews the complementary biological mechanisms combining BPC-157 (VEGF/eNOS angiogenesis), TB-500 (actin-mediated cell migration and anti-fibrotic modulation), and GHK-Cu (collagen I/III & lysyl oxidase dermal remodeling). No human RCT evaluates the fixed triple vial combined; supporting clinical evidence rests on individual constituent literature.',
+    summaryEs: 'Sintetiza la complementariedad mecanística de la combinación BPC-157 (angiogénesis VEGF/eNOS), TB-500 (migración celular vía actina y modulación antifibrótica) y GHK-Cu (remodelado dérmico de colágeno I/III y LOX). No existe ECA publicado de la mezcla triple fija; la evidencia se apoya en la consulta combinada y los estudios de cada activo.',
+    pubmedQuery: '(BPC-157 AND (thymosin beta-4 OR TB-500)) OR (BPC-157 AND GHK-Cu) OR (thymosin beta-4 AND GHK-Cu)',
+    trialsQuery: 'BPC-157 OR "thymosin beta-4" OR "copper tripeptide"',
+  },
+  'bpc-157+tb-500+ghk-cu+kpv': {
+    title: 'Quad-Peptide Anti-Inflammatory & Matrix Repair Blend: BPC-157 + TB-500 + GHK-Cu + KPV',
+    summary: 'Evaluates the quadruple regenerative stack adding tripeptide KPV (alpha-MSH C-terminal fragment inhibiting NF-kB inflammatory cascades) alongside BPC-157, TB-500, and GHK-Cu for combined tissue repair and mucosal/dermal inflammation control.',
+    summaryEs: 'Analiza la formulación cuádruple que incorpora el tripéptido KPV (inhibición de NF-kB sin melanogénesis) junto a BPC-157, TB-500 y GHK-Cu para reparación tisular y control antiinflamatorio combinado.',
+    pubmedQuery: '(BPC-157 AND (thymosin beta-4 OR KPV)) OR (GHK-Cu AND KPV)',
+    trialsQuery: 'BPC-157 OR "thymosin beta-4" OR KPV',
+  },
+  'bpc-157+tb-500': {
+    title: 'Dual Tissue-Repair Combination: BPC-157 + TB-500 (Wolverine Protocol)',
+    summary: 'Evaluates dual angiogenic and cellular-migration synergy between BPC-157 and Thymosin Beta-4 / TB-500 in tendon, ligament, muscle, and vascular recovery. Note: US HHS 503A interim guidance (Oct 28, 2026) scopes covered compounded vials strictly to single-API formulations.',
+    summaryEs: 'Revisa la sinergia combinada entre BPC-157 y TB-500/Timosina Beta-4 en recuperación tendinosa, ligamentosa y microvascular, incluyendo el criterio regulatorio HHS 503A aplicable a viales monofármaco.',
+    pubmedQuery: '"BPC-157" AND ("thymosin beta-4" OR "TB-500" OR "TB4")',
+    trialsQuery: 'BPC-157 thymosin beta-4',
+  },
+  'cagrilintide+semaglutide': {
+    title: 'Fixed-Ratio Amylin + GLP-1 Co-Formulation: Cagrilintide / Semaglutide (CagriSema)',
+    summary: 'Evaluates the combined long-acting amylin analogue (cagrilintide) and GLP-1 receptor agonist (semaglutide) co-formulation investigated in clinical obesity and Type 2 diabetes programs (REDEFINE) for additive satiety and metabolic weight reduction.',
+    summaryEs: 'Revisa la co-formulación de cagrilintida (análogo de amilina) y semaglutida (agonista GLP-1) evaluada en el programa clínico REDEFINE para reducción ponderal y control metabólico combinado.',
+    pubmedQuery: '(cagrilintide AND semaglutide) OR CagriSema',
+    trialsQuery: 'cagrilintide semaglutide',
+  },
+  'cjc-1295+ipamorelin': {
+    title: 'Dual GH-Secretagogue Axis: CJC-1295 (GHRH) + Ipamorelin (Ghrelin Mimetic)',
+    summary: 'Documents synergistic pulsatile growth hormone release combining a GHRH analogue (CJC-1295) with a selective GH secretagogue receptor agonist (ipamorelin) while minimizing cortisol or prolactin elevation.',
+    summaryEs: 'Documenta la liberación pulsátil sinérgica de hormona de crecimiento al combinar un análogo GHRH (CJC-1295) con un agonista selectivo ghrelina-GHS-R (ipamorelina), preservando el perfil de cortisol y prolactina.',
+    pubmedQuery: '("CJC-1295" OR "Mod GRF") AND ipamorelin',
+    trialsQuery: 'CJC-1295 ipamorelin',
+  },
+});
+
+function buildBlendCombinationReferences(blendSpec, displayName) {
+  const sortedKey = [...blendSpec.actives].sort().join('+');
+  const orderedKey = blendSpec.actives.join('+');
+  const curated = CURATED_BLEND_SUMMARIES[orderedKey] || CURATED_BLEND_SUMMARIES[sortedKey] || null;
+  const activeNames = blendSpec.actives.map((a) => a.toUpperCase()).join(' + ');
+  const combinedPubMedUrl = `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(
+    curated?.pubmedQuery || blendSpec.actives.map((a) => `"${a}"`).join(' AND ')
+  )}`;
+  const combinedTrialsUrl = `https://clinicaltrials.gov/search?term=${encodeURIComponent(
+    curated?.trialsQuery || blendSpec.actives.join(' ')
+  )}`;
+
+  const blendOfficialLinks = [
+    {
+      label: `PubMed Co-Formulation Index (${activeNames})`,
+      url: combinedPubMedUrl,
+      type: 'pubmed',
+      scope: 'blend',
+      summary: curated?.summary
+        || `Direct combined PubMed literature query across co-administered and overlapping pharmacological pathways of ${activeNames} (${displayName}).`,
+      summaryEs: curated?.summaryEs
+        || `Búsqueda combinada directa en PubMed sobre estudios de co-administración y rutas farmacológicas compartidas entre ${activeNames} (${displayName}).`,
+    },
+    {
+      label: `ClinicalTrials.gov Combination Search (${activeNames})`,
+      url: combinedTrialsUrl,
+      type: 'clinicaltrials',
+      scope: 'blend',
+      summary: `Interventional and observational protocol registry entries evaluating multi-active or co-administered clinical protocols involving ${activeNames}.`,
+      summaryEs: `Registro de ensayos clínicos intervencionistas y observacionales en ClinicalTrials.gov que evalúan protocolos combinados o coadministrados de ${activeNames}.`,
+    },
+  ];
+
+  const blendLiterature = [
+    {
+      id: `blend-combination-overview-${blendSpec.slugLower || sortedKey}`,
+      scope: 'blend',
+      isBlendIndex: true,
+      title: curated?.title || `${displayName}: Combined Multi-Peptide Co-Formulation Evidence Index`,
+      authors: 'Atlas Clinical Pharmacology & Peer-Reviewed Index (NCBI / ClinicalTrials)',
+      journal: 'Co-Formulation Synthesis & Combined Literature Query',
+      year: 2026,
+      pmid: 'NCBI',
+      customUrl: combinedPubMedUrl,
+      summary: curated?.summary
+        || `Synthesizes multi-pathway biological rationale and combined citation indexing for ${displayName} (${activeNames}). Individual constituent trials follow in the supporting section below.`,
+      summaryEs: curated?.summaryEs
+        || `Síntesis de la sinergia multipunto y acceso directo a la búsqueda combinada de ${displayName} (${activeNames}). Los estudios individuales de cada componente se listan a continuación como respaldo.`,
+    },
+  ];
+
+  return { blendOfficialLinks, blendLiterature };
+}
+
 export const PEPTIDE_REFERENCE_DOSSIERS = {
   tirzepatide: {
     canonicalName: 'Tirzepatide',
@@ -604,9 +731,16 @@ export function getPeptideReferenceDossier(productOrSlug = '') {
         curated: getCuratedPeptideLiterature(act) || [],
       }));
 
+    const displayName =
+      (typeof productOrSlug === 'object' && (productOrSlug.canonicalName || productOrSlug.name)) ||
+      `${cleanStr.toUpperCase()} (${blendSpec.actives.map((a) => a.toUpperCase()).join(' / ')})`;
+
+    const { blendOfficialLinks, blendLiterature } = buildBlendCombinationReferences(blendSpec, displayName);
+
     const seenPmid = new Set();
-    const mergedLit = [];
+    const componentLit = [];
     for (const c of componentDossiers) {
+      const compLabel = c.token.toUpperCase();
       const items = c.dossier?.literature || c.curated.map((s, idx) => ({
         id: `${c.token}-${s.pmid || idx}`,
         title: s.title,
@@ -614,30 +748,41 @@ export function getPeptideReferenceDossier(productOrSlug = '') {
         journal: s.journal,
         year: s.pubdate || s.year,
         pmid: s.pmid,
-        summary: s.clinicalSummary || s.summary || `Peer-reviewed clinical evidence for ${c.token.toUpperCase()}.`,
+        summary: s.clinicalSummary || s.summary || `Peer-reviewed clinical evidence for ${compLabel}.`,
       }));
       for (const item of items) {
         const dedupKey = item.pmid || item.id || item.title;
         if (!seenPmid.has(dedupKey)) {
           seenPmid.add(dedupKey);
-          mergedLit.push(item);
+          componentLit.push({
+            ...item,
+            scope: 'component',
+            componentLabel: compLabel,
+          });
         }
       }
     }
+    const mergedLit = [...blendLiterature, ...componentLit];
 
-    const officialLinks = [];
-    const seenUrls = new Set();
+    const componentOfficialLinks = [];
+    const seenUrls = new Set(blendOfficialLinks.map((lk) => lk.url));
     for (const c of componentDossiers) {
+      const compLabel = c.token.toUpperCase();
       const links = c.dossier?.regulatory?.officialLinks || [
-        { label: `PubMed (${c.token.toUpperCase()})`, url: `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(c.token)}`, type: 'pubmed' },
+        { label: `PubMed (${compLabel})`, url: `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(c.token)}`, type: 'pubmed' },
       ];
       for (const lk of links) {
         if (!seenUrls.has(lk.url)) {
           seenUrls.add(lk.url);
-          officialLinks.push(lk);
+          componentOfficialLinks.push({
+            ...ensureLinkSummary(lk, compLabel),
+            scope: 'component',
+            componentLabel: compLabel,
+          });
         }
       }
     }
+    const officialLinks = [...blendOfficialLinks, ...componentOfficialLinks];
 
     const componentCasList = componentDossiers
       .map((c) => `${c.token.toUpperCase()}: ${c.dossier?.casNumber || c.fda?.casNumber || 'Ref. Standard'}`)
@@ -653,11 +798,9 @@ export function getPeptideReferenceDossier(productOrSlug = '') {
       new Set(componentDossiers.flatMap((c) => c.dossier?.contraindications || []))
     );
 
-    const displayName =
-      (typeof productOrSlug === 'object' && (productOrSlug.canonicalName || productOrSlug.name)) ||
-      `${cleanStr.toUpperCase()} (${blendSpec.actives.map((a) => a.toUpperCase()).join(' / ')})`;
-
     return {
+      isBlend: true,
+      blendActives: blendSpec.actives.map((a) => a.toUpperCase()),
       canonicalName: displayName,
       casNumber: componentCasList,
       pubChemCid: componentDossiers.find((c) => c.dossier?.pubChemCid)?.dossier?.pubChemCid || null,
@@ -692,7 +835,15 @@ export function getPeptideReferenceDossier(productOrSlug = '') {
   // 2. Direct match in dedicated monocompound dossiers
   for (const [key, dossier] of Object.entries(PEPTIDE_REFERENCE_DOSSIERS)) {
     if (cleanStr.includes(key) || key.includes(cleanStr)) {
-      return dossier;
+      return {
+        ...dossier,
+        regulatory: {
+          ...dossier.regulatory,
+          officialLinks: (dossier.regulatory?.officialLinks || []).map((lk) =>
+            ensureLinkSummary(lk, dossier.canonicalName || key.toUpperCase())
+          ),
+        },
+      };
     }
   }
 
@@ -720,7 +871,7 @@ export function getPeptideReferenceDossier(productOrSlug = '') {
         { label: `NCBI PubChem Search (${name})`, url: `https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(name)}`, type: 'pubchem' },
         { label: `PubMed Indexed Literature (${name})`, url: `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(name)}`, type: 'pubmed' },
         { label: 'ClinicalTrials.gov Protocol Registry', url: `https://clinicaltrials.gov/search?term=${encodeURIComponent(name)}`, type: 'clinicaltrials' }
-      ]
+      ].map((lk) => ensureLinkSummary(lk, name))
     },
     pharmacology: {
       title: 'Target Pharmacology & Bioactive Profile',

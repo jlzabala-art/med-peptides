@@ -28,6 +28,7 @@ import { getProductClinicalRecommendations } from '../src/services/productClinic
 import { matchProtocolForProduct } from '../src/lib/products/blendProtocolMatcher.js';
 import { COLWAY_PRODUCTS_INCI_REGISTRY } from '../src/data/colwayInciRegistry.js';
 import { getPeptideReferenceDossier } from '../src/data/peptideReferenceDossiers.js';
+import { resolveMetadataLang, resolveSocialContent, resolveSocialImage } from '../src/utils/socialImageResolver.js';
 import { generateCoaData } from '../src/services/coaGeneratorService.js';
 
 test('parseMgFromPresentation converts mcg/µg accurately to mg (prevents 1000x overdose bug)', () => {
@@ -335,4 +336,88 @@ test('Unified Clinical Dossier integrates dispensing label without CoA mismatch 
   const sheetSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/product-sheet/[id]/route.js'), 'utf8');
   assert.ok(sheetSrc.includes('generateCoaData'), 'Server Dossier PDF must align batch/MW/formula with CoA');
   assert.ok(sheetSrc.includes('Integrated Dispensing Label'), 'Server Dossier PDF must include integrated dispensing label section');
+});
+
+test('GCP Protocol Selector displays full protocol names without ellipsis and uses GCP Drawer/Mobile Sheet primitives', () => {
+  const tabSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/product/monograph/ProtocolWorkspaceTab.jsx'), 'utf8');
+  assert.ok(tabSrc.includes('GcpSideDrawer'), 'Protocol comparison must use GcpSideDrawer on desktop/tablet');
+  assert.ok(tabSrc.includes('GcpMobileSheet'), 'Protocol selector/comparison must use GcpMobileSheet on mobile');
+  assert.ok(tabSrc.includes('pds-gcp-mobile-trigger-btn'), 'Mobile selector must use multi-line GCP trigger button instead of truncated select');
+  assert.equal(tabSrc.includes('pds-gcp-native-select'), false, 'Truncating native <select> must be removed from mobile switcher');
+  assert.equal(tabSrc.includes('pds-gcp-bottom-sheet-backdrop'), false, 'Ad-hoc modal backdrop must be replaced by GCP primitives');
+
+  const cssSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/product/monograph/monographWorkspace.css'), 'utf8');
+  assert.ok(/\.pds-gcp-switcher-deck\s*\{[^}]*display:\s*grid/.test(cssSrc), 'Protocol switcher deck must use responsive CSS grid');
+  const cardNameBlock = cssSrc.match(/\.pds-gcp-card-name\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(cardNameBlock.includes('white-space: normal'), 'Desktop protocol card title must wrap across lines');
+  assert.equal(cardNameBlock.includes('text-overflow: ellipsis'), false, 'Desktop protocol card title must never truncate with ellipsis');
+  const mobileNameBlock = cssSrc.match(/\.pds-gcp-mobile-trigger-name\s*\{[^}]*\}/)?.[0] || '';
+  assert.ok(mobileNameBlock.includes('white-space: normal'), 'Mobile protocol selector trigger must render full multi-line name');
+});
+
+test('Blend Reference Dossiers place blend-level references first and render summary before link', () => {
+  for (const input of [
+    { slug: 'glow', canonicalName: 'GLOW (BPC-157 / TB-500 / GHK-Cu)' },
+    { slug: 'cagrisema', canonicalName: 'CagriSema (Cagrilintide / Semaglutide)' },
+    { slug: 'wolverine', canonicalName: 'BPC-157 + TB-500' },
+  ]) {
+    const d = getPeptideReferenceDossier(input);
+    assert.equal(d.isBlend, true, `${input.slug} must resolve as a blend reference dossier`);
+    assert.equal(d.regulatory.officialLinks[0].scope, 'blend', `${input.slug} must place blend official links first`);
+    assert.equal(d.literature[0].scope, 'blend', `${input.slug} must place blend combination literature first`);
+    for (const lk of d.regulatory.officialLinks) {
+      assert.ok(typeof lk.summary === 'string' && lk.summary.trim().length >= 25, `${input.slug} link ${lk.label} must include summary`);
+      assert.ok(typeof lk.summaryEs === 'string' && lk.summaryEs.trim().length >= 25, `${input.slug} link ${lk.label} must include summaryEs`);
+    }
+  }
+
+  const refSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/product/monograph/ReferencesTab.jsx'), 'utf8');
+  assert.ok(refSrc.includes('blendOfficialLinks'), 'ReferencesTab must prioritize blendOfficialLinks first');
+  assert.ok(refSrc.includes('blendLiterature'), 'ReferencesTab must prioritize blendLiterature first');
+  const cardFn = refSrc.slice(refSrc.indexOf('const renderDatabaseLinkCard'), refSrc.indexOf('const renderStudyCard'));
+  assert.ok(
+    cardFn.indexOf('pds-ref-link-summary') < cardFn.indexOf('pds-ref-link-footer'),
+    'Official link summary must render strictly before link CTA'
+  );
+  const studyFnStart = refSrc.indexOf('const renderStudyCard');
+  const studyFn = refSrc.slice(studyFnStart, refSrc.indexOf('pds-references-tab', studyFnStart));
+  assert.ok(
+    studyFn.includes('pds-ref-link-summary') &&
+      studyFn.includes('pds-ref-study-actions') &&
+      studyFn.indexOf('pds-ref-link-summary') < studyFn.indexOf('pds-ref-study-actions'),
+    'Clinical study summary must render strictly before PubMed/trial link CTA'
+  );
+});
+
+test('WhatsApp OpenGraph metadata resolves EN/ES language, returns non-SVG PNG images, and avoids broken collection URLs', () => {
+  assert.equal(resolveMetadataLang({ searchParams: { lang: 'es' } }), 'es');
+  assert.equal(resolveMetadataLang({ linkData: { lang: 'es' } }), 'es');
+  assert.equal(resolveMetadataLang({ targetUrl: 'https://www.atlashealth-services.com/p/glow?lang=es' }), 'es');
+  assert.equal(resolveMetadataLang({ acceptLanguage: 'es-ES,es;q=0.9,en;q=0.8' }), 'es');
+  assert.equal(resolveMetadataLang({ searchParams: { lang: 'en' }, linkData: { lang: 'es' } }), 'en');
+
+  const esContent = resolveSocialContent({
+    product: { slug: 'glow', canonicalName: 'GLOW', purity: '≥ 99.0% (RP-HPLC Verified)' },
+    variant: { format: 'Vial' },
+    lang: 'es',
+  });
+  assert.ok(/Monografía/i.test(esContent.title), 'Spanish social title must localize to Monografía');
+  assert.ok(/Especificaciones clínicas verificadas/i.test(esContent.description), 'Spanish social description must localize');
+
+  const enContent = resolveSocialContent({
+    product: { slug: 'glow', canonicalName: 'GLOW', purity: '≥ 99.0% (RP-HPLC Verified)' },
+    variant: { format: 'Vial' },
+    lang: 'en',
+  });
+  assert.ok(/Clinical Monograph/i.test(enContent.title), 'English social title must localize to Clinical Monograph');
+
+  const glowOgImg = resolveSocialImage({ slug: 'glow', format: 'vial' }, 'vial', 'es');
+  assert.equal(glowOgImg.toLowerCase().includes('.svg'), false, 'WhatsApp OG image must never be SVG');
+  assert.ok(glowOgImg.includes('/api/og?topic=peptides&lang=es'), 'GLOW fallback OG image must use bilingual PNG /api/og');
+
+  const ogCardSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/og-card/route.js'), 'utf8');
+  assert.ok(ogCardSrc.includes('ImageResponse'), 'api/og-card must emit ImageResponse PNG instead of SVG for WhatsApp');
+
+  const colSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/collection/[slug]/page.jsx'), 'utf8');
+  assert.equal(/\/images\/og-(?:peptides|protocols)\.png/.test(colSrc), false, 'collection/[slug] must not reference missing /images/og-*.png paths');
 });
