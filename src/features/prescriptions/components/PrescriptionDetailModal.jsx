@@ -159,7 +159,7 @@ import ItemsTab from '../../../components/prescriptions/tabs/ItemsTab';
 import FollowUpTab from '../../../components/prescriptions/tabs/FollowUpTab';
 import DocumentsTab from '../../../components/prescriptions/tabs/DocumentsTab';
 import TimelineTab from '../../../components/prescriptions/tabs/TimelineTab';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const TABS = ['Overview', 'Items', 'Follow-Up', 'Documents', 'Timeline'];
 

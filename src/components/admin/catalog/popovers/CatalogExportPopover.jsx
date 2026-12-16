@@ -5,7 +5,7 @@ import {
   Download, Globe, ChevronDown, ChevronUp, Loader,
   Search, Plus, X, Building, User, Users, ShieldCheck, CheckCircle, Layers, FileText, ShoppingBag
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import StandardDrawer from '@/components/ui/StandardDrawer';
 
 // ─── Scope & Supplier Definitions ─────────────────────────────────────────────

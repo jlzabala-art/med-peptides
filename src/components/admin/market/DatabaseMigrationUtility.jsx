@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { collection, getDocs, doc, writeBatch } from 'firebase/firestore';
+import { collection, getDocs, doc, writeBatch } from '@/repositories/uiDataRepository';
 import * as fb from '../../../firebase';
 const db = fb?.db;
 import { Card, CardHeader, CardTitle, CardContent } from '../../ui/Card';

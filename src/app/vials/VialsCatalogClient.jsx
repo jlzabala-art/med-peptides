@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { BookOpen, FlaskConical, Droplets, Sparkles, Leaf, Microscope, RotateCcw } from 'lucide-react';
 import { Search, ShoppingCart, Package, Check, CheckCircle2, ShieldCheck, ArrowRight, X, Plus, Minus, Globe, QrCode, SlidersHorizontal } from '@/lib/icons';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';

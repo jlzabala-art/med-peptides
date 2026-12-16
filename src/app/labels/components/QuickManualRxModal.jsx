@@ -6,7 +6,7 @@ import {
   Check, Loader2, Plus, Zap, ChevronDown, Clock, Pill,
   Tag, Trash2, Calendar, AlertTriangle, RotateCcw
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { searchAlgoliaFederated } from '../../../services/algoliaSearch';
 import PharmapolisLabelSvg from '@/components/prescription/PharmapolisLabelSvg';
 

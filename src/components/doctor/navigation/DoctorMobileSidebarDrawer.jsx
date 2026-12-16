@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ShieldCheck, Copy, Eye, Share2, Sparkles } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '@/utils/haptics';
 import UnifiedMobileSidebarDrawer from '@/components/shared/public/UnifiedMobileSidebarDrawer';
 

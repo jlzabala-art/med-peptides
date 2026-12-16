@@ -23,7 +23,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import { getUltramanApis, invalidateUltramanApisCache } from '@/repositories/ultramanApiRepository';
 import { calculatePharmapolisCost, COST_STANDARDS } from '@/services/pharmapolisCostEngine';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // Official 6 UltraPerson products for quick cost testing
 const ULTRAPERSON_SAMPLE_PRODUCTS = [

@@ -153,7 +153,7 @@ function displayPhases(protocol) {
 // ── Loading skeleton ──────────────────────────────────────────────────────────
 import { ProtocolSkeleton, ProtocolNotFound, IncludedPeptideCard } from "./subComponents";
 import { Activity, AlertCircle, AlertTriangle, ArrowLeft, BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Download, Droplets, DollarSign, FlaskConical, Layers, Package, ShieldCheck, Briefcase, Star, Syringe, Target, TrendingDown, Users, XCircle, Zap, Calendar, TestTube, CheckCircle2, Sparkles, ShoppingCart } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // ── Main template ─────────────────────────────────────────────────────────────
 export default function ProtocolTemplate({

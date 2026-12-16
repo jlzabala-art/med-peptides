@@ -37,7 +37,7 @@ import PeptideStructureViewer from '@/components/product/PeptideStructureViewer'
 import { CURATED_CAS_REGISTRY } from '@/utils/casResolver';
 import { deriveCanonicalIdentity } from '@/utils/canonicalProductRegistry';
 import { resolveRawApiSpecs } from '@/lib/rawApiSpecResolver';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function RawApiDatasheetView({ product, slug, baseUrl = 'https://www.atlashealth-services.com' }) {
   const [copiedCas, setCopiedCas] = useState(false);

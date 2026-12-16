@@ -52,7 +52,7 @@ import DemandForecastingWidget from '../components/wholesaler/DemandForecastingW
 import WholesalerReferralDashboard from '../components/wholesaler/WholesalerReferralDashboard';
 import { Card, MetricCard } from '../components/ui';
 import { LayoutDashboard, Layers, Package, TrendingUp, Settings, LogOut, ChevronRight, ArrowRight, Clock, CheckCircle2, AlertCircle, Truck, Box, BarChart3, Laptop, Bell, MapPin, Paintbrush, Globe, MessageSquare, Brain, Mail, Sparkles, ChevronUp, ChevronDown, ClipboardList, Zap, Users, FileText, DollarSign } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 // ── Flat tab list (for reference) ────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'overview',    label: 'Overview',    icon: LayoutDashboard },

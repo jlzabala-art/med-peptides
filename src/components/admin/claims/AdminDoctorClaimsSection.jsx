@@ -10,7 +10,7 @@ import Loader2 from 'lucide-react/dist/esm/icons/loader-2';
 import { subscribeCollectionBounded } from '@/repositories/uiDataRepository';
 import DataTable from '@/components/ui/DataTable';
 import { Card } from '@/components/ui/Card';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function AdminDoctorClaimsSection({ highlightClaimId = null }) {
   const [claims, setClaims] = useState([]);

@@ -7,7 +7,7 @@ import DataTable from '../ui/DataTable';
 import ProductAutocomplete from '../shared/ProductAutocomplete';
 import AppActionGroup from '../ui/AppActionGroup';
 import { X, Send, Plus, Trash2, CheckCircle, Save, Package } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import EmptyState from '../ui/EmptyState';
 
 export default function POForm({ po, onClose }) {

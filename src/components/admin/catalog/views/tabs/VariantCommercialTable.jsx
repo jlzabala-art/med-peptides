@@ -2,7 +2,7 @@
 
 import { CATALOG_ACTIONS } from "../../hooks/useCatalogActionRouter";
 import React, { useState, useMemo } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from '@/repositories/uiDataRepository';
 import { Check, Edit2, Play, Pause, ExternalLink, Eye, Sparkles } from 'lucide-react';
 import { db } from '../../../../../firebase';
 import AppActionGroup from '../../../../ui/AppActionGroup';

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import GadgetImportTab from '../../../gadgets/GadgetImportTab';
 import { getAllWholesellersList, incrementWholesellerProductCounts } from '../../../repositories/importsRepository';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { X, UploadCloud, FileText, Database, Link, CheckCircle, Sparkles } from '@/lib/icons';
 import { batchCreateProducts } from '../../../repositories/productRepository';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import { formatLabelDateDmy } from '@/constants/labelDateRules';
 import {

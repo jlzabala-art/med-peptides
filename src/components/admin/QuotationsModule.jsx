@@ -32,7 +32,7 @@ import { useAuth } from '../../context/AuthContext';
 
 
 
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 export default function QuotationsModule() {

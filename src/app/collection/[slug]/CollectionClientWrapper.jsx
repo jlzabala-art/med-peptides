@@ -8,7 +8,7 @@ import { useShop } from '../../../context/ShopProvider';
 import { useCart } from '../../../context/CartProvider';
 import { useUIStore } from '../../../stores/uiStore';
 import { useParams } from 'next/navigation';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const BLOCK1_CATALOG_ITEMS = [
   { slug: 'peptides', label: 'Peptides', href: '/collection/peptides' },

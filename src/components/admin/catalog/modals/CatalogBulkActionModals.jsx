@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Tag, Building, Trash2, X, AlertCircle } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export function BulkSupplierModal({ isOpen, onClose, selectedIds, onApply, suppliers = [] }) {
   const [supplier, setSupplier] = useState('');

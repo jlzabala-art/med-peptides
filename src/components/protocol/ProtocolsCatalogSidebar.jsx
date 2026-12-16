@@ -24,7 +24,7 @@ import {
   X
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { GOAL_TRANSLATIONS } from '@/utils/protocolTranslations';
 import UnifiedMobileSidebarDrawer from '@/components/shared/public/UnifiedMobileSidebarDrawer';
 

@@ -15,7 +15,7 @@ import {
   Package
 } from 'lucide-react';
 import { serverCreateSupplierRFQFromPrescription } from '../../../actions/supplierRfqActions';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function RequestSupplierRFQModal({ rx, isOpen, onClose, onSuccess }) {
   const [selectedSupplier, setSelectedSupplier] = useState('Fagron Genomics / Lab');

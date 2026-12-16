@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { subscribeToPatientQuotations } from '../../../services/patientTabsService';
 import { useTransactionManager } from '../../../hooks/data/useTransactionManager';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function PatientQuotationsTab() {
   const { user } = useAuth();

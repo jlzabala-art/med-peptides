@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, Clock, X, Check, Loader2, Sparkles, AlertCircle, ArrowRight, RefreshCw, CheckCircle2 } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { calculateTreatmentDates } from '@/utils/clinical/clinicalFormulations';
 import { triggerHaptic } from '@/utils/haptics';
 

@@ -26,7 +26,7 @@ import {
   Sparkles
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PrecisionSyringeVisualizer from './PrecisionSyringeVisualizer';
 import { calculateReconstitution, STANDARD_PRESENTATIONS } from './monographCalculationEngine';
 import { getMonographStrings } from '@/utils/monographTranslations';

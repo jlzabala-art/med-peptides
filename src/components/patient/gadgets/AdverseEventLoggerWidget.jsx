@@ -5,7 +5,7 @@ import { submitAdverseEvent } from '../../../services/patientHubService';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, ShieldAlert } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function AdverseEventLoggerWidget() {
   const { user, userProfile } = useAuth();

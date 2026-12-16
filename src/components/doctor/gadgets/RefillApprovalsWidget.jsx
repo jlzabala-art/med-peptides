@@ -3,7 +3,7 @@ import { subscribeToRefillRequests, approveRefillRequest, denyRefillRequest } fr
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { FileSignature, Check, X } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function RefillApprovalsWidget() {
   const { t } = useTranslation();

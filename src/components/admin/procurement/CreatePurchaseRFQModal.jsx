@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, StandardDrawer, DataTable, AppActionGroup } from '../../ui';
 import { useAuth } from '../../../context/AuthContext';
 import { useProcurementManager } from '../../../hooks/data/useProcurementManager';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { Loader2, CheckCircle, Send, Info, X, AlertCircle } from '@/lib/icons';
 
 export default function CreatePurchaseRFQModal({ supplierName, selectedVariantIds, variants, onClose }) {

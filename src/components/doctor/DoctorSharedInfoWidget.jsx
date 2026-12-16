@@ -13,7 +13,7 @@ import Pill from "lucide-react/dist/esm/icons/pill";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import ShieldCheck from "lucide-react/dist/esm/icons/shield-check";
 import ArrowRight from "lucide-react/dist/esm/icons/arrow-right";
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useDrawer } from '../../context/DrawerContext';
 import notifier from '../../services/NotificationService';
 import CopyableId from '../ui/CopyableId';

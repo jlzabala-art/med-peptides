@@ -9,7 +9,7 @@ import { findMatchingProduct, getFuzzySuggestions, slugify } from './LeadUtils';
 import { Edit2, Plus, Check, X, Trash2, ArrowUpRight, AlertTriangle } from 'lucide-react';
 import DataTable from '../../ui/DataTable';
 import AppActionGroup from '../../ui/AppActionGroup';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 function ProductDetailsPane({ item, catalogProducts, onProductCreated, onStockUpdated }) {
   const match = findMatchingProduct(item.peptide_name, catalogProducts);

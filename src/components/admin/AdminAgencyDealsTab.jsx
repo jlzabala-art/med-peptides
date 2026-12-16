@@ -12,7 +12,7 @@ import { createDocInCollection, updateDocByPath } from '../../repositories/uiDat
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../firebase';
 import { Card, TextField, Select } from '../ui';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import PageHeader from '../ui/PageHeader';
 import GlobalSearchBar from '../ui/GlobalSearchBar';

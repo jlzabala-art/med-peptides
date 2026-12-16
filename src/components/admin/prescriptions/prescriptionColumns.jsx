@@ -161,7 +161,7 @@ import StatusBadge from '../../ui/StatusBadge';
 import EngagementBadge from '../../ui/EngagementBadge';
 import { normalizeRxStatus, RX_STATUS_LABELS } from '../../../lib/normalizeRxStatus';
 import { serverDuplicatePrescriptionAction } from '../../../actions/prescriptionsActions';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import InlineEditableCell from '../../ui/InlineEditableCell';
 import AppActionGroup from '../../ui/AppActionGroup';
 import UniversalActionCell from '@/components/ui/UniversalActionCell';

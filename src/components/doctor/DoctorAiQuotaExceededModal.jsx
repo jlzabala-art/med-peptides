@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 
 /**

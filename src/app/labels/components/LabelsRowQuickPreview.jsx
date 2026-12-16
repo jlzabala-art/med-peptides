@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ArrowRight, FileText, Trash2, Eye, X, Loader2 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import StatusBadge from '@/components/ui/StatusBadge';
 import notifier from '@/services/NotificationService';
 import { auth } from '@/firebase';

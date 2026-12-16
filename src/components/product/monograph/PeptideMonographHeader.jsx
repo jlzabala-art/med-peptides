@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Copy, Check, Printer, Share2, ShieldCheck, FileText, FlaskConical, ExternalLink, QrCode, X, Microscope } from '@/lib/icons';
 import { QRCodeSVG } from 'qrcode.react';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
 import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getFdaPeptideStatus } from '@/data/fdaPeptidesRegistry';

@@ -35,4 +35,43 @@ test.describe('Atlas Health Services — Public Smoke Suite', () => {
     expect(res?.status()).toBeLessThan(400);
     await expect(page.locator('h1').first()).toBeVisible();
   });
+
+  test('GLOW monograph /p/glow has no Lotusland or price leaks on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const res = await page.goto('/p/glow');
+    expect(res?.status()).toBe(200);
+    await expect(page.locator('h1').first()).toBeVisible();
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toMatch(/lotusland/i);
+    expect(bodyText).not.toMatch(/[$€]\s*\d+|\bAED\s*\d+/i);
+  });
+
+  test('vial label PDF /api/vial-label/glow returns valid PDF', async ({ request }) => {
+    const res = await request.get('/api/vial-label/glow');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type'] || '').toContain('application/pdf');
+  });
+
+  test('raw API datasheet /raw/virgin-olive-oil has no fabricated chemistry', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const res = await page.goto('/raw/virgin-olive-oil');
+    expect(res?.status()).toBe(200);
+    await expect(page.locator('h1').first()).toBeVisible();
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toContain('Na2SeO3');
+    expect(bodyText).not.toContain('GHS06');
+    expect(bodyText).not.toMatch(/Lyophilized sterile vial/i);
+  });
+
+  test('clinical blog index navigates to article cleanly on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const res = await page.goto('/blog');
+    expect(res?.status()).toBeLessThan(400);
+    const firstPost = page.locator('a[href^="/blog/"]').first();
+    if ((await firstPost.count()) > 0) {
+      await firstPost.click();
+      await page.waitForURL(/\/blog\/.+/);
+      await expect(page.locator('article, h1').first()).toBeVisible();
+    }
+  });
 });

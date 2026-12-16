@@ -3,7 +3,7 @@ import Papa from 'papaparse';
 import * as fb from '../../firebase';
 const db = fb?.db;
 import { writeBatch, doc, collection } from 'firebase/firestore';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * Hook to handle CSV file imports, parsing, validation, and batch uploading to Firestore.

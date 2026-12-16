@@ -25,7 +25,7 @@ import Star from "lucide-react/dist/esm/icons/star";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
 import Globe from "lucide-react/dist/esm/icons/globe";
 import Save from "lucide-react/dist/esm/icons/save";
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useResponsive } from '../../hooks/useResponsive';
 
 // Flag or territory emoji helper based on region/country name

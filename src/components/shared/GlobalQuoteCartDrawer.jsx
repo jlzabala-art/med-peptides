@@ -5,7 +5,7 @@ import { X, Trash2, FileText, ShoppingBag, Plus, Minus, Pin, PinOff } from 'luci
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { buildSchedulePdfBlob } from '@/lib/pdf/schedulePdfBuilder';
 import { usePdfPreview } from '@/context/PdfPreviewContext';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * GlobalQuoteCartDrawer

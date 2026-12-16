@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { notifyPrescriptionMutation } from '../utils/labelHelpers';
 
 /**

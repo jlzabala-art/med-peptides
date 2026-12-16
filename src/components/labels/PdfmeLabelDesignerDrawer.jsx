@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getDocByPath, setDocByPath } from '@/repositories/uiDataRepository';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import {

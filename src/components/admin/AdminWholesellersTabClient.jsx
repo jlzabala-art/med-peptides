@@ -28,7 +28,7 @@ import StatusBadge from '../ui/StatusBadge';
 import Building2 from 'lucide-react/dist/esm/icons/building-2';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw';
 import { CheckCircle, XCircle, Users, Mail, Download, Archive, Package, Globe } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import ZohoBiginSyncModal from './wholesellers/ZohoBiginSyncModal';
 import QuickShareDatasheetModal from '../shared/workspaces/drawer/QuickShareDatasheetModal';

@@ -17,7 +17,7 @@ import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebas
 import { useAuth } from '../../context/AuthContext';
 import notifier from '../../services/NotificationService';
 import { useToast } from '../../hooks/useToast';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 
 

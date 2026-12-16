@@ -7,7 +7,7 @@ import GlobalSearchBar from '../../ui/GlobalSearchBar';
 import DataTableSkeleton from '../../ui/skeletons/DataTableSkeleton';
 import { useProcurementManager } from '../../../hooks/data/useProcurementManager';
 import { loadPurchaseRfqs } from '../../../services/supplierRfqDispatchService';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../../services/NotificationService';
 import { FileText, Loader2, CheckCircle, X, Search, Clock, Send, Package, Download, Link, Mail } from '@/lib/icons';
 import { exportToCSV } from '../../../utils/universalExporter';

@@ -80,7 +80,7 @@ import { usePricingTier } from '../hooks/usePricingTier';
 import { generateInvoicePDF } from '../utils/checkout/invoiceGenerator';
 import { ALL_COUNTRIES } from '../data/countries';
 import { trackEvent } from '../hooks/useAnalytics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const selectStyles = {
   control: (b, s) => ({

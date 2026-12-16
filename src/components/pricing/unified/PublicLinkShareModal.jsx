@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Share2, X, Copy, MessageSquare, FileText, FileDown, Calendar, Building2, Check, Clock } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * PublicLinkShareModal

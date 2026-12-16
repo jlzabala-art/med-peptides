@@ -4,7 +4,7 @@ import { useAuth } from './AuthContext';
 import { useUIStore } from '../stores/uiStore';
 import { useFirestoreData } from '../hooks/useFirestoreData';
 import { useTenant } from './TenantContext';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const CartContext = createContext();
 

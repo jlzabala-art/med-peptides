@@ -9,7 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { fetchMedicalTeam, submitSymptomLog } from '../../../services/patientHubService';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function SymptomLoggerWidget() {
   const { user } = useAuth();

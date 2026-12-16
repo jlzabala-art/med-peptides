@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { CheckCircle2, AlertTriangle, ArrowRight, ChevronRight, BarChart3, DollarSign, Activity, Settings, TrendingUp, TrendingDown, BrainCircuit, ShieldAlert, Zap, Factory, PackageSearch, Users, Star, Box, Check, Cpu, Plus } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function MobileExecutiveDashboard() {
   const [sourcingExpanded, setSourcingExpanded] = useState(false);

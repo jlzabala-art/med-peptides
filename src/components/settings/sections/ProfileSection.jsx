@@ -13,7 +13,7 @@ import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { storage } from '../../../firebase';
 
 import { updateProfile } from 'firebase/auth';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { Camera, Wand2, Trash2 } from '@/lib/icons';
 
 export default function ProfileSection() {

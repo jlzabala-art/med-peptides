@@ -59,7 +59,7 @@ import EmptyState from '../ui/EmptyState';
 
 import AccountManagerFormDrawer from './AccountManagerFormDrawer';
 import AccountManagerDrawer from './AccountManagerDrawer';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useResponsive } from '../../hooks/useResponsive';
 import notifier from '../../services/NotificationService';
 

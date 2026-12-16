@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { MessageCircle, X, Copy } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function DoctorWhatsAppModal({
   isOpen,

@@ -5,7 +5,7 @@ import { hasCheckedInToday, submitDailyCheckin } from '../../../services/patient
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { Activity, Smile, Frown, CheckCircle2 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function DailyCheckinWidget() {
   const { user } = useAuth();

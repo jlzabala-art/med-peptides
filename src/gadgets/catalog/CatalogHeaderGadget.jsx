@@ -8,7 +8,7 @@ import Package from 'lucide-react/dist/esm/icons/package';
 import Activity from 'lucide-react/dist/esm/icons/activity';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
 import Tag from 'lucide-react/dist/esm/icons/tag';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import Papa from 'papaparse';
 import styles from '../../components/admin/catalog/CatalogIntelligenceHub.module.css'; // Adjust path if needed
 

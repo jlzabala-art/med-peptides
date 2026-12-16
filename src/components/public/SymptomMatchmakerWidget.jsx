@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, Sparkles, Activity, Search, X, ShoppingCart, Loader2, ArrowRight } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const SymptomMatchmakerWidget = ({ onAddToCart }) => {
   const [isOpen, setIsOpen] = useState(false);

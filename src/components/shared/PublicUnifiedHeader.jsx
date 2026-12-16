@@ -16,7 +16,7 @@ import {
   BookOpen
 } from '@/lib/icons';
 import { Mail, Lock, Sparkles, LogIn, ChevronDown, LayoutDashboard, LayoutGrid, User, LogOut, FileInput, LayoutList, Home, Sliders, ArrowLeft, HelpCircle, Globe } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '../../utils/haptics';
 import { useAuth } from '../../context/AuthContext';
 import { useSurfacePolicy } from '../../hooks/useSurfacePolicy';

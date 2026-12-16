@@ -5,7 +5,7 @@ import { collection, query, orderBy, onSnapshot, limit, writeBatch, doc } from '
 import { useAuth } from '../../context/AuthContext';
 import WorkflowDetailWorkspace from './components/WorkflowDetailWorkspace';
 import { Clock, CheckCircle2, AlertCircle, FileText, Pill, Truck, DollarSign, Search, Inbox, Inbox as ArchiveIcon, Trash2, UserPlus, FileUp, Filter, Zap } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import DataTable from '../../components/ui/DataTable';
 
 const sidebarViews = [

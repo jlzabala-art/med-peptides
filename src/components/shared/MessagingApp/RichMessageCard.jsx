@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Package, ShoppingBag, CreditCard, ExternalLink, Calendar, CheckCircle, Download, Clock } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { createDocInCollection } from '../../../repositories/uiDataRepository';
 import { downloadSingleAppointmentICS } from '../../../services/calendarService';
 

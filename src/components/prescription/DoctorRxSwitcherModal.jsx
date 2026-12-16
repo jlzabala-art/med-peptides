@@ -21,7 +21,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // ── Multi-Tier Cache Layer (0ms Instant Load) ─────────────────────────────────
 // Tier 1: In-memory module cache (survives component remounts within the SPA session)

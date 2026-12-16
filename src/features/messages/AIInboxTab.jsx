@@ -3,7 +3,7 @@ import { db } from '../../firebase';
 
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc } from 'firebase/firestore';
 import { Bot, Mail, CheckCircle, XCircle, ArrowRight, ArrowLeft, Activity, AlertTriangle, FileText } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import AIContextBadge from '@/components/ui/AIContextBadge';
 
 export default function AIInboxTab() {

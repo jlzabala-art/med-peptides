@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Upload, X, FileText, AlertCircle } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 
 

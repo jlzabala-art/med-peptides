@@ -5,7 +5,7 @@ import { fetchB2BClientQuoteById, updateB2BClientQuoteStatus } from '../../servi
 import notifier from '../../services/NotificationService';
 import ZohoPaperPreview from '../admin/ZohoPaperPreview'; // We can reuse the A4 rendering
 import { CheckCircle, XCircle, FileText, Loader2 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function B2BClientQuoteView() {
   const { quoteId } = useParams();

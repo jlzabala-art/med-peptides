@@ -1,9 +1,9 @@
 "use client";
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { collection, getDocs, getDoc, updateDoc, doc, setDoc, query, limit, where, writeBatch, orderBy } from 'firebase/firestore';
+import { collection, getDocs, getDoc, updateDoc, doc, setDoc, query, limit, where, writeBatch, orderBy } from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { syncSupplierToAlgolia } from '../../../services/algoliaSyncService';
 
 // ── In-memory cache (Layer 1) ─────────────────────────────────────────────────

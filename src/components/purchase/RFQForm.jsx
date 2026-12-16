@@ -17,7 +17,7 @@ import DataTable from '../ui/DataTable';
 import AppActionGroup from '../ui/AppActionGroup';
 import { Card } from '../ui';
 import ProductAutocomplete from '../shared/ProductAutocomplete';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import EmptyState from '../ui/EmptyState';
 import Package from "lucide-react/dist/esm/icons/package";
 

@@ -18,7 +18,7 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import PageHeroCard from '@/components/ui/PageHeroCard';

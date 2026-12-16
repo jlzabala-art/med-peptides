@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { listProductsByProductType } from '../../../repositories/productRepository';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { DataTable, GlobalSearchBar, StatusBadge, CopyableId, MetricCard } from '../../ui';
 import { buildSupplierComparisonRows } from '@/utils/supplierComparison';
 import { Layers, CheckCircle, AlertTriangle, DollarSign, Download } from '@/lib/icons';

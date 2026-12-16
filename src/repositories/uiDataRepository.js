@@ -20,8 +20,12 @@ import {
   onSnapshot,
   serverTimestamp,
   arrayUnion,
+  arrayRemove,
   startAfter,
   getCountFromServer,
+  collectionGroup,
+  increment,
+  writeBatch,
 } from 'firebase/firestore';
 
 export {
@@ -40,8 +44,12 @@ export {
   onSnapshot,
   serverTimestamp,
   arrayUnion,
+  arrayRemove,
   startAfter,
   getCountFromServer,
+  collectionGroup,
+  increment,
+  writeBatch,
 };
 import { db } from '../firebase';
 

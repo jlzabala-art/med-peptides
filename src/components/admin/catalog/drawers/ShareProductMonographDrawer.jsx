@@ -30,7 +30,7 @@ import {
 import { processProductVariants } from '@/utils/productVariantProcessing';
 import { SUPPORTED_LANGUAGES } from '@/utils/productTranslations';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useActiveWorkspaceBinding } from '@/hooks/useActiveWorkspaceBinding';
 import UniversalRecipientCombobox from '@/components/shared/UniversalRecipientCombobox';
 

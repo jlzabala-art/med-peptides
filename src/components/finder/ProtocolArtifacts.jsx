@@ -37,7 +37,7 @@ import DataTable from '@/components/ui/DataTable';
 
 import { generatePatientGuide, generateClinicalPDF } from '../../services/pdfService';
 import { generateProtocolICS } from '../../services/calendarService';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // --- SHARED COMPONENTS ---
 

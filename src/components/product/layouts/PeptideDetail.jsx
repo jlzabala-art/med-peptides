@@ -79,7 +79,7 @@ import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { db } from '@/firebase';
 import SkeletonLoader from '@/components/shared/SkeletonLoader';
 import { LayoutTemplate, Shield, Database, Droplet, ArrowRight, ArrowLeft, ShoppingCart, Check, FlaskConical, Beaker, FileText, ShieldCheck, Target, Layers, Plus, Minus, ChevronDown, ChevronUp, Maximize2, ExternalLink, Activity, Microscope, Truck, Lock, UserCheck, BookOpen, Zap, Thermometer, Scale, Bot, X, Sparkles, Snowflake, Archive, Droplets, Package, CheckCircle2 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import InlineEditableCell from '@/components/ui/InlineEditableCell';
 
 const PRESENTATION_TYPE_CONFIG = {

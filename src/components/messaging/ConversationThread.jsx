@@ -17,7 +17,7 @@ import {
   updateDoc,
   doc,
   increment
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 const storage = fb?.storage;

@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { useCopilot } from '../../context/CopilotContext';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { askCatalogAssistant } from '../../services/catalogAIService';
 import { useCatalogStore } from '../../stores/useCatalogStore';
 import { usePatientStore } from '../../stores/usePatientStore';

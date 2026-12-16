@@ -30,7 +30,7 @@ import {
   Share2, Users, ChevronDown, Layers, X, Calculator,
   Snowflake, Eye, DollarSign, LayoutGrid, FileText
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 
 const ClinicalCompendiumModal = dynamic(

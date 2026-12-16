@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { Mail, Building2, Stethoscope, Sparkles, ArrowRight, CheckCircle2 } from '@/lib/icons';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import ContextualPublicFooter from '@/components/shared/ContextualPublicFooter';

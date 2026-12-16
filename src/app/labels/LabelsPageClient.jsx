@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import './labels-studio.css';
 import { useSearchParams } from 'next/navigation';
 import PharmacyLabelsModal from '@/components/prescription/PharmacyLabelsModal';

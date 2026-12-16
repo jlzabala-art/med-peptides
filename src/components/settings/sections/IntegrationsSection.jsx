@@ -14,7 +14,7 @@ import { useAuth } from '../../../context/AuthContext';
 
 
 
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { Calendar, MessageSquare, CreditCard, Bot, Mail, Link2, ExternalLink } from '@/lib/icons';
 import StatusChip from '../../ui/StatusChip';
 

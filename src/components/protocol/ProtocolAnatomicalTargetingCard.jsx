@@ -13,7 +13,7 @@ import {
   Layers,
   Sparkles
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import AnatomicalInjuryDoseCalculator from './AnatomicalInjuryDoseCalculator';
 import './ProtocolAnatomicalTargetingCard.css';
 

@@ -17,7 +17,7 @@ import {
   Edit3,
   CheckCircle2
 } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '@/utils/haptics';
 import { COUNTRIES } from '@/data/countries';
 

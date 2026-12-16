@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Search, TrendingUp, Sparkles, CheckCircle2, RefreshCw, Plus } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { checkAlgoliaQuota } from '../../../services/algoliaSearch';
 
 /**

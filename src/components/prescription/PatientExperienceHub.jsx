@@ -24,7 +24,7 @@ import {
   Flame,
   Award
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '@/utils/haptics';
 import { normalizeRxStatus, RX_STATUS_LABELS } from '@/lib/normalizeRxStatus';
 

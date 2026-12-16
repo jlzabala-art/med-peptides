@@ -45,7 +45,7 @@ import DataTable from '../ui/DataTable';
 import StatusBadge from '../ui/StatusBadge';
 import EmptyState from '../ui/EmptyState';
 import { FileText, Plus, Eye, Edit3, Copy, Trash2, ExternalLink, BarChart2, Users, FileDown, Search, ArrowLeft, Send, Check, X, Globe, Lock } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function CatalogList({ ownerId, ownerType, onOpenBuilder, onSelectCatalogToEdit }) {
   const [catalogs, setCatalogs] = useState([]);

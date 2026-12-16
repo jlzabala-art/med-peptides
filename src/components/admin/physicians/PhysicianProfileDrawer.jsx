@@ -7,7 +7,7 @@ import { useDrawer } from '../../../context/DrawerContext';
 import { UniversalForm } from '../../shared/UniversalFormDrawer';
 import notifier from '../../../services/NotificationService';
 import { useWorkspaceStore } from '../../../stores/useWorkspaceStore';
-import { doc, updateDoc, collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { doc, updateDoc, collection, query, where, getDocs, limit, orderBy } from '@/repositories/uiDataRepository';
 import * as fb from '../../../firebase';
 const db = fb?.db;
 import StandardDrawer from '../../ui/StandardDrawer';

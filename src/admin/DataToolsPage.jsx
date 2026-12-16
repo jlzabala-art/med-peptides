@@ -4,7 +4,7 @@ import { relationshipAuditService } from '../services/relationshipAuditService';
 import { exportService } from '../services/exportService';
 import { useAuth } from '../context/AuthContext';
 import { Download, AlertTriangle, Bug, HardDrive, LayoutList, BookOpen, AlertCircle } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function DataToolsPage() {
   const { isAdmin } = useAuth();

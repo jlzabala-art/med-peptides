@@ -9,7 +9,7 @@ import VariantTimelinePanel from './VariantTimelinePanel';
 import { COMMERCIAL_CHANNELS, resolveChannelPrice } from '../../../utils/commercialPricingHelper';
 import { calculateTotalMg } from '../../../utils/calculateTotalMg';
 import { ChevronDown, ChevronRight, Building2, Layers, ListFilter, ShieldCheck, FileText, Share2, Download, DollarSign, TrendingUp, Clock, Zap, ArrowUpDown } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import ShareProductMonographDrawer from './drawers/ShareProductMonographDrawer';
 import GcpSupplierFilterBar from './components/GcpSupplierFilterBar';
 

@@ -12,7 +12,7 @@ const db = fb?.db;
 import DataTable from '../ui/DataTable';
 import AppFilterBar from '../ui/AppFilterBar';
 import AppActionGroup from '../ui/AppActionGroup';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 
 

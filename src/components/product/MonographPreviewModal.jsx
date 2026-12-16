@@ -6,7 +6,7 @@ import './MonographPreviewModal.css';
 import { QRCodeSVG } from 'qrcode.react';
 import { X, Download, Eye, FileText, Check, ShieldCheck, Tag, Box, Copy, Printer, Info, AlertTriangle, Activity, Syringe, Clock } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { generateDiscreetBatchCode } from '../../utils/discreetBatchHelper';
 import { prefetchPdf } from '../../utils/pdfPrefetch';
 import { getReconstitutionBaseline, parseMgFromPresentation } from '../../utils/reconstitutionBaseline';

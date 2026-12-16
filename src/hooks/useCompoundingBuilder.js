@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getUltramanApis } from '../repositories/ultramanApiRepository';
 import { ULTRAMAN_APIS_MASTER } from '../data/ultramanApisMaster';
 import { getClinicalDosageProfile } from '../data/clinicalDosageRegistry';

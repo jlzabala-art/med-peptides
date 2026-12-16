@@ -18,7 +18,7 @@ import SupplierMasterDetailCard from './suppliers/SupplierMasterDetailCard';
 import AccountManagerSelect from '../ui/AccountManagerSelect';
 import Building2 from "lucide-react/dist/esm/icons/building-2";
 import { CheckCircle, XCircle, Users, CheckSquare, Mail, Download, Archive, RefreshCw, Eye, Mail as MailIcon } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import { DataTableSkeleton } from '../ui';
 import { useCategories } from '../../hooks/admin/useCategories';

@@ -2,7 +2,7 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import React from 'react';
 
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { listCollectionBounded, updateDocByPath } from '../../../../repositories/uiDataRepository';
 
 import { CatalogService } from '../api/catalog.service';

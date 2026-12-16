@@ -6,7 +6,7 @@ import Send from "lucide-react/dist/esm/icons/send";
 import { useProcurementManager } from '../../hooks/data/useProcurementManager';
 import StandardDrawer from '../ui/StandardDrawer';
 import DataTable from '../ui/DataTable';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { buildWhatsAppRFQUrl } from '../../utils/whatsappRFQHelper';
 
 export default function SupplierRFQModal({ rfq, onClose, onSuccess }) {

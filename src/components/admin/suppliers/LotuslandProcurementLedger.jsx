@@ -8,7 +8,7 @@ import GlobalSearchBar from '../../ui/GlobalSearchBar';
 import { getLotuslandProcurementReport } from '../../../services/lotuslandProcurementService';
 import { exportLotuslandProcurementXlsx } from '../../../utils/exportLotuslandProcurementXlsx';
 import { LotuslandApiMobileCard } from '../../../app/b2b/lotusland/LotuslandPublicPortalClient';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function LotuslandProcurementLedger() {
   const [searchQuery, setSearchQuery] = useState('');

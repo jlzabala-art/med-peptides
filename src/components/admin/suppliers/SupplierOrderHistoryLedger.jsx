@@ -17,7 +17,7 @@ import MetricCard from '../../ui/MetricCard';
 import GlobalSearchBar from '../../ui/GlobalSearchBar';
 import EmptyState from '../../ui/EmptyState';
 import { useFirestoreDocument } from '../../../hooks/data/useFirestoreDocument';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * SupplierOrderHistoryLedger

@@ -5,7 +5,7 @@ import { fetchB2BSupplierPOById, submitSupplierBillForPO } from '../../services/
 import { Card } from '../ui';
 import ZohoPaperPreview from '../admin/ZohoPaperPreview';
 import { Loader2, ShieldCheck, CheckCircle, UploadCloud, FileText } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function B2BSupplierPOView() {
   const { poId } = useParams();

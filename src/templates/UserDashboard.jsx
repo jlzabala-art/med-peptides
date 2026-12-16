@@ -42,7 +42,7 @@ import OrderTrackingWidget from '../components/widgets/logistics/OrderTrackingWi
 import BillingInvoicesWidget from '../components/widgets/finance/BillingInvoicesWidget';
 import ClinicalHistoryWidget from '../components/widgets/clinical/ClinicalHistoryWidget';
 import { Package, Clock, CheckCircle2, Truck, ExternalLink, ShieldCheck, ArrowLeft, ClipboardList, Info, FileText, MessageSquare, Download, Loader2, FlaskConical, Stethoscope, Bell, Check, X, UserPlus, BrainCircuit, Send, Sparkles } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 
 // ─── Status Configuration ────────────────────────────────────────────────────

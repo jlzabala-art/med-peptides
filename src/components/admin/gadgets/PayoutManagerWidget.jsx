@@ -9,7 +9,7 @@ import Button from '../../ui/Button';
 import Badge from '../../ui/Badge';
 import EmptyState from '../../ui/EmptyState';
 import { DollarSign } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function PayoutManagerWidget({ ownerId = 'admin', activeRoleProp }) {
   const { activeRole: authRole } = useAuth();

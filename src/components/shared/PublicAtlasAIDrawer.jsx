@@ -33,7 +33,7 @@ import {
   MicOff,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '@/utils/haptics';
 import { useVoiceDictation } from '@/hooks/useVoiceDictation';
 import AtlasWidgetList from './AtlasGenerativeWidgets';

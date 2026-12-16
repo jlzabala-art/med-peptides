@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import UniversalFormDrawer from '../shared/UniversalFormDrawer';
 import { functions } from '../../firebase';
 import { httpsCallable } from 'firebase/functions';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { Sparkles, Loader2 } from '@/lib/icons';
 
 export default function AccountManagerFormDrawer({ isOpen, onClose, onSuccess }) {

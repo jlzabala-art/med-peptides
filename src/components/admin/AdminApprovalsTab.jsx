@@ -14,7 +14,7 @@ import CopyableId from '../ui/CopyableId';
 import DataTable from '../ui/DataTable';
 import AppActionGroup from '../ui/AppActionGroup';
 import { Card } from '../ui/Card';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import AdminDoctorClaimsSection from './claims/AdminDoctorClaimsSection';
 

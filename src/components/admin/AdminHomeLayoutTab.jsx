@@ -77,7 +77,7 @@ import {
   DEFAULT_PRO_SECTIONS,
 } from '../../hooks/useHomeLayout';
 import { Tabs } from '../ui';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 
 const ROLE_METADATA = {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { searchAlgolia } from '@/services/algoliaSearch';
 import { parseMgFromPresentation } from '@/hooks/useReconstitution';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';

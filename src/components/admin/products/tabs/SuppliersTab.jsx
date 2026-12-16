@@ -4,7 +4,7 @@ import { Card } from '../../../ui';
 import DataTable from '../../../ui/DataTable';
 import EmptyState from '../../../ui/EmptyState';
 import { Building, CheckCircle2, Loader } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getActiveSuppliedWholesellers } from '../../../../repositories/adminOpsRepository';
 
 // In-memory cache to avoid re-fetching on every render

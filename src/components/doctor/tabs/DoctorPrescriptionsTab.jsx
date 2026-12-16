@@ -25,6 +25,7 @@ import { resolvePrescriptionParts } from '../../../utils/clinical/clinicalFormul
 import ComplementaryHairMineralCard from '../../prescription/ComplementaryHairMineralCard';
 import ReconstitutionGuideCard from '../../prescription/ReconstitutionGuideCard';
 import { isTrichoTestPrescription } from '../../../data/fagronGenomicsTests';
+import ExportFhirButton from '../../prescription/ExportFhirButton';
 
 /**
  * DoctorPrescriptionsTab
@@ -162,11 +163,17 @@ export default function DoctorPrescriptionsTab({
           </p>
         </div>
 
-        {/* Header Action: Refresh Button */}
-        <button
-          type="button"
-          onClick={handleRefresh}
-          title="Refresh clinical registry"
+        {/* Header Actions: FHIR R4 Export + Refresh Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <ExportFhirButton
+            prescriptions={filteredPrescriptions || []}
+            label="Export HL7 FHIR R4"
+            disabled={!filteredPrescriptions || filteredPrescriptions.length === 0}
+          />
+          <button
+            type="button"
+            onClick={handleRefresh}
+            title="Refresh clinical registry"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -185,6 +192,7 @@ export default function DoctorPrescriptionsTab({
         >
           <RotateCw size={14} />
         </button>
+        </div>
       </div>
 
       {/* ── Search Bar with Integrated Filters (Golden Rule #7) ──────── */}

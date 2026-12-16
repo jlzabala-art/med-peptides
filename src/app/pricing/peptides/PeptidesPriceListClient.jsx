@@ -22,7 +22,7 @@ import {
 } from '@/constants/peptideCategories';
 import { useAuth } from '@/context/AuthContext';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import DataTable from '@/components/ui/DataTable';
 import EmptyState from '@/components/ui/EmptyState';
 import PricingScheduleShell from '@/components/pricing/shared/PricingScheduleShell';

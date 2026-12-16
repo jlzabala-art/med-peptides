@@ -19,7 +19,7 @@ import { functions } from '../../firebase';
 import { getSystemBackups } from '../../repositories/adminOpsRepository';
 import { httpsCallable } from 'firebase/functions';
 import AppFilterBar from '../ui/AppFilterBar';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 import DataTable from '../ui/DataTable';
 import PageHeader from '../ui/PageHeader';

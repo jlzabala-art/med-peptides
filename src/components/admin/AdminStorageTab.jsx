@@ -18,7 +18,7 @@ import PageHeader from '../ui/PageHeader';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
 import DataTable from '../ui/DataTable';
 import EmptyState from '../ui/EmptyState';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import AppActionGroup from '../ui/AppActionGroup';
 

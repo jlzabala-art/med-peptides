@@ -44,7 +44,7 @@ import { subscribeCollectionBounded, updateDocByPath } from '../../repositories/
 
 
 import { RX_STATUS, RX_STATUS_META } from '../../config/prescriptionConfig';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // ── Mini status badge ─────────────────────────────────────────────────────────
 function RxBadge({ status }) {

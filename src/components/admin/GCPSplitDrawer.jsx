@@ -22,7 +22,7 @@ import {
   Share2
 } from '@/lib/icons';
 import { triggerHaptic } from '../../utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import ProductQuickViewDrawer from '../shared/ProductQuickViewDrawer';
 import CopyableId from '../ui/CopyableId';
 import StatusBadge from '../ui/StatusBadge';

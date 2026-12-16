@@ -17,9 +17,9 @@ import { useState, useEffect, useMemo } from 'react';
 import {
   collection, getDocs, updateDoc, doc, setDoc, query, limit,
   where, writeBatch, orderBy, getDoc
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // ── Module-level cache (RAM, TTL 5 min) ─────────────────────────────────────
 const _cache = { data: null, ts: 0, TTL: 5 * 60 * 1000 };

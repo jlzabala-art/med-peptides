@@ -6,7 +6,7 @@ import { checkInteractionsAction } from '../../../actions/aiActions';
 import { updatePrescription } from '../../../services/prescriptionsService';
 import { getClinicalAlternatives } from '../../../lib/clinicalAlternatives';
 import ReconstitutionGuideWidget from '../ReconstitutionGuideWidget';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ItemsTab({ rx, products = [], onProductClick, onProtocolClick, protocolMatch, isMatching, onUpdateRx }) {
   const router = useRouter();

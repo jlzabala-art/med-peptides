@@ -1,6 +1,6 @@
 import { db } from '../../../../firebase';
 
-import { collection, doc, setDoc, updateDoc, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc, updateDoc, getDocs } from '@/repositories/uiDataRepository';
 import { pdfData, normalize, customMappings, getSubcategory } from '../regenpept_data';
 
 export const MigrationService = {

@@ -11,7 +11,7 @@ import React, { useState, useEffect } from 'react';
 import { subscribeToBills, saveBill } from '../../../services/procurementService';
 import DataTable from '../../ui/DataTable';
 import AppActionGroup from '../../ui/AppActionGroup';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const STATUS_OPTIONS = ['unpaid', 'paid', 'void'];
 const STATUS_STYLE = {

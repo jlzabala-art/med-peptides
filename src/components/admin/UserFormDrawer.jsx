@@ -3,7 +3,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import UniversalFormDrawer from '../shared/UniversalFormDrawer';
 import { db } from '../../firebase';
-import { collection, addDoc, updateDoc, doc, arrayUnion } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, doc, arrayUnion } from '@/repositories/uiDataRepository';
 import { useToast } from '../../hooks/useToast';
 import { logAction } from '../../services/auditLogger';
 import { useAuth } from '../../context/AuthContext';

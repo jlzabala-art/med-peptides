@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { ShieldCheck, Lock, Unlock, Mail, MessageCircle, ArrowRight, CheckCircle2, Building, Sparkles } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function FrictionFreeUnlockModal({
   isOpen,

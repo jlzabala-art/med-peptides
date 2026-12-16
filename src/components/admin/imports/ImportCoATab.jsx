@@ -6,7 +6,7 @@ import * as XLSX from 'xlsx';
 import { Download } from '@/lib/icons';
 import productRepository from '../../../repositories/productRepository';
 import DataTable from '../../ui/DataTable';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ImportCoATab() {
   const handleSave = async (data) => {

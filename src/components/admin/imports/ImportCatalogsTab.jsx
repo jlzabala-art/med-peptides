@@ -5,7 +5,7 @@ import { getStatusColor } from './utils';
 import productRepository from '../../../repositories/productRepository';
 import DataTable from '../../ui/DataTable';
 import StatusChip from '../../ui/StatusChip';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ImportCatalogsTab() {
   const handleSave = async (data) => {

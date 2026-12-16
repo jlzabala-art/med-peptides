@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, Check, Copy, X, Star, Building, User, ArrowUpRight, FileText, Download, Trash2, UploadCloud, Eye, Package, Truck, Briefcase } from '@/lib/icons';
 import { Tabs, StatusChip, CopyableId, DataTable, AppActionGroup } from '../../ui';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../../services/NotificationService';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UniversalForm } from '../../shared/UniversalFormDrawer';
 import MetricCard from '../../ui/MetricCard';
-import { collection, collectionGroup, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, collectionGroup, query, where, getDocs, limit } from '@/repositories/uiDataRepository';
 // eslint-disable-next-line no-restricted-imports
 import { db } from '../../../firebase';
 import { resolveVariantPrice } from '../../../utils/resolvePrice';

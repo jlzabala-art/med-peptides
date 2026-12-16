@@ -15,7 +15,7 @@ import {
   User,
   Stethoscope
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function PatientAdministrationGuideModal({ isOpen, onClose, rx, isDoctor = true }) {
   const [copied, setCopied] = useState(false);

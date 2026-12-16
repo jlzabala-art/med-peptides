@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { X, Save, AlertCircle } from '@/lib/icons';
 import { bulkUpdateCatalogRecords } from '../../../repositories/productRepository';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function BulkUpdateModal({ isOpen, onClose, selectedIds, variants = [], onSuccess }) {
   const [loading, setLoading] = useState(false);

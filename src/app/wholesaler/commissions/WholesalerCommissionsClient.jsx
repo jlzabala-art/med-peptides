@@ -35,7 +35,7 @@ import {
   fetchWholesalerCommissionsAction,
   reconcileWholesalerPayoutAction
 } from '../../../actions/wholesalerActions';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const REFERRAL_TARGETS = [
   { id: 'peptides', label: 'Peptides & Vials Schedule', path: '/pricing/peptides', shareMsg: 'Hello Dr., here is our direct B2B lyophilized peptide pricing schedule (≥99% HPLC purity certified, express courier dispatch):' },

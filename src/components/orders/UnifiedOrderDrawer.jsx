@@ -21,7 +21,7 @@ import { useB2BOrder } from '@/hooks/useB2BOrder';
 import { useAuth } from '@/context/AuthContext';
 import { triggerHaptic } from '@/utils/haptics';
 import CopyableId from '@/components/ui/CopyableId';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function UnifiedOrderDrawer({ lang = 'es' }) {
   const isEs = lang === 'es';

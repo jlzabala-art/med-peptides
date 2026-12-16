@@ -7,7 +7,7 @@ import {
   PowerOff, BookOpen, Edit3, Combine, Play, Pause,
   FileDown, Library,
 } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useCatalogBuilderStore } from '../../../../stores/useCatalogBuilderStore';
 
 // ─── Hook: safe mobile detection (no SSR mismatch) ───────────────────────────

@@ -6,7 +6,7 @@ import StatusChip from '../../ui/StatusChip';
 
 import { calculateDetailedAIScore } from './LeadUtils';
 import RFQItemsTab from './RFQItemsTab';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import {
   Mail,
   Phone,

@@ -3,7 +3,7 @@ import { User, ArrowUpRight, Stethoscope, Edit, Save, X, Building2, UserCheck, S
 import { updatePrescription, fetchCareTeamUsers } from '../../../services/prescriptionsService';
 import { resolveDoctorProfile } from '../../../services/doctorDirectoryService';
 import notifier from '../../../services/NotificationService';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PrescriptionPosologyQrCard from '../PrescriptionPosologyQrCard';
 import ComplementaryHairMineralCard from '../../prescription/ComplementaryHairMineralCard';
 import { isTrichoTestPrescription } from '../../../data/fagronGenomicsTests';

@@ -15,7 +15,7 @@ import {
   TrendingUp,
   Award
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import DataTable from '@/components/ui/DataTable';
 

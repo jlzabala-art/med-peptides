@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { TrendingUp, ExternalLink, Sliders, ArrowUpRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { listProductsByCanonicalKey } from '../../../repositories/productRepository';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getProductVariantsCompetitorReport, isFinishedPeptide, isDiagnosticProduct } from '../../../services/algoliaCompetitorService';
 import { buildSupplierComparisonRows, computeCanonicalKey } from '../../../utils/supplierComparison';
 import DataTable from '../../ui/DataTable';

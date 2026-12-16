@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Modal from '../../ui/Modal';
 import { Search, Loader2, CheckCircle2, AlertCircle, Building2, User, Mail, Phone, ArrowRight } from 'lucide-react';
 import { searchBiginWholesalersAction, importBiginWholesalerAction } from '@/actions/crmWholesalerActions';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ZohoBiginSyncModal({ isOpen, onClose, onWholesalerImported }) {
   const [query, setQuery] = useState('');

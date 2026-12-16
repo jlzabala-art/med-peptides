@@ -16,7 +16,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 // eslint-disable-next-line no-restricted-imports
 import { db } from '../../firebase';
 import { doc, getDoc } from '@/repositories/uiDataRepository';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getPrescriptionColumns, formatDoctorName } from '../admin/prescriptions/prescriptionColumns';
 import { classifyPrescription, PRESCRIPTION_TYPE_CONFIG } from '../../data/prescriptionTypeClassifier';
 import DataModule from '../ui/DataModule';
@@ -43,6 +43,7 @@ import { usePharmacyLabels } from '../../hooks/usePharmacyLabels';
 import PrescriptionPreview from '../prescription/preview/PrescriptionPreview';
 import ZohoApiMatcherModal from '../admin/prescriptions/ZohoApiMatcherModal';
 import AssignPatientPopover from '../admin/prescriptions/AssignPatientPopover';
+import ExportFhirButton from '../prescription/ExportFhirButton';
 import { fetchJson } from '@/lib/http/fetchJson';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
@@ -1271,8 +1272,19 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
                 }
               }
             `}</style>
+            <ExportFhirButton
+              prescriptions={finalData || []}
+              label="Export HL7 FHIR R4"
+              disabled={!finalData || finalData.length === 0}
+            />
           </div>
-        ) : null}
+        ) : (
+          <ExportFhirButton
+            prescriptions={finalData || []}
+            label="Export HL7 FHIR R4"
+            disabled={!finalData || finalData.length === 0}
+          />
+        )}
         searchPlaceholder="Search by patient, doctor, protocol or ID..."
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}

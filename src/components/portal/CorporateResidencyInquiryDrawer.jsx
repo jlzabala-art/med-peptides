@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Check, ArrowRight, ShieldCheck, Briefcase, Globe, Users, Building2, Calendar, Phone, Mail, FileText, MessageSquare } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import InternationalPhoneInput from '@/components/ui/InternationalPhoneInput';
 
 function WaIcon() {

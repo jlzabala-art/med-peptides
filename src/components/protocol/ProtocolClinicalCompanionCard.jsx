@@ -16,7 +16,7 @@ import {
   Sparkles,
   Droplet
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import './ProtocolClinicalCompanionCard.css';
 
 export default function ProtocolClinicalCompanionCard({ protocol, lang = 'en', biomarkerCalibration = null }) {

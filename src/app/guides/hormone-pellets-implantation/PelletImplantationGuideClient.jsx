@@ -12,7 +12,7 @@ import InlineAlert from '@/components/ui/InlineAlert';
 import OptionChipGroup from '@/components/ui/OptionChipGroup';
 import CopyActionButton from '@/components/ui/CopyActionButton';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import {
   Syringe,
   ShieldCheck,

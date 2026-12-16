@@ -4,7 +4,7 @@ import { getCustomProtocolsByDoctor } from '../../../repositories/protocolReposi
 import { createRecommendation } from '../../../repositories/recommendationRepository';
 import { useAuth } from '../../../context/AuthContext';
 import { catalog } from '../../../data/v2/index.js';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import Plus from "lucide-react/dist/esm/icons/plus";
 import FileText from "lucide-react/dist/esm/icons/file-text";
 import CheckCircle2 from "lucide-react/dist/esm/icons/check-circle-2";

@@ -11,7 +11,7 @@ import * as XLSX from 'xlsx';
 import { db } from '../../firebase';
 import { useCatalogStore } from '../../stores/useCatalogStore';
 import { AtlasImportAgent } from '../../services/AtlasImportAgent';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import {
   updateProduct as repoUpdateProduct,
   batchCreateProducts,

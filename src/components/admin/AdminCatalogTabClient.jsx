@@ -4,7 +4,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Download, Plus, FileText, ChevronDown, BookOpen, Loader, Globe, ExternalLink } from '@/lib/icons';
 import { useDrawer } from '@/context/DrawerContext';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '@/services/NotificationService';
 import { EXPORT_CATALOGUES } from '@/config/exportCatalogues';
 import UnifiedExportDrawer from './catalog/UnifiedExportDrawer';

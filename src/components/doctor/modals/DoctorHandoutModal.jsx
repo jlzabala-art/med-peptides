@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { FileText, X, Printer, Copy, MessageCircle } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { resolvePrescriptionParts } from '@/utils/clinical/clinicalFormulations';
 
 export default function DoctorHandoutModal({

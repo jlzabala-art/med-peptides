@@ -34,7 +34,7 @@ import {
   ChevronUp,
   ChevronDown
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import DoctorAiMessageRenderer from '@/components/doctor/DoctorAiMessageRenderer';
 import { getPeptideClinicalSummary } from '@/constants/peptidePharmacology';
 

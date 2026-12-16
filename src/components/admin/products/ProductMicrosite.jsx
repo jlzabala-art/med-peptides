@@ -17,7 +17,7 @@ import { listCollectionBounded } from '../../../repositories/uiDataRepository';
 
 import AppStatusToggle from '../../ui/AppStatusToggle';
 import { ChevronDown, ChevronUp, Bot, MessageSquare, FileText, LineChart, Stethoscope, Link2, Package } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ProductMicrosite({ product, onUpdateProduct }) {
   const router = useRouter();

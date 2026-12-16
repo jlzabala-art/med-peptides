@@ -11,7 +11,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import AppActionGroup from '../ui/AppActionGroup';
 import { useCalendarSync } from '../../hooks/useCalendarSync';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import EmptyState from '../ui/EmptyState';
 import Truck from 'lucide-react/dist/esm/icons/truck';
 

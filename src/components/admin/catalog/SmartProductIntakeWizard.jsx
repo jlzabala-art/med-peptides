@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, UploadCloud, ChevronRight, ChevronLeft, Save, Bot, CheckCircle, Sparkles } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { extractApiPeptidesFromImage } from '../../../services/atlasAiService';
 
 export default function SmartProductIntakeWizard({

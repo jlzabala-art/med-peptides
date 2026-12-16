@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Sparkles, FlaskConical } from '@/lib/icons';
 // Assuming generateFollowUpProposalAction is available
 import { generateFollowUpProposalAction } from '../../../actions/aiActions';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 function parseIntervalToDate(interval, startDate) {
   const match = interval.match(/(\d+)\s*(day|week|month|year)s?/i);

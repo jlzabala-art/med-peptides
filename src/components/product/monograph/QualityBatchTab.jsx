@@ -18,7 +18,7 @@ import DataTable from '@/components/ui/DataTable';
 import StatusBadge from '@/components/ui/StatusBadge';
 import EmptyState from '@/components/ui/EmptyState';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getMonographStrings } from '@/utils/monographTranslations';
 

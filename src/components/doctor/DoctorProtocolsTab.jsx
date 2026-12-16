@@ -17,7 +17,7 @@ import Card from '../ui/Card';
 import Spinner from '../ui/Spinner';
 import { getPaginatedProtocols } from '../../services/protocolStorage';
 import CustomProtocolBuilder from '../admin/CustomProtocolBuilder';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { useDrawer } from '../../context/DrawerContext';
 import notifier from '../../services/NotificationService';

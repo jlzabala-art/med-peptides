@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Upload, CheckCircle2 } from '@/lib/icons';
 import { subscribeToPrescriptionIntakeQueue } from '../../../services/prescriptionsService';
 import WorkflowDetailWorkspace from '../../../features/operations/components/WorkflowDetailWorkspace';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useDropzone } from 'react-dropzone';
 import { usePrescriptionExtraction } from '@/hooks/usePrescriptionExtraction';
 

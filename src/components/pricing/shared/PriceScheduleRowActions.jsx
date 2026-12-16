@@ -12,7 +12,7 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { useAtlasContext } from '@/context/AtlasContextProvider';
 import { useRoleAccess } from '@/hooks/useRoleAccess';

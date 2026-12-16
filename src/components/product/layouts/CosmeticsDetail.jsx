@@ -34,7 +34,7 @@ import { getMcgProductData, getMcgProductSafety } from '@/data/mcgInciRegistry';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import ImageModal from '@/snippets/ImageModal';
 import { CollectionBadgePill, CollectionCompanionBanner } from '@/components/product/CollectionBannerWidget';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const INCI_GROUP_META = {
   base:             { label: 'Aqueous Base',        color: '#64748b', bg: '#f1f5f9' },

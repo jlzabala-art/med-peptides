@@ -16,7 +16,7 @@ import {
   getAllRelationships,
   updateRelationshipStatus,
 } from '../../services/assignmentService';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../services/NotificationService';
 import PageHeader from '../ui/PageHeader';
 import DataTableSkeleton from '../ui/skeletons/DataTableSkeleton';

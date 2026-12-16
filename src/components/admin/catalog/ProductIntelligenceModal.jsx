@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, TrendingUp, AlertTriangle, FileText, CheckCircle, Brain } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ProductIntelligenceModal({ isOpen, onClose, product }) {
   const [loading, setLoading] = useState(true);

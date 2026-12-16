@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Select from 'react-select';
-import { doc, updateDoc, collection, getDocs, query, addDoc, getDoc } from 'firebase/firestore';
+import { doc, updateDoc, collection, getDocs, query, addDoc, getDoc } from '@/repositories/uiDataRepository';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import * as fb from '../../../firebase';
 const db = fb?.db;

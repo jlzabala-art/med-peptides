@@ -9,7 +9,7 @@ import {
 import { CLINICAL_DOSAGE_REGISTRY } from '../../data/clinicalDosageRegistry';
 import { resolvePhysicalCapsuleSize } from '../../services/pharmapolisCostEngine.js';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PatientGeneticConsentModal from '@/components/diagnostic/eterna/PatientGeneticConsentModal';
 import MobileConnectedStepper from '@/components/ui/MobileConnectedStepper';
 

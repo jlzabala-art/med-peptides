@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { usePrescriptionParts } from '@/hooks/usePrescriptionParts';
 import PharmapolisLabelSvg from '../PharmapolisLabelSvg';
 

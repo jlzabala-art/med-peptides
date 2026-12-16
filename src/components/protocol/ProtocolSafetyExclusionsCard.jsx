@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ShieldCheck, AlertTriangle, AlertOctagon, Copy, Check } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicSectionCard from '@/components/shared/public/PublicSectionCard';
 
 export default function ProtocolSafetyExclusionsCard({

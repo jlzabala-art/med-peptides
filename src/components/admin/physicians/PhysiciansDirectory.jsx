@@ -6,7 +6,7 @@ import DataTable from '../../ui/DataTable';
 import BulkActionsBar from '../../ui/BulkActionsBar';
 import { useDataTable } from '../../../hooks/ui/useDataTable';
 import { exportToCSV } from '../../../utils/exportUtils';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
 import notifier from '../../../services/NotificationService';
 import { useToast } from '../../../hooks/useToast';

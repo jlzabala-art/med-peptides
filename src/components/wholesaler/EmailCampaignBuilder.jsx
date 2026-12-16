@@ -24,7 +24,7 @@ import { emptyCampaign, CAMPAIGN_STATUS } from '../../schemas/emailCampaignSchem
 import { renderCatalogEmailHtml } from '../../utils/emailHtmlRenderer';
 import EmailPreviewPanel from './EmailPreviewPanel';
 import { ArrowLeft, ArrowRight, Save, Bot, Sparkles, Check, Trash2, Plus, Mail, Users, ExternalLink, BarChart2, Eye, Copy, Send, MessageSquare } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import DataTable from '../ui/DataTable';
 import StatusBadge from '../ui/StatusBadge';
 

@@ -7,7 +7,7 @@ import { Card } from '../ui';
 import DataTable from '@/components/ui/DataTable';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Send, ShieldCheck, CheckCircle, Truck, FileCheck } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function PublicSupplierQuote() {
   const { id } = useParams();

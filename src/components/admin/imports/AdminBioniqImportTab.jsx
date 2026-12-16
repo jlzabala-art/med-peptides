@@ -17,9 +17,9 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { collection, getDocs, writeBatch, doc, getDoc } from 'firebase/firestore';
+import { collection, getDocs, writeBatch, doc, getDoc } from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PageHeader from '../../ui/PageHeader';
 import DataTable from '../../ui/DataTable';
 

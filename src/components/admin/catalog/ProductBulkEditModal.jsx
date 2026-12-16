@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import UniversalFormDrawer from '../../shared/UniversalFormDrawer';
 import { SupplierSelect, TextField, Select, InlineAlert, Badge, Checkbox } from '../../ui';
 import { db } from '../../../firebase';
-import { doc, writeBatch, collection, getDocs, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { doc, writeBatch, collection, getDocs, arrayUnion, arrayRemove } from '@/repositories/uiDataRepository';
 import notifier from '../../../services/NotificationService';
 import { AlertTriangle, CheckSquare, Square, Tag, Layers, Archive, CheckCircle, Truck } from 'lucide-react';
 

@@ -42,7 +42,7 @@ import { GOALS, PRODUCT_TYPES, TYPE_LABELS, GOAL_LABELS } from '../../../constan
 import AdvancedFiltersDrawer from './AdvancedFiltersDrawer';
 import { useCatalogFilters } from '../../../hooks/useCatalogFilters';
 
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import styles from './CatalogIntelligenceHub.module.css';
 
 export default function CatalogIntelligenceHub({

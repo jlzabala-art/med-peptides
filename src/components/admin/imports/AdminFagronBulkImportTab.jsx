@@ -18,7 +18,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { collection, addDoc, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, serverTimestamp } from '@/repositories/uiDataRepository';
 import { ref, uploadBytes } from 'firebase/storage';
 import * as XLSX from 'xlsx';
 // eslint-disable-next-line no-restricted-imports

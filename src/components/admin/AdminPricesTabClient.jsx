@@ -13,7 +13,7 @@ import Minus from "lucide-react/dist/esm/icons/minus";
 import Edit3 from "lucide-react/dist/esm/icons/edit-3";
 import AppActionGroup from '../ui/AppActionGroup';
 import React, { useState, useEffect } from 'react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import {
   getGlobalSettings,
   updateGlobalSettings,

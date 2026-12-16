@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Package, Pill, Box, Zap, ChevronDown } from '@/lib/icons';
 import VialCalculator from '../VialCalculator';
 import AlgoliaProductPicker from './AlgoliaProductPicker';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ProtocolProducts({ protocol, onUpdate, onProductClick }) {
   const [selectedPhaseId, setSelectedPhaseId] = useState(protocol?.phases?.[0]?.id || protocol?.phases?.[0]?.phase_key || null);

@@ -11,7 +11,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { getAuth, updatePassword, signOut } from 'firebase/auth';
 import { subscribeUserSessions, deleteUserSession } from '../../../repositories/userRepository';
 import { logger } from '../../../utils/logger';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { Lock, Smartphone, ShieldAlert, Monitor, KeyRound, Loader2 } from '@/lib/icons';
 
 export default function SecurityCenter() {

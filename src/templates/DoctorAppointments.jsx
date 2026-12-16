@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { Calendar as CalendarIcon, Clock, Users, Pill, CheckCircle2, ChevronLeft, ChevronRight, Filter, Search, AlertTriangle, FileText, BrainCircuit, Activity, HeartPulse, RefreshCw, Plus, MessageSquare } from '@/lib/icons';
 import PageHeader from '../components/ui/PageHeader';
 
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function DoctorAppointments() {
   const router = useRouter();

@@ -5,7 +5,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { fetchPatientActivePhysicians, submitBloodworkResult } from '../../../services/bloodworkService';
 import { FileUp, FileText, CheckCircle2 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function BloodworkUploaderWidget() {
   const { user } = useAuth();

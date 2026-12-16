@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { serverCreateAtlasQuotationRequest } from '../../../actions/supplierRfqActions';
 import { resolveDoctorProfile } from '../../../services/doctorDirectoryService';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 function getResolvedDoctorData(rx, propDoctorName, propDoctorClinic) {
   const genericPlaceholders = [

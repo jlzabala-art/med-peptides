@@ -35,7 +35,7 @@ import {
   where,
   onSnapshot,
   serverTimestamp,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db, auth } from '../../../firebase';
 import { updateProduct } from '../../../repositories/productRepository';
 

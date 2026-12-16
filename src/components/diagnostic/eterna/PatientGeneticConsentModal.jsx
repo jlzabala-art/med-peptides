@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, CheckSquare, Square, Download, FileText, CheckCircle2 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * PatientGeneticConsentModal (v5.0)

@@ -16,7 +16,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../../../context/AuthContext';
 import { Send, Mic, MicOff, Search, Paperclip, FileText, CheckCircle, AlertCircle, X, ClipboardList, Sparkles } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const CLINICAL_QUICK_PROMPTS = [
   { label: 'Reconstitute Peptides', text: 'How do I reconstitute a research peptide vial?' },

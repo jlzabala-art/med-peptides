@@ -6,7 +6,7 @@ import { EXPORT_CATALOGUES } from '@/config/exportCatalogues';
 import { exportCatalogToXlsx } from '@/utils/exportCatalogToXlsx';
 import { exportCatalogToCsv } from '@/utils/exportCatalogToExcel';
 import { FileText, Globe, FileSpreadsheet, Loader, Check, ExternalLink, ShieldCheck, Warehouse, Sparkles } from '@/lib/icons';
-import { toast as hotToast } from 'react-hot-toast';
+import { gcpToast as hotToast } from '@/components/ui/primitives/GcpToaster';
 
 export default function UnifiedExportDrawer({
   isOpen,

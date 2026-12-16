@@ -13,7 +13,7 @@ import {
   startAfter,
   where,
   getCountFromServer,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
 
 import { useToast } from '../../../hooks/useToast';

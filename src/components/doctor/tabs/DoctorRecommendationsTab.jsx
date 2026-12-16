@@ -30,7 +30,7 @@ import {
   Check,
   ExternalLink
 } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import SpecialtyBlueprintCard from './SpecialtyBlueprintCard';
 import GcpKpiRow from '../ui/GcpKpiRow';
 import { getPrescriptionAtlasRecommendations } from '@/services/atlasRecommendationsEngine';

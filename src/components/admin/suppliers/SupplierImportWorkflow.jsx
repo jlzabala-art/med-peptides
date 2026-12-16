@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, CheckCircle, AlertCircle, X, ChevronRight, FileText, CheckSquare, Save } from '@/lib/icons';
 import { StatusChip } from '../../ui';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 import { normalizer } from '../../../lib/supplierImport/normalizer';
 import { createProduct, createVariant, getActiveProducts } from '../../../repositories/productRepository';

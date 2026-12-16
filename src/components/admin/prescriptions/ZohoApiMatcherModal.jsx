@@ -6,7 +6,7 @@ import {
   ChevronDown, ChevronUp, Search, CheckCircle2, ShieldCheck, Sparkles, Box, Edit3,
   Copy, ArrowRight
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import {
   matchPrescriptionApisAction,
   confirmApiZohoAssociationAction,

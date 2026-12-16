@@ -66,7 +66,7 @@ import { exportPrescriptionToXlsx } from '@/utils/exportPrescriptionToXlsx';
 import { triggerHaptic } from '@/utils/haptics';
 import { verifyPatientAccessKey } from '@/utils/prescriptionToken';
 import { notifyPrescriptionStatusUpdated } from '@/app/labels/utils/labelHelpers';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { subscribeToPrescriptionById } from '@/repositories/prescriptionRepository';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';

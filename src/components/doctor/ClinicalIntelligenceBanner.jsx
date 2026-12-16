@@ -22,7 +22,7 @@ import {
   SlidersHorizontal,
   RefreshCw
 } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { searchAlgolia } from '@/services/algoliaSearch';
 import EmptyState from '@/components/ui/EmptyState';
 

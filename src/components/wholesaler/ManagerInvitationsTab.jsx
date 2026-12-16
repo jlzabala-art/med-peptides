@@ -14,7 +14,7 @@ import DataModule from '../ui/DataModule';
 import MetricCard from '../ui/MetricCard';
 import StatusBadge from '../ui/StatusBadge';
 import { UserPlus, Mail, LinkIcon, CheckCircle2, Clock, Users, X } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 export default function ManagerInvitationsTab() {

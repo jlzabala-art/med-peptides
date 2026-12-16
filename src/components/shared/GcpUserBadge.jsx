@@ -17,7 +17,7 @@ import {
   FileText,
   Globe
 } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useAuth } from '@/context/AuthContext';
 import { triggerHaptic } from '@/utils/haptics';
 

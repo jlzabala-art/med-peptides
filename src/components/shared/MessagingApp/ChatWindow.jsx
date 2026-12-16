@@ -13,7 +13,7 @@ import RichMessageCard from './RichMessageCard';
 import ChatAIAssistant from './ChatAIAssistant';
 import './MessagingApp.css';
 import { Send, Paperclip, FileText, ImageIcon, LinkIcon, DollarSign, Sparkles, Calendar } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ChatWindow({ conversation, currentUserId, currentUserRole, onBack, onToggleContext }) {
   const [messages, setMessages] = useState([]);

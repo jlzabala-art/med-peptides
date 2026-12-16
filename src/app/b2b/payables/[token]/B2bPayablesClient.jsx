@@ -38,7 +38,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import PublicUnifiedFooter from '@/components/shared/PublicUnifiedFooter';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import GcpUserBadge from '@/components/shared/GcpUserBadge';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 import PayableBillMobileCard from '@/components/b2b/payables/PayableBillMobileCard';
 import BillExpandableDetail from '@/components/b2b/payables/BillExpandableDetail';

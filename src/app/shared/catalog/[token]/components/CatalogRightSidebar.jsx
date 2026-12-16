@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Target, Landmark, ShieldCheck, Check, X, RotateCcw, Sparkles, Filter, ChevronRight, Copy, Share2 } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import GoalIcon from '@/components/common/GoalIcon';
 
 const FDA_STATUS_CONFIG = [

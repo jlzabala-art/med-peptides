@@ -14,7 +14,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import StandardDrawer from '@/components/ui/StandardDrawer';
 
 export default function GenerateB2BShowcaseModal({

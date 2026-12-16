@@ -2,7 +2,7 @@
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, limit, doc, updateDoc, addDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, doc, updateDoc, addDoc } from '@/repositories/uiDataRepository';
 import { Search, Users, Plus, Archive, CheckCircle2, Trash2, FilePlus, UserPlus, ClipboardList, Activity, Mail, Wand2, ScanText, Download, RefreshCw } from 'lucide-react';
 import * as fb from '../../../firebase';
 const db = fb?.db;

@@ -22,7 +22,7 @@ import {
   Clock,
   Sparkles
 } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function AdminShopifyTab() {
   const [loading, setLoading] = useState(true);

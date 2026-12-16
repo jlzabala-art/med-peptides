@@ -54,7 +54,7 @@ import { logAction } from '../../../services/auditLogger';
 import { X, Save, Edit3, Settings, DollarSign, PackageOpen, Box, Building, ImageIcon, Shield, Share2, Trash2, Copy, Archive, Award, FileText, CheckCircle2, AlertTriangle, Sparkles, UploadCloud, Brain, Globe, Plus, Trash, Eye, Activity, Link, History, Check, RefreshCw, TrendingUp, ChevronDown, ChevronUp, ExternalLink, Info, AlertOctagon, HelpCircle, Search } from '@/lib/icons';
 
 import SupplierDetailDrawer from '../suppliers/SupplierDetailDrawer';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import AlgoliaCompetitorBadge from '../competitors/AlgoliaCompetitorBadge';
 import RelatedProductsCarousel from '../../shared/RelatedProductsCarousel';
 import NewProductTypeSelectorDrawer from './NewProductTypeSelectorDrawer';

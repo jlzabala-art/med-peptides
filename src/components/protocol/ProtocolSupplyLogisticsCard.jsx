@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Package, Box, Droplets, Copy, Check, ShieldCheck, Activity, Sparkles, Clock } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicSectionCard from '@/components/shared/public/PublicSectionCard';
 
 export default function ProtocolSupplyLogisticsCard({

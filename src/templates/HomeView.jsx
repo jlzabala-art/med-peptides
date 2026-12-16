@@ -12,6 +12,7 @@ import MoleculeParticles from '../components/MoleculeParticles';
 import useGuestPreferences from '../hooks/useGuestPreferences';
 import ClinicalFormatSwitcher from '../components/pricing/shared/ClinicalFormatSwitcher';
 import HomeQuickIntentStrip from '../components/home/HomeQuickIntentStrip';
+import HomePlatformCapabilities from '../components/home/HomePlatformCapabilities';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 
 /**
@@ -223,6 +224,7 @@ export default function HomeView({
             )}
           </React.Fragment>
         ))}
+        <HomePlatformCapabilities onOpenSearch={onOpenSearch} />
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { useSearchParams, usePathname } from 'next/navigation';
 import { Copy, Download, UploadCloud, Percent, ArrowUpRight, XCircle, Eye, BookOpen, Package, ClipboardList, ShoppingCart } from '@/lib/icons';
 import { doc, updateDoc, getDocs, collection } from 'firebase/firestore';
 import { db } from '../../../firebase';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../../services/NotificationService';
 
 import { useAuth } from '../../../context/AuthContext';

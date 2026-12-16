@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Lock, Sparkles, UserCheck, Stethoscope, ClipboardList, ArrowRight, Mail, Loader2 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * DoctorTeamAccessBanner

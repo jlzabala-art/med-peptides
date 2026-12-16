@@ -20,7 +20,7 @@ import {
 import CopyableId from '@/components/ui/CopyableId';
 import { formatDateDisplay } from './payablesFormat';
 import { searchAlgoliaProducts } from '@/services/algoliaSearch';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const PRESET_SUPPLIERS = [
   { id: 'supplier-bioblend', name: 'Bioblend Compounding Pharmacy', vendorNumber: 'VEN-BIOBLEND', country: 'AE' },

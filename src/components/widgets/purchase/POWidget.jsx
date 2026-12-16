@@ -21,7 +21,7 @@ import AppActionGroup from '../../ui/AppActionGroup';
 import InlineEditableCell from '../../ui/InlineEditableCell';
 import StatusBadge from '../../ui/StatusBadge';
 import notifier from '../../../services/NotificationService';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const STATUS_OPTIONS = ['open', 'sent', 'closed'];
 const STATUS_STYLE = {

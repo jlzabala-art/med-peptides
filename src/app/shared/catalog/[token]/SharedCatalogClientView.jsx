@@ -21,7 +21,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { sortVariantsAscending } from '@/utils/variantSorter';
 import {
   useSharedCatalogState,

@@ -18,7 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import CalendarContextDrawer from './CalendarContextDrawer';
 import CalendarFaqAccordion from './CalendarFaqAccordion';
 import ProductAutocomplete from '../shared/ProductAutocomplete';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // Detect mobile viewport
 const isMobile = () => typeof window !== 'undefined' && window.innerWidth < 768;

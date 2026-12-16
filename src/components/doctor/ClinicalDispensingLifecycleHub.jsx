@@ -9,7 +9,7 @@ import {
   orderBy,
   limit,
   onSnapshot
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db } from '@/firebase';
 import DataTable from '../ui/DataTable';
 import StatusBadge from '../ui/StatusBadge';

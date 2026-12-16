@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { StandardDrawer, TextField, Select, Button, Autocomplete, SearchableSelect, AccountManagerSelect, CountrySelect } from '../ui';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * UniversalFormDrawer

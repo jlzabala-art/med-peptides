@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { subscribeToPendingLabResults, markLabResultReviewed } from '../../../repositories/labResultsRepository';
 import { useAuth } from '../../../context/AuthContext';
 import { FlaskConical, Check, X, FileText } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function LabResultsInboxWidget() {
   const { user } = useAuth();

@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 
 import { ArrowLeft, Plus, X, Globe, Users, DollarSign, Shield, RefreshCw, Save, Archive } from '@/lib/icons';
 import { getDocByPath } from '../../../repositories/uiDataRepository';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function SelectedItemsVisibilityWorkflow({ selectedItemIds, onClearSelection }) {
   const router = useRouter();

@@ -1,7 +1,7 @@
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import { ArrowLeft, Archive, Trash2, EyeOff, CheckCircle2, Zap, Building2, FileText, Clock, User, MapPin, ChevronRight, Package, DollarSign } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 import { db, functions } from '../../../firebase';
 

@@ -25,7 +25,7 @@ import {
   Printer
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 // ── Multi-Tier Cache Layer (0ms Instant Load) ─────────────────────────────────
 const _PATIENT_RX_RAM_CACHE = new Map();

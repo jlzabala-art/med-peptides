@@ -52,7 +52,7 @@ import {
   getLocalizedTargetSystem
 } from '../../utils/productTranslations';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import ProductTraceabilityCard from './ProductTraceabilityCard';
 import InteractiveReconstitutionGuide from './InteractiveReconstitutionGuide';
 import PatientPeptideGuideView from './PatientPeptideGuideView';

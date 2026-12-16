@@ -25,7 +25,7 @@ import {
   Layers,
   Scissors
 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PageHeader from '@/components/ui/PageHeader';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import MetricCard from '@/components/ui/MetricCard';

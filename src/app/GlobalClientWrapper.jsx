@@ -13,7 +13,6 @@ import { useAtlasContext } from '../context/AtlasContextProvider';
 import { EntityInspectorProvider } from '../context/EntityInspectorContext';
 import { useUIStore } from '../stores/uiStore';
 import { usePathname, useRouter } from 'next/navigation';
-import { Toaster } from 'react-hot-toast';
 import { GcpToaster } from '../components/ui/primitives/GcpToaster';
 import AppErrorBoundary from '../components/AppErrorBoundary';
 import GoogleAnalyticsTracker from '../components/analytics/GoogleAnalyticsTracker';
@@ -165,7 +164,7 @@ function StorefrontShell({ children }) {
           />
         </Suspense>
       )}
-      <Toaster containerStyle={{ zIndex: 99999 }} />
+      <GcpToaster />
       <PWAInstallPrompt />
     </AppErrorBoundary>
   );
@@ -185,7 +184,7 @@ export default function GlobalClientWrapper({ children }) {
     return (
       <AppErrorBoundary>
         <GoogleAnalyticsTracker />
-        <Toaster containerStyle={{ zIndex: 99999 }} />
+        <GcpToaster />
         {children}
       </AppErrorBoundary>
     );
@@ -222,7 +221,6 @@ export default function GlobalClientWrapper({ children }) {
           <PdfPreviewProvider>
             <AppErrorBoundary>
               <GoogleAnalyticsTracker />
-              <Toaster containerStyle={{ zIndex: 99999 }} />
               {children}
               {!isPrivatePortalRoute && !hideBottomStickyBar && <GlobalBottomStickyBar />}
               <AtlasCopilotHost />

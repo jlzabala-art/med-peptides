@@ -13,7 +13,7 @@ import {
   Award
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { QRCodeSVG } from 'qrcode.react';
 
 /**

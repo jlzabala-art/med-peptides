@@ -1,6 +1,6 @@
 import React from 'react';
 import { Target, Activity, Clock, Layers, Package, Syringe, DollarSign, FlaskConical, AlertTriangle, Stethoscope, User, ShieldAlert, ThumbsUp, UserCheck, BrainCircuit, FileText, FileSpreadsheet, Copy, Eye, Share2 } from '@/lib/icons';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getProtocolDisplayName } from '../../../utils/protocolHelpers';
 import { resolveProtocolClinicalImage } from '../../../utils/clinicalImageResolver';
 

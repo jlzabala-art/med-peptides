@@ -15,7 +15,7 @@ import {
   Sparkles,
   ExternalLink
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import './ProtocolIncretinSafetyCard.css';
 
 export default function ProtocolIncretinSafetyCard({ protocol, lang = 'en' }) {

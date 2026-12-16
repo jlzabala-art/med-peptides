@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { X, Calculator, DollarSign, ArrowRight, RefreshCw, Copy, Check, Info } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * MarginSimulatorDrawer

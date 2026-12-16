@@ -15,7 +15,7 @@ import * as XLSX from 'xlsx';
 import { Card } from '../../ui';
 import { Upload, Loader2, Sparkles, CheckCircle, AlertTriangle } from '@/lib/icons';
 import DataTable from '../../ui/DataTable';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function SupplierPriceListUpdater() {
   const [isParsing, setIsParsing] = useState(false);

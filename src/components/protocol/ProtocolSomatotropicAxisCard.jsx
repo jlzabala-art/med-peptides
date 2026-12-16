@@ -15,7 +15,7 @@ import {
   FileText,
   AlertTriangle
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import SomatotropicCircadianCalculator from './SomatotropicCircadianCalculator';
 import './ProtocolSomatotropicAxisCard.css';
 

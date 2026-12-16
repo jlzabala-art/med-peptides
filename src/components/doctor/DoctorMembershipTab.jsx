@@ -18,7 +18,7 @@ import {
   Building,
   CheckCircle2
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { DoctorContext } from '../../templates/DoctorDashboard';
 import notifier from '../../services/NotificationService';
 import { DOCTOR_CAPABILITIES_MATRIX } from '@/data/doctorMembershipTiers';

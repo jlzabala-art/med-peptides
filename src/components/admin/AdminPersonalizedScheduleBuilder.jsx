@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Copy, Check, ExternalLink, FileText, Globe, MessageCircle, Sparkles } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 const SCHEDULE_TARGETS = [
   {

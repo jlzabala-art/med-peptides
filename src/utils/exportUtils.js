@@ -1,6 +1,6 @@
 
 import { exportToCSV as universalExportToCSV } from './universalExporter';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**
  * Universal CSV Export with Anti-Injection Sanitization & UTF-8 BOM.

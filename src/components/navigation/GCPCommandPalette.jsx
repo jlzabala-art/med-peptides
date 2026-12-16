@@ -21,7 +21,7 @@ import {
   Check,
   Pin
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import { trackSearchClick } from '@/services/algoliaInsights';
 import { triggerHaptic } from '../../utils/haptics';

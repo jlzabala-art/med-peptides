@@ -26,7 +26,7 @@ import {
   Info
 } from '@/lib/icons';
 import { getProductTechnicalDetails } from '@/data/productClinicalSpecsRegistry';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ProductSpecsMasterDetailDrawer({
   isOpen,

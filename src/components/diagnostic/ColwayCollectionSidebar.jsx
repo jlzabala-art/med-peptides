@@ -26,7 +26,7 @@ import {
   Building2,
   MessageSquare
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { triggerHaptic } from '../../utils/haptics';
 
 export default function ColwayCollectionSidebar({

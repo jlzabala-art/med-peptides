@@ -13,7 +13,7 @@ import { useAuth } from '../../../context/AuthContext';
 import StandardDrawer from '../../../components/ui/StandardDrawer';
 import AlgoliaProductPicker from '../../../components/admin/protocols/tabs/AlgoliaProductPicker';
 import ShareIntakeWhatsAppModal from '../../../components/shared/ShareIntakeWhatsAppModal';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../../services/NotificationService';
 import { useDrawer } from '../../../context/DrawerContext';
 import { usePrescriptionExtraction } from '../../../hooks/usePrescriptionExtraction';

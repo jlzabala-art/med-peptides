@@ -30,7 +30,7 @@ import {
   Snowflake
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { resolveVialSizeMg } from '@/utils/supplyMath';

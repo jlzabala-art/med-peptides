@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { FlaskConical, FileText, ArrowRight, Copy, Check, ShieldCheck } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicSectionCard from '@/components/shared/public/PublicSectionCard';
 
 export default function ProtocolCompoundsSection({ items = [], lang = 'en', hasVials = true, isColwayOrCosmetic = false }) {

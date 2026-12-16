@@ -23,7 +23,7 @@ import {
   CheckCircle2,
   Heart
 } from '@/lib/icons';
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicSectionCard from '@/components/shared/public/PublicSectionCard';
 import PublicSegmentedControl from '@/components/shared/public/PublicSegmentedControl';
 import ProductSectionFooterNav from '@/components/product/ProductSectionFooterNav';

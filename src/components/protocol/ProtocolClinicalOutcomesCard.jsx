@@ -7,7 +7,7 @@ import {
   CheckCircle2, Info, BookOpen, ChevronRight, Copy, Check 
 } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
-import toast from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function ProtocolClinicalOutcomesCard({ protocol, lang = 'en' }) {
   const data = protocol?.clinical_outcomes;

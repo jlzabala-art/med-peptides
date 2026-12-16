@@ -14,7 +14,7 @@ import DataTable from '../ui/DataTable';
 import AppActionGroup from '../ui/AppActionGroup';
 import EmptyState from '../ui/EmptyState';
 import Package from "lucide-react/dist/esm/icons/package";
-import { toast } from 'react-hot-toast';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 export default function BillForm({ bill, onClose }) {
   const [supplierName, setSupplierName] = useState(bill?.supplierName || '');
