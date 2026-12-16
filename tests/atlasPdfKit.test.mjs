@@ -22,9 +22,18 @@ test('AtlasPdfKit and pdf index exist and export declarative components', () => 
     'AtlasPdfTable',
     'AtlasPdfCallout',
     'AtlasClinicalBriefDocument',
+    'AtlasProductMonographDocument',
   ]) {
     assert.ok(kitSrc.includes(symbol), `Missing PDF kit component: ${symbol}`);
   }
+
+  const sheetRouteSrc = fs.readFileSync(
+    path.join(ROOT, 'src/app/api/product-sheet/[id]/route.js'),
+    'utf8'
+  );
+  assert.ok(sheetRouteSrc.includes('AtlasProductMonographDocument'));
+  assert.ok(sheetRouteSrc.includes('renderToBuffer'));
+  assert.equal(/pdf-lib/.test(sheetRouteSrc), false);
 });
 
 test('exportBlogBriefPdf uses declarative React-PDF without jsPDF', () => {

@@ -838,3 +838,76 @@ export function AtlasGeneticConsentDocument({
     </AtlasPdfDocument>
   );
 }
+
+/**
+ * Declarative Product Technical Monograph / Datasheet Document (`/api/product-sheet/[id]`)
+ */
+export function AtlasProductMonographDocument({
+  title = 'Clinical Monograph',
+  eyebrow = 'CLINICAL SPECIFICATION & OFFICIAL PRODUCT MONOGRAPH',
+  subtitle = '',
+  documentCode = '',
+  version = 'v2.4',
+  updatedAt = '',
+  badges = [],
+  identityCallout = [],
+  sections = [], // [{ title, calloutItems?, paragraphs?, bullets?, columns?, rows? }]
+  warningTitle = 'CLINICAL PRECAUTIONS & REGULATORY WARNINGS',
+  warningText = '',
+  publicUrl = '',
+}) {
+  return (
+    <AtlasPdfDocument
+      title={`${title} — Clinical Monograph`}
+      brandHeader="ATLAS HEALTH SERVICES  ·  CLINICAL SPECIFICATION"
+      documentCode={[documentCode, version].filter(Boolean).join(' · ')}
+      footerNote={`Atlas Health Services  ·  Monograph ${version}${updatedAt ? ` (${updatedAt})` : ''}  ·  For Authorized Medical Use Only`}
+    >
+      <AtlasPdfHeader
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={subtitle}
+        badges={badges}
+      />
+
+      {identityCallout.length > 0 && (
+        <AtlasPdfCallout title="Key Technical Specifications" items={identityCallout} />
+      )}
+
+      {sections.map((sec, idx) => (
+        <AtlasPdfSection key={idx} title={sec.title || `Section ${idx + 1}`}>
+          {Array.isArray(sec.calloutItems) && sec.calloutItems.length > 0 && (
+            <AtlasPdfCallout title={sec.calloutTitle || 'Clinical Summary'} items={sec.calloutItems} />
+          )}
+          {(sec.paragraphs || []).map((p, pIdx) => (
+            <Text key={pIdx} style={atlasPdfStyles.paragraph}>
+              {String(p)}
+            </Text>
+          ))}
+          {Array.isArray(sec.bullets) &&
+            sec.bullets.map((b, bIdx) => (
+              <View key={bIdx} style={atlasPdfStyles.bulletRow}>
+                <Text style={atlasPdfStyles.bulletDot}>•</Text>
+                <Text style={atlasPdfStyles.bulletText}>{String(b)}</Text>
+              </View>
+            ))}
+          {Array.isArray(sec.columns) && sec.columns.length > 0 && (
+            <AtlasPdfTable columns={sec.columns} rows={sec.rows || []} />
+          )}
+        </AtlasPdfSection>
+      ))}
+
+      {warningText ? (
+        <AtlasPdfCallout title={warningTitle} items={[warningText]} />
+      ) : null}
+
+      {publicUrl ? (
+        <AtlasPdfSection title="Digital Verification & Regulatory Notice" wrap={false}>
+          <Text style={atlasPdfStyles.paragraph}>
+            {`Authorized clinical specification intended exclusively for licensed healthcare practitioners. Verify live monograph & CoA status at: ${publicUrl}`}
+          </Text>
+        </AtlasPdfSection>
+      ) : null}
+    </AtlasPdfDocument>
+  );
+}

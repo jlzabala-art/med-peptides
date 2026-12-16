@@ -7,6 +7,7 @@ import {
   calculateReconstitution,
   recommendOptimalBacVolume,
   calculateProtocolProcurement,
+  getMatrixReconstitutionDisplay,
 } from '../src/components/product/monograph/monographCalculationEngine.js';
 import {
   getReconstitutionBaseline,
@@ -150,10 +151,18 @@ test('MONOGRAPH_I18N keeps EN/ES key parity and PeptideMonographWorkspace passes
 
   const wsPath = path.resolve(process.cwd(), 'src/components/product/monograph/PeptideMonographWorkspace.jsx');
   const wsSource = fs.readFileSync(wsPath, 'utf8');
-  for (const child of ['<PeptideMonographHeader', '<OverviewTab', '<ProtocolWorkspaceTab', '<PreparationTab', '<QualityBatchTab', '<ReferencesTab', '<PeptideMonographSidebar']) {
+  assert.ok(wsSource.includes('<AtlasLeftRailLayout'), 'PeptideMonographWorkspace must use AtlasLeftRailLayout');
+  for (const child of ['<PeptideMonographHeader', '<OverviewTab', '<ProtocolWorkspaceTab', '<PreparationTab', '<QualityBatchTab', '<ReferencesTab', '<MonographTabsNavigatorDrawer']) {
     const idx = wsSource.indexOf(child);
     assert.ok(idx !== -1, `Missing ${child} in PeptideMonographWorkspace`);
     const tagBlock = wsSource.slice(idx, wsSource.indexOf('/>', idx));
     assert.ok(tagBlock.includes('lang={lang}') || tagBlock.includes('lang='), `${child} must receive lang prop`);
   }
+});
+
+test('getMatrixReconstitutionDisplay keeps GLOW blend strictly within 3.0 mL physical vial capacity', () => {
+  const glowRecon = getMatrixReconstitutionDisplay('10 mg + 10 mg + 75 mg', 'GLOW');
+  assert.ok(Number(glowRecon.volume) <= 3.0, `Expected <= 3.0 mL, got ${glowRecon.volume} mL`);
+  assert.equal(glowRecon.volume, '3.0');
+  assert.equal(glowRecon.diluentDisplay, '3.0 mL BAC Water');
 });

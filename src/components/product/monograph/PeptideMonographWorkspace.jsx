@@ -3,9 +3,8 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PeptideMonographHeader from './PeptideMonographHeader';
-import PeptideMonographTabs from './PeptideMonographTabs';
-import PeptideMonographTopStrip from './PeptideMonographTopStrip';
-import PeptideMonographSidebar from './PeptideMonographSidebar';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import MonographTabsNavigatorDrawer from './MonographTabsNavigatorDrawer';
 import OverviewTab from './OverviewTab';
 import ProtocolWorkspaceTab from './ProtocolWorkspaceTab';
@@ -16,7 +15,9 @@ import ClinicalSynergySection from '../ClinicalSynergySection';
 import CoaModal from '../CoaModal';
 import MonographPreviewModal from '../MonographPreviewModal';
 import { triggerHaptic } from '@/utils/haptics';
-import { LayoutTemplate, FlaskConical, Droplet, ShieldCheck, BookOpen, Sparkles, ChevronDown, ChevronUp } from '@/lib/icons';
+import { classifyProductDomain } from '@/utils/productNormalizer';
+import { getMonographStrings } from '@/utils/monographTranslations';
+import { LayoutTemplate, FlaskConical, Droplet, ShieldCheck, BookOpen, Sparkles, ChevronDown, ChevronUp, Printer } from '@/lib/icons';
 import './monographWorkspace.css';
 
 /**
@@ -51,9 +52,26 @@ export default function PeptideMonographWorkspace({
   versionInfo,
   labelQueryString,
   onFormatChange,
-  onSelectVariant
+  onSelectVariant,
+  onOpenShare = null,
+  onOpenInquiry = null,
+  pricingUrl = null,
 }) {
   const searchParams = useSearchParams();
+  const tM = getMonographStrings(lang);
+  const { isDiagnostic } = classifyProductDomain(product, { slug, activeFormat });
+  const cleanSlug = slug || product.slug || 'product';
+  const isTeletestHtma = cleanSlug.includes('htma') || cleanSlug.includes('mineralograma');
+  const isBloodo = cleanSlug.includes('bloodo') || cleanSlug.includes('nad') || cleanSlug.includes('cortisol') || cleanSlug.includes('hba1c');
+  const rawStrength = selectedStrength?.name || selectedStrength?.id || (typeof selectedStrength === 'string' ? selectedStrength : '');
+  const strengthLabel = rawStrength || 'Standard Formulation';
+  const formatLabel = activeFormat?.name || activeFormat?.id || product.presentation || 'Lyophilized SubQ Vial';
+  const purityText = isDiagnostic
+    ? (isTeletestHtma ? 'ISO 17025 (ICP-MS/MS)' : 'ISO 15189 · CE-IVD')
+    : (product.purity || '≥99.0% (RP-HPLC)');
+  const assayStandardText = isDiagnostic
+    ? (isTeletestHtma ? 'ICP-MS / ISO 17025' : isBloodo ? 'UHPLC-MS/MS' : 'ISO 15189 / 17025')
+    : 'RP-HPLC / MS';
 
   const VALID_TABS = ['overview', 'protocols', 'preparation', 'quality', 'references', 'synergy'];
   const initialTab = searchParams?.get('tab')?.toLowerCase();
@@ -69,14 +87,10 @@ export default function PeptideMonographWorkspace({
   }, [searchParams]);
 
   // DOM Refs for mobile accordions to auto-scroll into view when opened
-  const moduleRefs = {
-    overview: React.useRef(null),
-    protocols: React.useRef(null),
-    preparation: React.useRef(null),
-    quality: React.useRef(null),
-    references: React.useRef(null),
-    synergy: React.useRef(null)
-  };
+  const moduleNodesRef = React.useRef({});
+  const setModuleRef = React.useCallback((id) => (el) => {
+    moduleNodesRef.current[id] = el;
+  }, []);
 
   // Modals state
   const [isCoaModalOpen, setIsCoaModalOpen] = useState(false);
@@ -103,7 +117,7 @@ export default function PeptideMonographWorkspace({
     // Only scroll accordion on mobile viewports (<1024px); desktop behaves as an independent navigation track
     if (tabId && typeof window !== 'undefined' && window.innerWidth < 1024) {
       setTimeout(() => {
-        const el = moduleRefs[tabId]?.current;
+        const el = moduleNodesRef.current[tabId];
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -111,15 +125,15 @@ export default function PeptideMonographWorkspace({
     }
   };
 
-  // Synchronize bottom floating bar (Tabs 1/5) with active tab
+  // Synchronize bottom floating bar (Sections 1/6..6/6) with active tab
   React.useEffect(() => {
-    const tabOrder = ['overview', 'protocols', 'preparation', 'quality', 'references'];
+    const tabOrder = ['overview', 'protocols', 'preparation', 'quality', 'references', 'synergy'];
     const activeIndex = tabOrder.indexOf(activeTab);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datasheet-toc-progress', {
         detail: {
           currentProgress: activeIndex >= 0 ? activeIndex + 1 : 1,
-          totalSections: 5,
+          totalSections: 6,
           hasToc: true
         }
       }));
@@ -158,7 +172,7 @@ export default function PeptideMonographWorkspace({
         onFormatChange={onFormatChange}
         onOpenPreviewModal={() => setIsPreviewModalOpen(true)}
         onOpenCoaModal={() => setIsCoaModalOpen(true)}
-        onOpenShare={() => {
+        onOpenShare={onOpenShare || (() => {
           const shareTargetUrl = dynamicPublicUrl || (typeof window !== 'undefined' ? window.location.href : '');
           if (navigator.share) {
             navigator.share({
@@ -168,12 +182,64 @@ export default function PeptideMonographWorkspace({
           } else {
             setIsPreviewModalOpen(true);
           }
-        }}
+        })}
       />
 
-      {/* ── DESKTOP LAYOUT (≥1024px): Google Cloud Console Right-Inspector Grid ── */}
-      <div className="pds-desktop-tabs-wrapper">
-        <div className="pds-monograph-desktop-grid">
+      {/* ── DESKTOP LAYOUT (≥1024px): Unified Always-Left 4-Zone GCP Rail (Rule #75 & #76) ── */}
+      <div className="pds-desktop-tabs-wrapper" style={{ maxWidth: '1320px', margin: '0.5rem auto 3rem', padding: '0 1.25rem', boxSizing: 'border-box' }}>
+        <AtlasLeftRailLayout
+          title={product.canonicalName || product.name || cleanSlug}
+          status="active"
+          statusLabel="Verified"
+          entityId={effectiveBatch}
+          navTitle={`${tM.sectionsNavLbl} (6)`}
+          navItems={[
+            { id: 'overview', label: tM.tabOverview, icon: LayoutTemplate },
+            { id: 'protocols', label: tM.tabProtocols, icon: FlaskConical, badge: associatedProtocols?.length || 3 },
+            { id: 'preparation', label: tM.tabPreparation, icon: Droplet },
+            { id: 'quality', label: tM.tabQuality, icon: ShieldCheck },
+            { id: 'references', label: tM.tabReferences, icon: BookOpen },
+            { id: 'synergy', label: tM.tabSynergy, icon: Sparkles },
+          ]}
+          activeNavId={activeTab}
+          onSelectNav={handleTabChange}
+          propertiesTitle={tM.unitSpecsLbl}
+          properties={[
+            { label: tM.strengthFormatLbl, value: isDiagnostic ? formatLabel : `${strengthLabel} · ${formatLabel}` },
+            { label: tM.batchRecordLbl, value: effectiveBatch, copyable: true },
+            { label: tM.verifiedPurityLbl, value: purityText },
+            { label: tM.assayStandardLbl, value: assayStandardText },
+          ]}
+          links={pricingUrl ? [{ label: lang === 'es' ? 'Ver Tarifa Oficial ↗' : 'View Official Pricing ↗', href: pricingUrl }] : []}
+          secondaryActions={[
+            {
+              label: tM.viewCoaBtn,
+              icon: ShieldCheck,
+              onClick: () => {
+                triggerHaptic('light');
+                setIsCoaModalOpen(true);
+              },
+            },
+            {
+              label: tM.printLabelBtn,
+              icon: Printer,
+              onClick: () => {
+                triggerHaptic('light');
+                setIsPreviewModalOpen(true);
+              },
+            },
+          ]}
+          extraRailContent={
+            <div style={{ padding: '0.5rem 0.75rem' }}>
+              <SidebarBlogLink
+                topic={product?.name}
+                hints={[product?.category, product?.slug, ...(Array.isArray(product?.tags) ? product.tags : [])]}
+              />
+            </div>
+          }
+          storageKey="atlas_monograph_left_rail_v1"
+          showMobilePill={false}
+        >
           <div className="pds-monograph-task-area">
             {activeTab === 'overview' && (
               <OverviewTab
@@ -242,34 +308,14 @@ export default function PeptideMonographWorkspace({
               />
             )}
           </div>
-
-          <div className="pds-monograph-sidebar-sticky">
-            <PeptideMonographSidebar
-              activeTab={activeTab}
-              onTabChange={handleTabChange}
-              protocolCount={associatedProtocols?.length || 3}
-              product={product}
-              slug={slug}
-              lang={lang}
-              effectiveBatch={effectiveBatch}
-              selectedStrength={selectedStrength}
-              activeFormat={activeFormat}
-              supplierName={supplierName}
-              dynamicPublicUrl={dynamicPublicUrl}
-              onOpenCoaModal={() => setIsCoaModalOpen(true)}
-              onOpenPreviewModal={(tab) => {
-                setIsPreviewModalOpen(true);
-              }}
-            />
-          </div>
-        </div>
+        </AtlasLeftRailLayout>
       </div>
 
       {/* ── MOBILE LAYOUT (<1024px): Master Clinical Accordion (ZERO HORIZONTAL SCROLL) ── */}
       <div className="pds-mobile-accordion-wrapper">
         <div className="pds-mobile-accordion-stack">
           {/* Section 1: Overview */}
-          <div ref={moduleRefs.overview} className={`pds-mobile-accordion-item ${activeTab === 'overview' ? 'is-open' : 'is-closed'}`}>
+          <div ref={setModuleRef('overview')} className={`pds-mobile-accordion-item ${activeTab === 'overview' ? 'is-open' : 'is-closed'}`}>
             <div
               className="pds-mobile-accordion-header"
               onClick={() => {
@@ -335,7 +381,7 @@ export default function PeptideMonographWorkspace({
           </div>
 
           {/* Section 2: Protocols */}
-          <div ref={moduleRefs.protocols} className={`pds-mobile-accordion-item ${activeTab === 'protocols' ? 'is-open' : 'is-closed'}`}>
+          <div ref={setModuleRef('protocols')} className={`pds-mobile-accordion-item ${activeTab === 'protocols' ? 'is-open' : 'is-closed'}`}>
             <div
               className="pds-mobile-accordion-header"
               onClick={() => {
@@ -408,7 +454,7 @@ export default function PeptideMonographWorkspace({
           </div>
 
           {/* Section 3: Preparation & Administration */}
-          <div ref={moduleRefs.preparation} className={`pds-mobile-accordion-item ${activeTab === 'preparation' ? 'is-open' : 'is-closed'}`}>
+          <div ref={setModuleRef('preparation')} className={`pds-mobile-accordion-item ${activeTab === 'preparation' ? 'is-open' : 'is-closed'}`}>
             <div
               className="pds-mobile-accordion-header"
               onClick={() => {
@@ -476,7 +522,7 @@ export default function PeptideMonographWorkspace({
           </div>
 
           {/* Section 4: Quality & Batch */}
-          <div ref={moduleRefs.quality} className={`pds-mobile-accordion-item ${activeTab === 'quality' ? 'is-open' : 'is-closed'}`}>
+          <div ref={setModuleRef('quality')} className={`pds-mobile-accordion-item ${activeTab === 'quality' ? 'is-open' : 'is-closed'}`}>
             <div
               className="pds-mobile-accordion-header"
               onClick={() => {
@@ -539,7 +585,7 @@ export default function PeptideMonographWorkspace({
           </div>
 
           {/* Section 5: References */}
-          <div ref={moduleRefs.references} className={`pds-mobile-accordion-item ${activeTab === 'references' ? 'is-open' : 'is-closed'}`}>
+          <div ref={setModuleRef('references')} className={`pds-mobile-accordion-item ${activeTab === 'references' ? 'is-open' : 'is-closed'}`}>
             <div
               className="pds-mobile-accordion-header"
               onClick={() => {
@@ -596,7 +642,7 @@ export default function PeptideMonographWorkspace({
           </div>
 
           {/* Section 6: Clinical Synergy */}
-          <div ref={moduleRefs.synergy} className={`pds-mobile-accordion-item ${activeTab === 'synergy' ? 'is-open' : 'is-closed'}`}>
+          <div ref={setModuleRef('synergy')} className={`pds-mobile-accordion-item ${activeTab === 'synergy' ? 'is-open' : 'is-closed'}`}>
             <div
               className="pds-mobile-accordion-header"
               onClick={() => {
@@ -661,6 +707,7 @@ export default function PeptideMonographWorkspace({
         activeTab={activeTab}
         onSelectTab={handleTabChange}
         protocolCount={associatedProtocols?.length || 3}
+        lang={lang}
       />
 
       {/* ── Institutional Modals ── */}

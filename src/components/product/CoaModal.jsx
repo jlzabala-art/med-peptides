@@ -1,9 +1,18 @@
 "use client";
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { generateCoaData } from '@/services/coaGeneratorService';
-import { ShieldCheck, FileText, Printer, X, CheckCircle2 } from '@/lib/icons';
+import { ShieldCheck, FileText, Printer, CheckCircle2 } from '@/lib/icons';
 import DataTable from '@/components/ui/DataTable';
+import StatusBadge from '@/components/ui/StatusBadge';
+import {
+  GcpDialog,
+  GcpDialogContent,
+  GcpDialogHeader,
+  GcpDialogTitle,
+  GcpDialogDescription,
+  GcpDialogBody,
+} from '@/components/ui/primitives';
 
 /**
  * CoaModal
@@ -12,16 +21,6 @@ import DataTable from '@/components/ui/DataTable';
  * Fully responsive on Mobile and Laptop with clean Vanilla CSS / print styles.
  */
 export default function CoaModal({ product, variant, isOpen, onClose }) {
-  // Close on Escape key
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   const coa = generateCoaData(product, variant);
@@ -44,138 +43,68 @@ export default function CoaModal({ product, variant, isOpen, onClose }) {
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 100000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        padding: '12px',
-        overflowY: 'auto'
-      }}
-      onClick={onClose}
-      data-print-modal="true"
-    >
-      {/* Modal Container */}
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          maxWidth: '820px',
-          maxHeight: '92vh',
-          backgroundColor: '#ffffff',
-          color: '#0f172a',
-          borderRadius: '16px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)',
-          overflow: 'hidden',
-          border: '1px solid #cbd5e1',
-          display: 'flex',
-          flexDirection: 'column',
-          margin: 'auto'
-        }}
-        onClick={(e) => e.stopPropagation()}
+    <GcpDialog open={isOpen} onOpenChange={(open) => !open && onClose?.()}>
+      <GcpDialogContent
+        size="lg"
+        data-print-modal="true"
+        style={{ maxWidth: '840px', maxHeight: '92vh', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
       >
-        {/* Modal Action Bar (Hidden on print) */}
-        <div
+        <GcpDialogHeader
+          data-print-hide="true"
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '12px 20px',
             backgroundColor: '#003666',
             color: '#ffffff',
             borderBottom: '1px solid rgba(255, 255, 255, 0.15)',
-            flexShrink: 0
+            padding: '12px 48px 12px 20px',
+            alignItems: 'center',
           }}
-          data-print-hide="true"
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <FileText size={18} color="#38bdf8" />
-            <span style={{ fontWeight: 800, fontSize: '0.90rem', letterSpacing: '0.02em' }}>
-              Certificate of Analysis (COA) Preview
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {coa.coaPdfUrl && (
-              <a
-                href={coa.coaPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                  color: '#ffffff',
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  border: '1px solid rgba(255, 255, 255, 0.28)',
-                  textDecoration: 'none',
-                  cursor: 'pointer'
-                }}
-                title="Open Original Lab Certificate of Analysis PDF"
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <FileText size={18} color="#38bdf8" />
+              <div>
+                <GcpDialogTitle style={{ color: '#ffffff', fontSize: '0.92rem', fontWeight: 700, margin: 0 }}>
+                  Certificate of Analysis (COA) Preview
+                </GcpDialogTitle>
+                <GcpDialogDescription style={{ color: '#cbd5e1', fontSize: '0.72rem', margin: 0 }}>
+                  {coa.productName} · Lot {coa.lotNumber}
+                </GcpDialogDescription>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {coa.coaPdfUrl && (
+                <a
+                  href={coa.coaPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gcp-btn-secondary"
+                  style={{ padding: '5px 10px', fontSize: '0.76rem', textDecoration: 'none', width: 'auto' }}
+                  title="Open Original Lab Certificate of Analysis PDF"
+                >
+                  <FileText size={14} />
+                  <span>Original Lab PDF ↗</span>
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="gcp-btn-secondary"
+                style={{ padding: '5px 12px', fontSize: '0.76rem', width: 'auto' }}
               >
-                <FileText size={14} />
-                <span>Original Lab PDF ↗</span>
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={handlePrint}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                backgroundColor: '#0d9488',
-                color: '#ffffff',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                border: 'none',
-                cursor: 'pointer',
-                transition: 'background-color 0.15s'
-              }}
-            >
-              <Printer size={14} />
-              <span>Print / Save PDF</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '6px',
-                borderRadius: '8px',
-                backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                color: '#cbd5e1',
-                border: 'none',
-                cursor: 'pointer'
-              }}
-              title="Close Modal"
-            >
-              <X size={18} />
-            </button>
+                <Printer size={14} />
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </GcpDialogHeader>
 
-        {/* Printable Document Body */}
-        <div
+        <GcpDialogBody
           id="printable-coa-document"
           style={{
             padding: '24px',
             overflowY: 'auto',
             fontSize: '12px',
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           }}
           data-print-body="true"
         >
@@ -271,9 +200,7 @@ export default function CoaModal({ product, variant, isOpen, onClose }) {
                   align: 'right',
                   width: '18%',
                   render: (val) => (
-                    <span style={{ padding: '2px 8px', borderRadius: '4px', fontSize: '9px', fontWeight: 900, backgroundColor: '#dcfce7', color: '#166534', border: '1px solid #86efac' }}>
-                      {val}
-                    </span>
+                    <StatusBadge status="active" customLabel={val} />
                   ),
                 },
               ]}
@@ -333,8 +260,8 @@ export default function CoaModal({ product, variant, isOpen, onClose }) {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </GcpDialogBody>
+      </GcpDialogContent>
+    </GcpDialog>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { Copy, Check, Printer, Share2, ShieldCheck, FileText, FlaskConical, ExternalLink, QrCode, X, Microscope } from '@/lib/icons';
-import { QRCodeSVG } from 'qrcode.react';
+import { Copy, Check, Printer, Share2, ShieldCheck, FileText, FlaskConical, ExternalLink, QrCode, Microscope } from '@/lib/icons';
 import { triggerHaptic } from '@/utils/haptics';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
@@ -10,6 +9,7 @@ import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getFdaPeptideStatus } from '@/data/fdaPeptidesRegistry';
 import { getMonographStrings } from '@/utils/monographTranslations';
 import StatusBadge from '@/components/ui/StatusBadge';
+import CopyableId from '@/components/ui/CopyableId';
 
 /**
  * PeptideMonographHeader
@@ -36,7 +36,6 @@ export default function PeptideMonographHeader({
   dynamicPublicUrl = null
 }) {
   const [copied, setCopied] = useState(false);
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
   // Clean primary and generic names to prevent duplicate printing like "PT-141 (Bremelanotide) Bremelanotide"
   const rawName = product.canonicalName || product.name || 'Peptide';
@@ -256,67 +255,42 @@ export default function PeptideMonographHeader({
             )}
           </div>
 
-          {/* GCP Console Action Toolbar (Golden Rule #9 & #45 Standard) */}
+          {/* GCP Console Action Toolbar (Golden Rule #40, #57 & #64: Monochromatic Secondary Actions) */}
           <div className="pds-header-actions-row" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            {/* Status verification pill (GCP status standard) */}
+            {/* Status verification pill -> opens unified Global QR Modal */}
             <button
               type="button"
+              className="gcp-btn-secondary"
               onClick={() => {
                 triggerHaptic('light');
-                setIsQrModalOpen(true);
+                const resolvedUrl = dynamicPublicUrl || (typeof window !== 'undefined' ? window.location.href : `https://www.atlashealth-services.com/p/${slug}`);
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('open-global-qr-modal', {
+                    detail: {
+                      url: resolvedUrl,
+                      title: `${primaryName} — ${tM.verifiedBatch}`,
+                      subtitle: `Batch: ${batchCode} • ${verifiedPurity}`,
+                    },
+                  }));
+                }
               }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                height: '30px',
-                padding: '0 10px',
-                borderRadius: '6px',
-                background: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                color: '#166534',
-                fontSize: '0.74rem',
-                fontWeight: 650,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              title="Click to inspect digital monograph integrity & QR code"
+              style={{ height: '32px', padding: '0 10px', fontSize: '0.75rem', width: 'auto' }}
+              title="Inspect digital monograph verification & QR code"
             >
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#16a34a' }} />
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
               <span>{tM.verifiedBatch}</span>
-              <QrCode size={12} color="#166534" style={{ marginLeft: '2px', opacity: 0.8 }} />
+              <QrCode size={13} style={{ flexShrink: 0 }} />
             </button>
 
             {onOpenPreviewModal && (
               <button
                 type="button"
+                className="gcp-btn-secondary"
                 onClick={onOpenPreviewModal}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  height: '30px',
-                  padding: '0 10px',
-                  borderRadius: '6px',
-                  background: '#ffffff',
-                  border: '1px solid #dadce0',
-                  color: '#3c4043',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#f8fafc';
-                  e.currentTarget.style.borderColor = '#bdc1c6';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#ffffff';
-                  e.currentTarget.style.borderColor = '#dadce0';
-                }}
-                title="Print or export PDF monograph"
+                style={{ height: '32px', padding: '0 10px', fontSize: '0.75rem', width: 'auto' }}
+                title="Preview or export PDF monograph"
               >
-                <Printer size={13} color="#5f6368" />
+                <Printer size={13} style={{ flexShrink: 0 }} />
                 <span>{tM.pdfMonograph}</span>
               </button>
             )}
@@ -324,33 +298,12 @@ export default function PeptideMonographHeader({
             {onOpenShare && (
               <button
                 type="button"
+                className="gcp-btn-secondary"
                 onClick={onOpenShare}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  height: '30px',
-                  padding: '0 10px',
-                  borderRadius: '6px',
-                  background: '#ffffff',
-                  border: '1px solid #dadce0',
-                  color: '#3c4043',
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#f8fafc';
-                  e.currentTarget.style.borderColor = '#bdc1c6';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#ffffff';
-                  e.currentTarget.style.borderColor = '#dadce0';
-                }}
+                style={{ height: '32px', padding: '0 10px', fontSize: '0.75rem', width: 'auto' }}
                 title="Share link & QR code"
               >
-                <Share2 size={13} color="#5f6368" />
+                <Share2 size={13} style={{ flexShrink: 0 }} />
                 <span>{tM.share}</span>
               </button>
             )}
@@ -554,119 +507,6 @@ export default function PeptideMonographHeader({
           )}
         </div>
       </div>
-
-      {/* Institutional QR Verification Modal */}
-      {isQrModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 100,
-            background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem'
-          }}
-          onClick={() => setIsQrModalOpen(false)}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '12px',
-              padding: '1.5rem',
-              maxWidth: '380px',
-              width: '100%',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2)',
-              position: 'relative',
-              textAlign: 'center'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setIsQrModalOpen(false)}
-              style={{
-                position: 'absolute',
-                top: '12px',
-                right: '12px',
-                background: '#f1f5f9',
-                border: 'none',
-                borderRadius: '50%',
-                width: '28px',
-                height: '28px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer'
-              }}
-            >
-              <X size={16} />
-            </button>
-
-            <div style={{ display: 'inline-flex', padding: '10px', background: '#eff6ff', borderRadius: '50%', marginBottom: '12px' }}>
-              <ShieldCheck size={28} color="#003666" />
-            </div>
-
-            <h3 style={{ margin: '0 0 4px 0', fontSize: '1.05rem', color: '#003666', fontWeight: 800 }}>
-              Live Clinical Certificate
-            </h3>
-            <p style={{ margin: '0 0 16px 0', fontSize: '0.76rem', color: '#64748b', lineHeight: 1.4 }}>
-              Scan with any mobile camera to verify analytical purity, batch compliance, and clinical monograph documentation.
-            </p>
-
-            <div style={{
-              display: 'inline-flex',
-              padding: '14px',
-              background: '#ffffff',
-              border: '2px solid #e2e8f0',
-              borderRadius: '10px',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.05)',
-              marginBottom: '14px'
-            }}>
-              <QRCodeSVG
-                value={typeof window !== 'undefined' ? `${window.location.origin}/p/${slug}` : `https://www.atlashealth-services.com/p/${slug}`}
-                size={160}
-                level="M"
-                includeMargin={false}
-              />
-            </div>
-
-            <div style={{
-              background: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '6px',
-              padding: '8px 10px',
-              fontSize: '0.74rem',
-              color: '#334155',
-              fontFamily: 'monospace',
-              marginBottom: '12px',
-              wordBreak: 'break-all'
-            }}>
-              Batch: {batchCode} • Purity: {verifiedPurity}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopySpec}
-              style={{
-                width: '100%',
-                padding: '8px 14px',
-                borderRadius: '6px',
-                background: '#003666',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '0.80rem',
-                cursor: 'pointer'
-              }}
-            >
-              Copy Verification Details
-            </button>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

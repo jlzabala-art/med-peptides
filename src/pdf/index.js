@@ -15,6 +15,7 @@ export {
   AtlasPatientWelcomeDocument,
   AtlasGenericReportDocument,
   AtlasGeneticConsentDocument,
+  AtlasProductMonographDocument,
 } from './AtlasPdfKit';
 
 export {

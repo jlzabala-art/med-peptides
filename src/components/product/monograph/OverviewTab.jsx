@@ -3,11 +3,14 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowRight, ArrowUpRight, Target, ShieldCheck, Activity, Clock, Syringe, Info, Sparkles, FlaskConical, Microscope } from '@/lib/icons';
 import DataTable from '@/components/ui/DataTable';
+import StatusBadge from '@/components/ui/StatusBadge';
+import MetadataStrip from '@/components/shared/public/MetadataStrip';
 import { STANDARD_PRESENTATIONS } from './monographCalculationEngine';
 import { getFdaPeptideStatus } from '@/data/fdaPeptidesRegistry';
 import { triggerHaptic } from '@/utils/haptics';
 import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getMonographStrings } from '@/utils/monographTranslations';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 
 /**
  * OverviewTab
@@ -69,37 +72,20 @@ function PresentationStrengthCard({ row, onRowClick }) {
 
         <div>
           {row.isCurrentlyActive ? (
-            <span style={{
-              background: '#ecfdf5',
-              color: '#065f46',
-              border: '1px solid #a7f3d0',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              fontSize: '0.68rem',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '3px'
-            }}>
-              Active ✓
-            </span>
+            <StatusBadge status="active" customLabel="Active ✓" />
           ) : (
             <button
               type="button"
+              className="gcp-btn-secondary"
               onClick={(e) => {
                 e.stopPropagation();
                 if (onRowClick) onRowClick(row);
               }}
               style={{
-                background: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                color: '#475569',
                 padding: '3px 8px',
-                borderRadius: '4px',
                 fontSize: '0.68rem',
-                fontWeight: 700,
-                cursor: 'pointer'
+                minHeight: '26px',
+                width: 'auto',
               }}
             >
               Set Active
@@ -167,11 +153,19 @@ export default function OverviewTab({
   onSelectVariant,
   onNavigateToProtocols
 }) {
-  const currentLang = lang || (typeof window !== 'undefined' ? (new URLSearchParams(window?.location?.search || '').get('lang') || localStorage.getItem('atlas_portal_lang')) : 'en') || 'en';
+  const { lang: syncedLang } = useSyncedLanguage();
+  const currentLang = lang || syncedLang || 'en';
   const isEs = String(currentLang).toLowerCase().startsWith('es');
   const tM = getMonographStrings(currentLang);
   const resolvedSlug = slug || product.slug || product.canonicalName || product.id || 'pt-141';
   const isPt141 = (product.slug || product.canonicalName || product.name || '').toLowerCase().includes('pt-141') || (product.slug || '').toLowerCase().includes('pt141');
+  const isBlendProduct = Boolean(
+    product?.isBlend ||
+    String(product?.name || product?.canonicalName || '').includes('/') ||
+    String(product?.name || product?.canonicalName || '').includes('+') ||
+    resolvedSlug.includes('glow') ||
+    resolvedSlug.includes('klow')
+  );
 
   // Determine dominant format & diagnostic classification via centralized normalizer
   const { isDiagnostic, isSpray, isSublingual, isPen } = classifyProductDomain(product, {
@@ -232,6 +226,16 @@ export default function OverviewTab({
   const fdaRefProduct = rawRef && String(rawRef).trim().length > 0 ? String(rawRef).trim() : null;
 
   // Note: product.category is intentionally excluded — it stores type ('peptide'), not a clinical indication.
+  const goalLabels = Array.isArray(product.goals) && product.goals.length > 0
+    ? product.goals.map((g) => String(g).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())).join(' · ')
+    : null;
+  const rawIndication =
+    (isEs && (product.objective_es || product.primaryIndication_es || product.targetSystem_es)) ||
+    product.primaryIndication ||
+    product.indication ||
+    product.objective ||
+    goalLabels ||
+    product.clinicalCategory;
   const defaultIndication = isTeletestHtma
     ? '33 Toxic Heavy Metals, Nutritional Trace Minerals & 10 Critical Metabolic Ratios'
     : isBloodoNad
@@ -240,7 +244,9 @@ export default function OverviewTab({
           ? (product.primaryIndication || product.indication || 'Targeted Multi-Omic & Metabolic Biomarker Profiling')
           : isPt141
             ? (isEs ? 'Trastorno del Deseo Sexual Hipoactivo (TDSH) y Disfunción Eréctil No Vascular' : 'Hypoactive Sexual Desire Disorder (HSDD) & Non-vascular Erectile Dysfunction')
-            : ((isEs && (product.objective_es || product.primaryIndication_es || product.targetSystem_es)) || product.primaryIndication || product.indication || product.objective || product.targetSystem || product.clinicalCategory || (isEs ? 'Optimización Fisiológica y Celular Dirigida' : 'Targeted Physiological & Cellular Optimization')));
+            : (rawIndication && rawIndication !== targetReceptor
+                ? rawIndication
+                : (isEs ? 'Optimización Fisiológica y Celular Dirigida' : 'Targeted Physiological & Cellular Optimization')));
 
   const defaultRoute = isTeletestHtma
     ? 'Proximal Scalp Hair (0.25 g, root cut, untreated/unbleached)'
@@ -269,13 +275,23 @@ export default function OverviewTab({
   if (product.pharmacokinetics?.steady_state) structuredPkParts.push(`${isEs ? 'Estado estacionario' : 'Steady-state'}: ${product.pharmacokinetics.steady_state}`);
   const structuredPkSummary = structuredPkParts.length > 0 ? structuredPkParts.join(' · ') : null;
 
+  const pkFallback = isBlendProduct
+    ? tM.blendPkFallback
+    : (isEs ? 'Consultar monografía farmacocinética en la pestaña Referencias' : 'Refer to peer-reviewed pharmacokinetic monograph under References');
+
   const defaultPk = isTeletestHtma
     ? 'Analytical Precision: ICP-MS/MS (ISO 17025 Accredited) · Turnaround: 7–10 Business Days'
     : (isDiagnostic
         ? (isBloodoNad ? 'Analytical Precision: UHPLC-MS/MS (CV ≤ 6.6% CE-IVD) · Turnaround: 3–5 Business Days' : 'Analytical Precision: ISO 15189 / 17025 Accredited · Turnaround: 5–7 Business Days')
         : isPt141
           ? 'Tmax: 45–60 min • Terminal t½: ~2.7 hours • On-demand duration: 8–12 hours'
-          : ((isEs && product.pharmacokineticsSummary_es) || product.pharmacokineticsSummary || structuredPkSummary || (isEs ? 'Consultar monografía farmacocinética en la pestaña Referencias' : 'Refer to peer-reviewed pharmacokinetic monograph under References')));
+          : ((isEs && product.pharmacokineticsSummary_es) || product.pharmacokineticsSummary || structuredPkSummary || pkFallback));
+
+  const dosingFallback = isBlendProduct
+    ? tM.blendDosingFallback
+    : (isSpray
+        ? (isEs ? 'Administración matutina diaria o pauta dividida según criterio médico' : 'Daily morning administration or split protocol as directed by physician')
+        : (isEs ? 'Seguir protocolo clínico médico y pauta de titulación' : 'Follow physician clinical protocol and titration guidelines'));
 
   const defaultDosing = isTeletestHtma
     ? 'Collect 0.25 g proximal scalp hair (first 3 cm from scalp); avoid medicated shampoos for 48h prior'
@@ -283,14 +299,16 @@ export default function OverviewTab({
         ? 'Collect early morning fasting specimen (8–12h water only) prior to therapeutic interventions'
         : isPt141
           ? (isEs ? 'Administrar al menos 45 minutos antes de la actividad (máx. 1 dosis/24h, máx. 8/mes)' : 'Administer at least 45 minutes prior to anticipated activity (max 1 dose/24h, max 8 doses/month)')
-          : ((isEs && (product.clinicalDosingWindow_es || product.missedDoseRule_es)) || product.clinicalDosingWindow || product.missedDoseRule || (isSpray ? (isEs ? 'Administración matutina diaria o pauta dividida según criterio médico' : 'Daily morning administration or split protocol as directed by physician') : (isEs ? 'Seguir protocolo clínico médico y pauta de titulación' : 'Follow physician clinical protocol and titration guidelines'))));
+          : ((isEs && (product.clinicalDosingWindow_es || product.missedDoseRule_es)) || product.clinicalDosingWindow || product.missedDoseRule || dosingFallback));
 
   const clinicalConsiderations = [
-    {
-      label: isDiagnostic ? 'Diagnostic Target / Biomarkers' : tM.primaryIndicationLbl,
-      value: defaultIndication,
-      icon: Target
-    },
+    ...(defaultIndication !== targetReceptor
+      ? [{
+          label: isDiagnostic ? 'Diagnostic Target / Biomarkers' : tM.primaryIndicationLbl,
+          value: defaultIndication,
+          icon: Target
+        }]
+      : []),
     {
       label: isDiagnostic ? 'Specimen Collection Matrix' : tM.adminRouteLbl,
       value: defaultRoute,
@@ -430,61 +448,28 @@ export default function OverviewTab({
       {
         header: 'Strength',
         field: 'strengthMg',
-        width: '20%',
+        width: '28%',
         render: (row) => {
           const val = String(row.strengthMg || '');
           const displayDose = val.toLowerCase().includes('mg') || val.toLowerCase().includes('mcg') || val.toLowerCase().includes('g') ? val : `${val} mg`;
           return (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontWeight: 850, color: '#003666', fontFamily: 'monospace', fontSize: '0.90rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontWeight: 750, color: '#003666', fontFamily: 'monospace', fontSize: '0.84rem', whiteSpace: 'normal', wordBreak: 'break-word' }}>
                 {displayDose}
               </span>
               {row.isCurrentlyActive ? (
-                <span style={{
-                  background: '#ecfdf5',
-                  color: '#065f46',
-                  border: '1px solid #a7f3d0',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  fontSize: '0.62rem',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '3px'
-                }}>
-                  Active ✓
-                </span>
+                <StatusBadge status="active" customLabel={tM.activeBadge} />
               ) : (
                 <button
                   type="button"
+                  className="gcp-btn-secondary"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleRowClick(row);
                   }}
-                  style={{
-                    background: '#f8fafc',
-                    border: '1px solid #cbd5e1',
-                    color: '#475569',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    fontSize: '0.62rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#003666';
-                    e.currentTarget.style.color = '#ffffff';
-                    e.currentTarget.style.borderColor = '#003666';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = '#f8fafc';
-                    e.currentTarget.style.color = '#475569';
-                    e.currentTarget.style.borderColor = '#cbd5e1';
-                  }}
+                  style={{ padding: '2px 8px', fontSize: '0.68rem', minHeight: '24px', width: 'auto' }}
                 >
-                  Set Active
+                  {tM.setActiveBtn}
                 </button>
               )}
             </div>
@@ -494,13 +479,13 @@ export default function OverviewTab({
       {
         header: 'Format',
         field: 'format',
-        width: '20%',
+        width: '16%',
         render: (row) => <span style={{ color: '#475569', fontWeight: 600 }}>{row.format}</span>
       },
       {
         header: 'Vehicle / Diluent',
         field: 'recommendedDiluent',
-        width: '24%',
+        width: '20%',
         render: (row) => <span style={{ color: '#0284c7', fontWeight: 700 }}>{row.recommendedDiluent}</span>
       },
       {
@@ -716,43 +701,19 @@ export default function OverviewTab({
           </span>
         </div>
 
-        <div className="pds-clinical-identity-grid">
-          <div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-              {tM.genericNameLbl}
-            </div>
-            <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-              {genericName}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-              {tM.targetReceptorLbl}
-            </div>
-            <div style={{ fontSize: '0.92rem', fontWeight: 750, color: '#0284c7' }}>
-              {targetReceptor}
-            </div>
-          </div>
-
-          {fdaRefProduct && (
-            <div style={{ gridColumn: '1 / -1' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>
-                {tM.fdaRefFormulationLbl}
-              </div>
-              <div style={{
-                fontSize: '0.82rem',
-                fontWeight: 700,
-                color: '#1e40af',
-                background: '#eff6ff',
-                padding: '6px 10px',
-                borderRadius: '6px',
-                border: '1px solid #bfdbfe'
-              }}>
-                {fdaRefProduct}
-              </div>
-            </div>
-          )}
+        <div style={{ marginBottom: '0.85rem' }}>
+          <MetadataStrip
+            minItemWidth="210px"
+            items={[
+              ...(genericName && genericName !== (product.canonicalName || product.name)
+                ? [{ label: tM.genericNameLbl, value: genericName }]
+                : []),
+              { label: tM.targetReceptorLbl, value: targetReceptor },
+              ...(product.casNumber || product.cas ? [{ label: tM.casNumber, value: product.casNumber || product.cas, copyable: true, mono: true }] : []),
+              ...(product.molecularWeight ? [{ label: tM.molecularMass, value: String(product.molecularWeight).includes('Da') ? product.molecularWeight : `${product.molecularWeight} Da`, mono: true }] : []),
+              ...(fdaRefProduct ? [{ label: tM.fdaRefFormulationLbl, value: fdaRefProduct }] : []),
+            ]}
+          />
         </div>
 
         <div>
@@ -866,7 +827,7 @@ export default function OverviewTab({
                   boxShadow: formatFilter === 'all' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none'
                 }}
               >
-                All Formats ({clinicalPresentationData.length})
+                {tM.allFormatsLbl} ({clinicalPresentationData.length})
               </button>
               {clinicalAvailableFormats.map(fmt => {
                 const fId = fmt.id;
@@ -970,33 +931,29 @@ export default function OverviewTab({
               </div>
               <div>
                 <div style={{ fontSize: '0.80rem', fontWeight: 700, color: '#0f172a' }}>
-                  {currentLang === 'es' ? 'Materia Prima Grado Farmacéutico (Bulk API)' : 'Pharmaceutical-Grade Bulk API & Raw Material'}
+                  {tM.bulkApiTitle}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
-                  {currentLang === 'es'
-                    ? 'Disponible en lotes de 10g a 1kg con CoA analítico completo para Farmacias Formuladoras y CDMOs.'
-                    : 'Available in 10g to 1kg batches with complete analytical CoA and DMF dossier for Compounding Pharmacies & CDMOs.'}
+                  {tM.bulkApiSub}
                 </div>
               </div>
             </div>
 
             <a
               href={`/raw/${resolvedSlug}`}
+              className="gcp-btn-secondary"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
                 padding: '6px 14px',
-                background: '#003666',
-                color: '#ffffff',
-                borderRadius: '6px',
-                fontSize: '0.74rem',
-                fontWeight: 700,
+                fontSize: '0.76rem',
                 textDecoration: 'none',
-                transition: 'background 0.15s ease'
+                width: 'auto',
+                whiteSpace: 'nowrap',
               }}
             >
-              <span>{currentLang === 'es' ? 'Ver Monografía API' : 'View API Monograph'}</span>
+              <span>{tM.viewApiMonograph}</span>
               <ArrowUpRight size={13} />
             </a>
           </div>
@@ -1168,21 +1125,16 @@ export default function OverviewTab({
 
           <button
             type="button"
+            className="gcp-btn-secondary"
             onClick={onNavigateToProtocols}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
-              background: '#003666',
-              color: '#ffffff',
-              border: 'none',
-              padding: '8px 18px',
-              borderRadius: '6px',
+              padding: '8px 16px',
               fontSize: '0.82rem',
-              fontWeight: 750,
-              cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(0, 54, 102, 0.2)',
-              transition: 'all 0.15s ease'
+              width: 'auto',
+              whiteSpace: 'nowrap',
             }}
           >
             <span>{isDiagnostic ? 'Explore Diagnostic Protocols' : tM.exploreProtocolsBtn}</span>

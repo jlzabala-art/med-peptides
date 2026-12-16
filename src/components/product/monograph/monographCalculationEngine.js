@@ -10,6 +10,11 @@
  *   Syringe Visualizer, Procurement Matrix, and Treatment Review.
  */
 
+import {
+  getReconstitutionBaseline,
+  parseMgFromPresentation,
+} from '../../../utils/reconstitutionBaseline.js';
+
 export const STANDARD_PRESENTATIONS = Object.freeze([
   { strengthMg: 5, format: 'Lyophilized vial', recommendedBacMl: 1.0, concentrationMgMl: 5.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '1.0 mL BAC Water', concText: '5.0 mg/mL' },
   { strengthMg: 10, format: 'Lyophilized vial', recommendedBacMl: 2.0, concentrationMgMl: 5.0, maxVialVolumeMl: 3.0, route: 'Subcutaneous', diluentText: '2.0 mL BAC Water', concText: '5.0 mg/mL' },
@@ -395,5 +400,31 @@ export function calculateProtocolProcurement({
     expectedUnusedMg,
     procurementSummary,
     reasoningText: `${weeks}-week protocol at ${freq} doses/week (${totalAdministrations} total administrations × ${dose} mg) requires ${totalApiRequiredMg} mg of API. Dispensed as ${procurementSummary} (${totalProvidedApiMg} mg total supply${expectedUnusedMg > 0 ? `, ${expectedUnusedMg} mg buffer` : ', zero wastage'}) respecting USP <797> 28-day multi-dose sterility.`
+  };
+}
+
+/**
+ * Authoritative vial reconstitution matrix display helper for product overview tables.
+ * Respects physical 3.0 mL vial capacity for standard vials (< 100 mg) and multi-peptide blends.
+ */
+export function getMatrixReconstitutionDisplay(strengthName, productName = '') {
+  const mg = parseMgFromPresentation(strengthName);
+  if (!mg || !Number.isFinite(mg) || mg <= 0) {
+    return { volume: '2.0', concentration: '5.0', concDisplay: '5.0 mg/mL', diluentDisplay: '2.0 mL BAC Water' };
+  }
+  const strLower = String(strengthName || '').toLowerCase();
+  const prodLower = String(productName || '').toLowerCase();
+  const isBlend =
+    strLower.includes('+') ||
+    strLower.includes('|') ||
+    strLower.includes('/') ||
+    prodLower.includes('glow') ||
+    prodLower.includes('klow');
+  const base = getReconstitutionBaseline(mg, isBlend);
+  return {
+    volume: base.baseBac.toFixed(1),
+    concentration: base.concMgMl.toFixed(1),
+    concDisplay: base.conc,
+    diluentDisplay: base.diluent,
   };
 }

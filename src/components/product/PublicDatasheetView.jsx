@@ -119,6 +119,8 @@ import { useRouter } from 'next/navigation';
 import { formatCommercialSupplierName } from '@/utils/supplierCommercialNames';
 import { resolveProductPricingUrl } from '@/lib/products/productTypeResolver';
 import { useHidePricing } from '@/context/PricingVisibilityContext';
+import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { getMatrixReconstitutionDisplay } from './monograph/monographCalculationEngine';
 
 export default function PublicDatasheetView({
   product,
@@ -136,32 +138,23 @@ export default function PublicDatasheetView({
   collectionName = '',
   collectionHref = ''
 }) {
-  const [lang, setLang] = useState(() => {
+  const workspace = usePublicWorkspace();
+  const [localLang, setLocalLang] = useState(() => {
     if (initialLang && SUPPORTED_LANGUAGES.some(l => l.code === initialLang)) {
       return initialLang;
     }
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('atlas_portal_lang') || localStorage.getItem('atlas_catalog_lang');
-      if (stored && SUPPORTED_LANGUAGES.some(l => l.code === stored)) {
-        return stored;
-      }
-    }
-    return 'en';
+    return workspace?.lang || 'en';
   });
-  const [currency, setCurrency] = useState(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const sp = new URLSearchParams(window.location.search);
-        const urlCur = (sp.get('cur') || sp.get('currency') || '').toUpperCase();
-        if (['EUR', 'USD', 'AED'].includes(urlCur)) return urlCur;
-        const storedCur = (localStorage.getItem('atlas_portal_currency') || '').toUpperCase();
-        if (['EUR', 'USD', 'AED'].includes(storedCur)) return storedCur;
-      } catch {
-        // ignore storage access errors
-      }
-    }
-    return 'EUR';
-  });
+  const lang = SUPPORTED_LANGUAGES.some(l => l.code === workspace?.lang) ? workspace.lang : localLang;
+  const setLang = useCallback((nextLang) => {
+    setLocalLang(nextLang);
+    workspace?.setLang?.(nextLang);
+  }, [workspace]);
+
+  const currency = workspace?.currency || 'EUR';
+  const setCurrency = useCallback((nextCur) => {
+    workspace?.setCurrency?.(nextCur);
+  }, [workspace]);
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
@@ -373,38 +366,29 @@ export default function PublicDatasheetView({
     return [];
   }, [product]);
 
-  // Sync language with URL param, initialLang param, or localStorage preference
+  // Sync language with URL param, initialLang param, or global workspace language events
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlLang = urlParams.get('lang');
-      if (urlLang && SUPPORTED_LANGUAGES.some(l => l.code === urlLang)) {
-        setLang(urlLang);
-        return;
-      }
-      if (initialLang && SUPPORTED_LANGUAGES.some(l => l.code === initialLang)) {
-        setLang(initialLang);
-        localStorage.setItem('atlas_portal_lang', initialLang);
-        return;
-      }
-      const stored = localStorage.getItem('atlas_portal_lang') || localStorage.getItem('atlas_catalog_lang');
-      if (stored && SUPPORTED_LANGUAGES.some(l => l.code === stored)) {
-        setLang(stored);
-      }
-
-      const handleGlobalLang = (e) => {
-        const nextLang = typeof e?.detail === 'string' ? e.detail : e?.detail?.lang;
-        if (nextLang && SUPPORTED_LANGUAGES.some(l => l.code === nextLang)) {
-          setLang(nextLang);
-        }
-      };
-      window.addEventListener('atlas_lang_change', handleGlobalLang);
-      window.addEventListener('atlas-language-changed', handleGlobalLang);
-      return () => {
-        window.removeEventListener('atlas_lang_change', handleGlobalLang);
-        window.removeEventListener('atlas-language-changed', handleGlobalLang);
-      };
+    if (typeof window === 'undefined') return undefined;
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlLang = urlParams.get('lang');
+    if (urlLang && SUPPORTED_LANGUAGES.some(l => l.code === urlLang) && urlLang !== lang) {
+      setLang(urlLang);
+    } else if (initialLang && SUPPORTED_LANGUAGES.some(l => l.code === initialLang) && initialLang !== lang) {
+      setLang(initialLang);
     }
+
+    const handleGlobalLang = (e) => {
+      const nextLang = typeof e?.detail === 'string' ? e.detail : e?.detail?.lang;
+      if (nextLang && SUPPORTED_LANGUAGES.some(l => l.code === nextLang)) {
+        setLocalLang(nextLang);
+      }
+    };
+    window.addEventListener('atlas_lang_change', handleGlobalLang);
+    window.addEventListener('atlas-language-changed', handleGlobalLang);
+    return () => {
+      window.removeEventListener('atlas_lang_change', handleGlobalLang);
+      window.removeEventListener('atlas-language-changed', handleGlobalLang);
+    };
   }, [initialLang]);
 
   const t = getTranslations(lang);
@@ -993,47 +977,8 @@ export default function PublicDatasheetView({
    * Volume MUST increase proportionally with dose to avoid
    * hyper-concentrated solutions that are painful to inject.
    */
-  const getReconstitutionVolume = (strengthName) => {
-    const mg = parseNum(strengthName);
-    if (mg <= 0 || isNaN(mg)) return { volume: '2.0', concentration: '5.0' };
-
-    let volumeNum;
-    const strLower = String(strengthName || '').toLowerCase();
-    const isBlendStrength = strLower.includes('+')
-      || strLower.includes('|')
-      || strLower.includes('/')
-      || String(name || '').toLowerCase().includes('klow')
-      || String(name || '').toLowerCase().includes('glow');
-
-    if (isBlendStrength) {
-      // Multi-peptide blends: scale proportionally, min 2.0 mL
-      const rawVol = mg / 10.0;
-      volumeNum = Math.max(2.0, Math.round(rawVol * 2) / 2);
-    } else if (mg <= 2) {
-      volumeNum = 1.0;  // → 2.0 mg/mL — precise low-dose titration
-    } else if (mg <= 5) {
-      volumeNum = 2.0;  // → 2.5 mg/mL
-    } else if (mg <= 10) {
-      volumeNum = 2.0;  // → 5.0 mg/mL — standard clinical concentration
-    } else if (mg <= 15) {
-      volumeNum = 3.0;  // → 5.0 mg/mL
-    } else if (mg <= 20) {
-      volumeNum = 3.0;  // → 6.7 mg/mL
-    } else if (mg <= 30) {
-      volumeNum = 4.0;  // → 7.5 mg/mL
-    } else if (mg <= 40) {
-      volumeNum = 5.0;  // → 8.0 mg/mL
-    } else if (mg <= 50) {
-      volumeNum = 5.0;  // → 10.0 mg/mL
-    } else {
-      // 60mg+: scale to keep ≤10 mg/mL, rounded to nearest 0.5 mL
-      volumeNum = Math.max(5.0, Math.round((mg / 10.0) * 2) / 2);
-    }
-
-    const volume = volumeNum.toFixed(1);
-    const concentration = (mg / volumeNum).toFixed(1);
-    return { volume, concentration };
-  };
+  // Authoritative reconstitution baseline from monographCalculationEngine (<= 3.0 mL vial capacity)
+  const getReconstitutionVolume = (strengthName) => getMatrixReconstitutionDisplay(strengthName, name);
 
   const sortedStrengths = useMemo(() => {
     const seen = new Set();
@@ -1501,7 +1446,8 @@ export default function PublicDatasheetView({
         .replace(/-LOT-/gi, '-MED-')
         .replace(/^RP-LOT-/gi, 'RP-MED-')
         .replace(/^AS-LOT-/gi, 'AS-MED-')
-        .replace(/^LOT-/gi, 'MED-');
+        .replace(/^LOT-/gi, 'MED-')
+        .replace(/--+/g, '-');
     }
     const currentDose = selectedStrength?.name || selectedStrengthId || '10 mg';
     const currentSupplier = (activeSupplierId && activeSupplierId !== 'all') ? activeSupplierId : (supplierName || 'supplier-lotusland');
@@ -1509,7 +1455,7 @@ export default function PublicDatasheetView({
       slug: slug || product?.slug,
       dose: currentDose,
       supplier: currentSupplier
-    });
+    }).replace(/--+/g, '-');
   }, [initialBatch, slug, product?.slug, selectedStrength?.name, selectedStrengthId, activeSupplierId, supplierName]);
 
   // Guaranteed fallback to 'overview' if activeSection is not in current tocSections
@@ -1582,7 +1528,7 @@ export default function PublicDatasheetView({
         atlasAiLabel: 'Atlas AI',
         showSections: true,
         sectionsLabel: lang === 'es' ? 'Secciones' : 'Sections',
-        sectionsCount: isPeptideCompound ? 5 : tocSections.length,
+        sectionsCount: isPeptideCompound ? 6 : tocSections.length,
         onOpenSections: () => {
           if (typeof window !== 'undefined') {
             window.dispatchEvent(
@@ -2314,7 +2260,7 @@ export default function PublicDatasheetView({
                 href={hidePricing ? `/p/${encodeURIComponent(slug)}?view=patient&from=blog` : `/p/${encodeURIComponent(slug)}?view=patient`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="gcp-btn-primary"
+                className="gcp-btn-secondary"
                 style={{ fontSize: '0.72rem', padding: '5px 10px', textDecoration: 'none', whiteSpace: 'nowrap', width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
                 <span>{lang === 'es' ? 'Ver Guía Paciente' : 'Open Patient Guide'}</span>
@@ -2346,6 +2292,9 @@ export default function PublicDatasheetView({
           labelQueryString={labelQueryString}
           onFormatChange={handleSelectFormat}
           onSelectVariant={handleSelectVariant}
+          onOpenShare={() => setIsShareDrawerOpen(true)}
+          onOpenInquiry={handleOpenInquiry}
+          pricingUrl={pricingUrl}
         />
       ) : (
         <PublicPageShell>
