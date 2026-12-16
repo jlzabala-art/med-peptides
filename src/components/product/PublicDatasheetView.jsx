@@ -3541,6 +3541,7 @@ export default function PublicDatasheetView({
         onClose={() => setIsCoaModalOpen(false)}
         product={product}
         variant={selectedStrength}
+        effectiveBatch={effectiveBatchCode}
       />
 
       {/* Context-Aware Inquiry Drawer: Dedicated Visa Questionnaire for Corporate, Clinical Drawer for Peptides */}

@@ -20,10 +20,10 @@ import {
  * Institutional Certificate of Analysis (COA) Viewer & Printable Document.
  * Fully responsive on Mobile and Laptop with clean Vanilla CSS / print styles.
  */
-export default function CoaModal({ product, variant, isOpen, onClose }) {
+export default function CoaModal({ product, variant, effectiveBatch = null, isOpen, onClose }) {
   if (!isOpen) return null;
 
-  const coa = generateCoaData(product, variant);
+  const coa = generateCoaData(product, variant, { effectiveBatch });
 
   // Dynamic file title for browser "Save as PDF" / Print dialog
   const sanitize = (s) => String(s || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_');
@@ -52,21 +52,21 @@ export default function CoaModal({ product, variant, isOpen, onClose }) {
         <GcpDialogHeader
           data-print-hide="true"
           style={{
-            backgroundColor: '#003666',
-            color: '#ffffff',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.15)',
+            backgroundColor: '#f8fafc',
+            color: '#0f172a',
+            borderBottom: '1px solid #dadce0',
             padding: '12px 48px 12px 20px',
             alignItems: 'center',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', width: '100%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <FileText size={18} color="#38bdf8" />
+              <FileText size={18} color="#003666" />
               <div>
-                <GcpDialogTitle style={{ color: '#ffffff', fontSize: '0.92rem', fontWeight: 700, margin: 0 }}>
+                <GcpDialogTitle style={{ color: '#0f172a', fontSize: '0.92rem', fontWeight: 700, margin: 0 }}>
                   Certificate of Analysis (COA) Preview
                 </GcpDialogTitle>
-                <GcpDialogDescription style={{ color: '#cbd5e1', fontSize: '0.72rem', margin: 0 }}>
+                <GcpDialogDescription style={{ color: '#475569', fontSize: '0.72rem', margin: 0 }}>
                   {coa.productName} · Lot {coa.lotNumber}
                 </GcpDialogDescription>
               </div>
@@ -236,7 +236,7 @@ export default function CoaModal({ product, variant, isOpen, onClose }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
               <div style={{ textAlign: 'right' }}>
                 <span style={{ fontWeight: 800, fontSize: '11px', color: '#003666', display: 'block', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  {product?.supplierName || product?.supplier || 'Atlas Pharmaceutical Biotech'}
+                  {coa.qaIssuer || coa.company || 'ISO/IEC 17025 Analytical Testing Laboratory'}
                 </span>
                 <span style={{ fontWeight: 700, fontSize: '11px', color: '#0f172a', display: 'block' }}>
                   {coa.qaTitle}

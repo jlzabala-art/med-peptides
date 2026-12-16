@@ -6,6 +6,7 @@
  */
 
 import { adminDb } from '@/lib/firebaseAdmin';
+import { matchProtocolForProduct } from '@/lib/products/blendProtocolMatcher';
 
 export const protocolRepositoryServer = {
   /**
@@ -26,7 +27,12 @@ export const protocolRepositoryServer = {
       if (!snap || snap.empty) return [];
 
       const matched = [];
-      const pIdLower = String(productId || '').toLowerCase().trim();
+      const productRefObj = {
+        id: productId || '',
+        slug: productSlug || '',
+        canonicalName: productName || '',
+        name: productName || '',
+      };
       const pSlugLower = String(productSlug || '').toLowerCase().trim();
       const pNameLower = String(productName || '').toLowerCase().trim();
 
@@ -39,50 +45,9 @@ export const protocolRepositoryServer = {
               ? data.phase_blueprints
               : [];
 
-        const allItems = [
-          ...(Array.isArray(data.bom) ? data.bom : []),
-          ...(Array.isArray(data.items) ? data.items : []),
-          ...(Array.isArray(data.products) ? data.products : []),
-          ...(Array.isArray(data.peptides) ? data.peptides : []),
-          ...(Array.isArray(data.compounds) ? data.compounds : []),
-          ...rawPhases.flatMap((ph) => [
-            ...(ph.compounds || []),
-            ...(ph.drugs || []),
-            ...(ph.drugs_used || []),
-            ...(ph.items || []),
-            ...(ph.products || []),
-          ]),
-        ];
-
-        const hasItemMatch = allItems.some((it) => {
-          const itId = String(it.productId || it.product_id || it.id || '').toLowerCase();
-          const itSlug = String(it.slug || it.product_slug || '').toLowerCase();
-          const itName = String(
-            it.product_name || it.product_title || it.name || it.title || it.canonicalName || ''
-          ).toLowerCase();
-          return (
-            (itId && (itId === pIdLower || itId.includes(pSlugLower) || pSlugLower.includes(itId))) ||
-            (itSlug && (itSlug === pSlugLower || pSlugLower.includes(itSlug))) ||
-            (itName && (itName.includes(pNameLower) || pNameLower.includes(itName)))
-          );
-        });
-
         const protoNameLower = String(data.name || data.title || '').toLowerCase();
-        const protoDescLower = String(
-          data.overview_summary ||
-            data.summary ||
-            data.description ||
-            data.clinicalRationale ||
-            data.metadata?.description ||
-            ''
-        ).toLowerCase();
-        const protoSlugLower = String(data.protocol_slug || data.slug || '').toLowerCase();
 
-        const hasTextMatch =
-          (pSlugLower && (protoNameLower.includes(pSlugLower) || protoSlugLower.includes(pSlugLower) || protoDescLower.includes(pSlugLower))) ||
-          (pNameLower && protoNameLower.includes(pNameLower));
-
-        if (hasItemMatch || hasTextMatch) {
+        if (matchProtocolForProduct({ ...data, id: doc.id, phases: rawPhases }, productRefObj)) {
           let clinicalScore = 0;
           if (data.isFlagship || data.featured) clinicalScore += 60;
           if (protoNameLower.includes(pNameLower) || protoNameLower.includes(pSlugLower)) clinicalScore += 35;

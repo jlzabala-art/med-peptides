@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PeptideMonographHeader from './PeptideMonographHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
 import MonographTabsNavigatorDrawer from './MonographTabsNavigatorDrawer';
+import { matchProtocolForProduct } from '@/lib/products/blendProtocolMatcher';
 import OverviewTab from './OverviewTab';
 import ProtocolWorkspaceTab from './ProtocolWorkspaceTab';
 import PreparationTab from './PreparationTab';
@@ -88,6 +89,17 @@ export default function PeptideMonographWorkspace({
 
   // DOM Refs for mobile accordions to auto-scroll into view when opened
   const moduleNodesRef = React.useRef({});
+
+  const purifiedProtocols = useMemo(() => {
+    if (!Array.isArray(associatedProtocols) || associatedProtocols.length === 0) return [];
+    const targetProduct = {
+      id: product?.id || slug,
+      slug: product?.slug || slug,
+      canonicalName: product?.canonicalName || product?.name || slug,
+      name: product?.name || product?.canonicalName || slug,
+    };
+    return associatedProtocols.filter((p) => matchProtocolForProduct(p, targetProduct));
+  }, [associatedProtocols, product, slug]);
   const setModuleRef = React.useCallback((id) => (el) => {
     moduleNodesRef.current[id] = el;
   }, []);
@@ -195,7 +207,7 @@ export default function PeptideMonographWorkspace({
           navTitle={`${tM.sectionsNavLbl} (6)`}
           navItems={[
             { id: 'overview', label: tM.tabOverview, icon: LayoutTemplate },
-            { id: 'protocols', label: tM.tabProtocols, icon: FlaskConical, badge: associatedProtocols?.length || 3 },
+            { id: 'protocols', label: tM.tabProtocols, icon: FlaskConical, badge: purifiedProtocols.length || 2 },
             { id: 'preparation', label: tM.tabPreparation, icon: Droplet },
             { id: 'quality', label: tM.tabQuality, icon: ShieldCheck },
             { id: 'references', label: tM.tabReferences, icon: BookOpen },
@@ -260,7 +272,7 @@ export default function PeptideMonographWorkspace({
               <ProtocolWorkspaceTab
                 product={product}
                 lang={lang}
-                associatedProtocols={associatedProtocols}
+                associatedProtocols={purifiedProtocols}
                 activeFormat={activeFormat}
                 selectedStrength={selectedStrength}
                 availableFormats={availableFormats}
@@ -412,7 +424,7 @@ export default function PeptideMonographWorkspace({
                       Module 2
                     </span>
                     <span style={{ fontSize: '0.64rem', fontWeight: 800, background: '#e0f2fe', color: '#0369a1', padding: '1px 6px', borderRadius: '10px' }}>
-                      {associatedProtocols?.length || 3} available
+                      {purifiedProtocols.length || 2} available
                     </span>
                   </div>
                   <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'protocols' ? '#003666' : '#1e293b' }}>
@@ -440,7 +452,7 @@ export default function PeptideMonographWorkspace({
                 <ProtocolWorkspaceTab
                   product={product}
                   lang={lang}
-                  associatedProtocols={associatedProtocols}
+                  associatedProtocols={purifiedProtocols}
                   activeFormat={activeFormat}
                   selectedStrength={selectedStrength}
                   availableFormats={availableFormats}
@@ -706,13 +718,15 @@ export default function PeptideMonographWorkspace({
         onClose={() => setIsTabsDrawerOpen(false)}
         activeTab={activeTab}
         onSelectTab={handleTabChange}
-        protocolCount={associatedProtocols?.length || 3}
+        protocolCount={purifiedProtocols.length || 2}
         lang={lang}
       />
 
       {/* ── Institutional Modals ── */}
       <CoaModal
         product={product}
+        variant={selectedStrength}
+        effectiveBatch={effectiveBatch}
         isOpen={isCoaModalOpen}
         onClose={() => setIsCoaModalOpen(false)}
       />

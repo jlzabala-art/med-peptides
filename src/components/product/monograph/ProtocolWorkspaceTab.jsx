@@ -38,6 +38,7 @@ import { calculateReconstitution, calculateProtocolProcurement } from './monogra
 import { matchClinicalBenchmark, CLINICAL_BENCHMARKS } from '@/utils/clinicalDosingEngine';
 import PrecisionSyringeVisualizer from './PrecisionSyringeVisualizer';
 import { resolvePeptideMonographProfile, parsePresentationStrength } from '@/lib/products/peptideMonographAdapter';
+import { matchProtocolForProduct } from '@/lib/products/blendProtocolMatcher';
 
 /**
  * Built-in canonical protocol definitions for PT-141 & Peptide compounds
@@ -512,7 +513,14 @@ export default function ProtocolWorkspaceTab({
   // Normalize protocols list: strictly filter by presentation format and map into canonical structure
   const availableProtocols = useMemo(() => {
     const list = Array.isArray(associatedProtocols) && associatedProtocols.length > 0
-      ? associatedProtocols
+      ? associatedProtocols.filter((p) =>
+          matchProtocolForProduct(p, {
+            id: product?.id,
+            slug: product?.slug,
+            canonicalName: product?.canonicalName || canonicalName,
+            name: product?.name || canonicalName,
+          })
+        )
       : [];
 
     // Filter list according to the active presentation
@@ -602,7 +610,7 @@ export default function ProtocolWorkspaceTab({
       }
       return 0;
     });
-  }, [associatedProtocols, canonicalName, currentFormat, isNasal, isPen, isVial]);
+  }, [associatedProtocols, canonicalName, currentFormat, isNasal, isPen, isVial, product?.id, product?.slug, product?.canonicalName, product?.name]);
 
   // ── Selected Protocol State ──
   const [selectedProtocolId, setSelectedProtocolId] = useState(

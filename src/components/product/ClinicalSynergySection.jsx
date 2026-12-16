@@ -106,11 +106,41 @@ export default function ClinicalSynergySection({
               </div>
             </div>
 
-            {/* Center: Clinical Rationale */}
-            <div style={{ flex: '2 1 320px', minWidth: '240px' }}>
+            {/* Center: Clinical Rationale + Posology & Safety */}
+            <div style={{ flex: '2 1 320px', minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <p style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.55, margin: 0 }}>
                 {rec.clinicalRationale}
               </p>
+              {(rec.posology || rec.safetyNote) && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                  {rec.posology && (
+                    <span style={{
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      color: '#003666',
+                      background: '#eff6ff',
+                      border: '1px solid #bfdbfe',
+                      padding: '2px 8px',
+                      borderRadius: '4px'
+                    }}>
+                      {rec.posology}
+                    </span>
+                  )}
+                  {rec.safetyNote && (
+                    <span style={{
+                      fontSize: '0.68rem',
+                      fontWeight: 650,
+                      color: '#92400e',
+                      background: '#fffbeb',
+                      border: '1px solid #fde68a',
+                      padding: '2px 8px',
+                      borderRadius: '4px'
+                    }}>
+                      {rec.safetyNote}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Right: GCP CTA Action Button */}
@@ -118,31 +148,16 @@ export default function ClinicalSynergySection({
               <Link
                 href={rec.url}
                 prefetch={true}
+                className="gcp-btn-secondary"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
                   padding: '7px 14px',
-                  borderRadius: '8px',
-                  background: '#ffffff',
-                  border: '1px solid #cbd5e1',
-                  color: '#003666',
                   fontSize: '0.76rem',
-                  fontWeight: 750,
                   textDecoration: 'none',
                   whiteSpace: 'nowrap',
-                  transition: 'all 0.15s ease',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#003666';
-                  e.currentTarget.style.color = '#ffffff';
-                  e.currentTarget.style.borderColor = '#003666';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#ffffff';
-                  e.currentTarget.style.color = '#003666';
-                  e.currentTarget.style.borderColor = '#cbd5e1';
+                  width: 'auto',
                 }}
               >
                 <span>{isEs ? 'Ver Monografía & Posología' : 'View Monograph & Posology'}</span>

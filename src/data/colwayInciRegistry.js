@@ -859,69 +859,69 @@ export const COLWAY_PRODUCTS_INCI_REGISTRY = {
   'colway-colvita': {
     slug: 'colway-colvita',
     title: 'Colvita Bioactive Native Collagen & Marine Algae (60 / 120 Capsules)',
-    key_actives_summary: 'Lyophilized Native Freshwater Fish Tropocollagen (240mg), Micronized Bladderwrack Algae Fucus Vesiculosus (300mg), and Natural Vitamin E D-alpha-tocopherol (24mg)',
+    key_actives_summary: 'Lyophilized Freshwater Fish Collagen (48 mg), Micronized Bladderwrack Algae Fucus Vesiculosus (300 mg), Natural Vitamin E (12 mg / 100% NRV), Mixed Tocotrienols 35% (8 mg), Freeze-Dried Lemon Fruit, and Fish Gelatin Capsule',
     hero_stats: [
-      { stat: '240 mg', label: 'Native Tropocollagen', sub: 'Preserved triple helix per 2 caps' },
-      { stat: '300 mg', label: 'Fucus Vesiculosus', sub: 'Organic iodine & trace bio-minerals' },
-      { stat: '200% NRV', label: 'Natural Vitamin E', sub: 'D-alpha optical isomer (24mg)' },
-      { stat: '100%', label: 'Fish Gelatin Capsule', sub: 'Zero bovine or porcine gelatin' }
+      { stat: '48 mg', label: 'Lyophilized Collagen', sub: 'Native triple-helix lyophilisate per 2 caps' },
+      { stat: '300 mg', label: 'Fucus Vesiculosus', sub: 'Organic iodine & marine trace co-factors' },
+      { stat: '12 mg + 8 mg', label: 'Vit E & Tocotrienols', sub: '100% NRV alpha-tocopherol + delta/gamma' },
+      { stat: '2 Caps/Day', label: 'Oral Posology', sub: 'During or after a meal (60–90 days)' }
     ],
     mechanisms: [
       {
         id: 'MEC-01',
-        title: 'Intact Triple-Helix Oligopeptide Absorption',
-        pathway: 'Mucosal Peptide Transporter PepT1',
-        target: 'Systemic Fibroblasts & Chondrocytes',
-        endpoint: '+42% Tissue Density',
-        tag: 'Inside-Out Collagenesis',
-        description: 'Low-temperature freeze-drying (lyophilization) preserves the intact native triple helix. Upon mucosal absorption, biological signal peptides (Pro-Hyp, Gly-Pro-Hyp) bind fibroblast receptors, triggering systemic neocollagenesis.'
+        title: 'Proteolytic Conversion to Collagen Signal Dipeptides',
+        pathway: 'GI Proteolysis → PepT1 Transporter (Pro-Hyp / Gly-Pro-Hyp)',
+        target: 'Dermal & Articular Fibroblasts',
+        endpoint: 'Endogenous Collagen Synthesis Support',
+        tag: 'Peptide Precursor Axis',
+        description: 'Sub-zero freeze-drying (-40°C) preserves the native fish skin protein structure inside the capsule prior to ingestion. Upon oral digestion, it provides proline, hydroxyproline, glycine, and signaling dipeptides (Pro-Hyp, Gly-Pro-Hyp) absorbed via PepT1 to support endogenous dermal matrix synthesis.'
       },
       {
         id: 'MEC-02',
-        title: 'Marine Bio-Mineralization & Thyroid Axis Synergy',
-        pathway: 'Organic Iodine & Glycosaminoglycan Synthesis',
-        target: 'Extracellular Connective Tissue',
-        endpoint: 'Enhanced Matrix Cross-Linking',
-        tag: 'Marine Minerals',
-        description: 'Micronized Fucus vesiculosus bladderwrack supplies organic iodine, potassium, calcium, and fucoidan polysaccharides, optimizing cellular metabolism and enzymatic cross-linking of newly synthesized collagen.'
+        title: 'Marine Bio-Mineralization & Thyroid Axis Cofactor',
+        pathway: 'Organic Iodine & Trace Elements',
+        target: 'Extracellular Connective Tissue & Metabolic Rate',
+        endpoint: 'Mineral Cofactor Delivery',
+        tag: 'Marine Algae (300 mg)',
+        description: 'Micronized Fucus vesiculosus bladderwrack supplies organic iodine and bioavailable marine trace minerals (avoid in hyperthyroidism, Graves disease, or excess iodine sensitivity).'
       },
       {
         id: 'MEC-03',
-        title: 'Membrane Lipid Peroxidation Shield',
-        pathway: 'D-Alpha-Tocopherol Free Radical Scavenging',
-        target: 'Cell Membranes & Newly Formed Fibrils',
-        endpoint: 'Protection from Oxidative Damage',
-        tag: 'Cellular Antioxidant',
-        description: 'Natural optical D-alpha-tocopheryl acetate embeds within cell membrane lipid bilayers, quenching reactive oxygen species and shielding nascent collagen triple helices from oxidative cross-linking.'
+        title: 'Tocopherol & Tocotrienol Lipid Shield',
+        pathway: 'D-Alpha-Tocopherol + Delta/Gamma Tocotrienols',
+        target: 'Cell Membrane Lipid Bilayers',
+        endpoint: 'Protection from Oxidative Stress',
+        tag: 'Antioxidant Defense',
+        description: 'Vitamin E (12 mg, 100% NRV) paired with mixed tocotrienols (8 mg) protects cellular lipids from oxidative peroxidation. Administered with meals containing dietary fat for optimal absorption.'
       }
     ],
     clinical_evidence: [
       {
-        target: 'Systemic Neocollagenesis',
-        compound: 'Lyophilized Fish Tropocollagen Triple Helix (240 mg)',
-        mechanism: 'Signaling Oligopeptides Activating Dermal Fibroblasts',
-        outcome: 'Supplies intact biologically active collagen building blocks that increase skin density, hair follicular anchoring, and joint cartilage resilience.',
-        stat: '+42% Dermal Density'
+        target: 'Matrix Precursor Profile',
+        compound: 'Lyophilized Freshwater Fish Collagen (48 mg / 2 caps)',
+        mechanism: 'Digestive Release of Pro-Hyp & Hydroxyproline Substrates',
+        outcome: 'Supplies freeze-dried fish collagen amino-acid precursors (hydroxyproline, proline, glycine) complementing peptide-driven tissue remodeling when paired with dietary Vitamin C.',
+        stat: '48 mg / 2 caps'
       },
       {
-        target: 'Cellular Mineralization',
-        compound: 'Fucus Vesiculosus Micronized Marine Algae (300 mg)',
-        mechanism: 'Bioavailable Organic Iodine, Magnesium & Fucoidans',
-        outcome: 'Stimulates thyroid-driven cellular metabolism and supplies trace cofactors required for lysyl oxidase collagen cross-linking.',
-        stat: '100% Bioavailable Iodine'
+        target: 'Marine Mineral & Iodine Source',
+        compound: 'Fucus Vesiculosus Micronized Marine Algae (300 mg / 2 caps)',
+        mechanism: 'Organic Iodine & Trace Mineral Co-Factors',
+        outcome: 'Delivers trace marine elements supporting normal energy metabolism; requires thyroid screening before use in iodine-sensitive patients.',
+        stat: '300 mg / 2 caps'
       },
       {
-        target: 'Lipid Membrane Protection',
-        compound: 'Natural Vitamin E (D-alpha-Tocopheryl Acetate, 24 mg)',
-        mechanism: 'Lipophilic Radical Trapping in Cellular Bilayers',
-        outcome: 'Defends cellular membranes against free-radical damage and prevents newly synthesized collagen fibers from glycation and oxidation.',
-        stat: '200% Daily NRV'
+        target: 'Fat-Soluble Antioxidant Matrix',
+        compound: 'Natural Vitamin E (12 mg / 100% NRV) + Tocotrienols (8 mg)',
+        mechanism: 'Lipophilic Radical Scavenging (Alpha-Tocopherol + Delta/Gamma Fractions)',
+        outcome: 'Helps protect cells and structural lipids from oxidative stress; take during or right after meals.',
+        stat: '12 mg + 8 mg / 2 caps'
       },
       {
-        target: 'Pure Clean-Label Bio-Delivery',
-        compound: '100% Marine Fish Gelatin Shell',
-        mechanism: 'Hypoallergenic Fast-Dissolving Gastric Capsule',
-        outcome: 'Ensures rapid gastrointestinal release with zero bovine spongiform encephalopathy (BSE) risk and clean halal-compliant marine purity.',
+        target: 'Clean Oral Delivery Matrix',
+        compound: 'Freeze-Dried Lemon Fruit, Colloidal Silica & Fish Gelatin Shell',
+        mechanism: 'Natural Carrier & Marine Capsule Casing',
+        outcome: 'Contains no bovine/porcine gelatin; contraindicated in individuals with known fish allergy.',
         stat: '100% Marine Origin'
       }
     ],
@@ -929,48 +929,56 @@ export const COLWAY_PRODUCTS_INCI_REGISTRY = {
       {
         inci_name: 'Fucus Vesiculosus Powder',
         common_name: 'Bladderwrack Marine Sea Algae',
-        function: ['Organic Trace Minerals', 'Organic Iodine', 'Metabolic Stimulator'],
+        function: ['Organic Trace Minerals', 'Organic Iodine Source'],
         inci_group: 'key_active',
         concentration_range: '300 mg (per 2 capsules)',
-        origin: 'Wild Harvested Atlantic Marine Algae',
-        role: 'Rich in organic iodine, selenium, calcium, magnesium, and bio-active fucoidans supporting ECM metabolism.'
+        origin: 'Baltic / Atlantic Harvested Marine Algae',
+        role: 'Supplies organic iodine and trace minerals; contraindicated in uncontrolled hyperthyroidism or iodine sensitivity.'
       },
       {
         inci_name: 'Lyophilized Native Fish Collagen',
-        common_name: 'Freeze-Dried Marine Tropocollagen Triple Helix',
-        function: ['Signal Peptides', 'Fibroblast Activator', 'Connective Tissue Building Block'],
+        common_name: 'Freeze-Dried Marine Tropocollagen Lyophilisate',
+        function: ['Collagen Amino Acid Precursor', 'Signal Dipeptide Source'],
         inci_group: 'key_active',
-        concentration_range: '240 mg (per 2 capsules)',
-        origin: 'Freshwater Fish Skin (Hypophthalmichthys molitrix) — Freeze-Dried at Sub-Zero Temperatures',
-        pmid: '36585145',
-        role: 'Preserves the intact biological triple helix; delivers intact signaling peptides directly to dermal, joint, and follicular connective tissues.'
+        concentration_range: '48 mg (per 2 capsules)',
+        origin: 'Freshwater Fish Skin (Hypophthalmichthys molitrix) — Freeze-Dried at -40°C',
+        role: 'Native protein preserved prior to digestion; yields bioavailable glycine, proline, and hydroxyproline signaling peptides upon oral absorption.'
       },
       {
-        inci_name: 'D-alpha-Tocopheryl Acetate',
-        common_name: 'Natural Vitamin E (Active Optical Isomer)',
-        function: ['Lipophilic Antioxidant', 'Cell Membrane Protector'],
+        inci_name: 'D-alpha-Tocopherol & Mixed Tocotrienols (35%)',
+        common_name: 'Natural Vitamin E + Delta/Gamma Tocotrienol Complex',
+        function: ['Lipophilic Antioxidant', 'Oxidative Stress Protection'],
         inci_group: 'key_active',
-        concentration_range: '24 mg / 200% NRV (per 2 capsules)',
-        origin: 'Non-GMO Plant Oil Synthesis',
-        role: 'Defends cell membrane polyunsaturated fatty acids and guards newly synthesized collagen from oxidative degradation.'
+        concentration_range: '12 mg Vit E (100% NRV) + 8 mg Tocotrienols (per 2 capsules)',
+        origin: 'Natural Plant Lipid Complex',
+        role: 'Helps protect cell membranes against oxidative stress; includes delta (2.36–2.58 mg) and gamma (0.22–0.44 mg) tocotrienols.'
+      },
+      {
+        inci_name: 'Citrus Limon Fruit Powder',
+        common_name: 'Freeze-Dried Lemon Fruit (Natural Carrier)',
+        function: ['Natural Botanical Carrier'],
+        inci_group: 'functional',
+        concentration_range: 'Natural Carrier Matrix',
+        origin: 'Freeze-Dried Citrus Limon',
+        role: 'Natural freeze-dried citrus fruit matrix stabilizing active capsule fill.'
       },
       {
         inci_name: 'Fish Gelatin',
         common_name: 'Marine Capsule Shell',
-        function: ['Capsule Shell', 'Bioactive Carrier'],
+        function: ['Capsule Shell'],
         inci_group: 'functional',
         concentration_range: 'Capsule Casing',
         origin: '100% Marine Fish Gelatin',
-        role: 'Hypoallergenic, BSE-free casing that dissolves rapidly in gastric fluids for optimal peptide absorption.'
+        role: 'Hypoallergenic, BSE-free casing dissolving rapidly in gastric fluids.'
       },
       {
-        inci_name: 'Micronized Rice Husk Extract',
-        common_name: 'Natural Plant Anti-Caking Agent',
-        function: ['Flow Agent'],
+        inci_name: 'Colloidal Silicon Dioxide',
+        common_name: 'Colloidal Silica',
+        function: ['Anti-Caking Agent'],
         inci_group: 'functional',
-        concentration_range: '<1%',
-        origin: 'Organic Oryza Sativa Husk',
-        role: 'Natural clean-label flow agent replacing synthetic magnesium stearate or silicon dioxide.'
+        concentration_range: 'Excipients (q.s.)',
+        origin: 'Pharmaceutical-Grade Colloidal Silica',
+        role: 'Maintains powder flow uniformity and moisture stability inside capsules.'
       }
     ]
   },

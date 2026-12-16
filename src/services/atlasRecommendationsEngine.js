@@ -121,7 +121,7 @@ export function getPrescriptionAtlasRecommendations(rx) {
   // ───────────────────────────────────────────────────────────────────────────
   // PILAR 1: BIOACTIVE PEPTIDE (LOTUSLAND RESEARCH)
   // ───────────────────────────────────────────────────────────────────────────
-  let peptideRec = null;
+  let peptideRec;
 
   if (isMitochondrialLongevity) {
     peptideRec = {
@@ -218,7 +218,7 @@ export function getPrescriptionAtlasRecommendations(rx) {
   // ───────────────────────────────────────────────────────────────────────────
   // PILAR 2: PRECISION ORAL NUTRACEUTICAL (ULTRAPERSON BY PHARMAPOLIS)
   // ───────────────────────────────────────────────────────────────────────────
-  let supplementRec = null;
+  let supplementRec;
 
   if (isMitochondrialLongevity || allText.includes('ubiquinol') || allText.includes('coq10')) {
     supplementRec = {
@@ -332,7 +332,7 @@ export function getPrescriptionAtlasRecommendations(rx) {
   // ───────────────────────────────────────────────────────────────────────────
   // PILAR 3: DIAGNOSTIC BIOMARKER MONITORING (BLOODO DIAGNOSTIC SUITE)
   // ───────────────────────────────────────────────────────────────────────────
-  let diagnosticRec = null;
+  let diagnosticRec;
 
   if (isMitochondrialLongevity || allText.includes('ubiquinol')) {
     diagnosticRec = {
@@ -473,7 +473,7 @@ export function getPrescriptionAtlasRecommendations(rx) {
     const has5Ar = allText.includes('finasteride') || allText.includes('dutasteride');
     const hasCortico = allText.includes('clobetasol') || allText.includes('betamethason') || allText.includes('hydrocortison');
 
-    let clinicalRationale = '';
+    let clinicalRationale;
     if (hasCortico) {
       clinicalRationale = 'Topical corticosteroids carry a recognized clinical risk of follicular epidermal atrophy with repeated application. Colway native biologically active collagen provides transdermal bio-scaffolding to sustain dermal matrix thickness without compromising anti-inflammatory efficacy.';
     } else if (hasMinoxidil && has5Ar) {
@@ -511,11 +511,11 @@ export function getPrescriptionAtlasRecommendations(rx) {
     colwayRec = {
       brand: 'Colway',
       productName: 'Colvita Bioactive Native Collagen & Marine Algae',
-      category: 'Systemic Tropocollagen & Fibroblast ECM Regeneration',
-      regulatoryNotice: 'EU Food Supplement · Sublimation Freeze-Dried Active Tropocollagen',
-      matchScore: '98% Connective Tissue Synergy',
-      clinicalRationale: 'Endogenous collagen synthesis declines with chronological age and metabolic strain. Colvita delivers intact freeze-dried fish tropocollagen triple helices combined with Fucus vesiculosus marine algae and natural vitamin E, providing rate-limiting signaling oligopeptides that stimulate fibroblast neo-collagenesis across skin, hair follicles, joints, and vascular endothelia.',
-      routineAdvice: 'Take 2 capsules daily with meals and a glass of water for 60–90 days alongside your precision protocol.',
+      category: 'Oral Collagen Precursor, Marine Trace Minerals & Vitamin E',
+      regulatoryNotice: 'EU Food Supplement · Freeze-Dried Fish Collagen (48 mg) + Fucus vesiculosus (300 mg) + Vit E (12 mg) & Tocotrienols (8 mg)',
+      matchScore: 'Connective Matrix Companion',
+      clinicalRationale: 'Supports endogenous dermal and joint collagen synthesis alongside peptide protocols: cold-lyophilized fish collagen (48 mg/2 caps) provides proline, hydroxyproline, and Pro-Hyp signal dipeptides after GI digestion, paired with Fucus vesiculosus (300 mg; organic iodine/minerals) and fat-soluble Vitamin E (12 mg) + mixed tocotrienols (8 mg). Caution: avoid in fish allergy, hyperthyroidism, or iodine sensitivity.',
+      routineAdvice: 'Take 2 capsules daily during or immediately after a meal with water for 60–90 days alongside adequate dietary Vitamin C.',
       catalogSlug: 'colway-colvita',
       catalogUrl: '/p/colway-colvita'
     };

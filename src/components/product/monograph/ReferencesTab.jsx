@@ -24,7 +24,7 @@ export default function ReferencesTab({ product = {}, slug = '', lang = 'en' }) 
 
   const monographProfile = resolvePeptideMonographProfile(product, slug, lang);
   const resolvedSlug = slug || product?.slug || product?.canonicalName || product?.name || '';
-  const activeData = getPeptideReferenceDossier(resolvedSlug);
+  const activeData = getPeptideReferenceDossier({ ...product, slug: resolvedSlug });
   const literatureList = (activeData.literature && activeData.literature.length > 0)
     ? activeData.literature
     : (getCuratedClinicalEvidence(product?.canonicalName || product?.name || resolvedSlug) || []).map((s, idx) => ({

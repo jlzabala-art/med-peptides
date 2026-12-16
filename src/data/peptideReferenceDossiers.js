@@ -9,6 +9,7 @@
 
 import { getFdaPeptideStatus } from './fdaPeptidesRegistry.js';
 import { getCuratedPeptideLiterature } from './peptideLiteratureRegistry.js';
+import { resolveProductBlendSpec } from '../lib/products/blendProtocolMatcher.js';
 
 export const PEPTIDE_REFERENCE_DOSSIERS = {
   tirzepatide: {
@@ -428,6 +429,108 @@ export const PEPTIDE_REFERENCE_DOSSIERS = {
     ],
     adverseReactions: 'Generally well tolerated in clinical wound-healing studies. Transient mild injection-site redness.'
   },
+  'ghk-cu': {
+    canonicalName: 'GHK-Cu (Glycyl-L-Histidyl-L-Lysine Copper(II))',
+    casNumber: '89030-95-5 / 49557-75-7',
+    pubChemCid: '342538',
+    pubChemUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/342538',
+    regulatory: {
+      brand: 'Copper Tripeptide-1 (GHK-Cu Pharmaceutical Standard)',
+      brandUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/342538',
+      appNumber: 'INCI Monograph / CAS 89030-95-5',
+      approvalDate: 'Research & Dermatological Compounding Reference Standard',
+      holder: 'EU CosIng / Academic Matrix Literature',
+      guidance: 'GHK-Cu is an endogenous tripeptide-copper coordination complex present in human plasma and extracellular matrix. Studied extensively for lysyl oxidase (LOX) activation, collagen I/III and glycosaminoglycan synthesis, MMP/TIMP remodeling, and broad regenerative gene modulation across >4,000 human genes.',
+      officialLinks: [
+        { label: 'PubChem Compound (CID: 342538)', url: 'https://pubchem.ncbi.nlm.nih.gov/compound/342538', type: 'pubchem' },
+        { label: 'PubMed Literature Search (GHK-Cu)', url: 'https://pubmed.ncbi.nlm.nih.gov/?term=GHK-Cu+copper+tripeptide', type: 'pubmed' }
+      ]
+    },
+    pharmacology: {
+      title: 'Extracellular Matrix & Copper-Dependent Gene Remodeling',
+      affinities: [
+        { name: 'Lysyl Oxidase (LOX) & Collagen I/III:', desc: 'Delivers bioavailable Cu2+ cofactor supporting collagen fibril cross-linking, elastin assembly, and decorin expression' },
+        { name: 'Genomic Tissue Reset:', desc: 'Connectivity Map data link GHK-Cu to modulation of >4,000 human genes favoring DNA repair and anti-inflammatory TGF-β balance' },
+        { name: 'Angiogenesis & Nerve Outgrowth:', desc: 'Stimulates nerve growth factor (NGF) and localized microvascular endothelial remodeling' }
+      ],
+      moa: 'Coordinates Cu2+ within the Gly-His-Lys tripeptide scaffold to upregulate dermal fibroblast collagen synthesis, antioxidant superoxide dismutase (SOD1), and extracellular matrix remodeling.'
+    },
+    literature: [
+      {
+        id: 'ghk-pickart-2018',
+        title: 'Regenerative and Protective Actions of the GHK-Cu Peptide in the Light of the New Gene Data',
+        authors: 'Pickart L, Margolina A.',
+        journal: 'International Journal of Molecular Sciences',
+        year: 2018,
+        volume: '19(7): 1987',
+        pmid: '29986520',
+        doi: '10.3390/ijms19071987',
+        summary: 'Demonstrates that GHK-Cu modulates over 4,000 human genes toward youthful repair signatures, stimulating collagen/decorin synthesis, nerve outgrowth, and antioxidant defenses.'
+      },
+      {
+        id: 'ghk-pickart-2015',
+        title: 'GHK Peptide as a Natural Modulator of Multiple Cellular Pathways in Skin Regeneration',
+        authors: 'Pickart L, Vasquez-Soltero JM, Margolina A.',
+        journal: 'BioMed Research International',
+        year: 2015,
+        volume: '2015: 648108',
+        pmid: '26236730',
+        doi: '10.1155/2015/648108',
+        summary: 'Reviews copper-tripeptide mechanisms in wound healing, remodeling matrix metalloproteinases, anti-inflammatory suppression, and stem cell proliferative potential.'
+      }
+    ],
+    contraindications: [
+      "Wilson's disease or hereditary disorders of hepatic copper accumulation.",
+      'Known hypersensitivity to copper salts or tripeptide formulations.',
+      'Pregnancy and breastfeeding (clinical safety not established).'
+    ],
+    adverseReactions: 'Mild localized stinging or erythema at subcutaneous injection sites (dose-dependent with >2.5 mg Cu complex/injection).'
+  },
+
+  'kpv': {
+    canonicalName: 'KPV (Lys-Pro-Val Alpha-MSH C-Terminal Tripeptide)',
+    casNumber: '67727-97-3',
+    pubChemCid: '125672',
+    pubChemUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/125672',
+    regulatory: {
+      brand: 'KPV / Alpha-MSH(11-13) Tripeptide Reference',
+      brandUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/125672',
+      appNumber: 'Investigational Standard (CAS 67727-97-3)',
+      approvalDate: 'US HHS 503A Interim Policy (Oct 28, 2026)',
+      holder: 'US HHS Enforcement Discretion / Mucosal Research',
+      guidance: 'KPV is the C-terminal tripeptide fragment (Lys-Pro-Val) of alpha-melanocyte-stimulating hormone carrying anti-inflammatory NF-kB modulation without pigmentary melanogenesis.',
+      officialLinks: [
+        { label: 'PubChem Compound (CID: 125672)', url: 'https://pubchem.ncbi.nlm.nih.gov/compound/125672', type: 'pubchem' },
+        { label: 'PubMed Literature (KPV Tripeptide)', url: 'https://pubmed.ncbi.nlm.nih.gov/?term=KPV+tripeptide+NF-kB+inflammation', type: 'pubmed' }
+      ]
+    },
+    pharmacology: {
+      title: 'NF-κB Inhibition & Mucosal Cytokine Resolution',
+      affinities: [
+        { name: 'IκBα / NF-κB Nuclear Translocation:', desc: 'Enters epithelial and immune cells via PepT1 to inhibit p65 RelA nuclear translocation and pro-inflammatory cytokines (TNF-α, IL-6, IL-1β)' },
+        { name: 'Pigment-Spared Selectivity:', desc: 'Exhibits potent anti-inflammatory signaling without stimulating melanocyte eumelanin hyperpigmentation' }
+      ],
+      moa: 'PepT1-transported tripeptide attenuating NF-κB inflammatory cascade in intestinal mucosa, keratinocytes, and systemic connective tissue.'
+    },
+    literature: [
+      {
+        id: 'kpv-kannengiesser-2008',
+        title: 'Melanocortin-derived tripeptide KPV has anti-inflammatory potential in murine models of inflammatory bowel disease',
+        authors: 'Kannengiesser K, Maaser C, Heidemann J, et al.',
+        journal: 'Inflammatory Bowel Diseases',
+        year: 2008,
+        volume: '14(3): 324–331',
+        pmid: '18092346',
+        summary: 'Established significant suppression of mucosal pro-inflammatory cytokine activation and NF-kB nuclear signaling by tripeptide KPV.'
+      }
+    ],
+    contraindications: [
+      'Known hypersensitivity to melanocortin tripeptide derivatives.',
+      'Pregnancy or breastfeeding.'
+    ],
+    adverseReactions: 'Favorable tolerability reported in preclinical and topical/mucosal evaluations.'
+  },
+
   'ara-290': {
     canonicalName: 'ARA-290 (Cibinetide)',
     casNumber: '1208770-96-6',
@@ -482,24 +585,122 @@ export const PEPTIDE_REFERENCE_DOSSIERS = {
  * Always returns verified, clickable links to PubChem, PubMed, and official regulators.
  */
 export function getPeptideReferenceDossier(productOrSlug = '') {
-  const cleanStr = (typeof productOrSlug === 'string'
+  const rawSlug = typeof productOrSlug === 'string'
     ? productOrSlug
-    : (productOrSlug.slug || productOrSlug.canonicalName || productOrSlug.name || productOrSlug.id || '')
-  ).toLowerCase().trim();
+    : (productOrSlug?.slug || productOrSlug?.canonicalName || productOrSlug?.name || productOrSlug?.id || '');
+  const cleanStr = String(rawSlug).toLowerCase().trim();
 
-  // 1. Direct match in dedicated dossiers
+  const blendSpec = resolveProductBlendSpec(
+    typeof productOrSlug === 'object' ? productOrSlug : { slug: cleanStr, name: cleanStr }
+  );
+
+  // 1. Multi-peptide blend dossier aggregation (GLOW, KLOW, BPC+TB, CagriSema, etc.)
+  if (blendSpec.isBlend && blendSpec.actives.length >= 2) {
+    const componentDossiers = blendSpec.actives
+      .map((act) => ({
+        token: act,
+        dossier: PEPTIDE_REFERENCE_DOSSIERS[act] || null,
+        fda: getFdaPeptideStatus(act),
+        curated: getCuratedPeptideLiterature(act) || [],
+      }));
+
+    const seenPmid = new Set();
+    const mergedLit = [];
+    for (const c of componentDossiers) {
+      const items = c.dossier?.literature || c.curated.map((s, idx) => ({
+        id: `${c.token}-${s.pmid || idx}`,
+        title: s.title,
+        authors: s.authors,
+        journal: s.journal,
+        year: s.pubdate || s.year,
+        pmid: s.pmid,
+        summary: s.clinicalSummary || s.summary || `Peer-reviewed clinical evidence for ${c.token.toUpperCase()}.`,
+      }));
+      for (const item of items) {
+        const dedupKey = item.pmid || item.id || item.title;
+        if (!seenPmid.has(dedupKey)) {
+          seenPmid.add(dedupKey);
+          mergedLit.push(item);
+        }
+      }
+    }
+
+    const officialLinks = [];
+    const seenUrls = new Set();
+    for (const c of componentDossiers) {
+      const links = c.dossier?.regulatory?.officialLinks || [
+        { label: `PubMed (${c.token.toUpperCase()})`, url: `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(c.token)}`, type: 'pubmed' },
+      ];
+      for (const lk of links) {
+        if (!seenUrls.has(lk.url)) {
+          seenUrls.add(lk.url);
+          officialLinks.push(lk);
+        }
+      }
+    }
+
+    const componentCasList = componentDossiers
+      .map((c) => `${c.token.toUpperCase()}: ${c.dossier?.casNumber || c.fda?.casNumber || 'Ref. Standard'}`)
+      .join(' · ');
+
+    const mergedAffinities = componentDossiers.flatMap((c) => c.dossier?.pharmacology?.affinities || []);
+    const mergedMoa = componentDossiers
+      .map((c) => (c.dossier?.pharmacology?.moa ? `${c.token.toUpperCase()}: ${c.dossier.pharmacology.moa}` : null))
+      .filter(Boolean)
+      .join(' ');
+
+    const mergedContras = Array.from(
+      new Set(componentDossiers.flatMap((c) => c.dossier?.contraindications || []))
+    );
+
+    const displayName =
+      (typeof productOrSlug === 'object' && (productOrSlug.canonicalName || productOrSlug.name)) ||
+      `${cleanStr.toUpperCase()} (${blendSpec.actives.map((a) => a.toUpperCase()).join(' / ')})`;
+
+    return {
+      canonicalName: displayName,
+      casNumber: componentCasList,
+      pubChemCid: componentDossiers.find((c) => c.dossier?.pubChemCid)?.dossier?.pubChemCid || null,
+      pubChemUrl: officialLinks.find((l) => l.type === 'pubchem')?.url || officialLinks[0]?.url,
+      regulatory: {
+        brand: `${displayName} — Multi-Peptide Co-Formulation`,
+        brandUrl: officialLinks[0]?.url || 'https://pubmed.ncbi.nlm.nih.gov/',
+        appNumber: componentCasList,
+        approvalDate: 'Multi-Active Analytical & Clinical Reference Blend (USP / Ph. Eur.)',
+        holder: 'Component Regulatory Scope: US HHS 503A Discretion applies only to approved monotherapies',
+        guidance: `Multi-component blend combining ${blendSpec.actives.map((a) => a.toUpperCase()).join(', ')}. Note: US HHS 503A enforcement discretion policies apply strictly to single-active prescriptions; fixed multi-peptide co-formulations require sterile cGMP validation and verified RP-HPLC / ESI-MS identity confirmation per active.`,
+        officialLinks,
+      },
+      pharmacology: {
+        title: `Multi-Pathway Receptor Synergy (${blendSpec.actives.map((a) => a.toUpperCase()).join(' + ')})`,
+        affinities:
+          mergedAffinities.length > 0
+            ? mergedAffinities
+            : [{ name: 'Multi-Receptor Synergy:', desc: 'Coordinated cellular signaling across component pathways' }],
+        moa: mergedMoa || 'Coordinated multi-peptide pharmacological action across component receptors.',
+      },
+      literature: mergedLit,
+      contraindications:
+        mergedContras.length > 0
+          ? mergedContras
+          : ['Active malignancy without oncology clearance', 'Pregnancy or breastfeeding'],
+      adverseReactions:
+        'Combined profile reflects component peptides: mild localized injection-site erythema/stinging (especially copper tripeptide >2 mg/injection); rotate subcutaneous sites daily.',
+    };
+  }
+
+  // 2. Direct match in dedicated monocompound dossiers
   for (const [key, dossier] of Object.entries(PEPTIDE_REFERENCE_DOSSIERS)) {
     if (cleanStr.includes(key) || key.includes(cleanStr)) {
       return dossier;
     }
   }
 
-  // 2. Dynamic generation using authoritative fdaPeptidesRegistry & peptideLiteratureRegistry
+  // 3. Dynamic generation using authoritative fdaPeptidesRegistry & peptideLiteratureRegistry
   const fdaObj = getFdaPeptideStatus(productOrSlug);
   const curatedLit = getCuratedPeptideLiterature(productOrSlug);
   const name = fdaObj?.canonicalName || (typeof productOrSlug === 'string' ? productOrSlug : productOrSlug.name || 'Bioactive Peptide');
   const cas = fdaObj?.casNumber || (typeof productOrSlug === 'object' ? productOrSlug.casNumber : null);
-  const isApproved = fdaObj?.status === 'FDA_APPROVED' || fdaObj?.hasFdaReference;
 
   return {
     canonicalName: name,
@@ -513,7 +714,7 @@ export function getPeptideReferenceDossier(productOrSlug = '') {
         : `https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(name)}`,
       appNumber: fdaObj?.referenceNda || (cas ? `CAS: ${cas}` : 'Ph. Eur. Reference Standard'),
       approvalDate: fdaObj?.referenceApprovalYear ? `FDA Approved (${fdaObj.referenceApprovalYear})` : (fdaObj?.rulingDate || 'Analytical Reference Standard'),
-      holder: fdaObj?.advisoryBody || 'RegenPept Analytical Standards Library',
+      holder: fdaObj?.advisoryBody || 'Ph. Eur. / USP Analytical Reference Library',
       guidance: fdaObj?.summary || `Analytical reference dossier and clinical research references for ${name}. Formulated according to cGMP and Ph. Eur. standards for biomedical and clinical applications.`,
       officialLinks: [
         { label: `NCBI PubChem Search (${name})`, url: `https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(name)}`, type: 'pubchem' },

@@ -15,6 +15,51 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
+function buildBacWaterRecommendation(isEs, rationaleEs, rationaleEn) {
+  return {
+    id: 'bac-water',
+    slug: 'bac-water',
+    name: 'Bacteriostatic Water USP (30 mL / 3 mL × 10)',
+    category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
+    presentation: isEs ? 'Vial Multidosis 0.9% Alcohol Bencílico USP' : 'Multi-Dose 0.9% Benzyl Alcohol USP',
+    image: '/images/products/lotusland/bac-water.png',
+    url: '/p/bac-water',
+    synergyBadge: isEs ? 'Vehículo de Reconstitución (≤ 3.0 mL)' : 'Reconstitution Vehicle (≤ 3.0 mL)',
+    synergyBadgeColor: '#003666',
+    clinicalRationale: isEs
+      ? (rationaleEs || 'Agua bacteriostática estéril con alcohol bencílico 0.9% USP para reconstituir viales liofilizados respetando el tope físico de 3.0 mL.')
+      : (rationaleEn || 'Sterile USP bacteriostatic diluent with 0.9% benzyl alcohol for lyophilized vial reconstitution within the 3.0 mL physical ceiling.'),
+    posology: isEs ? 'Uso: 1.0 – 3.0 mL por vial · Estabilidad 28 días (2–8 °C)' : 'Use: 1.0 – 3.0 mL per vial · 28-day BUD (2–8 °C)',
+    role: isEs ? 'Solvente de Reconstitución' : 'Reconstitution Diluent'
+  };
+}
+
+function buildColvitaRecommendation(isEs, { badgeEs, badgeEn, rationaleEs, rationaleEn, roleEs, roleEn } = {}) {
+  return {
+    id: 'colway-colvita',
+    slug: 'colway-colvita',
+    name: 'Colvita® Bioactive Fish Collagen & Fucus Algae',
+    category: isEs ? 'Nutricosmética Oral (Colway)' : 'Oral Connective Support (Colway)',
+    presentation: isEs
+      ? 'Cápsulas Orales (60 / 120 cáps · 48 mg colágeno + 300 mg Fucus + Vit E/tocotrienoles)'
+      : 'Oral Capsules (60 / 120 caps · 48 mg collagen + 300 mg Fucus + Vit E/tocotrienols)',
+    image: '/images/products/colway/colvita.png',
+    url: '/p/colway-colvita',
+    synergyBadge: isEs ? (badgeEs || 'Precursor Oral de Colágeno') : (badgeEn || 'Oral Collagen Precursor'),
+    synergyBadgeColor: '#0284c7',
+    clinicalRationale: isEs
+      ? (rationaleEs || 'Colágeno nativo liofilizado de pescado (-40 °C, 48 mg/2 cáps) que aporta aminoácidos y dipéptidos señalizadores (Pro-Hyp) tras su digestión oral junto a Fucus vesiculosus (300 mg, yodo orgánico) y Vitamina E + tocotrienoles (12 mg + 8 mg).')
+      : (rationaleEn || 'Cold-lyophilized fish collagen (48 mg/2 caps) providing proline, hydroxyproline, and Pro-Hyp signal dipeptides after GI digestion, paired with Fucus vesiculosus (300 mg; organic iodine/trace minerals) and Vitamin E + tocotrienols (12 mg + 8 mg).'),
+    posology: isEs
+      ? 'Posología: 2 cáps/día con comida (con Vitamina C) · Ciclo 60–90 días'
+      : 'Posology: 2 caps/day with a meal (pair with Vitamin C) · 60–90 day cycle',
+    safetyNote: isEs
+      ? 'Precaución: evitar en alergia a pescado o hipertiroidismo / exceso de yodo'
+      : 'Caution: avoid in fish allergy or hyperthyroidism / iodine sensitivity',
+    role: isEs ? (roleEs || 'Sustrato Oral & Cofactores') : (roleEn || 'Oral Precursor & Cofactors')
+  };
+}
+
 export function getProductClinicalRecommendations(product = {}, slug = '', lang = 'en') {
   const isEs = lang === 'es';
   const pSlug = String(slug || product?.slug || product?.id || '').toLowerCase();
@@ -133,21 +178,12 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
           : 'Protects the intestinal barrier against heavy metal translocation and reduces chronic subclinical inflammation.',
         role: isEs ? 'Defensa de Barrera Mucosa' : 'Mucosal Barrier Defense'
       },
-      {
-        id: 'colway-colvita',
-        slug: 'colway-colvita',
-        name: 'Colvita Bioactive Native Collagen',
-        category: isEs ? 'Sustrato de Matriz Conectiva' : 'Connective Tissue Matrix',
-        presentation: isEs ? 'Cápsulas Orales (60 / 120 cápsulas)' : 'Oral Capsules (60 / 120 capsules)',
-        image: '/images/products/colway/colvita.png',
-        url: '/p/colway-colvita',
-        synergyBadge: isEs ? 'Reposición Estructural' : 'Structural Matrix Repletion',
-        synergyBadgeColor: '#0284c7',
-        clinicalRationale: isEs
-          ? 'Aporta tropocolágeno nativo y oligoelementos marinos para restaurar la matriz extracelular tras exposición a metales tóxicos.'
-          : 'Supplies native tropocollagen and marine trace minerals to restore connective tissue matrix integrity.',
-        role: isEs ? 'Sustrato Conectivo' : 'Connective Substrate'
-      }
+      buildColvitaRecommendation(isEs, {
+        badgeEs: 'Precursor Tisular Oral',
+        badgeEn: 'Oral Connective Precursor',
+        rationaleEs: 'Aporta 48 mg de colágeno liofilizado de pescado (fuente oral de glicina, prolina, hidroxiprolina y dipéptidos Pro-Hyp), 300 mg de alga Fucus vesiculosus con oligoelementos y Vitamina E + tocotrienoles antioxidantes (12 mg + 8 mg) tras protocolo detox.',
+        rationaleEn: 'Supplies 48 mg freeze-dried fish collagen (oral source of glycine, proline, hydroxyproline & Pro-Hyp dipeptides), 300 mg Fucus vesiculosus trace minerals, and antioxidant Vitamin E + tocotrienols (12 mg + 8 mg).',
+      })
     ];
   }
 
@@ -245,21 +281,11 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
             : 'Quantifies baseline and post-cycle intracellular NAD+ levels to objectively calibrate injection dosage and efficacy.',
           role: isEs ? 'Validación Diagnóstica' : 'Diagnostic Validation'
         },
-        {
-          id: 'bac-water-30ml',
-          slug: 'bac-water-30ml',
-          name: 'Bacteriostatic Water USP (30 mL)',
-          category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
-          presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
-          image: '/images/products/lotusland/bac-water.png',
-          url: '/p/bac-water-30ml',
-          synergyBadge: isEs ? 'Vehículo de Reconstitución' : 'Reconstitution Vehicle',
-          synergyBadgeColor: '#0284c7',
-          clinicalRationale: isEs
-            ? 'Solvente bacteriostático estéril con 0.9% alcohol bencílico indispensable para la reconstitución segura del vial.'
-            : 'Sterile bacteriostatic diluent with 0.9% benzyl alcohol USP required to safely reconstitute the lyophilized vial.',
-          role: isEs ? 'Solvente de Reconstitución' : 'Reconstitution Diluent'
-        },
+        buildBacWaterRecommendation(
+          isEs,
+          'Solvente bacteriostático estéril con 0.9% alcohol bencílico indispensable para la reconstitución segura del vial.',
+          'Sterile bacteriostatic diluent with 0.9% benzyl alcohol USP required to safely reconstitute the lyophilized vial.'
+        ),
         {
           id: 'mots-c',
           slug: 'mots-c',
@@ -309,21 +335,11 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
             : 'Evaluates cellular bioenergetic status before and after bioregulatory peptide cycles.',
           role: isEs ? 'Validación Analítica' : 'Analytical Validation'
         },
-        {
-          id: 'bac-water-30ml',
-          slug: 'bac-water-30ml',
-          name: 'Bacteriostatic Water USP (30 mL)',
-          category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
-          presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
-          image: '/images/products/lotusland/bac-water.png',
-          url: '/p/bac-water-30ml',
-          synergyBadge: isEs ? 'Vehículo de Reconstitución' : 'Reconstitution Vehicle',
-          synergyBadgeColor: '#16a34a',
-          clinicalRationale: isEs
-            ? 'Solvente bacteriostático indispensable para la reconstitución estéril de péptidos liofilizados.'
-            : 'Sterile bacteriostatic diluent required for safe multi-dose peptide reconstitution.',
-          role: isEs ? 'Solvente de Reconstitución' : 'Reconstitution Diluent'
-        }
+        buildBacWaterRecommendation(
+          isEs,
+          'Solvente bacteriostático indispensable para la reconstitución estéril de péptidos liofilizados.',
+          'Sterile bacteriostatic diluent required for safe multi-dose peptide reconstitution.'
+        )
       ];
     }
   }
@@ -333,36 +349,17 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
   // ─────────────────────────────────────────────────────────────────────────
   else if (pSlug.includes('glow') || pSlug.includes('klow') || pName.includes('glow') || pName.includes('klow')) {
     list = [
-      {
-        id: 'bac-water-30ml',
-        slug: 'bac-water-30ml',
-        name: 'Bacteriostatic Water USP (30 mL)',
-        category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
-        presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
-        image: '/images/products/lotusland/bac-water.png',
-        url: '/p/bac-water-30ml',
-        synergyBadge: isEs ? 'Vehículo de Reconstitución (≤ 3.0 mL)' : 'Reconstitution Vehicle (≤ 3.0 mL)',
-        synergyBadgeColor: '#003666',
-        clinicalRationale: isEs
-          ? 'Diluyente bacteriostático USP estéril requerido para reconstituir el stack multidosis en un volumen máximo de 3.0 mL.'
-          : 'Sterile USP bacteriostatic diluent required for multi-dose stack reconstitution within the 3.0 mL vial ceiling.',
-        role: isEs ? 'Vehículo Clínico' : 'Clinical Vehicle'
-      },
-      {
-        id: 'colway-colvita',
-        slug: 'colway-colvita',
-        name: 'Colvita Bioactive Native Collagen',
-        category: isEs ? 'Sustrato de Matriz Extracelular' : 'Extracellular Matrix Substrate',
-        presentation: isEs ? 'Cápsulas Orales (60 / 120 cápsulas)' : 'Oral Capsules (60 / 120 capsules)',
-        image: '/images/products/colway/colvita.png',
-        url: '/p/colway-colvita',
-        synergyBadge: isEs ? 'Cofactor Dérmico GHK-Cu' : 'GHK-Cu Dermal Matrix Co-Factor',
-        synergyBadgeColor: '#0284c7',
-        clinicalRationale: isEs
-          ? 'Aporta aminoácidos y tropocolágeno nativo como sustrato estructural para maximizar la remodelación de colágeno activada por GHK-Cu.'
-          : 'Supplies native tropocollagen building blocks to support GHK-Cu-mediated dermal collagen and elastin remodeling.',
-        role: isEs ? 'Sustrato Conectivo' : 'Connective Substrate'
-      },
+      buildBacWaterRecommendation(
+        isEs,
+        'Diluyente bacteriostático USP estéril requerido para reconstituir el stack multidosis respetando el tope físico de 3.0 mL.',
+        'Sterile USP bacteriostatic diluent required for multi-dose stack reconstitution within the 3.0 mL vial ceiling.'
+      ),
+      buildColvitaRecommendation(isEs, {
+        badgeEs: 'Precursor Oral & Cofactores GHK-Cu',
+        badgeEn: 'Oral Matrix Precursor & Cofactors',
+        rationaleEs: 'Aporta 48 mg de colágeno liofilizado de pescado (precursores Pro-Hyp y glicina/prolina tras digestión oral), 300 mg de Fucus vesiculosus (yodo orgánico/oligoelementos) y 12 mg Vitamina E + 8 mg tocotrienoles como soporte nutricional durante ciclos regenerativos con GHK-Cu.',
+        rationaleEn: 'Provides 48 mg freeze-dried fish collagen (digestive Pro-Hyp & proline/hydroxyproline precursors), 300 mg Fucus vesiculosus (organic iodine & trace minerals), and 12 mg Vitamin E + 8 mg tocotrienols as oral nutritional support during GHK-Cu remodeling cycles.',
+      }),
       {
         id: 'nad',
         slug: 'nad',
@@ -402,36 +399,15 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
           : 'Combines rapid VEGF angiogenesis (BPC-157) with stem cell migration and actin remodeling (TB-500) for tissue repair.',
         role: isEs ? 'Potenciador Reparador' : 'Repair Potentiator'
       },
-      {
-        id: 'bac-water-30ml',
-        slug: 'bac-water-30ml',
-        name: 'Bacteriostatic Water USP (30 mL)',
-        category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
-        presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
-        image: '/images/products/lotusland/bac-water.png',
-        url: '/p/bac-water-30ml',
-        synergyBadge: isEs ? 'Vehículo de Reconstitución' : 'Reconstitution Vehicle',
-        synergyBadgeColor: '#003666',
-        clinicalRationale: isEs
-          ? 'Agua bacteriostática estéril con 0.9% alcohol bencílico USP indispensable para preservar la estabilidad del péptido.'
-          : 'Sterile bacteriostatic diluent with 0.9% benzyl alcohol USP essential for preserving peptide stability and sterility.',
-        role: isEs ? 'Vehículo Clínico' : 'Clinical Vehicle'
-      },
-      {
-        id: 'colway-colvita',
-        slug: 'colway-colvita',
-        name: 'Colvita Bioactive Native Collagen',
-        category: isEs ? 'Sustrato Estructural de Matriz' : 'Extracellular Matrix Substrate',
-        presentation: isEs ? 'Cápsulas Orales (60 / 120 cápsulas)' : 'Oral Capsules (60 / 120 capsules)',
-        image: '/images/products/colway/colvita.png',
-        url: '/p/colway-colvita',
-        synergyBadge: isEs ? 'Sustrato de Síntesis Tisular' : 'Tissue Synthesis Substrate',
-        synergyBadgeColor: '#0284c7',
-        clinicalRationale: isEs
-          ? 'Aporta oligopéptidos de colágeno nativo puro para nutrir la matriz extracelular activada por la señalización peptídica.'
-          : 'Supplies freeze-dried native collagen peptides to build extracellular matrix signaled by peptide therapy.',
-        role: isEs ? 'Sustrato Tisular' : 'Tissue Substrate'
-      }
+      buildBacWaterRecommendation(
+        isEs,
+        'Agua bacteriostática estéril con 0.9% alcohol bencílico USP indispensable para preservar la estabilidad del péptido.',
+        'Sterile bacteriostatic diluent with 0.9% benzyl alcohol USP essential for preserving peptide stability and sterility.'
+      ),
+      buildColvitaRecommendation(isEs, {
+        badgeEs: 'Precursor Oral de Síntesis Tisular',
+        badgeEn: 'Oral Tissue Synthesis Precursor',
+      })
     ];
   }
 
@@ -440,21 +416,11 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
   // ─────────────────────────────────────────────────────────────────────────
   else if (pSlug.includes('retatrutide') || pSlug.includes('tirzepatide') || pSlug.includes('semaglutide') || pSlug.includes('cagrilintide') || pSlug.includes('aod-9604')) {
     list = [
-      {
-        id: 'bac-water-30ml',
-        slug: 'bac-water-30ml',
-        name: 'Bacteriostatic Water USP (30 mL)',
-        category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
-        presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
-        image: '/images/products/lotusland/bac-water.png',
-        url: '/p/bac-water-30ml',
-        synergyBadge: isEs ? 'Vehículo de Reconstitución' : 'Reconstitution Vehicle',
-        synergyBadgeColor: '#003666',
-        clinicalRationale: isEs
-          ? 'Permite reconstituir los viales con concentraciones volumétricas exactas adaptadas a la titulación de dosis médica.'
-          : 'Allows precise volumetric reconstitution tailored to physician dosage titration schedules.',
-        role: isEs ? 'Solvente de Reconstitución' : 'Reconstitution Diluent'
-      },
+      buildBacWaterRecommendation(
+        isEs,
+        'Permite reconstituir los viales con concentraciones volumétricas exactas adaptadas a la titulación de dosis médica.',
+        'Allows precise volumetric reconstitution tailored to physician dosage titration schedules.'
+      ),
       {
         id: 'bpc-157',
         slug: 'bpc-157',
@@ -470,21 +436,14 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
           : 'Mitigates incretin-induced delayed gastric emptying and nausea while safeguarding nitrogen balance and lean muscle mass during rapid adipose loss.',
         role: isEs ? 'Escudo Gástrico y Muscular' : 'Gastric & Muscle Shield'
       },
-      {
-        id: 'colway-colvita',
-        slug: 'colway-colvita',
-        name: 'Colvita Bioactive Native Collagen',
-        category: isEs ? 'Firmeza Cutánea & Elasticidad' : 'Skin Tightening & Elasticity',
-        presentation: isEs ? 'Cápsulas Orales (60 / 120 cápsulas)' : 'Oral Capsules (60 / 120 capsules)',
-        image: '/images/products/colway/colvita.png',
-        url: '/p/colway-colvita',
-        synergyBadge: isEs ? 'Prevención de Flacidez' : 'Dermal Density Protection',
-        synergyBadgeColor: '#0284c7',
-        clinicalRationale: isEs
-          ? 'Aporta tropocolágeno nativo para preservar la densidad de la dermis profunda y elasticidad dérmica ante una rápida reducción de volumen corporal.'
-          : 'Replenishes native tropocollagen to sustain dermal thickness and skin firmness during rapid incretin-driven volume reduction.',
-        role: isEs ? 'Firmeza Dérmica' : 'Dermal Firmness'
-      },
+      buildColvitaRecommendation(isEs, {
+        badgeEs: 'Soporte Oral de Elasticidad Dérmica',
+        badgeEn: 'Oral Dermal Precursor & Vit E',
+        rationaleEs: 'Aporta precursores aminoacídicos de colágeno (48 mg/2 cáps), oligoelementos de Fucus vesiculosus (300 mg) y antioxidantes liposolubles (12 mg Vitamina E + 8 mg tocotrienoles) para acompañar protocolos metabólicos de pérdida de volumen.',
+        rationaleEn: 'Provides freeze-dried collagen precursors (48 mg/2 caps), Fucus vesiculosus trace minerals (300 mg), and fat-soluble Vitamin E + tocotrienols (12 mg + 8 mg) alongside metabolic weight-loss protocols.',
+        roleEs: 'Soporte Dérmico Oral',
+        roleEn: 'Oral Matrix Support'
+      }),
       {
         id: 'teletest-test-omega',
         slug: 'teletest-test-omega',
@@ -534,7 +493,7 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
         synergyBadge: isEs ? 'Entrecruzamiento LOX' : 'LOX Cross-Linking',
         synergyBadgeColor: '#0d9488',
         clinicalRationale: isEs
-          ? 'Induce la enzima lisil oxidasa (LOX), entrelazando las fibras de tropocolágeno para una piel más densa y firme.'
+          ? 'Induce la enzima lisil oxidasa (LOX), entrelazando las fibras de colágeno endógeno para una matriz dérmica más densa y firme.'
           : 'Upregulates lysyl oxidase (LOX), cross-linking collagen fibers for greater dermal tensile strength.',
         role: isEs ? 'Catalizador de Fibras' : 'Fiber Cross-Linker'
       },
@@ -561,21 +520,7 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
   // ─────────────────────────────────────────────────────────────────────────
   else {
     list = [
-      {
-        id: 'bac-water-30ml',
-        slug: 'bac-water-30ml',
-        name: 'Bacteriostatic Water USP (30 mL)',
-        category: isEs ? 'Vehículo Estéril Requerido' : 'Mandatory Sterile Vehicle',
-        presentation: isEs ? 'Vial Multidosis Borosilicato Tipo I' : 'Multi-Dose Borosilicate Vial',
-        image: '/images/products/lotusland/bac-water.png',
-        url: '/p/bac-water-30ml',
-        synergyBadge: isEs ? 'Vehículo de Reconstitución' : 'Reconstitution Vehicle',
-        synergyBadgeColor: '#003666',
-        clinicalRationale: isEs
-          ? 'Solvente bacteriostático indispensable para la reconstitución estéril y estabilidad del vial durante 28 días.'
-          : 'Sterile bacteriostatic diluent with 0.9% benzyl alcohol USP for multi-dose peptide stability up to 28 days.',
-        role: isEs ? 'Solvente de Reconstitución' : 'Reconstitution Diluent'
-      },
+      buildBacWaterRecommendation(isEs),
       {
         id: 'bpc-157',
         slug: 'bpc-157',
@@ -591,21 +536,7 @@ export function getProductClinicalRecommendations(product = {}, slug = '', lang 
           : 'Reference clinical peptide for cellular stabilization and resolution of systemic tissue stress.',
         role: isEs ? 'Reparación Tisular' : 'Tissue Repair'
       },
-      {
-        id: 'colway-colvita',
-        slug: 'colway-colvita',
-        name: 'Colvita Bioactive Native Collagen',
-        category: isEs ? 'Sustrato de Matriz Conectiva' : 'Connective Tissue Matrix',
-        presentation: isEs ? 'Cápsulas Orales (60 / 120 cápsulas)' : 'Oral Capsules (60 / 120 capsules)',
-        image: '/images/products/colway/colvita.png',
-        url: '/p/colway-colvita',
-        synergyBadge: isEs ? 'Andamio Conectivo' : 'Connective Bio-Scaffold',
-        synergyBadgeColor: '#0284c7',
-        clinicalRationale: isEs
-          ? 'Suministra tropocolágeno nativo puro como andamio biológico para la regeneración tisular estimulada por péptidos.'
-          : 'Supplies native tropocollagen triple-helix building blocks to support tissue regeneration stimulated by peptide therapy.',
-        role: isEs ? 'Sustrato Biológico' : 'Biological Substrate'
-      }
+      buildColvitaRecommendation(isEs)
     ];
   }
 
