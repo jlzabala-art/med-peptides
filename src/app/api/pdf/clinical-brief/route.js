@@ -1,6 +1,5 @@
 import React from 'react';
-import { renderToBuffer } from '@react-pdf/renderer';
-import { AtlasClinicalBriefDocument } from '@/pdf/AtlasPdfKit';
+import { AtlasClinicalBriefDocument, renderReactPdfBuffer } from '@/pdf';
 import { checkRateLimit, getClientIp } from '@/lib/api/rateLimit';
 
 export const runtime = 'nodejs';
@@ -36,7 +35,7 @@ export async function POST(req) {
       documentCode: String(documentCode),
     });
 
-    const pdfBuffer = await renderToBuffer(docEl);
+    const pdfBuffer = await renderReactPdfBuffer(docEl);
     const safeFilename = String(filename).replace(/[^a-zA-Z0-9._-]/g, '_') || 'atlas-clinical-brief.pdf';
 
     return new Response(pdfBuffer, {

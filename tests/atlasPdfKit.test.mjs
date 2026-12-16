@@ -32,7 +32,7 @@ test('AtlasPdfKit and pdf index exist and export declarative components', () => 
     'utf8'
   );
   assert.ok(sheetRouteSrc.includes('AtlasProductMonographDocument'));
-  assert.ok(sheetRouteSrc.includes('renderToBuffer'));
+  assert.ok(sheetRouteSrc.includes('renderReactPdfBuffer') || sheetRouteSrc.includes('renderToBuffer'));
   assert.equal(/pdf-lib/.test(sheetRouteSrc), false);
 });
 

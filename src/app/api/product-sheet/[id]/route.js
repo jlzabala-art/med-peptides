@@ -1,7 +1,6 @@
 import React from 'react';
 import { NextResponse } from 'next/server';
-import { renderToBuffer } from '@react-pdf/renderer';
-import { AtlasProductMonographDocument } from '@/pdf/AtlasPdfKit';
+import { AtlasProductMonographDocument, renderReactPdfBuffer } from '@/pdf';
 import { productRepositoryServer } from '@/repositories/productRepository.server';
 import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 import { processProductVariants } from '@/utils/productVariantProcessing';
@@ -346,7 +345,7 @@ export async function GET(request, context) {
       publicUrl,
     });
 
-    const pdfBuffer = await renderToBuffer(docElement);
+    const pdfBuffer = await renderReactPdfBuffer(docElement);
     const filename = `${(name || id).replace(/[^a-zA-Z0-9_-]+/g, '_').toLowerCase()}_datasheet.pdf`;
 
     PDF_RAM_CACHE.set(cacheKey, {

@@ -33,6 +33,7 @@ const nextConfig = {
 
   allowedDevOrigins: ['127.0.0.1', 'localhost', '192.168.1.47', '192.168.1.*'],
   output: "standalone",
+  serverExternalPackages: ['@react-pdf/renderer'],
 
   // NOTE: outputFileTracingExcludes removed — firebase-tools esbuild (v0.28 vs ^0.19)
   // cannot parse the nested object and crashes the Cloud Function deploy.
