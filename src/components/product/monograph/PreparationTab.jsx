@@ -30,7 +30,6 @@ import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PrecisionSyringeVisualizer from './PrecisionSyringeVisualizer';
 import { calculateReconstitution, STANDARD_PRESENTATIONS } from './monographCalculationEngine';
 import { getMonographStrings } from '@/utils/monographTranslations';
-import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import { resolvePeptideMonographProfile, parsePresentationStrength } from '@/lib/products/peptideMonographAdapter';
 
 function parseNumber(val, fallback = 10) {
@@ -47,10 +46,9 @@ export default function PreparationTab({
   availableFormats = [],
   sortedStrengths = [],
   presentationMatrixRows = [],
-  supplierName
+  supplierName,
+  onOpenDossierLabel = null,
 }) {
-  // Label preview ("preview first, then print")
-  const [labelPreview, setLabelPreview] = useState(null); // { url, downloadUrl, title, subtitle, name }
   const [isTransitDetailsOpen, setIsTransitDetailsOpen] = useState(false);
 
   // ── 1. Determine Exact Presentation Category ──
@@ -2386,119 +2384,49 @@ export default function PreparationTab({
               </div>
             )}
 
-            {/* Line 4: Physical Vial Label Dispensing */}
+            {/* Line 4: Integrated Dispensing Label inside Clinical Dossier */}
             <div style={{
-              padding: '12px 16px',
+              padding: '10px 16px',
               display: 'flex',
-              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
               gap: '8px',
               background: '#fafbfc'
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
-                <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Physical Label Dispensing
-                </span>
-                <span style={{ fontSize: '0.68rem', color: '#64748b' }}>
-                  Standard clinical thermal & A4 templates
-                </span>
+              <div style={{ fontSize: '0.72rem', color: '#475569' }}>
+                <strong style={{ color: '#0f172a' }}>
+                  {lang === 'es' ? 'Etiqueta de Dispensación (38×90 mm):' : 'Dispensing Label (38×90 mm):'}
+                </strong>{' '}
+                {lang === 'es'
+                  ? 'Incluida en el Dossier Clínico junto con la hoja A4 ×8.'
+                  : 'Included inside the Clinical Dossier alongside the A4 ×8 print sheet.'}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
-                {[
-                  { 
-                    key: '38x90', 
-                    format: '38x90', 
-                    label: '38×90 mm Thermal Label', 
-                    desc: 'Vial & outer carton sticker',
-                    icon: <Printer size={14} color="#003666" />, 
-                    title: 'Patient Label — 38×90 mm' 
-                  },
-                  { 
-                    key: 'sheet', 
-                    format: 'sheet_a4', 
-                    label: 'A4 Dispensing Sheet (×8)', 
-                    desc: 'Batch print for clinical trays',
-                    icon: <FileText size={14} color="#003666" />, 
-                    title: 'Patient Labels — A4 Sheet (×8)' 
-                  },
-                ].map((opt) => {
-                  const qs = new URLSearchParams({ format: opt.format, type: 'client' });
-                  if (activeFormat?.id) { qs.set('presentation', activeFormat.id); }
-                  const doseLabel = selectedStrength?.name || selectedStrength?.dosage || '';
-                  if (doseLabel) qs.set('dose', doseLabel);
-                  if (effectiveBatch) qs.set('batch', effectiveBatch);
-                  if (lang && lang !== 'en') qs.set('lang', lang);
-                  const base = `/api/vial-label/${encodeURIComponent(slug)}?${qs.toString()}`;
-                  return (
-                    <button
-                      key={opt.key}
-                      id={`prep-label-preview-${opt.key}`}
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setLabelPreview({
-                          url: base,
-                          downloadUrl: `${base}&download=1`,
-                          title: opt.title,
-                          subtitle: [activeFormat?.name, doseLabel, effectiveBatch].filter(Boolean).join(' · '),
-                          name: `label_${slug}_${opt.format}.pdf`,
-                        });
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '8px 10px',
-                        background: '#ffffff',
-                        border: '1px solid #dadce0',
-                        borderRadius: '6px',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                        minHeight: '44px'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = '#1a73e8';
-                        e.currentTarget.style.background = '#f8f9fa';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = '#dadce0';
-                        e.currentTarget.style.background = '#ffffff';
-                      }}
-                      title="Preview before printing"
-                    >
-                      <div style={{ 
-                        width: '28px', 
-                        height: '28px', 
-                        borderRadius: '4px', 
-                        background: '#e8f0fe', 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        flexShrink: 0 
-                      }}>
-                        {opt.icon}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '0.74rem', fontWeight: 600, color: '#202124', lineHeight: 1.2 }}>
-                          {opt.label}
-                        </div>
-                        <div style={{ fontSize: '0.66rem', color: '#5f6368', marginTop: '2px', lineHeight: 1.2 }}>
-                          {opt.desc}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              <DocumentPreviewModal
-                isOpen={!!labelPreview}
-                onClose={() => setLabelPreview(null)}
-                fileUrl={labelPreview?.url}
-                downloadUrl={labelPreview?.downloadUrl}
-                downloadName={labelPreview?.name}
-                title={labelPreview?.title}
-                subtitle={labelPreview?.subtitle}
-              />
+              {onOpenDossierLabel ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onOpenDossierLabel();
+                  }}
+                  className="gcp-btn-secondary"
+                  style={{ height: '32px', padding: '0 10px', fontSize: '0.73rem', width: 'auto' }}
+                >
+                  <Printer size={13} />
+                  <span>{lang === 'es' ? 'Abrir Etiqueta en Dossier' : 'Open Label in Dossier'}</span>
+                </button>
+              ) : (
+                <a
+                  href={`/api/vial-label/${encodeURIComponent(slug)}?format=38x90&type=client${effectiveBatch ? `&batch=${encodeURIComponent(effectiveBatch)}` : ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gcp-btn-secondary"
+                  style={{ height: '32px', padding: '0 10px', fontSize: '0.73rem', textDecoration: 'none' }}
+                >
+                  <Printer size={13} />
+                  <span>{lang === 'es' ? 'Etiqueta 38×90 mm (PDF)' : 'Dispensing Label (PDF)'}</span>
+                </a>
+              )}
             </div>
 
           </div>

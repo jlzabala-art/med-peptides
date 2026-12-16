@@ -158,7 +158,7 @@ export default function PublicDatasheetView({
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
-  const [previewModalTab, setPreviewModalTab] = useState('monograph');
+  const [previewModalTab, setPreviewModalTab] = useState('dossier');
   const [isCoaModalOpen, setIsCoaModalOpen] = useState(false);
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -1416,7 +1416,6 @@ export default function PublicDatasheetView({
         { id: 'specs-section', label: lang === 'es' ? 'Certificado de Calidad (CoA)' : 'Certificate of Analysis (CoA)', icon: ShieldCheck },
         { id: 'publications-section', label: lang === 'es' ? 'Respaldos Científicos' : 'Scientific Evidence & Trials', icon: FileText },
         { id: 'contraindications-section', label: lang === 'es' ? 'Seguridad y Precauciones' : 'Safety & Precautions', icon: ShieldCheck },
-        { id: 'labels-section', label: lang === 'es' ? 'Etiquetas de Farmacia' : 'Compounding Pharmacy Labels', icon: Tag },
         { id: 'clinical-synergy', label: lang === 'es' ? 'Recomendaciones Atlas' : 'Atlas Recommendations', icon: Sparkles },
         { id: 'related-peptides-section', label: lang === 'es' ? 'Sinergias y Protocolos' : 'Synergies & Protocols', icon: FlaskConical }
       ];
@@ -1432,7 +1431,6 @@ export default function PublicDatasheetView({
         { id: 'publications-section', label: lang === 'es' ? 'Ensayos y Literatura' : 'Scientific Literature', icon: FileText },
         { id: 'contraindications-section', label: lang === 'es' ? 'Seguridad y Precauciones' : 'Safety & Contraindications', icon: ShieldCheck },
         { id: 'clinical-synergy', label: lang === 'es' ? 'Recomendaciones Atlas' : 'Atlas Recommendations', icon: Sparkles },
-        { id: 'labels-section', label: lang === 'es' ? 'Etiquetas de Dispensación' : 'Dispensing Vial Labels', icon: Tag },
         { id: 'analytical-specs', label: lang === 'es' ? 'Cromatografía y Pureza' : 'HPLC Purity & Mass', icon: Activity }
       ] : []),
       { id: 'related-peptides-section', label: lang === 'es' ? 'Protocolos Clínicos' : 'Clinical Protocols', icon: FlaskConical }
@@ -2591,7 +2589,7 @@ export default function PublicDatasheetView({
                               title={lang === 'es' ? 'Imprimir o guardar ficha técnica en PDF' : 'Print or save technical monograph to PDF'}
                             >
                               <Printer size={13} />
-                              <span>{lang === 'es' ? 'Ficha Imprimible (PDF)' : 'Print / PDF Monograph'}</span>
+                              <span>{lang === 'es' ? 'Dossier Clínico (PDF y Etiqueta)' : 'Clinical Dossier (PDF & Label)'}</span>
                             </button>
 
                             {isDiagnosticKit && (

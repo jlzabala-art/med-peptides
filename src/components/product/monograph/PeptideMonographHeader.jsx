@@ -290,7 +290,7 @@ export default function PeptideMonographHeader({
                 className="gcp-btn-secondary"
                 onClick={onOpenPreviewModal}
                 style={{ height: '32px', padding: '0 10px', fontSize: '0.75rem', width: 'auto' }}
-                title="Preview or export PDF monograph"
+                title="Preview or export Clinical Dossier & Dispensing Label"
               >
                 <Printer size={13} style={{ flexShrink: 0 }} />
                 <span>{tM.pdfMonograph}</span>

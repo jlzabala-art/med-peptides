@@ -65,7 +65,7 @@ export default function PeptideVialWidget({
               }}
             >
               <Download size={14} />
-              <span>{isEs ? 'Ver Monografía PDF' : 'View Monograph PDF'}</span>
+              <span>{isEs ? 'Dossier Clínico (PDF y Etiqueta)' : 'Clinical Dossier (PDF & Label)'}</span>
             </button>
           )}
 

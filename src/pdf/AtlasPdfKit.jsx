@@ -843,12 +843,14 @@ export function AtlasGeneticConsentDocument({
  * Declarative Product Technical Monograph / Datasheet Document (`/api/product-sheet/[id]`)
  */
 export function AtlasProductMonographDocument({
-  title = 'Clinical Monograph',
-  eyebrow = 'CLINICAL SPECIFICATION & OFFICIAL PRODUCT MONOGRAPH',
+  title = 'Clinical Dossier',
+  eyebrow = 'CLINICAL SPECIFICATION & TECHNICAL DOSSIER',
   subtitle = '',
   documentCode = '',
   version = 'v2.4',
   updatedAt = '',
+  brandHeader = 'ISO/IEC 17025 ANALYTICAL & CLINICAL DOSSIER',
+  footerNote = null,
   badges = [],
   identityCallout = [],
   sections = [], // [{ title, calloutItems?, paragraphs?, bullets?, columns?, rows? }]
@@ -858,10 +860,10 @@ export function AtlasProductMonographDocument({
 }) {
   return (
     <AtlasPdfDocument
-      title={`${title} — Clinical Monograph`}
-      brandHeader="ATLAS HEALTH SERVICES  ·  CLINICAL SPECIFICATION"
+      title={`${title} — Clinical Dossier`}
+      brandHeader={brandHeader}
       documentCode={[documentCode, version].filter(Boolean).join(' · ')}
-      footerNote={`Atlas Health Services  ·  Monograph ${version}${updatedAt ? ` (${updatedAt})` : ''}  ·  For Authorized Medical Use Only`}
+      footerNote={footerNote || `Clinical Technical Dossier ${version}${updatedAt ? ` (${updatedAt})` : ''}  ·  For Authorized Medical Use Only`}
     >
       <AtlasPdfHeader
         eyebrow={eyebrow}

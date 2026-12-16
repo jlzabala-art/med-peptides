@@ -312,3 +312,27 @@ test('CoA generator aligns GLOW lot, multi-component MS/MW, azure appearance & n
   assert.ok(/azure|blue/i.test(serialized), 'GLOW CoA Appearance must reflect Cu2+ GHK-Cu azure cake');
   assert.ok(/1420\.5|4964\.4|404\.9/.test(serialized), 'GLOW CoA MS must match component ions');
 });
+
+test('Unified Clinical Dossier integrates dispensing label without CoA mismatch or duplicate buttons', () => {
+  const modalPath = path.resolve(process.cwd(), 'src/components/product/MonographPreviewModal.jsx');
+  const modalSrc = fs.readFileSync(modalPath, 'utf8');
+  assert.ok(modalSrc.includes('resolvePeptideMonographProfile'), 'Dossier modal must use resolvePeptideMonographProfile');
+  assert.ok(modalSrc.includes('generateCoaData'), 'Dossier modal must align lot/analytical fields with generateCoaData');
+  assert.ok(modalSrc.includes('getMatrixReconstitutionDisplay'), 'Dossier modal must use shared reconstitution matrix helper');
+  assert.ok(modalSrc.includes('dossier-dispensing-label'), 'Dispensing label must be integrated inside Dossier');
+  assert.equal(/Synthetic Cyclic Agonist|PT-141 \(Bremelanotide\)|Metabolic & Endocrine Axis|Select Printable Document Format/.test(modalSrc), false, 'Dossier modal must not hardcode stale peptide specs or separate document selector tabs');
+
+  const wsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/product/monograph/PeptideMonographWorkspace.jsx'), 'utf8');
+  assert.equal(wsSrc.includes('printLabelBtn'), false, 'Workspace sidebar must not render separate Print Label button alongside Dossier');
+
+  const sbSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/product/monograph/PeptideMonographSidebar.jsx'), 'utf8');
+  assert.equal(sbSrc.includes('Print Clinical Label (300 DPI)'), false, 'Monograph sidebar must not render separate Print Clinical Label button');
+  assert.ok(sbSrc.includes('Clinical Dossier'), 'Monograph sidebar must expose unified Clinical Dossier trigger');
+
+  const pdsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/product/PublicDatasheetView.jsx'), 'utf8');
+  assert.equal(pdsSrc.includes('Dispensing Vial Labels'), false, 'PublicDatasheetView TOC must not list Labels as separate category');
+
+  const sheetSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/product-sheet/[id]/route.js'), 'utf8');
+  assert.ok(sheetSrc.includes('generateCoaData'), 'Server Dossier PDF must align batch/MW/formula with CoA');
+  assert.ok(sheetSrc.includes('Integrated Dispensing Label'), 'Server Dossier PDF must include integrated dispensing label section');
+});

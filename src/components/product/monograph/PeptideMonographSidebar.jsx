@@ -426,52 +426,12 @@ export default function PeptideMonographSidebar({
           <ExternalLink size={12} color="#003666" style={{ opacity: 0.6 }} />
         </button>
 
-        {/* 2. Print Label 300 DPI */}
+        {/* 2. Clinical Dossier (PDF & Integrated 38x90mm Dispensing Label) */}
         <button
           type="button"
           onClick={() => {
             triggerHaptic('light');
-            onOpenPreviewModal?.('label');
-          }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            width: '100%',
-            padding: '7px 10px',
-            borderRadius: '6px',
-            background: '#ffffff',
-            border: '1px solid #cbd5e1',
-            color: '#1e293b',
-            fontSize: '0.76rem',
-            fontWeight: 750,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}
-          onMouseOver={(e) => {
-            e.currentTarget.style.background = '#f8fafc';
-            e.currentTarget.style.borderColor = '#94a3b8';
-          }}
-          onMouseOut={(e) => {
-            e.currentTarget.style.background = '#ffffff';
-            e.currentTarget.style.borderColor = '#cbd5e1';
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Printer size={14} color="#003666" />
-            <span>Print Clinical Label (300 DPI)</span>
-          </div>
-          <span style={{ fontSize: '0.62rem', color: '#64748b', background: '#f1f5f9', padding: '1px 5px', borderRadius: '3px' }}>
-            {isDiagnostic ? 'Specimen Kit' : formatLabel?.toLowerCase().includes('capsule') ? 'Capsule' : formatLabel?.toLowerCase().includes('pen') ? 'Pen' : 'Vial'}
-          </span>
-        </button>
-
-        {/* 3. Export PDF Monograph */}
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            onOpenPreviewModal?.('monograph');
+            onOpenPreviewModal?.('dossier');
           }}
           style={{
             display: 'flex',
@@ -499,10 +459,10 @@ export default function PeptideMonographSidebar({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
             <FileText size={14} color="#0284c7" />
-            <span>Export Official PDF Dossier</span>
+            <span>Clinical Dossier (PDF &amp; Label)</span>
           </div>
           <span style={{ fontSize: '0.62rem', color: '#64748b', background: '#f1f5f9', padding: '1px 5px', borderRadius: '3px' }}>
-            PDF
+            A4 + 38×90mm
           </span>
         </button>
       </div>

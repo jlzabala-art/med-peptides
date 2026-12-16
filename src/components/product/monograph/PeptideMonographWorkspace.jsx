@@ -18,7 +18,7 @@ import MonographPreviewModal from '../MonographPreviewModal';
 import { triggerHaptic } from '@/utils/haptics';
 import { classifyProductDomain } from '@/utils/productNormalizer';
 import { getMonographStrings } from '@/utils/monographTranslations';
-import { LayoutTemplate, FlaskConical, Droplet, ShieldCheck, BookOpen, Sparkles, ChevronDown, ChevronUp, Printer } from '@/lib/icons';
+import { LayoutTemplate, FlaskConical, Droplet, ShieldCheck, BookOpen, Sparkles, ChevronDown, ChevronUp, FileText } from '@/lib/icons';
 import './monographWorkspace.css';
 
 /**
@@ -107,7 +107,13 @@ export default function PeptideMonographWorkspace({
   // Modals state
   const [isCoaModalOpen, setIsCoaModalOpen] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [previewInitialTab, setPreviewInitialTab] = useState('dossier');
   const [isTabsDrawerOpen, setIsTabsDrawerOpen] = useState(false);
+
+  const openDossierModal = (section = 'dossier') => {
+    setPreviewInitialTab(section);
+    setIsPreviewModalOpen(true);
+  };
 
   // Active Protocol Context (reactive sync across top strip & calculations)
   const [protocolContext, setProtocolContext] = useState(null);
@@ -182,17 +188,17 @@ export default function PeptideMonographWorkspace({
         onStrengthChange={onSelectVariant}
         dynamicPublicUrl={dynamicPublicUrl}
         onFormatChange={onFormatChange}
-        onOpenPreviewModal={() => setIsPreviewModalOpen(true)}
+        onOpenPreviewModal={() => openDossierModal('dossier')}
         onOpenCoaModal={() => setIsCoaModalOpen(true)}
         onOpenShare={onOpenShare || (() => {
           const shareTargetUrl = dynamicPublicUrl || (typeof window !== 'undefined' ? window.location.href : '');
           if (navigator.share) {
             navigator.share({
-              title: `${product.canonicalName || 'Peptide'} — Clinical Monograph`,
+              title: `${product.canonicalName || 'Peptide'} — Clinical Dossier`,
               url: shareTargetUrl
             }).catch(() => {});
           } else {
-            setIsPreviewModalOpen(true);
+            openDossierModal('dossier');
           }
         })}
       />
@@ -225,19 +231,19 @@ export default function PeptideMonographWorkspace({
           links={pricingUrl ? [{ label: lang === 'es' ? 'Ver Tarifa Oficial ↗' : 'View Official Pricing ↗', href: pricingUrl }] : []}
           secondaryActions={[
             {
+              label: tM.exportPdfDossierBtn,
+              icon: FileText,
+              onClick: () => {
+                triggerHaptic('light');
+                openDossierModal('dossier');
+              },
+            },
+            {
               label: tM.viewCoaBtn,
               icon: ShieldCheck,
               onClick: () => {
                 triggerHaptic('light');
                 setIsCoaModalOpen(true);
-              },
-            },
-            {
-              label: tM.printLabelBtn,
-              icon: Printer,
-              onClick: () => {
-                triggerHaptic('light');
-                setIsPreviewModalOpen(true);
               },
             },
           ]}
@@ -295,6 +301,7 @@ export default function PeptideMonographWorkspace({
                 sortedStrengths={sortedStrengths}
                 presentationMatrixRows={presentationMatrixRows}
                 supplierName={supplierName}
+                onOpenDossierLabel={() => openDossierModal('client')}
               />
             )}
 
@@ -528,6 +535,7 @@ export default function PeptideMonographWorkspace({
                   sortedStrengths={sortedStrengths}
                   presentationMatrixRows={presentationMatrixRows}
                   supplierName={supplierName}
+                  onOpenDossierLabel={() => openDossierModal('client')}
                 />
               </div>
             )}
@@ -746,6 +754,7 @@ export default function PeptideMonographWorkspace({
         version={versionInfo?.version}
         updatedAtDate={versionInfo?.updatedAtDate}
         labelQueryString={labelQueryString}
+        initialTab={previewInitialTab}
       />
     </div>
   );

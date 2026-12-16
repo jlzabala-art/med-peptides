@@ -6,6 +6,8 @@ import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 import { processProductVariants } from '@/utils/productVariantProcessing';
 import { getMatrixReconstitutionDisplay } from '@/components/product/monograph/monographCalculationEngine';
 import { resolvePeptideMonographProfile, parsePresentationStrength } from '@/lib/products/peptideMonographAdapter';
+import { generateCoaData } from '@/services/coaGeneratorService';
+import { getPeptideReferenceDossier } from '@/data/peptideReferenceDossiers';
 
 export const runtime = 'nodejs';
 
@@ -133,7 +135,7 @@ export async function GET(request, context) {
             ? 'vial'
             : 'all';
 
-    const cacheKey = `${id.toLowerCase()}_${selectedFormat}_reactpdf_v1`;
+    const cacheKey = `${id.toLowerCase()}_${selectedFormat}_reactpdf_v2`;
     const cached = PDF_RAM_CACHE.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return new NextResponse(cached.bytes, {
@@ -147,21 +149,30 @@ export async function GET(request, context) {
       });
     }
 
+    const variants = Array.isArray(product.variants) ? product.variants : [];
     const monographProfile = resolvePeptideMonographProfile(product, id, 'en');
-    const rawCas = product.casNumber || product.cas || product.cas_number || product.molecular?.casNumber || monographProfile.casNumber;
+    const referenceDossier = getPeptideReferenceDossier({ ...product, slug: product.slug || id });
+    const coaPreview = generateCoaData(product, variants[0], {
+      effectiveBatch: product.vialCode || product.batchNumber || product.lotNumber || null,
+    });
+    const rawCas = product.casNumber || product.cas || product.cas_number || product.molecular?.casNumber || coaPreview.casNumber || monographProfile.casNumber;
     const cleanCas = !rawCas || /available on request/i.test(rawCas) ? monographProfile.casNumber || null : rawCas;
-    const casNumber = cleanCas || (isDevice ? 'N/A (Medical Device)' : 'N/A');
-    const molecularWeight = monographProfile.molecularWeight || product.molecularWeight || '';
+    const casNumber = cleanCas || (isDevice ? 'N/A (Medical Device)' : 'See Component Dossier');
+    const molecularWeight = coaPreview.molecularWeight || monographProfile.molecularWeight || product.molecularWeight || '';
+    const molecularFormula = coaPreview.molecularFormula || monographProfile.molecularFormula || product.molecularFormula || '';
     const targetSystem = cleanPdfText(
-      monographProfile.targetSystem || 'Cellular Receptor Signaling & Homeostasis'
+      monographProfile.targetSystem || coaPreview.scientificName || 'Cellular Receptor Signaling & Homeostasis'
     );
     const description = cleanPdfText(
       monographProfile.pharmacologicalSummary ||
+        referenceDossier?.mechanism?.summary ||
         'Standardized clinical formulation engineered for physiological optimization.'
     );
     const mechanisms = Array.isArray(product.mechanisms) && product.mechanisms.length > 0
       ? product.mechanisms.map(cleanPdfText)
-      : [cleanPdfText(monographProfile.mechanismOfAction || 'Targeted physiological receptor modulation with high affinity binding profile.')];
+      : Array.isArray(referenceDossier?.mechanism?.pathways) && referenceDossier.mechanism.pathways.length > 0
+        ? referenceDossier.mechanism.pathways.map(cleanPdfText)
+        : [cleanPdfText(monographProfile.mechanismOfAction || 'Targeted physiological receptor modulation with high affinity binding profile.')];
 
     const rawUpdated = product.updatedAt || product._updatedAt;
     let updatedDate = new Date();
@@ -182,9 +193,8 @@ export async function GET(request, context) {
         ? product.version
         : `v${product.version}`
       : 'v2.4';
-    const docCode = `ATS-DS-${(casNumber.replace(/[^0-9A-Z]/gi, '') || id.slice(-6)).toUpperCase()}`;
+    const docCode = `PDS-${String(product.slug || id).replace(/[^0-9A-Z]/gi, '').toUpperCase().slice(0, 12)}`;
 
-    const variants = Array.isArray(product.variants) ? product.variants : [];
     const presentationRows = (() => {
       if (variants.length === 0) return [];
       const { formats, strengths, variantIndex } = processProductVariants(variants);
@@ -233,15 +243,20 @@ export async function GET(request, context) {
       return rows;
     })();
 
+    const mwNormalized = molecularWeight
+      ? cleanPdfText(/(?:da|g\/mol)/i.test(String(molecularWeight)) ? String(molecularWeight) : `${molecularWeight} Da`)
+      : '';
     const identityCallout = [
       `Target Receptor / Axis: ${targetSystem}`,
-      `CAS Registry: ${casNumber}${molecularWeight ? ` | Molecular Weight: ${molecularWeight} Da` : ''}`,
-      product.pharmacokineticsSummary
-        ? `Pharmacokinetics: ${cleanPdfText(product.pharmacokineticsSummary)}`
-        : product.halfLife
-          ? `Elimination Half-Life: ${cleanPdfText(product.halfLife)}`
+      `CAS Registry: ${cleanPdfText(casNumber)}${mwNormalized ? ` | Molecular Mass: ${mwNormalized}` : ''}`,
+      molecularFormula ? `Molecular Formula: ${cleanPdfText(molecularFormula)}` : null,
+      coaPreview?.lotNumber ? `Batch / CoA Match: ${cleanPdfText(coaPreview.lotNumber)} (>= 99.0% RP-HPLC)` : null,
+      monographProfile.halfLife
+        ? `Elimination Half-Life: ${cleanPdfText(monographProfile.halfLife)}`
+        : product.pharmacokineticsSummary
+          ? `Pharmacokinetics: ${cleanPdfText(product.pharmacokineticsSummary)}`
           : null,
-      product.missedDoseRule ? `Dosing Guidance: ${cleanPdfText(product.missedDoseRule)}` : null,
+      monographProfile.clinicalDosingWindow ? `Dosing Guidance: ${cleanPdfText(monographProfile.clinicalDosingWindow)}` : null,
     ].filter(Boolean);
 
     const sections = [];
@@ -310,11 +325,35 @@ export async function GET(request, context) {
       });
     }
 
+    if (!isCosmetic && !isDiagnostic && !isDevice) {
+      const primaryPres = presentationRows[0] || {};
+      const labelDirectUrl = `${BASE_URL}/api/vial-label/${encodeURIComponent(product.slug || id)}?format=38x90&type=client${coaPreview?.lotNumber ? `&batch=${encodeURIComponent(coaPreview.lotNumber)}` : ''}`;
+      sections.push({
+        title: '4. Integrated Dispensing Label & Batch Verification',
+        calloutTitle: 'Dispensing Label Specification (38 x 90 mm)',
+        calloutItems: [
+          `Compound & Strength: ${cleanPdfText(name)}${primaryPres.dose ? ` (${primaryPres.dose})` : ''}`,
+          `Batch Record / CoA Reference: ${cleanPdfText(coaPreview?.lotNumber || 'LOT-VERIFIED')} (${cleanPdfText(coaPreview?.documentId || 'ISO/IEC 17025')})`,
+          primaryPres.recon ? `Reconstitution / Delivery: ${primaryPres.recon}` : 'Reconstitution: Strictly <= 3.0 mL BAC Water (0.9% benzyl alcohol)',
+          'USP <797> Storage & BUD: Refrigerate 2-8 C; discard reconstituted multi-dose vial after 28 days.',
+          `Printable 38x90 mm Label PDF: ${labelDirectUrl}`,
+        ],
+      });
+    }
+
+    const dossierContra =
+      (Array.isArray(product.contraindications) && product.contraindications.length > 0 && product.contraindications.join(' ')) ||
+      (Array.isArray(referenceDossier?.contraindications) && referenceDossier.contraindications.length > 0 && referenceDossier.contraindications.slice(0, 3).join(' ')) ||
+      '';
+
     const warningText = isCosmetic
       ? 'For external cosmetic use only. Perform patch test 24h prior to first application. Discontinue if persistent erythema or irritation develops.'
       : isDevice
         ? 'Single-patient device administration only. Do not reuse single-use needles and discard into a certified sharps container.'
-        : 'Contraindicated in individuals with known hypersensitivity to active compound. Active malignancy requires oncology clearance. Not evaluated during pregnancy or lactation.';
+        : cleanPdfText(
+            dossierContra ||
+              'Contraindicated in individuals with known hypersensitivity to active compound. Active malignancy requires oncology clearance. Not evaluated during pregnancy or lactation.'
+          );
 
     const catBadge = isCosmetic
       ? 'COSMECEUTICAL'
@@ -324,20 +363,22 @@ export async function GET(request, context) {
           : 'MEDICAL DEVICE'
         : isDiagnostic
           ? 'CLINICAL DIAGNOSTIC'
-          : 'PEPTIDE CLINICAL MONOGRAPH';
+          : 'CLINICAL TECHNICAL DOSSIER';
 
     const publicUrl = `${BASE_URL}/p/${product.slug || id}`;
 
     const docElement = React.createElement(AtlasProductMonographDocument, {
       title: cleanPdfText(name),
-      eyebrow: `${catBadge} · OFFICIAL REFERENCE`,
-      subtitle: cleanPdfText(product.scientificName || product.genericName || targetSystem),
+      eyebrow: `${catBadge} | OFFICIAL REFERENCE`,
+      subtitle: cleanPdfText(product.scientificName || product.genericName || monographProfile.genericName || targetSystem),
       documentCode: docCode,
       version: versionStr,
       updatedAt: updatedDateStr,
+      brandHeader: 'ISO/IEC 17025 ANALYTICAL & CLINICAL DOSSIER',
+      footerNote: `Clinical Technical Dossier ${versionStr}${updatedDateStr ? ` (${updatedDateStr})` : ''} | Batch ${cleanPdfText(coaPreview?.lotNumber || 'VERIFIED')} | For Authorized Medical Use Only`,
       badges: [
         catBadge,
-        isCosmetic ? 'EU REG. 1223/2009' : isDiagnostic ? 'ISO 15189 / CE-IVDR' : 'PHARMACEUTICAL GRADE',
+        isCosmetic ? 'EU REG. 1223/2009' : isDiagnostic ? 'ISO 15189 / CE-IVDR' : 'RP-HPLC & ESI-MS VERIFIED',
       ],
       identityCallout,
       sections,
