@@ -6,6 +6,7 @@ import { Copy, Check, MessageSquare, Mail, QrCode, ExternalLink, Key, Loader2, S
 import RecipientHierarchySelector from '@/components/shared/RecipientHierarchySelector';
 import EngagementBadge from '@/components/ui/EngagementBadge';
 import { generateDoctorWelcomeWhatsApp, generateDoctorWelcomeEmail } from '@/data/doctorOnboardingTemplates';
+import AtlasSocialShareBar from '@/components/shared/AtlasSocialShareBar';
 
 /**
  * UniversalShareDrawer
@@ -884,6 +885,15 @@ Here is your direct secure access link to view your active treatment plans, poso
           </div>
           <ExternalLink size={16} color="#2563eb" />
         </div>
+
+        {/* Multi-Channel Quick Share (Telegram, LinkedIn, X via next-share) */}
+        <AtlasSocialShareBar
+          url={rawShareUrl}
+          title={derivedDefaults.label || derivedDefaults.autoTitle}
+          lang={messageLang}
+          channels={['telegram', 'linkedin', 'twitter']}
+          onChannelClick={(ch) => getTrackedUrl(ch)}
+        />
 
         {/* Action 3: Direct Link & Copy */}
         <div style={{

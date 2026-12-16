@@ -40,11 +40,14 @@ export function resolveAbsoluteImageUrl(rawUrl) {
   return `${BASE_URL}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
 }
 
-export function insertCommentPointerBeforeHashtags(text) {
+export function insertCommentPointerBeforeHashtags(text, lang = 'en') {
+  const isEs = String(lang || 'en').toLowerCase().startsWith('es');
   const clean = String(text || '').replace(/https?:\/\/\S+/gi, '').trim();
-  const pointer = '🔗 Full clinical brief in the first comment below.';
+  const pointer = isEs
+    ? '🔗 Resumen clínico completo en el primer comentario.'
+    : '🔗 Full clinical brief in the first comment below.';
   if (!clean) return pointer;
-  if (/first comment/i.test(clean)) return clean;
+  if (/first comment|primer comentario/i.test(clean)) return clean;
 
   const lines = clean.split('\n');
   const lastNonEmptyIdx = lines.reduce((acc, line, idx) => (line.trim() ? idx : acc), -1);
@@ -56,21 +59,28 @@ export function insertCommentPointerBeforeHashtags(text) {
   return `${clean}\n\n${pointer}`;
 }
 
-const CTA_LABELS = [
+const CTA_LABELS_EN = [
   'Read the complete clinical brief on Atlas:',
   'Full comparison table & clinical references:',
   'Protocol notes & B2B summary:',
 ];
 
-function pickCtaLabel(seed = '') {
+const CTA_LABELS_ES = [
+  'Lee la revisión clínica completa en Atlas:',
+  'Tabla comparativa y referencias científicas:',
+  'Notas de protocolo y resumen clínico B2B:',
+];
+
+function pickCtaLabel(seed = '', lang = 'en') {
+  const labels = String(lang || 'en').toLowerCase().startsWith('es') ? CTA_LABELS_ES : CTA_LABELS_EN;
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return CTA_LABELS[h % CTA_LABELS.length];
+  return labels[h % labels.length];
 }
 
-export function insertLinkBeforeHashtags(text, url) {
+export function insertLinkBeforeHashtags(text, url, lang = 'en') {
   const clean = String(text || '').trim();
-  const cta = `🔗 ${pickCtaLabel(url)} ${url}`;
+  const cta = `🔗 ${pickCtaLabel(url, lang)} ${url}`;
   if (!clean) return cta;
   if (clean.includes(url)) return clean;
 
@@ -208,8 +218,16 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
     });
   }
 
-  const postRef = db.collection('blogPosts').doc(postId);
-  const postSnap = await postRef.get();
+  let postRef = db.collection('blogPosts').doc(postId);
+  let postSnap = await postRef.get();
+  if (!postSnap.exists) {
+    const altRef = db.collection('blog_posts').doc(postId);
+    const altSnap = await altRef.get();
+    if (altSnap.exists) {
+      postRef = altRef;
+      postSnap = altSnap;
+    }
+  }
   if (!postSnap.exists) {
     throw new LinkedInPublishError('Blog article not found.', { status: 404, code: 'NOT_FOUND' });
   }
@@ -225,10 +243,12 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
     }
   }
 
+  const postLang = String(post.lang || liData.postLang || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
+  const isEs = postLang === 'es';
   const slug = post.slug || postId;
-  const blogUrl = `${BASE_URL}/blog/${slug}`;
-  const excerpt = post.excerpt || post.summary || '';
-  const title = post.title || 'Atlas Clinical Journal';
+  const blogUrl = `${BASE_URL}/blog/${slug}${isEs ? '?lang=es' : ''}`;
+  const excerpt = (isEs ? post.excerptEs : null) || post.excerpt || post.summary || '';
+  const title = (isEs ? post.titleEs : null) || post.title || 'Atlas Clinical Journal';
   const finalCopy =
     typeof linkedinPost === 'string' && linkedinPost.trim() ? linkedinPost.trim() : String(post.linkedinPost || '').trim();
   const wasBlogPublished = post.publishToBlog === true || post.status === 'published';
@@ -250,13 +270,13 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
   try {
     const baseText = finalCopy || `${title}\n\n${excerpt}`;
     const commentary = linkInFirstComment
-      ? insertCommentPointerBeforeHashtags(baseText)
-      : insertLinkBeforeHashtags(baseText, blogUrl);
+      ? insertCommentPointerBeforeHashtags(baseText, postLang)
+      : insertLinkBeforeHashtags(baseText, blogUrl, postLang);
 
     const imageAsset = await uploadNativeImage({
       accessToken: liData.accessToken,
       urn: liData.urn,
-      imageUrl: post.heroImageUrl || post.imageUrl,
+      imageUrl: post.heroImageUrl || post.imageUrl || `${BASE_URL}/api/og?topic=peptides&lang=${postLang}`,
     });
 
     const shareContent = imageAsset
@@ -299,7 +319,7 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
           `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(linkedInPostId)}/comments`,
           {
             actor: liData.urn,
-            message: { text: `Read the full clinical brief: ${blogUrl}` },
+            message: { text: isEs ? `Lee la revisión clínica completa: ${blogUrl}` : `Read the full clinical brief: ${blogUrl}` },
           },
           {
             timeout: 10000,

@@ -1,9 +1,14 @@
 /**
  * seoStructuredData.js
  * ─────────────────────────────────────────────────────────────────────────────
- * Institutional Schema.org JSON-LD & CWV Preload Generators for Products & Protocols.
- * Generates Google-compliant rich snippets for Drugs, Medical Entities, and Clinical Guidelines.
+ * Institutional Schema.org JSON-LD & CWV Preload Generators for Products,
+ * Clinical Guidelines, and Journal Articles (typed against Google `schema-dts`).
  */
+
+/** @typedef {import('schema-dts').WithContext<import('schema-dts').Product>} ProductJsonLd */
+/** @typedef {import('schema-dts').WithContext<import('schema-dts').BreadcrumbList>} BreadcrumbJsonLd */
+/** @typedef {import('schema-dts').WithContext<import('schema-dts').MedicalGuideline>} MedicalGuidelineJsonLd */
+/** @typedef {import('schema-dts').WithContext<import('schema-dts').Article>} ArticleJsonLd */
 
 import { resolveVariantClinicalImage } from './clinicalImageResolver.js';
 
@@ -136,6 +141,47 @@ export function generateProtocolJsonLd(protocol, _baseUrl = 'https://regenpept.c
       '@type': 'Organization',
       name: 'Atlas Services Clinical Research'
     }
+  };
+}
+
+/**
+ * Generates Schema.org MedicalWebPage / Article JSON-LD for Clinical Journal articles.
+ * @param {object} post
+ * @param {string} baseUrl
+ * @param {string} lang
+ * @returns {ArticleJsonLd | null}
+ */
+export function generateBlogPostJsonLd(post, baseUrl = 'https://www.atlashealth-services.com', lang = 'en') {
+  if (!post) return null;
+  const isEs = String(lang || 'en').toLowerCase().startsWith('es');
+  const slug = post.slug || post.id || '';
+  const url = slug ? `${baseUrl}/blog/${slug}${isEs ? '?lang=es' : ''}` : `${baseUrl}/blog`;
+  const title = (isEs ? post.titleEs : null) || post.title || 'Atlas Clinical Journal';
+  const description = (isEs ? post.excerptEs : null) || post.excerpt || post.summary || title;
+  const rawImg = post.heroImageUrl || post.imageUrl || post.image || '';
+  const image = rawImg
+    ? (rawImg.startsWith('http') ? rawImg : `${baseUrl}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`)
+    : `${baseUrl}/api/og?topic=peptides&lang=${isEs ? 'es' : 'en'}`;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': ['MedicalWebPage', 'Article'],
+    headline: title,
+    name: title,
+    description,
+    url,
+    inLanguage: isEs ? 'es-ES' : 'en-US',
+    image,
+    datePublished: post.publishedAt || post.createdAt || undefined,
+    dateModified: post.updatedAt || post.publishedAt || undefined,
+    author: {
+      '@type': 'Organization',
+      name: post.author || 'Atlas Health Clinical Research',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Atlas Health Services',
+    },
   };
 }
 

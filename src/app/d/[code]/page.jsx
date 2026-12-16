@@ -22,6 +22,7 @@ export const revalidate = 0;
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
 
 import { resolveSocialImage, resolveSocialContent, resolveMetadataLang } from '@/utils/socialImageResolver';
+import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 import { KNOWN_DOCTORS_DIRECTORY } from '@/services/doctorDirectoryService';
 import { sanitizePrescriptionCode } from '@/lib/prescriptionSanitizer';
 
@@ -128,46 +129,20 @@ export async function generateMetadata({ params, searchParams }) {
     }
   }
 
-  const isPng = previewImage.toLowerCase().endsWith('.png') || previewImage.includes('/api/og');
-  const imageType = isPng ? 'image/png' : 'image/jpeg';
   const canonicalUrl = `${BASE_URL}/d/${code}${resolvedSearch?.lang ? `?lang=${lang}` : ''}`;
 
-  return {
+  return buildAtlasSocialMetadata({
     title,
     description,
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        en: `${BASE_URL}/d/${code}?lang=en`,
-        es: `${BASE_URL}/d/${code}?lang=es`,
-      },
-    },
-    openGraph: {
-      title,
-      description,
-      type: ogType || 'article',
-      siteName: siteName || 'Atlas Health Services',
-      url: canonicalUrl,
-      locale: isEs ? 'es_ES' : 'en_US',
-      images: [
-        {
-          url: previewImage,
-          secureUrl: previewImage,
-          width: 1200,
-          height: 630,
-          type: imageType,
-          alt: title
-        }
-      ]
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: [previewImage]
-    },
-    robots: { index: false, follow: true }
-  };
+    canonicalUrl,
+    lang,
+    type: ogType || 'article',
+    siteName: siteName || 'Atlas Health Services',
+    imageUrl: previewImage,
+    imageAlt: title,
+    indexable: false,
+    follow: true,
+  });
 }
 
 export default async function ShortDatasheetPage({ params, searchParams }) {

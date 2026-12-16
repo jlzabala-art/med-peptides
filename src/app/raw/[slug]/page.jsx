@@ -10,7 +10,7 @@ import { CURATED_CAS_REGISTRY } from '../../../utils/casResolver';
 import RawApiDatasheetView from '../../../components/product/layouts/RawApiDatasheetView';
 import { PricingVisibilityProvider } from '@/context/PricingVisibilityContext';
 import { isBlogReferral } from '@/utils/blogReferral';
-import { resolveMetadataLang } from '@/utils/socialImageResolver';
+import { buildAtlasSocialMetadata, resolveMetadataLang } from '@/lib/social/socialMetadataBuilder';
 import { headers, cookies } from 'next/headers';
 import { generateBreadcrumbJsonLd } from '../../../utils/seoStructuredData';
 
@@ -153,45 +153,16 @@ export async function generateMetadata({ params, searchParams }) {
   const pageDesc = isEs
     ? `Materia prima activa de grado farmacéutico ${cleanName} (API) para farmacias magistrales autorizadas y fabricación CDMO. Polvo a granel de alta pureza con CoA verificado.`
     : `Pharmaceutical-grade ${cleanName} active raw material (API) for licensed compounding pharmacies and CDMO manufacturing. High-purity bulk powder with verified CoA.`;
-  const canonicalUrl = `${BASE_URL}/raw/${product.canonicalKey || slug}${isEs ? '?lang=es' : ''}`;
-  const ogImageUrl = `${BASE_URL}/api/og?topic=peptides&lang=${lang}`;
-
-  return {
+  const canonicalPath = `/raw/${product.canonicalKey || slug}`;
+  return buildAtlasSocialMetadata({
     title: pageTitle,
     description: pageDesc,
-    alternates: {
-      canonical: canonicalUrl,
-      languages: {
-        en: `${BASE_URL}/raw/${product.canonicalKey || slug}?lang=en`,
-        es: `${BASE_URL}/raw/${product.canonicalKey || slug}?lang=es`,
-      },
-    },
-    openGraph: {
-      title: pageTitle,
-      description: pageDesc,
-      url: canonicalUrl,
-      siteName: isEs ? 'Atlas Health Solutions — Principios Activos Farmacéuticos' : 'Atlas Health Solutions — Active Pharmaceutical Ingredients',
-      locale: isEs ? 'es_ES' : 'en_US',
-      type: 'article',
-      images: [
-        {
-          url: ogImageUrl,
-          secureUrl: ogImageUrl,
-          width: 1200,
-          height: 630,
-          type: 'image/png',
-          alt: pageTitle,
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: pageTitle,
-      description: pageDesc,
-      images: [ogImageUrl],
-    },
-    robots: { index: true, follow: true }
-  };
+    canonicalPath,
+    lang,
+    type: 'article',
+    siteName: isEs ? 'Atlas Health Solutions — Principios Activos Farmacéuticos' : 'Atlas Health Solutions — Active Pharmaceutical Ingredients',
+    imageTopic: 'peptides',
+  });
 }
 
 export default async function PublicRawApiRoute({ params, searchParams }) {

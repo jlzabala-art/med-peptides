@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import ogs from 'open-graph-scraper';
+import { buildAtlasSocialMetadata, resolveSafeSocialImageUrl } from '../src/lib/social/socialMetadataBuilder.js';
+import { generateBlogPostJsonLd } from '../src/utils/seoStructuredData.js';
+import { buildInstagramCopyPrompt, formatInstagramCaption } from '../src/lib/social/instagramCopy.js';
+import { insertCommentPointerBeforeHashtags, insertLinkBeforeHashtags } from '../src/lib/social/linkedinPublisher.server.js';
+
+function metadataToHtml(meta) {
+  const og = meta.openGraph || {};
+  const imgs = Array.isArray(og.images) ? og.images : [];
+  const img = imgs[0] || {};
+  const escape = (v) => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return `<!doctype html>
+<html lang="${og.locale === 'es_ES' ? 'es' : 'en'}">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escape(meta.title)}</title>
+    <meta name="description" content="${escape(meta.description)}" />
+    <meta property="og:title" content="${escape(og.title)}" />
+    <meta property="og:description" content="${escape(og.description)}" />
+    <meta property="og:url" content="${escape(og.url)}" />
+    <meta property="og:site_name" content="${escape(og.siteName)}" />
+    <meta property="og:locale" content="${escape(og.locale)}" />
+    <meta property="og:type" content="${escape(og.type)}" />
+    <meta property="og:image" content="${escape(img.url)}" />
+    <meta property="og:image:type" content="${escape(img.type)}" />
+    <meta property="og:image:width" content="${escape(img.width)}" />
+    <meta property="og:image:height" content="${escape(img.height)}" />
+    <meta name="twitter:card" content="${escape(meta.twitter?.card)}" />
+    <meta name="twitter:title" content="${escape(meta.twitter?.title)}" />
+    <meta name="twitter:description" content="${escape(meta.twitter?.description)}" />
+  </head>
+  <body></body>
+</html>`;
+}
+
+test('buildAtlasSocialMetadata emits WhatsApp-ready EN/ES OpenGraph HTML parsed cleanly by open-graph-scraper', async () => {
+  const esMeta = buildAtlasSocialMetadata({
+    title: 'GLOW — Monografía Técnica Clínica',
+    description: 'Especificaciones verificadas de reconstitución y lote para profesionales.',
+    canonicalPath: '/p/glow',
+    lang: 'es',
+    imageUrl: '/images/products/teletest/hla.svg',
+    imageTopic: 'peptides',
+  });
+
+  const parsedEs = await ogs({ html: metadataToHtml(esMeta) });
+  assert.equal(parsedEs.error, false);
+  assert.equal(parsedEs.result.ogTitle, 'GLOW — Monografía Técnica Clínica');
+  assert.equal(parsedEs.result.ogLocale, 'es_ES');
+  assert.equal(parsedEs.result.ogImage?.[0]?.type, 'image/png');
+  assert.ok(parsedEs.result.ogImage?.[0]?.url.includes('/api/og?topic=peptides&lang=es'));
+
+  const enMeta = buildAtlasSocialMetadata({
+    title: 'GLOW — Clinical Technical Monograph',
+    description: 'Verified clinical specifications and dosing parameters.',
+    canonicalPath: '/p/glow',
+    lang: 'en',
+  });
+  const parsedEn = await ogs({ html: metadataToHtml(enMeta) });
+  assert.equal(parsedEn.result.ogLocale, 'en_US');
+  assert.ok(parsedEn.result.ogImage?.[0]?.url.includes('/api/og?topic=peptides&lang=en'));
+
+  assert.equal(
+    resolveSafeSocialImageUrl({ imageUrl: '/images/og-peptides.png', lang: 'es', topic: 'peptides' }),
+    'https://www.atlashealth-services.com/api/og?topic=peptides&lang=es'
+  );
+});
+
+test('Schema.org JSON-LD & Blog SSR generateMetadata cover both blogPosts and blog_posts collections', () => {
+  const jsonLd = generateBlogPostJsonLd(
+    {
+      slug: 'glow-clinical-guide',
+      title: 'GLOW Clinical Protocol Guide',
+      titleEs: 'Guía Clínica del Protocolo GLOW',
+      excerptEs: 'Revisión clínica en español.',
+    },
+    'https://www.atlashealth-services.com',
+    'es'
+  );
+  assert.equal(jsonLd['@context'], 'https://schema.org');
+  assert.ok(jsonLd['@type'].includes('Article'));
+  assert.equal(jsonLd.inLanguage, 'es-ES');
+  assert.equal(jsonLd.headline, 'Guía Clínica del Protocolo GLOW');
+
+  const blogSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/blog/[slug]/page.jsx'), 'utf8');
+  assert.ok(blogSrc.includes('export async function generateMetadata'), 'Blog route must export SSR generateMetadata');
+  assert.ok(blogSrc.includes('blogPosts') && blogSrc.includes('blog_posts'), 'Blog loader must resolve both blogPosts and blog_posts');
+});
+
+test('LinkedIn and Instagram integrations support EN/ES, configurable handles, and safe Bearer request bodies', () => {
+  const esLinkText = insertLinkBeforeHashtags('Resumen clínico.\n\n#AtlasHealth', 'https://www.atlashealth-services.com/blog/test?lang=es', 'es');
+  assert.ok(esLinkText.includes('https://www.atlashealth-services.com/blog/test?lang=es'));
+  assert.equal(/Read the complete/i.test(esLinkText), false, 'Spanish LinkedIn CTA must not emit English prefix');
+
+  const esCommentPointer = insertCommentPointerBeforeHashtags('Post clínico #AtlasHealth', 'es');
+  assert.ok(esCommentPointer.includes('primer comentario'));
+
+  const igPrompt = buildInstagramCopyPrompt({ titleEs: 'Guía GLOW' }, { handle: 'atlashealthservices', lang: 'es' });
+  assert.ok(igPrompt.includes('in Spanish') && igPrompt.includes('@atlashealthservices'));
+  assert.equal(igPrompt.includes('@mediluxegulf'), false, 'Custom IG handle must override default @mediluxegulf');
+
+  const igCaption = formatInstagramCaption('', { titleEs: 'Guía GLOW' }, { lang: 'es', handle: 'atlashealthservices' });
+  assert.ok(igCaption.includes('en el enlace de la bio • @atlashealthservices'));
+
+  const igPubSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/social/instagramPublisher.server.js'), 'utf8');
+  assert.ok(igPubSrc.includes('Authorization: `Bearer ${accessToken}`'), 'Instagram Graph API must send token via Authorization header');
+  assert.equal(/params:\s*\{[^}]*access_token/i.test(igPubSrc), false, 'Instagram Graph API must not leak access_token in URL query params');
+
+  const shareBarSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/shared/AtlasSocialShareBar.jsx'), 'utf8');
+  assert.ok(shareBarSrc.includes("from 'next-share'"), 'AtlasSocialShareBar must delegate social triggers to next-share');
+});

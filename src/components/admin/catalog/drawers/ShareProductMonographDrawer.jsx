@@ -33,6 +33,8 @@ import { triggerHaptic } from '@/utils/haptics';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useActiveWorkspaceBinding } from '@/hooks/useActiveWorkspaceBinding';
 import UniversalRecipientCombobox from '@/components/shared/UniversalRecipientCombobox';
+import AtlasSocialShareBar, { AtlasSocialPreviewCard } from '@/components/shared/AtlasSocialShareBar';
+import { resolveSocialContent, resolveSocialImage } from '@/utils/socialImageResolver';
 
 function WaIcon() {
   return (
@@ -362,7 +364,7 @@ export default function ShareProductMonographDrawer({
   const effectiveShareUrl = trackedShortUrl || shareUrl;
 
   const buildMessageText = (urlToUse) => {
-    let lines = [
+    const lines = [
       `*${waIntro}*`,
       `📋 *${waCompound}:* ${productName}`,
     ];
@@ -454,6 +456,28 @@ export default function ShareProductMonographDrawer({
       toast.error('No se pudo copiar el enlace');
     }
   };
+
+  // Compute live WhatsApp / Social OG preview matching current language & presentation
+  const socialPreviewMeta = useMemo(() => {
+    const socialContent = resolveSocialContent({
+      product,
+      variant: {
+        dose: selectedStrengthId !== 'all' ? selectedStrengthId : (product?.dose || ''),
+        format: selectedFormatId !== 'all' ? selectedFormatId : (product?.format || ''),
+      },
+      lang: selectedLang,
+    });
+    const socialImage = resolveSocialImage(
+      product || slug,
+      selectedFormatId !== 'all' ? selectedFormatId : (product?.format || ''),
+      selectedLang
+    );
+    return {
+      title: socialContent.title,
+      description: socialContent.description,
+      imageUrl: socialImage,
+    };
+  }, [product, slug, selectedStrengthId, selectedFormatId, selectedLang]);
 
   const handleOpenPreview = () => {
     window.open(effectiveShareUrl, '_blank', 'noopener,noreferrer');
@@ -1111,6 +1135,28 @@ export default function ShareProductMonographDrawer({
               <Send size={15} />
               <span>Email</span>
             </button>
+          </div>
+
+          <div style={{ marginTop: '10px' }}>
+            <AtlasSocialShareBar
+              url={effectiveShareUrl}
+              title={socialPreviewMeta.title}
+              summary={socialPreviewMeta.description}
+              lang={selectedLang}
+              channels={['telegram', 'linkedin', 'twitter']}
+              onChannelClick={(ch) => {
+                ensureTrackedUrl(ch);
+              }}
+            />
+          </div>
+
+          <div style={{ marginTop: '12px' }}>
+            <AtlasSocialPreviewCard
+              title={socialPreviewMeta.title}
+              description={socialPreviewMeta.description}
+              imageUrl={socialPreviewMeta.imageUrl}
+              lang={selectedLang}
+            />
           </div>
         </div>
 

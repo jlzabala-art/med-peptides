@@ -64,7 +64,8 @@ export async function prepareInstagramImageUrl({ imageUrl, postId, existingIgIma
 async function waitForContainerReady(creationId, accessToken, maxAttempts = 6) {
   for (let i = 0; i < maxAttempts; i++) {
     const statusResp = await axios.get(`${GRAPH_API_BASE}/${creationId}`, {
-      params: { fields: 'status_code,status', access_token: accessToken },
+      params: { fields: 'status_code,status' },
+      headers: { Authorization: `Bearer ${accessToken}` },
       timeout: 8000,
     });
     const code = statusResp.data?.status_code;
@@ -80,14 +81,16 @@ async function waitForContainerReady(creationId, accessToken, maxAttempts = 6) {
   return true;
 }
 
-export async function publishBlogPostToInstagram({ db, postId, instagramCaption = null }) {
-  const [igSettingsSnap, postSnap] = await Promise.all([
-    db.collection('settings').doc('instagram').get(),
-    db.collection('blogPosts').doc(postId).get(),
-  ]);
+export async function publishBlogPostToInstagram({ db, postId, instagramCaption = null, lang = null }) {
+  const igSettingsSnap = await db.collection('settings').doc('instagram').get();
+  let postSnap = await db.collection('blogPosts').doc(postId).get();
+  if (!postSnap.exists) {
+    const altSnap = await db.collection('blog_posts').doc(postId).get();
+    if (altSnap.exists) postSnap = altSnap;
+  }
 
   if (!igSettingsSnap.exists) {
-    throw new InstagramPublishError('Instagram is not connected yet. Connect @mediluxegulf in settings first.', {
+    throw new InstagramPublishError('Instagram is not connected yet. Connect an Instagram Business account in settings first.', {
       code: 'IG_NOT_CONNECTED',
       status: 400,
     });
@@ -107,9 +110,17 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
   }
   const post = postSnap.data() || {};
   const postRef = postSnap.ref;
+  const resolvedLang = String(lang || post.lang || igSettings.postLang || 'en').toLowerCase().startsWith('es') ? 'es' : 'en';
 
-  const caption = formatInstagramCaption(instagramCaption || post.instagramCaption || '', post);
-  const rawImage = post.heroImageUrl || post.imageUrl || post.image || '';
+  const caption = formatInstagramCaption(instagramCaption || post.instagramCaption || '', post, {
+    lang: resolvedLang,
+    handle: username,
+  });
+  const rawImage =
+    post.heroImageUrl ||
+    post.imageUrl ||
+    post.image ||
+    `${BASE_URL}/api/og?topic=peptides&lang=${resolvedLang}`;
 
   await postRef.set(
     {
@@ -128,15 +139,18 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
       existingIgImageUrl: post.instagramImageUrl || null,
     });
 
-    // Step 1: Create IG media container
+    // Step 1: Create IG media container (send caption in form body + Bearer token header to avoid HTTP 414 & query-string token exposure)
+    const createBody = new URLSearchParams({
+      image_url: mediaUrl,
+      caption,
+    });
     const createResp = await axios.post(
       `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`,
-      null,
+      createBody.toString(),
       {
-        params: {
-          image_url: mediaUrl,
-          caption,
-          access_token: accessToken,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
         },
         timeout: 15000,
       }
@@ -153,13 +167,14 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
     // Step 2: Ensure container is ready, then publish
     await waitForContainerReady(creationId, accessToken);
 
+    const publishBody = new URLSearchParams({ creation_id: creationId });
     const publishResp = await axios.post(
       `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media_publish`,
-      null,
+      publishBody.toString(),
       {
-        params: {
-          creation_id: creationId,
-          access_token: accessToken,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
         },
         timeout: 15000,
       }
