@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
+import { serializeFirestoreData } from '@/lib/serializeFirestore';
 
 function isComboProduct(p) {
   const id = String(p.id || '').toLowerCase();
@@ -22,7 +23,8 @@ function isComboProduct(p) {
   );
 }
 
-function normalizeProductDoc(id, d, fallback = {}) {
+function normalizeProductDoc(id, rawDoc, fallback = {}) {
+  const d = serializeFirestoreData(rawDoc || {});
   const pricingUae = d.pricing_uae || {};
   const derivedAedFromEur = d.costPriceEur ? Number((Number(d.costPriceEur) * FX_RATES_FROM_EUR.AED).toFixed(4)) : 0;
   const landedCostAed = Number(
@@ -145,7 +147,9 @@ export async function fetchBrandPricingProductsAction({
     }
   }
 
-  return excludeCombos ? products.filter((p) => !isComboProduct(p)) : products;
+  return excludeCombos
+    ? products.filter((p) => !isComboProduct(p)).map(serializeFirestoreData)
+    : products.map(serializeFirestoreData);
 }
 
 export async function updateProductSchedulePriceAction({ productId, pricingPatch }) {

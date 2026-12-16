@@ -1,5 +1,6 @@
 import React from 'react';
 import { adminDb } from '../../lib/firebaseAdmin';
+import { serializeFirestoreData } from '../../lib/serializeFirestore';
 import { sanitizePublicProtocol } from '../../repositories/publicDataSanitizer';
 import { enrichProtocolForCatalog } from '../../utils/protocolCatalogTaxonomy';
 import PublicProtocolsCatalogView from '../../components/protocol/PublicProtocolsCatalogView';
@@ -62,7 +63,7 @@ async function getAllProtocols() {
 
     const protocols = docs
       .map(d => {
-        const data = d.data();
+        const data = serializeFirestoreData(d.data() || {});
         const sanitized = sanitizePublicProtocol(data);
         return enrichProtocolForCatalog({
           ...sanitized,

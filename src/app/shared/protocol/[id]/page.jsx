@@ -1,5 +1,6 @@
 import React from 'react';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { serializeDoc } from '@/lib/serializeFirestore';
 import ProtocolExecutiveSummary from '@/components/admin/protocols/ProtocolExecutiveSummary';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
@@ -87,14 +88,7 @@ export default async function SharedProtocolPage({ params }) {
   try {
     const docRef = await adminDb.collection('protocols').doc(id).get();
     if (docRef.exists) {
-      protocolData = { id: docRef.id, ...docRef.data() };
-      // Convert timestamps if necessary
-      if (protocolData.createdAt && protocolData.createdAt.toDate) {
-        protocolData.createdAt = protocolData.createdAt.toDate().toISOString();
-      }
-      if (protocolData.updatedAt && protocolData.updatedAt.toDate) {
-        protocolData.updatedAt = protocolData.updatedAt.toDate().toISOString();
-      }
+      protocolData = serializeDoc(docRef);
     }
   } catch (error) {
     console.error("Error fetching protocol:", error);

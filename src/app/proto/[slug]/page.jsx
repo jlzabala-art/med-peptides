@@ -5,6 +5,7 @@ import { resolveMetadataLang } from '@/utils/socialImageResolver';
 import { headers, cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { adminDb } from '../../../lib/firebaseAdmin';
+import { serializeFirestoreData } from '../../../lib/serializeFirestore';
 import { sanitizePublicProtocol } from '../../../repositories/publicDataSanitizer';
 import { generateProtocolJsonLd, generateBreadcrumbJsonLd } from '../../../utils/seoStructuredData';
 import PublicProtocolPage from './PublicProtocolPage';
@@ -212,7 +213,8 @@ async function getPublicProtocol(slug) {
 
   if (!doc) return null;
 
-  const raw = { id: doc.id, slug: doc.data()?.slug || doc.data()?.protocol_slug || doc.id, ...doc.data() };
+  const serializedDoc = serializeFirestoreData(doc.data() || {});
+  const raw = { id: doc.id, slug: serializedDoc.slug || serializedDoc.protocol_slug || doc.id, ...serializedDoc };
   if (raw.status === 'archived' || raw.status === 'hidden') return null;
 
   // 🛡️ Zero-Trust Sanitization

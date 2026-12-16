@@ -1,5 +1,6 @@
 import React from 'react';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { serializeDoc } from '@/lib/serializeFirestore';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import { sanitizePublicProductForViewer } from '@/lib/supplierSanitizer';
 import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
@@ -74,7 +75,7 @@ export default async function TelstarPricingPage({ searchParams }) {
         .limit(50)
         .get();
       if (!snap.empty) {
-        docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        docs = snap.docs.map(serializeDoc).filter(Boolean);
       }
     }
   } catch {

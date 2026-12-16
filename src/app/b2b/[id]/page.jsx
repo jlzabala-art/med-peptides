@@ -1,5 +1,6 @@
 import React from 'react';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { serializeDoc } from '@/lib/serializeFirestore';
 import B2BShowcaseClientView from './B2BShowcaseClientView';
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +60,7 @@ export default async function B2BShowcasePage({ params }) {
     try {
       const snap = await adminDb.collection('b2b_showcases').doc(id).get();
       if (snap.exists) {
-        showcase = { id: snap.id, ...snap.data() };
+        showcase = serializeDoc(snap);
         // Increment view count asynchronously
         snap.ref.update({ views: (showcase.views || 0) + 1 }).catch(() => {});
       }
