@@ -224,7 +224,7 @@ export default function HomeView({
             )}
           </React.Fragment>
         ))}
-        <HomePlatformCapabilities onOpenSearch={onOpenSearch} />
+        <HomePlatformCapabilities onOpenSearch={onOpenSearch} onSelectCategory={onSelectCategory} />
       </div>
     </div>
   );

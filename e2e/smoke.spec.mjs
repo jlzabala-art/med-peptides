@@ -74,4 +74,14 @@ test.describe('Atlas Health Services — Public Smoke Suite', () => {
       await expect(page.locator('article, h1').first()).toBeVisible();
     }
   });
+
+  test('home opens Vaul GcpMobileSheet quick-category drawer on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const res = await page.goto('/');
+    expect(res?.status()).toBeLessThan(400);
+    const browseBtn = page.getByRole('button', { name: /Browse Categories/i });
+    await expect(browseBtn).toBeVisible();
+    await browseBtn.click();
+    await expect(page.getByText('Quick Clinical Categories')).toBeVisible();
+  });
 });

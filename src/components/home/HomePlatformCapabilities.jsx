@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Activity, FileCode2, QrCode, Search, ArrowRight, FlaskConical, ShieldCheck } from 'lucide-react';
+import { Activity, FileCode2, QrCode, Search, ArrowRight, FlaskConical, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import ClinicalBiomarkerRangeChart from '@/components/diagnostic/ClinicalBiomarkerRangeChart';
 import ExportFhirButton from '@/components/prescription/ExportFhirButton';
 import {
@@ -11,6 +11,11 @@ import {
   GcpTabsTrigger,
   GcpTabsContent,
 } from '@/components/ui/primitives/GcpTabs';
+import {
+  GcpMobileSheet,
+  GcpMobileSheetTrigger,
+  GcpMobileSheetContent,
+} from '@/components/ui/primitives/GcpMobileSheet';
 
 const SAMPLE_BIOMARKER_SERIES = {
   vitd: {
@@ -58,8 +63,48 @@ const SAMPLE_FHIR_PRESCRIPTIONS = [
   },
 ];
 
-export default function HomePlatformCapabilities({ onOpenSearch }) {
+const QUICK_CATEGORY_ITEMS = [
+  {
+    label: 'Peptides & Monographs',
+    subtitle: 'Clinical dossiers, 2D/3D viewers & dosing',
+    category: 'Peptides',
+    href: '/collection/peptides',
+  },
+  {
+    label: 'Recovery & Repair',
+    subtitle: 'Tissue regeneration & cellular protocols',
+    category: 'Recovery & Repair',
+    href: '/proto?goal=Recovery%20%26%20Repair',
+  },
+  {
+    label: 'Metabolic & Weight',
+    subtitle: 'GLP-1 / GIP & metabolic optimization',
+    category: 'Metabolic & Weight',
+    href: '/proto?goal=Metabolic%20%26%20Weight',
+  },
+  {
+    label: 'Longevity & Anti-Aging',
+    subtitle: 'NAD+, mitochondrial & epigenetic pathways',
+    category: 'Longevity & Anti-Aging',
+    href: '/proto?goal=Longevity%20%26%20Anti-Aging',
+  },
+  {
+    label: 'Reconstitution Calculator',
+    subtitle: 'BAC water, U-100 units & concentration math',
+    category: 'Calculator',
+    href: '/calculator',
+  },
+  {
+    label: 'Clinical Journal (MDX)',
+    subtitle: 'Peer-reviewed notes & protocol briefings',
+    category: null,
+    href: '/blog',
+  },
+];
+
+export default function HomePlatformCapabilities({ onOpenSearch, onSelectCategory }) {
   const [selectedSeries, setSelectedSeries] = useState('vitd');
+  const [sheetOpen, setSheetOpen] = useState(false);
   const activeSeries = SAMPLE_BIOMARKER_SERIES[selectedSeries];
 
   return (
@@ -116,41 +161,126 @@ export default function HomePlatformCapabilities({ onOpenSearch }) {
             </p>
           </div>
 
-          {typeof onOpenSearch === 'function' && (
-            <button
-              type="button"
-              onClick={() => onOpenSearch()}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                minHeight: '44px',
-                padding: '0 14px',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                background: '#f8f9fa',
-                color: '#3c4043',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <Search size={15} />
-              <span>Quick Search</span>
-              <kbd
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <GcpMobileSheet open={sheetOpen} onOpenChange={setSheetOpen}>
+              <GcpMobileSheetTrigger asChild>
+                <button
+                  type="button"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minHeight: '44px',
+                    padding: '0 14px',
+                    borderRadius: '8px',
+                    border: '1px solid #dadce0',
+                    background: '#ffffff',
+                    color: '#1a73e8',
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <SlidersHorizontal size={15} />
+                  <span>Browse Categories</span>
+                </button>
+              </GcpMobileSheetTrigger>
+              <GcpMobileSheetContent
+                title="Quick Clinical Categories"
+                description="Jump directly to verified monographs, protocols, and clinical tools."
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '8px' }}>
+                  {QUICK_CATEGORY_ITEMS.map((item) => {
+                    const rowStyle = {
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                      width: '100%',
+                      minHeight: '48px',
+                      padding: '10px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #dadce0',
+                      background: '#f8f9fa',
+                      color: '#202124',
+                      textAlign: 'left',
+                      textDecoration: 'none',
+                      cursor: 'pointer',
+                    };
+                    if (item.category && typeof onSelectCategory === 'function') {
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => {
+                            setSheetOpen(false);
+                            onSelectCategory(item.category);
+                          }}
+                          style={rowStyle}
+                        >
+                          <div>
+                            <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{item.label}</div>
+                            <div style={{ fontSize: '0.78rem', color: '#5f6368' }}>{item.subtitle}</div>
+                          </div>
+                          <ArrowRight size={16} color="#1a73e8" />
+                        </button>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        onClick={() => setSheetOpen(false)}
+                        style={rowStyle}
+                      >
+                        <div>
+                          <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{item.label}</div>
+                          <div style={{ fontSize: '0.78rem', color: '#5f6368' }}>{item.subtitle}</div>
+                        </div>
+                        <ArrowRight size={16} color="#1a73e8" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </GcpMobileSheetContent>
+            </GcpMobileSheet>
+
+            {typeof onOpenSearch === 'function' && (
+              <button
+                type="button"
+                onClick={() => onOpenSearch()}
                 style={{
-                  fontSize: '0.72rem',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  background: '#ffffff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  minHeight: '44px',
+                  padding: '0 14px',
+                  borderRadius: '8px',
                   border: '1px solid #dadce0',
-                  color: '#5f6368',
+                  background: '#f8f9fa',
+                  color: '#3c4043',
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
                 }}
               >
-                ⌘K
-              </kbd>
-            </button>
-          )}
+                <Search size={15} />
+                <span>Quick Search</span>
+                <kbd
+                  style={{
+                    fontSize: '0.72rem',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    background: '#ffffff',
+                    border: '1px solid #dadce0',
+                    color: '#5f6368',
+                  }}
+                >
+                  ⌘K
+                </kbd>
+              </button>
+            )}
+          </div>
         </div>
 
         <GcpTabs defaultValue="biomarkers">
