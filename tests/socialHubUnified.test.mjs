@@ -112,4 +112,7 @@ test('LinkedIn and Instagram integrations support EN/ES, configurable handles, a
 
   const shareBarSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/shared/AtlasSocialShareBar.jsx'), 'utf8');
   assert.ok(shareBarSrc.includes("from 'next-share'"), 'AtlasSocialShareBar must delegate social triggers to next-share');
+
+  const previewOgSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/admin/social-media/preview-og/route.js'), 'utf8');
+  assert.ok(/auth:\s*'admin'/.test(previewOgSrc), 'Admin OG preview route must enforce auth: admin');
 });

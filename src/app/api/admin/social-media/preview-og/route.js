@@ -87,5 +87,5 @@ export const POST = withApiHandler(
       warnings,
     });
   },
-  { role: 'admin', requireDb: false }
+  { auth: 'admin', requireDb: false, rateLimit: { limit: 30, windowMs: 60_000, keyPrefix: 'preview-og' } }
 );
