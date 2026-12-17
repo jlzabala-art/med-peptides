@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PharmapolisLabelSvg from '@/components/prescription/PharmapolisLabelSvg';
 import { getCustomsFriendlySuggestions, findCustomsRisks } from '@/utils/labels/customsNaming';
 import { canvasToPngBlobWithDpi } from '@/utils/pngDpi';
@@ -57,12 +58,125 @@ function buildLabelFilenameSegments({ currentItem, labels, selectedProductIdx, d
 }
 
 /**
- * High-Precision SVG-to-Canvas rasterizer at specified physical DPI.
+ * Reliable cross-browser Blob download helper (Chrome, Safari macOS/iOS, Firefox).
+ * Attaches the anchor to document.body and defers URL revocation so the browser
+ * never drops the download before starting.
  */
-async function svgElementToImageData(svgEl, widthMm, heightMm, targetDpi = 600) {
-  const widthPx = Math.round((widthMm / 25.4) * targetDpi);
-  const heightPx = Math.round((heightMm / 25.4) * targetDpi);
+function triggerBrowserDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+/**
+ * Renders a PharmapolisLabelSvg offscreen into a temporary DOM container so PNG/PDF
+ * exports still work when the preview column is unmounted (Edit mode, hidden Shipping, mobile).
+ */
+async function renderLabelSvgOffscreen({
+  item,
+  labelsCount = 1,
+  selectedProductIdx = 0,
+  variant = 'backQr',
+  widthMm = 75,
+  heightMm = 45,
+  colorMode = 'monochrome',
+  boldPosology = true,
+  labels = [],
+}) {
+  const [{ createRoot }, { flushSync }] = await Promise.all([
+    import('react-dom/client'),
+    import('react-dom'),
+  ]);
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-99999px;top:0;width:1500px;pointer-events:none;';
+  document.body.appendChild(host);
+  const root = createRoot(host);
+
+  const suggestions = getCustomsFriendlySuggestions(item, labels);
+  const labelPayload = {
+    ...item,
+    shippingTitle: item?.shippingTitle || suggestions[0] || 'Hair Vitamins 60 caps',
+    partLabel: item?.partLabel || (labelsCount > 1 ? `Part ${(selectedProductIdx || 0) + 1} of ${labelsCount}` : ''),
+    partIndex: selectedProductIdx || 0,
+    totalParts: labelsCount,
+  };
+
+  flushSync(() => {
+    root.render(
+      <PharmapolisLabelSvg
+        labelData={labelPayload}
+        variant={variant}
+        widthMm={widthMm}
+        heightMm={heightMm}
+        colorMode={colorMode}
+        showCutGuides={false}
+        boldPosology={boldPosology}
+      />
+    );
+  });
+
+  const svgEl = host.querySelector('svg[viewBox]') || host.querySelector('svg');
+  const cleanup = () => {
+    try {
+      root.unmount();
+    } catch {
+      // Ignore unmount errors during cleanup
+    }
+    host.remove();
+  };
+  return { svgEl, cleanup };
+}
+
+/**
+ * Resolves the label SVG element from the visible preview container, falling back
+ * to offscreen rendering whenever the preview is unmounted or hidden.
+ */
+async function resolveLabelSvgElement({
+  svgContainerRef,
+  item,
+  labels = [],
+  labelsCount = 1,
+  selectedProductIdx = 0,
+  variant = 'backQr',
+  widthMm = 75,
+  heightMm = 45,
+  colorMode = 'monochrome',
+  boldPosology = true,
+}) {
+  const visibleSvg =
+    svgContainerRef?.current?.querySelector('svg[xmlns="http://www.w3.org/2000/svg"][viewBox]') ||
+    svgContainerRef?.current?.querySelector('svg[viewBox]');
+  if (visibleSvg) {
+    return { svgEl: visibleSvg, cleanup: () => {} };
+  }
+  return renderLabelSvgOffscreen({
+    item,
+    labels,
+    labelsCount,
+    selectedProductIdx,
+    variant,
+    widthMm,
+    heightMm,
+    colorMode,
+    boldPosology,
+  });
+}
+
+/**
+ * High-Precision SVG-to-Canvas rasterizer returning an HTMLCanvasElement.
+ */
+function svgElementToPngCanvas(svgEl, widthPx, heightPx) {
   const clonedSvg = svgEl.cloneNode(true);
+  if (!clonedSvg.getAttribute('xmlns')) {
+    clonedSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  }
   clonedSvg.setAttribute('width', `${widthPx}px`);
   clonedSvg.setAttribute('height', `${heightPx}px`);
 
@@ -78,22 +192,37 @@ async function svgElementToImageData(svgEl, widthMm, heightMm, targetDpi = 600) 
         canvas.width = widthPx;
         canvas.height = heightPx;
         const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(svgUrl);
+          reject(new Error('Canvas 2D context unavailable'));
+          return;
+        }
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, widthPx, heightPx);
         ctx.drawImage(img, 0, 0, widthPx, heightPx);
         URL.revokeObjectURL(svgUrl);
-        resolve(canvas.toDataURL('image/png', 1.0));
+        resolve(canvas);
       } catch (err) {
         URL.revokeObjectURL(svgUrl);
         reject(err);
       }
     };
-    img.onerror = (err) => {
+    img.onerror = () => {
       URL.revokeObjectURL(svgUrl);
-      reject(err);
+      reject(new Error('Failed to decode label SVG into image'));
     };
     img.src = svgUrl;
   });
+}
+
+/**
+ * High-Precision SVG-to-Canvas rasterizer at specified physical DPI.
+ */
+async function svgElementToImageData(svgEl, widthMm, heightMm, targetDpi = 600) {
+  const widthPx = Math.round((widthMm / 25.4) * targetDpi);
+  const heightPx = Math.round((heightMm / 25.4) * targetDpi);
+  const canvas = await svgElementToPngCanvas(svgEl, widthPx, heightPx);
+  return canvas.toDataURL('image/png', 1.0);
 }
 
 /**
@@ -131,15 +260,10 @@ export function useLabelExporters({
 
   const handleDownloadMarkdown = () => {
     const blob = new Blob([markdownText], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
     const rawPatient = currentItem.patientName || currentItem.patient?.name || '';
     const patientClean = rawPatient.trim().replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
     const rxCodeClean = String(currentItem.fileNumber || currentItem.rxCode || 'RX').trim().replace(/[^a-zA-Z0-9-]/g, '').toUpperCase();
-    a.download = `PHARMAPOLIS_${patientClean || 'LABEL'}_${rxCodeClean}_spec.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerBrowserDownload(blob, `PHARMAPOLIS_${patientClean || 'LABEL'}_${rxCodeClean}_spec.md`);
   };
 
   const getShareUrl = () => {
@@ -203,22 +327,18 @@ export function useLabelExporters({
 
   const handleDownloadZpl = () => {
     if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      const msg = isEs ? dateValidation.messageEs : dateValidation.messageEn;
+      setFirebaseSaveError(msg);
+      toast.error(msg);
       return;
     }
     const zplString = generateLabelZpl(currentItem, dpi);
     const blob = new Blob([zplString], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
     const rawPatient = currentItem.patientName || 'PATIENT';
     const cleanPatient = String(rawPatient).replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-    link.href = url;
-    link.download = `PHARMAPOLIS_LABEL_${cleanPatient}_${currentItem.batchCode || 'LOT'}.zpl`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    triggerBrowserDownload(blob, `PHARMAPOLIS_LABEL_${cleanPatient}_${currentItem.batchCode || 'LOT'}.zpl`);
     recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'zpl' });
+    toast.success(isEs ? 'Código ZPL descargado' : 'ZPL label downloaded');
   };
 
   const handleCopyZpl = () => {
@@ -240,77 +360,83 @@ export function useLabelExporters({
 
   const handleDownloadPng = async () => {
     if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      const msg = isEs ? dateValidation.messageEs : dateValidation.messageEn;
+      setFirebaseSaveError(msg);
+      toast.error(msg);
       return;
     }
+    let cleanup = () => {};
     try {
       setIsGeneratingPng(true);
-      const svgElement = svgContainerRef.current?.querySelector('svg');
-      if (!svgElement) {
-        setIsGeneratingPng(false);
-        return;
+      const resolved = await resolveLabelSvgElement({
+        svgContainerRef,
+        item: currentItem,
+        labels,
+        labelsCount: labels.length || 1,
+        selectedProductIdx,
+        variant: activeVariant,
+        widthMm: dimensions.widthMm,
+        heightMm: dimensions.heightMm,
+        colorMode,
+        boldPosology,
+      });
+      cleanup = resolved.cleanup;
+      const svgEl = resolved.svgEl;
+      if (!svgEl) {
+        throw new Error(isEs ? 'No se pudo renderizar la etiqueta' : 'Could not render label SVG');
       }
 
-      const clonedSvg = svgElement.cloneNode(true);
-      clonedSvg.setAttribute('width', `${exportWidthPx}px`);
-      clonedSvg.setAttribute('height', `${exportHeightPx}px`);
-
-      const svgXml = new XMLSerializer().serializeToString(clonedSvg);
-      const svgBlob = new Blob([svgXml], { type: 'image/svg+xml;charset=utf-8' });
-      const svgUrl = URL.createObjectURL(svgBlob);
-
-      const img = new Image();
-      img.onload = async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = exportWidthPx;
-        canvas.height = exportHeightPx;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, exportWidthPx, exportHeightPx);
-        ctx.drawImage(img, 0, 0, exportWidthPx, exportHeightPx);
-        URL.revokeObjectURL(svgUrl);
-
-        const pngBlob = await canvasToPngBlobWithDpi(canvas, dpi);
-        const pngObjectUrl = URL.createObjectURL(pngBlob);
-        const downloadLink = document.createElement('a');
-        downloadLink.href = pngObjectUrl;
-
-        const nameSegments = buildLabelFilenameSegments({
-          currentItem,
-          labels,
-          selectedProductIdx,
-          dimensions,
-          activeVariant,
-          dpi,
-          includeDpi: true,
-        });
-        downloadLink.download = `${nameSegments.join('_')}.png`;
-        downloadLink.click();
-        recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'png' });
-        setTimeout(() => URL.revokeObjectURL(pngObjectUrl), 2000);
-        setIsGeneratingPng(false);
-      };
-      img.onerror = () => {
-        setIsGeneratingPng(false);
-      };
-      img.src = svgUrl;
+      const canvas = await svgElementToPngCanvas(svgEl, exportWidthPx, exportHeightPx);
+      const pngBlob = await canvasToPngBlobWithDpi(canvas, dpi);
+      const nameSegments = buildLabelFilenameSegments({
+        currentItem,
+        labels,
+        selectedProductIdx,
+        dimensions,
+        activeVariant,
+        dpi,
+        includeDpi: true,
+      });
+      triggerBrowserDownload(pngBlob, `${nameSegments.join('_')}.png`);
+      recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'png' });
+      toast.success(isEs ? 'Etiqueta PNG descargada' : 'PNG label downloaded');
     } catch (err) {
       console.error('Error generating PNG:', err);
+      const msg = isEs ? 'No se pudo descargar la etiqueta PNG' : 'Could not download PNG label';
+      setFirebaseSaveError(msg);
+      toast.error(err?.message ? `${msg}: ${err.message}` : msg);
+    } finally {
+      cleanup();
       setIsGeneratingPng(false);
     }
   };
 
   const handleDownloadPdf = async () => {
     if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      const msg = isEs ? dateValidation.messageEs : dateValidation.messageEn;
+      setFirebaseSaveError(msg);
+      toast.error(msg);
       return;
     }
+    let cleanup = () => {};
     try {
       setIsGeneratingPdf(true);
-      const svgElement = svgContainerRef.current?.querySelector('svg');
+      const resolved = await resolveLabelSvgElement({
+        svgContainerRef,
+        item: currentItem,
+        labels,
+        labelsCount: labels.length || 1,
+        selectedProductIdx,
+        variant: activeVariant,
+        widthMm: dimensions.widthMm,
+        heightMm: dimensions.heightMm,
+        colorMode,
+        boldPosology,
+      });
+      cleanup = resolved.cleanup;
+      const svgElement = resolved.svgEl;
       if (!svgElement) {
-        setIsGeneratingPdf(false);
-        return;
+        throw new Error(isEs ? 'No se pudo renderizar la etiqueta' : 'Could not render label SVG');
       }
 
       const { PDFDocument } = await import('pdf-lib');
@@ -340,18 +466,16 @@ export function useLabelExporters({
 
       const pdfBytes = await pdfDoc.save();
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${nameSegments.join('_')}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      triggerBrowserDownload(blob, `${nameSegments.join('_')}.pdf`);
       recordLabelPrintEvent({ parts: [selectedProductIdx], partsCount: 1, trigger: 'pdf' });
+      toast.success(isEs ? 'Etiqueta PDF descargada' : 'PDF label downloaded');
     } catch (innerErr) {
       console.error('Error generating PDF:', innerErr);
+      const msg = isEs ? 'No se pudo descargar la etiqueta PDF' : 'Could not download PDF label';
+      setFirebaseSaveError(msg);
+      toast.error(innerErr?.message ? `${msg}: ${innerErr.message}` : msg);
     } finally {
+      cleanup();
       setIsGeneratingPdf(false);
     }
   };
@@ -421,15 +545,13 @@ export function useLabelExporters({
 
       zip.file(`${folder}/manifest.json`, JSON.stringify({ generatedAt: new Date().toISOString(), dpi, files: manifest }, null, 2));
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-      const url = URL.createObjectURL(zipBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${folder}_LABELS.zip`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      triggerBrowserDownload(zipBlob, `${folder}_LABELS.zip`);
+      toast.success(isEs ? 'Paquete ZIP descargado' : 'ZIP package downloaded');
     } catch (err) {
       console.error('Error generating labels ZIP:', err);
-      setFirebaseSaveError(isEs ? 'No se pudo generar el ZIP' : 'Could not generate the ZIP');
+      const msg = isEs ? 'No se pudo generar el ZIP' : 'Could not generate the ZIP';
+      setFirebaseSaveError(msg);
+      toast.error(msg);
       setTimeout(() => setFirebaseSaveError(null), 4000);
     } finally {
       if (root) root.unmount();
@@ -440,9 +562,12 @@ export function useLabelExporters({
 
   const handleDownloadAllPdf = async (mode = 'individual') => {
     if (!dateValidation.valid) {
-      setFirebaseSaveError(isEs ? dateValidation.messageEs : dateValidation.messageEn);
+      const msg = isEs ? dateValidation.messageEs : dateValidation.messageEn;
+      setFirebaseSaveError(msg);
+      toast.error(msg);
       return;
     }
+    const cleanups = [];
     try {
       setIsGeneratingPdf(true);
       const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
@@ -450,6 +575,26 @@ export function useLabelExporters({
       const mmToPt = (v) => v * (72 / 25.4);
       const pdfDoc = await PDFDocument.create();
       let outFilename = '';
+
+      const resolveBulkSvg = async (idx) => {
+        const container = document.getElementById(`pharmapolis-bulk-label-${idx}`);
+        const domSvg = container?.querySelector('svg[viewBox]') || container?.querySelector('svg');
+        if (domSvg) return domSvg;
+        const item = editedOverrides[idx] ? { ...labels[idx], ...editedOverrides[idx] } : labels[idx];
+        const rendered = await renderLabelSvgOffscreen({
+          item,
+          labels,
+          labelsCount: labels.length || 1,
+          selectedProductIdx: idx,
+          variant: activeVariant,
+          widthMm: dimensions.widthMm,
+          heightMm: dimensions.heightMm,
+          colorMode,
+          boldPosology,
+        });
+        cleanups.push(rendered.cleanup);
+        return rendered.svgEl;
+      };
 
       if (mode === 'a4_sheet') {
         const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -490,8 +635,7 @@ export function useLabelExporters({
             const x = MARGIN_LEFT + col * (STICKER_W + COL_GAP);
             const y = MARGIN_TOP + row * (STICKER_H + ROW_GAP);
 
-            const container = document.getElementById(`pharmapolis-bulk-label-${globalIdx}`);
-            const svgEl = container?.querySelector('svg');
+            const svgEl = await resolveBulkSvg(globalIdx);
             if (svgEl) {
               await embedSvgIntoPdfLibPage(pdfDoc, page, svgEl, {
                 xMm: x,
@@ -519,8 +663,7 @@ export function useLabelExporters({
       } else {
         for (let idx = 0; idx < labels.length; idx++) {
           const page = pdfDoc.addPage([mmToPt(dimensions.widthMm), mmToPt(dimensions.heightMm)]);
-          const container = document.getElementById(`pharmapolis-bulk-label-${idx}`);
-          const svgEl = container?.querySelector('svg');
+          const svgEl = await resolveBulkSvg(idx);
           if (svgEl) {
             await embedSvgIntoPdfLibPage(pdfDoc, page, svgEl, {
               xMm: 0,
@@ -540,17 +683,15 @@ export function useLabelExporters({
 
       const pdfBytes = await pdfDoc.save();
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = outFilename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      triggerBrowserDownload(blob, outFilename);
+      toast.success(isEs ? 'PDF múltiple descargado' : 'Bulk PDF downloaded');
     } catch (err) {
       console.error('Error generating bulk PDF:', err);
+      const msg = isEs ? 'No se pudo generar el PDF múltiple' : 'Could not generate bulk PDF';
+      setFirebaseSaveError(msg);
+      toast.error(err?.message ? `${msg}: ${err.message}` : msg);
     } finally {
+      cleanups.forEach((fn) => fn());
       setIsGeneratingPdf(false);
     }
   };
