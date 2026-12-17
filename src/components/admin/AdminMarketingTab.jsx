@@ -619,7 +619,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                         linkedInShared: false,
                         instagramShared: false,
                         publishDate: today,
-                        author: 'Atlas Clinical Editorial',
+                        author: 'Atlas Editorial Board',
                       },
                       { merge: true, withUpdatedAt: true }
                     );

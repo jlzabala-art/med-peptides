@@ -11,6 +11,35 @@ import { normalizeReadTimeMinutes, extractMdxHeadings } from '@/lib/blog/mdxClin
 const PeptideStructureViewer = dynamic(() => import('@/components/product/PeptideStructureViewer'), { ssr: false });
 const ClinicalBiomarkerRangeChart = dynamic(() => import('@/components/diagnostic/ClinicalBiomarkerRangeChart'), { ssr: false });
 
+function parseBlogDate(val) {
+  if (!val) return null;
+  if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val;
+  if (typeof val?.toDate === 'function') {
+    const d = val.toDate();
+    return d instanceof Date && !Number.isNaN(d.getTime()) ? d : null;
+  }
+  if (typeof val === 'object' && (val.seconds !== undefined || val._seconds !== undefined)) {
+    const sec = Number(val.seconds ?? val._seconds);
+    if (!Number.isFinite(sec)) return null;
+    const d = new Date(sec * 1000);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function normalizeBlogAuthor(author) {
+  const clean = String(author || '').trim();
+  if (
+    !clean ||
+    /^atlas(\s+health)?(\s+clinical)?\s+(editorial(\s+board)?|research)$/i.test(clean) ||
+    /clinical\s+editorial/i.test(clean)
+  ) {
+    return 'Atlas Editorial Board';
+  }
+  return clean;
+}
+
 
 
 
@@ -489,11 +518,11 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
                 "description": post.seoDescription || post.excerpt,
                 "image": post.heroImageUrl,
                 "datePublished": post.publishDate,
-                "dateModified": post.updatedAt || post.publishDate,
+                "dateModified": (parseBlogDate(post.updatedAt) || parseBlogDate(post.publishDate))?.toISOString() || post.publishDate,
                 "publishingPrinciples": "https://www.atlashealth-services.com/blog#editorial-standards",
                 "author": {
                   "@type": "Organization",
-                  "name": post.author || "Atlas"
+                  "name": normalizeBlogAuthor(post.author)
                 },
                 "publisher": {
                   "@type": "Organization",
@@ -672,11 +701,11 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Calendar size={15} />
-                {new Date(post.publishDate).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                {(parseBlogDate(post.publishDate) || new Date()).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
               </span>
-              {post.updatedAt && (
+              {parseBlogDate(post.updatedAt) && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.74rem', fontWeight: 600, color: '#166534', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: 999 }}>
-                  {isEs ? 'Actualizado' : 'Updated'} {new Date(post.updatedAt).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { month: 'short', year: 'numeric' })}
+                  {isEs ? 'Actualizado' : 'Updated'} {parseBlogDate(post.updatedAt).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { month: 'short', year: 'numeric' })}
                 </span>
               )}
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
@@ -690,7 +719,7 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <User size={15} />
-                {isEs ? `Por ${post.author || 'Atlas'}` : `By ${post.author || 'Atlas'}`}
+                {isEs ? `Por ${normalizeBlogAuthor(post.author)}` : `By ${normalizeBlogAuthor(post.author)}`}
               </span>
             </div>
           </div>
@@ -1133,10 +1162,10 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
                 ? 'Nuestro sistema revisa mensualmente los artículos con más de 90 días frente a nuevas publicaciones en Europe PMC para mantener actualizada la sección 2026 Research Snapshot.'
                 : 'Our monthly editorial pipeline checks articles older than 90 days against newly indexed Europe PMC studies to keep the Research Snapshot current.'}
             </p>
-            {post?.updatedAt && (
+            {parseBlogDate(post?.updatedAt) && (
               <div style={{ marginTop: 6, fontSize: '0.78rem', fontWeight: 700, color: '#166534' }}>
                 {isEs ? 'Última revisión de este artículo:' : 'Last reviewed for this article:'}{' '}
-                {new Date(post.updatedAt).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                {parseBlogDate(post.updatedAt).toLocaleDateString(isEs ? 'es-ES' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
               </div>
             )}
           </div>

@@ -104,3 +104,12 @@ test('Discovery Hub uses large 60px clinical icons, omits TOPIC tags strip, and 
   assert.match(mdxSrc, /NEXT STEPS · CLINICAL RESOURCES/);
   assert.match(mdxSrc, /scroll=\{true\}/);
 });
+
+test('BlogPostPage safely parses Firestore updatedAt timestamps and standardizes author to Atlas Editorial Board', () => {
+  const postPageSrc = fs.readFileSync(path.join(ROOT, 'src/templates/BlogPostPage.jsx'), 'utf8');
+  const adminSrc = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
+  assert.match(postPageSrc, /function parseBlogDate\(/);
+  assert.match(postPageSrc, /function normalizeBlogAuthor\(/);
+  assert.equal(/new Date\(post\.updatedAt\)/.test(postPageSrc), false, 'BlogPostPage must use parseBlogDate instead of raw new Date(post.updatedAt)');
+  assert.equal(/Atlas Clinical Editorial/.test(adminSrc), false, 'AdminMarketingTab must use Atlas Editorial Board');
+});

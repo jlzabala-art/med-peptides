@@ -183,7 +183,10 @@ export function generateBlogPostJsonLd(post, baseUrl = 'https://www.atlashealth-
     dateModified: toIso(post.updatedAt || post.publishedAt || post.publishDate),
     author: {
       '@type': 'Organization',
-      name: post.author || 'Atlas Health Clinical Research',
+      name:
+        !post.author || /clinical\s+(editorial|research)/i.test(String(post.author))
+          ? 'Atlas Editorial Board'
+          : post.author,
     },
     publisher: {
       '@type': 'Organization',
