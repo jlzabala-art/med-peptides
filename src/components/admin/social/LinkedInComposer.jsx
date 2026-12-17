@@ -15,12 +15,15 @@ import {
   Clock,
   ChevronDown,
   Camera,
+  Globe,
 } from '@/lib/icons';
 import StatusBadge from '../../ui/StatusBadge';
 import CopyableId from '../../ui/CopyableId';
+import AtlasSocialShareBar, { AtlasSocialPreviewCard } from '@/components/shared/AtlasSocialShareBar';
+import { fetchJson } from '@/lib/http/fetchJson';
 import LinkedInFeedPreview from './LinkedInFeedPreview';
 import InstagramFeedPreview from './InstagramFeedPreview';
-import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './socialHelpers';
+import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage, PUBLIC_BASE_URL } from './socialHelpers';
 import { LINKEDIN_TONES, DEFAULT_TONE, lintLinkedInCopy } from '@/lib/social/linkedinCopy';
 import { INSTAGRAM_STYLES, DEFAULT_IG_STYLE, INSTAGRAM_MAX_CHARS, lintInstagramCopy } from '@/lib/social/instagramCopy';
 
@@ -117,6 +120,35 @@ export default function LinkedInComposer({
   const [checksOpen, setChecksOpen] = useState(false);
   // Always include the direct Atlas article link in the LinkedIn post body by default.
   const [linkInFirstComment, setLinkInFirstComment] = useState(false);
+  const [ogLang, setOgLang] = useState('en');
+  const [ogLoading, setOgLoading] = useState(false);
+  const [ogResult, setOgResult] = useState(null);
+  const [ogError, setOgError] = useState(null);
+  const [shareCopied, setShareCopied] = useState(false);
+
+  const publicShareUrl = `${PUBLIC_BASE_URL}/blog/${post.slug}${ogLang === 'es' ? '?lang=es' : ''}`;
+  const localizedTitle =
+    (ogLang === 'es' ? post?.translations?.es?.title || post?.titleEs : null) || post?.title || 'Atlas Clinical Journal';
+  const localizedExcerpt =
+    (ogLang === 'es' ? post?.translations?.es?.excerpt || post?.excerptEs : null) || post?.excerpt || '';
+
+  const inspectLiveOg = async (targetLang = ogLang) => {
+    setOgLoading(true);
+    setOgError(null);
+    const targetUrl = `${PUBLIC_BASE_URL}/blog/${post.slug}${targetLang === 'es' ? '?lang=es' : ''}`;
+    try {
+      const data = await fetchJson('/api/admin/social-media/preview-og', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl, lang: targetLang }),
+      });
+      setOgResult(data);
+    } catch (err) {
+      setOgError(err?.message || 'Could not inspect live OpenGraph metadata');
+    } finally {
+      setOgLoading(false);
+    }
+  };
 
   const text = draft ?? '';
   const igText = instagramDraft ?? '';
@@ -180,6 +212,18 @@ export default function LinkedInComposer({
             onClick={() => setChannel('instagram')}
           >
             <Camera size={13} /> Instagram @{igUsername}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={channel === 'share_og'}
+            className={channel === 'share_og' ? 'is-active' : ''}
+            onClick={() => {
+              setChannel('share_og');
+              if (!ogResult && !ogLoading) inspectLiveOg(ogLang);
+            }}
+          >
+            <Globe size={13} /> WhatsApp / OG & Share
           </button>
         </div>
       </div>
@@ -370,7 +414,7 @@ export default function LinkedInComposer({
               linkInFirstComment={linkInFirstComment}
             />
           </>
-        ) : (
+        ) : channel === 'instagram' ? (
           <>
             {/* ── Instagram Editor ────────────────────────────────────────── */}
             <div className="smx-editor">
@@ -451,6 +495,92 @@ export default function LinkedInComposer({
               generating={generatingInstagram}
             />
           </>
+        ) : (
+          <>
+            {/* ── Multi-Channel Share Hub (`next-share`) ──────────────────── */}
+            <div className="smx-editor" style={{ gap: 14 }}>
+              <div className="smx-editor-toolbar">
+                <span className="smx-section-title">Multi-channel share & WhatsApp / OG card</span>
+                <div className="smx-segmented" role="radiogroup" aria-label="Share language">
+                  {['en', 'es'].map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      role="radio"
+                      aria-checked={ogLang === l}
+                      className={ogLang === l ? 'is-active' : ''}
+                      onClick={() => {
+                        setOgLang(l);
+                        inspectLiveOg(l);
+                      }}
+                    >
+                      {l.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ fontSize: '0.78rem', color: '#475569', background: '#f8fafc', padding: '10px 12px', borderRadius: 8, border: '1px solid #e2e8f0', wordBreak: 'break-all' }}>
+                <strong>Canonical Share URL:</strong> {publicShareUrl}
+              </div>
+
+              <AtlasSocialShareBar
+                url={publicShareUrl}
+                title={localizedTitle}
+                summary={localizedExcerpt}
+                hashtags={Array.isArray(post?.tags) && post.tags.length > 0 ? post.tags.slice(0, 4).map((t) => String(t).replace(/[^a-zA-Z0-9]/g, '')) : ['AtlasHealth', 'Longevity']}
+                lang={ogLang}
+                copied={shareCopied}
+                onCopy={() => {
+                  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(publicShareUrl);
+                    setShareCopied(true);
+                    setTimeout(() => setShareCopied(false), 2000);
+                  }
+                }}
+              />
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="gcp-btn-secondary"
+                  disabled={ogLoading}
+                  onClick={() => inspectLiveOg(ogLang)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  {ogLoading ? <Loader2 size={14} className="smx-spin" /> : <Globe size={14} />}
+                  <span>{ogLoading ? 'Scraping live HTML…' : `Verify Live OG Card (${ogLang.toUpperCase()})`}</span>
+                </button>
+                {ogResult?.ok && (
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: (ogResult.warnings || []).length === 0 ? '#166534' : '#b45309' }}>
+                    {(ogResult.warnings || []).length === 0
+                      ? `✓ WhatsApp & LinkedIn Ready · ${ogResult.ogLocale || ogLang}${ogResult.imageBytes ? ` · ${(ogResult.imageBytes / 1024).toFixed(0)} KB` : ''}`
+                      : `⚠ ${ogResult.warnings.join(' · ')}`}
+                  </span>
+                )}
+              </div>
+
+              {ogError && (
+                <div className="smx-alert smx-alert--error" role="alert">
+                  <AlertTriangle size={15} />
+                  <span>{ogError}</span>
+                </div>
+              )}
+            </div>
+
+            {/* ── Live Scraped OG Card Preview (`open-graph-scraper`) ───── */}
+            <div className="smx-preview">
+              <div className="smx-preview-toolbar">
+                <span className="smx-section-title">Live OpenGraph / WhatsApp card</span>
+              </div>
+              <AtlasSocialPreviewCard
+                title={ogResult?.ogTitle || localizedTitle}
+                description={ogResult?.ogDescription || localizedExcerpt}
+                imageUrl={ogResult?.imageUrl || resolvePreviewImage(post) || `${PUBLIC_BASE_URL}/api/og?topic=peptides&lang=${ogLang}`}
+                lang={ogLang}
+              />
+            </div>
+          </>
         )}
       </div>
 
@@ -509,7 +639,7 @@ export default function LinkedInComposer({
                 </button>
               )}
             </>
-          ) : (
+          ) : channel === 'instagram' ? (
             <>
               {!post.instagramShared && isNextInstagramInQueue && instagramStatus.autopilot && instagramStatus.connected && (
                 <span className="smx-autopilot-note">
@@ -542,6 +672,16 @@ export default function LinkedInComposer({
                 </button>
               )}
             </>
+          ) : (
+            <button
+              type="button"
+              className="gcp-btn-primary smx-publish-btn"
+              disabled={ogLoading}
+              onClick={() => inspectLiveOg(ogLang)}
+            >
+              {ogLoading ? <Loader2 size={15} className="smx-spin" /> : <Globe size={15} />}
+              {ogLoading ? 'Scraping OG…' : `Verify Live OG (${ogLang.toUpperCase()})`}
+            </button>
           )}
         </div>
       </footer>

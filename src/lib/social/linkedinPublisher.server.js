@@ -247,8 +247,9 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
   const isEs = postLang === 'es';
   const slug = post.slug || postId;
   const blogUrl = `${BASE_URL}/blog/${slug}${isEs ? '?lang=es' : ''}`;
-  const excerpt = (isEs ? post.excerptEs : null) || post.excerpt || post.summary || '';
-  const title = (isEs ? post.titleEs : null) || post.title || 'Atlas Clinical Journal';
+  const esTr = post.translations?.es || {};
+  const excerpt = (isEs ? esTr.excerpt || esTr.summary || post.excerptEs : null) || post.excerpt || post.summary || '';
+  const title = (isEs ? esTr.title || post.titleEs : null) || post.title || 'Atlas Clinical Journal';
   const finalCopy =
     typeof linkedinPost === 'string' && linkedinPost.trim() ? linkedinPost.trim() : String(post.linkedinPost || '').trim();
   const wasBlogPublished = post.publishToBlog === true || post.status === 'published';

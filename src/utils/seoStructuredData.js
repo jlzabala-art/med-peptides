@@ -156,12 +156,19 @@ export function generateBlogPostJsonLd(post, baseUrl = 'https://www.atlashealth-
   const isEs = String(lang || 'en').toLowerCase().startsWith('es');
   const slug = post.slug || post.id || '';
   const url = slug ? `${baseUrl}/blog/${slug}${isEs ? '?lang=es' : ''}` : `${baseUrl}/blog`;
-  const title = (isEs ? post.titleEs : null) || post.title || 'Atlas Clinical Journal';
-  const description = (isEs ? post.excerptEs : null) || post.excerpt || post.summary || title;
+  const esTr = post.translations?.es || {};
+  const title = (isEs ? esTr.title || post.titleEs : null) || post.title || 'Atlas Clinical Journal';
+  const description = (isEs ? esTr.excerpt || esTr.summary || post.excerptEs : null) || post.excerpt || post.summary || title;
   const rawImg = post.heroImageUrl || post.imageUrl || post.image || '';
   const image = rawImg
     ? (rawImg.startsWith('http') ? rawImg : `${baseUrl}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`)
     : `${baseUrl}/api/og?topic=peptides&lang=${isEs ? 'es' : 'en'}`;
+  const toIso = (v) => {
+    if (!v) return undefined;
+    if (typeof v.toDate === 'function') return v.toDate().toISOString();
+    if (typeof v._seconds === 'number') return new Date(v._seconds * 1000).toISOString();
+    return v;
+  };
 
   return {
     '@context': 'https://schema.org',
@@ -172,8 +179,8 @@ export function generateBlogPostJsonLd(post, baseUrl = 'https://www.atlashealth-
     url,
     inLanguage: isEs ? 'es-ES' : 'en-US',
     image,
-    datePublished: post.publishedAt || post.createdAt || undefined,
-    dateModified: post.updatedAt || post.publishedAt || undefined,
+    datePublished: toIso(post.publishedAt || post.publishDate || post.createdAt),
+    dateModified: toIso(post.updatedAt || post.publishedAt || post.publishDate),
     author: {
       '@type': 'Organization',
       name: post.author || 'Atlas Health Clinical Research',

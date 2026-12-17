@@ -64,9 +64,13 @@ export async function generateMetadata({ params, searchParams }) {
     });
   }
 
-  const title = (isEs ? postData.titleEs : null) || postData.title || (isEs ? 'Artículo Clínico' : 'Clinical Brief');
+  const esTranslation = postData.translations?.es || {};
+  const title =
+    (isEs ? esTranslation.title || postData.titleEs : null) ||
+    postData.title ||
+    (isEs ? 'Artículo Clínico' : 'Clinical Brief');
   const rawDesc =
-    (isEs ? postData.excerptEs || postData.summaryEs : null) ||
+    (isEs ? esTranslation.excerpt || esTranslation.summary || postData.excerptEs || postData.summaryEs : null) ||
     postData.excerpt ||
     postData.summary ||
     (isEs ? 'Artículo técnico y revisión clínica en Atlas Clinical Journal.' : 'Technical brief and clinical evidence review in Atlas Clinical Journal.');
@@ -103,12 +107,15 @@ export default async function BlogPost({ params, searchParams }) {
     acceptLanguage: headersList?.get?.('accept-language') || '',
   });
 
+  const localizedMdx = lang === 'es' ? postData?.translations?.es?.bodyMdx : null;
   const mdxSource =
-    (typeof postData?.bodyMdx === 'string' && postData.bodyMdx.trim())
-      ? postData.bodyMdx
-      : (typeof postData?.markdown === 'string' && postData.markdown.trim())
-        ? postData.markdown
-        : '';
+    (typeof localizedMdx === 'string' && localizedMdx.trim())
+      ? localizedMdx
+      : (typeof postData?.bodyMdx === 'string' && postData.bodyMdx.trim())
+        ? postData.bodyMdx
+        : (typeof postData?.markdown === 'string' && postData.markdown.trim())
+          ? postData.markdown
+          : '';
   let mdxHeadings = [];
 
   if (mdxSource) {

@@ -82,19 +82,65 @@ export function convertTiptapJsonToBlogBlocks(doc) {
     } else if (node.type === 'blockquote') {
       const content = collectText(node).trim();
       if (content) {
-        blocks.push({ type: 'paragraph', content });
+        blocks.push({ type: 'callout', text: content });
       }
     } else if (node.type === 'bulletList' || node.type === 'orderedList') {
       const items = (node.content || [])
         .map((li) => collectText(li).trim())
         .filter(Boolean);
       if (items.length > 0) {
-        blocks.push({ type: 'list', items });
+        blocks.push({ type: 'list', ordered: node.type === 'orderedList', items });
+      }
+    } else if (node.type === 'table') {
+      const rawRows = (node.content || []).filter((r) => r?.type === 'tableRow');
+      if (rawRows.length >= 2) {
+        const toRowCells = (row) => (row.content || []).map((cell) => collectText(cell).trim());
+        const headers = toRowCells(rawRows[0]);
+        const rows = rawRows.slice(1).map(toRowCells);
+        if (headers.some(Boolean) && rows.length > 0) {
+          blocks.push({ type: 'table', headers, rows });
+        }
       }
     }
   }
 
   return blocks;
+}
+
+/**
+ * Serializes canonical `post.body` blocks into GitHub-flavored MDX/Markdown
+ * so Tiptap drafts render via AtlasMdxRenderer with TOC & styling intact.
+ */
+export function convertBlogBlocksToMdx(blocks = []) {
+  if (!Array.isArray(blocks) || blocks.length === 0) return '';
+  return blocks
+    .map((block) => {
+      if (!block || typeof block !== 'object') return '';
+      if (block.type === 'heading' && (block.content || block.text)) {
+        const hashes = '#'.repeat(Math.min(Math.max(Number(block.level) || 2, 2), 4));
+        return `${hashes} ${block.content || block.text}`;
+      }
+      if (block.type === 'paragraph' && (block.content || block.text)) {
+        return String(block.content || block.text).trim();
+      }
+      if (block.type === 'callout' && (block.text || block.content)) {
+        return `> ${String(block.text || block.content).trim()}`;
+      }
+      if (block.type === 'list' && Array.isArray(block.items) && block.items.length > 0) {
+        return block.items
+          .map((item, idx) => (block.ordered ? `${idx + 1}. ${item}` : `- ${item}`))
+          .join('\n');
+      }
+      if (block.type === 'table' && Array.isArray(block.headers) && Array.isArray(block.rows)) {
+        const hdr = `| ${block.headers.join(' | ')} |`;
+        const sep = `| ${block.headers.map(() => '---').join(' | ')} |`;
+        const bodyRows = block.rows.map((r) => `| ${(Array.isArray(r) ? r : []).join(' | ')} |`);
+        return [hdr, sep, ...bodyRows].join('\n');
+      }
+      return '';
+    })
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 /**

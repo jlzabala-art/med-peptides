@@ -138,6 +138,15 @@ export const GET = withApiHandler(
         instagramError: b.instagramError || null,
         lang: b.lang || 'en',
         pillar: b.pillar || null,
+        hasBodyMdx: Boolean(b.bodyMdx),
+        translations: b.translations?.es
+          ? {
+              es: {
+                title: b.translations.es.title || '',
+                excerpt: b.translations.es.excerpt || '',
+              },
+            }
+          : undefined,
         views: Number(b.views) || 0,
       };
     });

@@ -539,7 +539,6 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
   );
 
   const [shareToast, setShareToast] = useState(null); // null | 'copied' | 'shared'
-  const [showSharePanel, setShowSharePanel] = useState(false);
   const [applyTab, setApplyTab] = useState('habits');
   const [isListening, setIsListening] = useState(false);
   const [showEditorialDrawer, setShowEditorialDrawer] = useState(false);
@@ -580,77 +579,10 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
     return sameCat[0] || null;
   }, [post, blogPosts]);
 
-  const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-  const shareTitle = encodeURIComponent(post?.title || 'Article');
-  const shareText = encodeURIComponent(post?.excerpt || 'Check out this scientific article.');
-  const shareUrl = encodeURIComponent(currentUrl);
-
   const showToast = (type) => {
     setShareToast(type);
     setTimeout(() => setShareToast(null), 2800);
   };
-
-  // Main button: native sheet on mobile, panel on desktop
-  const handleShare = useCallback(async () => {
-    const shareData = {
-      title: post?.title || 'Article',
-      text: post?.excerpt || 'Check out this scientific article.',
-      url: currentUrl,
-    };
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
-    if (isMobile && navigator.share) {
-      try {
-        await navigator.share(shareData);
-        showToast('shared');
-      } catch (err) {
-        if (err.name !== 'AbortError') setShowSharePanel(true);
-      }
-    } else {
-      // Desktop — open the share panel
-      setShowSharePanel(prev => !prev);
-    }
-  }, [post, currentUrl]);
-
-  const copyLink = useCallback(() => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(currentUrl)
-        .then(() => { showToast('copied'); setShowSharePanel(false); })
-        .catch(() => showToast('error'));
-    } else {
-      const el = document.createElement('textarea');
-      el.value = currentUrl;
-      el.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
-      document.body.appendChild(el);
-      el.focus(); el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
-      showToast('copied');
-      setShowSharePanel(false);
-    }
-  }, [currentUrl]);
-
-  const shareToWhatsApp = () => { window.open(`https://wa.me/?text=${shareText}%20${shareUrl}`, '_blank', 'noopener'); setShowSharePanel(false); };
-  const shareToTwitter  = () => { window.open(`https://twitter.com/intent/tweet?text=${shareText}&url=${shareUrl}`, '_blank', 'noopener'); setShowSharePanel(false); };
-  const shareToLinkedIn = () => { window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`, '_blank', 'noopener'); setShowSharePanel(false); };
-
-  // Reusable style for share panel channel buttons
-  const shareBtnStyle = (accentColor) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.625rem',
-    width: '100%',
-    padding: '0.6rem 0.875rem',
-    background: 'transparent',
-    border: '1px solid var(--border)',
-    borderRadius: '8px',
-    cursor: 'pointer',
-    fontSize: '0.875rem',
-    fontWeight: '600',
-    color: accentColor,
-    transition: 'background 0.15s ease, border-color 0.15s ease',
-    textAlign: 'left'
-  });
 
   // B2B public chrome (Rule: public pages use PublicUnifiedHeader/Footer, never the B2C storefront Header)
   const journalBreadcrumb = [

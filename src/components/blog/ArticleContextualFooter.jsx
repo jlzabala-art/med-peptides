@@ -6,13 +6,13 @@ import {
   Bookmark,
   Check,
   FileDown,
-  Link as LinkIcon,
   Share2,
   ShieldCheck,
   Sparkles,
   Square,
   Volume2,
 } from '@/lib/icons';
+import AtlasSocialShareBar from '@/components/shared/AtlasSocialShareBar';
 import { normalizeBlogCategory } from '@/config/blogCategories';
 import { fetchAlgoliaRecommendations, sendAlgoliaInsightsEvent } from '@/services/algolia/recommendClient';
 import BriefsSubscribeBar from './BriefsSubscribeBar';
@@ -130,7 +130,7 @@ export default function ArticleContextualFooter({
     return out;
   }, [recommended, allPosts, post?.slug, post?.category, isEs]);
 
-  const canonicalUrl = `https://www.atlashealth-services.com/blog/${post?.slug || ''}`;
+  const canonicalUrl = `https://www.atlashealth-services.com/blog/${post?.slug || ''}${isEs ? '?lang=es' : ''}`;
 
   const copyLink = () => {
     if (typeof window === 'undefined') return;
@@ -151,7 +151,9 @@ export default function ArticleContextualFooter({
           document.execCommand('copy');
           document.body.removeChild(ta);
           onDone();
-        } catch {}
+        } catch {
+          // Clipboard fallback unavailable
+        }
       });
     }
   };
@@ -500,55 +502,23 @@ export default function ArticleContextualFooter({
                   bottom: 'calc(100% + 8px)',
                   background: '#ffffff',
                   border: '1px solid #dadce0',
-                  borderRadius: 10,
+                  borderRadius: 12,
                   boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
-                  padding: 8,
-                  minWidth: 165,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
+                  padding: 10,
+                  width: 'min(320px, calc(100vw - 24px))',
                   zIndex: 110,
                 }}
               >
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`${post?.title || 'Atlas Blog'} — ${canonicalUrl}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setShareOpen(false)}
-                  style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', textDecoration: 'none', padding: '5px 8px', borderRadius: 6, background: '#f8f9fa' }}
-                >
-                  WhatsApp ↗
-                </a>
-                <a
-                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalUrl)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setShareOpen(false)}
-                  style={{ fontSize: '0.78rem', fontWeight: 600, color: '#202124', textDecoration: 'none', padding: '5px 8px', borderRadius: 6, background: '#f8f9fa' }}
-                >
-                  LinkedIn ↗
-                </a>
-                <button
-                  type="button"
-                  onClick={copyLink}
-                  style={{
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    color: '#1a73e8',
-                    border: 'none',
-                    background: '#e8f0fe',
-                    padding: '6px 8px',
-                    borderRadius: 6,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    textAlign: 'left',
-                  }}
-                >
-                  <LinkIcon size={12} />
-                  <span>{isEs ? 'Copiar enlace' : 'Copy link'}</span>
-                </button>
+                <AtlasSocialShareBar
+                  url={canonicalUrl}
+                  title={post?.title || 'Atlas Clinical Journal'}
+                  summary={post?.excerpt || ''}
+                  hashtags={Array.isArray(post?.tags) && post.tags.length > 0 ? post.tags.slice(0, 4).map((t) => String(t).replace(/[^a-zA-Z0-9]/g, '')) : ['AtlasHealth', 'ClinicalPeptides']}
+                  lang={isEs ? 'es' : 'en'}
+                  copied={copied}
+                  onCopy={copyLink}
+                  onChannelClick={() => setShareOpen(false)}
+                />
               </div>
             )}
           </div>

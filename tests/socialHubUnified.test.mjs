@@ -7,6 +7,7 @@ import { buildAtlasSocialMetadata, resolveSafeSocialImageUrl } from '../src/lib/
 import { generateBlogPostJsonLd } from '../src/utils/seoStructuredData.js';
 import { buildInstagramCopyPrompt, formatInstagramCaption } from '../src/lib/social/instagramCopy.js';
 import { insertCommentPointerBeforeHashtags, insertLinkBeforeHashtags } from '../src/lib/social/linkedinPublisher.server.js';
+import { convertBlogBlocksToMdx } from '../src/lib/blog/mdxClinicalUtils.js';
 
 function metadataToHtml(meta) {
   const og = meta.openGraph || {};
@@ -115,4 +116,46 @@ test('LinkedIn and Instagram integrations support EN/ES, configurable handles, a
 
   const previewOgSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/admin/social-media/preview-og/route.js'), 'utf8');
   assert.ok(/auth:\s*'admin'/.test(previewOgSrc), 'Admin OG preview route must enforce auth: admin');
+});
+
+test('Social Admin Hub & Blog Footer wire preview-og, AtlasSocialShareBar, translations.es, and Tiptap MDX export', () => {
+  const mdx = convertBlogBlocksToMdx([
+    { type: 'heading', level: 2, content: 'Overview' },
+    { type: 'paragraph', content: 'Clinical summary.' },
+    { type: 'callout', text: 'Verify labs first.' },
+    { type: 'list', ordered: false, items: ['CMP', 'CBC'] },
+    { type: 'table', headers: ['Peptide', 'Dose'], rows: [['BPC-157', '10 mg']] },
+  ]);
+  assert.ok(mdx.includes('## Overview'));
+  assert.ok(mdx.includes('> Verify labs first.'));
+  assert.ok(mdx.includes('- CMP'));
+  assert.ok(mdx.includes('| BPC-157 | 10 mg |'));
+
+  const mktSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
+  assert.ok(mktSrc.includes("['blogPosts', slug]"), 'Tiptap author drawer must write to canonical blogPosts collection');
+  assert.equal(mktSrc.includes("['blog_posts', slug]"), false, 'Tiptap author drawer must not orphan drafts in blog_posts');
+  assert.ok(mktSrc.includes('convertBlogBlocksToMdx'), 'Tiptap author drawer must persist bodyMdx');
+
+  const composerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/social/LinkedInComposer.jsx'), 'utf8');
+  assert.ok(composerSrc.includes('/api/admin/social-media/preview-og'), 'LinkedInComposer must wire live preview-og scraper');
+  assert.ok(composerSrc.includes('<AtlasSocialShareBar') && composerSrc.includes('<AtlasSocialPreviewCard'));
+
+  const footerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/blog/ArticleContextualFooter.jsx'), 'utf8');
+  assert.ok(footerSrc.includes('<AtlasSocialShareBar'), 'Public article dock must use AtlasSocialShareBar');
+  assert.equal(footerSrc.includes('https://wa.me/'), false, 'Public article dock must not duplicate manual WhatsApp URLs');
+
+  const layoutSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/blog/[slug]/layout.jsx'), 'utf8');
+  assert.equal(layoutSrc.includes('generateMetadata'), false, 'layout.jsx must not duplicate page.jsx generateMetadata');
+
+  const jsonLdEs = generateBlogPostJsonLd(
+    {
+      slug: 'bilingual-post',
+      title: 'English Title',
+      translations: { es: { title: 'Título en Español', excerpt: 'Resumen en español.' } },
+    },
+    'https://www.atlashealth-services.com',
+    'es'
+  );
+  assert.equal(jsonLdEs.headline, 'Título en Español');
+  assert.equal(jsonLdEs.description, 'Resumen en español.');
 });
