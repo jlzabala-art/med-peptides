@@ -37,7 +37,6 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import JournalSidebar, { MobileArticleToc } from '@/components/blog/JournalSidebar';
 import ArticleContextualFooter from '@/components/blog/ArticleContextualFooter';
 import ClinicalTakeawayBox, { ArticleAiPromptsBox } from '@/components/blog/ClinicalTakeawayBox';
-import ArticleRelatedCatalog from '@/components/blog/ArticleRelatedCatalog';
 import DataTable from '@/components/ui/DataTable';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import { normalizeBlogCategory, getB2BNextStepForCategory, deriveEvidenceLevel } from '@/config/blogCategories';
@@ -704,8 +703,7 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
           {/* Article Body */}
           <article style={{ fontSize: '1.06rem', lineHeight: '1.8', color: 'var(--text-main)', width: '100%', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: 'clamp(1.25rem, 3vw, 2.5rem)' }}>
             <MobileArticleToc headings={headings} activeId={activeHeadingId} isEs={isEs} />
-            <ClinicalTakeawayBox post={post} isEs={isEs} />
-            {/* Featured Image — centered 16:9 editorial framing (GCP UX) */}
+            {/* Featured Image — centered 16:9 editorial framing before 30s Takeaways (GCP UX) */}
             {post.heroImageUrl && (
               <div className="blog-post__featured-image-wrapper" style={{
                 width: '100%',
@@ -713,7 +711,7 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
                 maxHeight: '420px',
                 borderRadius: '10px',
                 overflow: 'hidden',
-                marginBottom: '2rem',
+                marginBottom: '1.5rem',
                 backgroundColor: '#f8f9fa',
                 border: '1px solid #dadce0'
               }}>
@@ -733,6 +731,7 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
                 />
               </div>
             )}
+            <ClinicalTakeawayBox post={post} isEs={isEs} />
 
             {(() => {
               if (mdxNode) {
@@ -1004,9 +1003,6 @@ export default function BlogPostPage({ mdxNode = null, mdxHeadings = [] } = {}) 
             <ArticleAiPromptsBox post={post} isEs={isEs} />
 
             <ReferencesAccordion post={post} isEs={isEs} />
-
-            {/* Related products (max 3) + protocols (max 3) — never shows prices */}
-            <ArticleRelatedCatalog post={post} isEs={isEs} />
 
             {/* ── Toast notification ── */}
             {shareToast && (

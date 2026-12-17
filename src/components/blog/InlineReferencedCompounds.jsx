@@ -6,6 +6,10 @@ import { ArrowRight, FlaskConical } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
 
 export const COMPOUND_MATCHERS = [
+  { re: /\bglow\b/i, label: 'GLOW (BPC-157 / TB-500 / GHK-Cu)', url: '/p/glow', kind: 'Monograph' },
+  { re: /\bghk[\s-]?cu\b|copper\s*tripeptide/i, label: 'GHK-Cu (Copper Tripeptide-1)', url: '/p/ghk-cu', kind: 'Monograph' },
+  { re: /\bkpv\b/i, label: 'KPV (Tripeptide)', url: '/p/kpv', kind: 'Monograph' },
+  { re: /\bll[\s-]?37\b|cathelicidin/i, label: 'LL-37 (Cathelicidin)', url: '/p/ll-37', kind: 'Monograph' },
   { re: /\bbpc[\s-]?157\b/i, label: 'BPC-157', url: '/p/bpc-157', kind: 'Monograph' },
   { re: /\btb[\s-]?500\b|thymosin\s*beta[\s-]?4/i, label: 'TB-500 (Thymosin Beta-4)', url: '/p/tb-500', kind: 'Monograph' },
   { re: /\bretatrutide\b/i, label: 'Retatrutide', url: '/p/retatrutide', kind: 'Monograph' },

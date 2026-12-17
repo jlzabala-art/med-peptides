@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   Bookmark,
+  BookOpen,
   Check,
   FileDown,
   Share2,
@@ -13,6 +15,7 @@ import {
   Volume2,
 } from '@/lib/icons';
 import AtlasSocialShareBar from '@/components/shared/AtlasSocialShareBar';
+import ArticleRelatedCatalog, { ARC_CSS } from './ArticleRelatedCatalog';
 import { normalizeBlogCategory } from '@/config/blogCategories';
 import { fetchAlgoliaRecommendations, sendAlgoliaInsightsEvent } from '@/services/algolia/recommendClient';
 import BriefsSubscribeBar from './BriefsSubscribeBar';
@@ -40,6 +43,7 @@ export default function ArticleContextualFooter({
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [recommended, setRecommended] = useState([]);
+  const [discoveryTab, setDiscoveryTab] = useState('all');
 
   useEffect(() => {
     let active = true;
@@ -119,8 +123,9 @@ export default function ArticleContextualFooter({
       const c = normalizeBlogCategory(p.category);
       out.push({
         key: p.slug,
-        href: `/blog/${p.slug}`,
+        href: `/blog/${p.slug}${isEs ? '?lang=es' : ''}`,
         title: cleanTitle(p.title),
+        excerpt: p.excerpt || p.summary || '',
         category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
         readTime: p.readTime || 6,
         image: p.heroImageUrl || p.imageUrl || '',
@@ -128,7 +133,7 @@ export default function ArticleContextualFooter({
       if (out.length >= 3) break;
     }
     return out;
-  }, [recommended, allPosts, post?.slug, post?.category, isEs]);
+  }, [recommended, allPosts, post?.slug, post?.category, post?.tags, post?.title, isEs]);
 
   const canonicalUrl = `https://www.atlashealth-services.com/blog/${post?.slug || ''}${isEs ? '?lang=es' : ''}`;
 
@@ -231,93 +236,157 @@ export default function ArticleContextualFooter({
             ))}
           </div>
 
-          {relatedCards.length > 0 && (
-            <div style={{ marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  {isEs ? 'Siguientes Lecturas · Atlas Blog' : 'Next Steps · Related Reading'}
-                </span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-                  <Link
-                    href="/blog"
-                    style={{ fontSize: '0.75rem', fontWeight: 600, color: '#5f6368', textDecoration: 'none' }}
-                  >
-                    {isEs ? '← Volver a Atlas Blog' : '← Back to Atlas Blog'}
-                  </Link>
-                  <Link
-                    href={`/blog/topic/${catObj.id}`}
-                    style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
-                  >
-                    {isEs ? 'Ver tema completo →' : 'View Topic Hub →'}
-                  </Link>
-                </div>
+          {/* ── Unified Discovery Hub: Formulations, Protocols & Related Reading ── */}
+          <section
+            aria-label={isEs ? 'Explorar formulaciones, protocolos y lecturas' : 'Discovery Hub: formulations, protocols and reading'}
+            style={{
+              background: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '14px',
+              padding: '18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            <style>{ARC_CSS}</style>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 750, color: '#202124', letterSpacing: '-0.01em' }}>
+                  {isEs ? 'Continuar explorando en Atlas' : 'Continue Exploring on Atlas'}
+                </h2>
+                <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#5f6368' }}>
+                  {isEs
+                    ? 'Formulaciones terminadas, protocolos clínicos y lecturas relacionadas.'
+                    : 'Finished formulations, clinical protocols, and related reading.'}
+                </p>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-                {relatedCards.map((card) => (
-                  <Link
-                    key={card.key}
-                    href={card.href}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      padding: '12px 14px',
-                      borderRadius: '10px',
-                      background: '#ffffff',
-                      border: '1px solid #dadce0',
-                      textDecoration: 'none',
-                      color: '#202124',
-                      transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: '8px' }}>
-                        <span
-                          style={{
-                            fontSize: '0.68rem',
-                            fontWeight: 700,
-                            color: '#1a73e8',
-                            background: '#e8f0fe',
-                            padding: '2px 8px',
-                            borderRadius: '999px',
-                          }}
-                        >
-                          {card.category}
-                        </span>
-                        <span style={{ fontSize: '0.72rem', color: '#5f6368' }}>
-                          {card.readTime || 6} min
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', marginBottom: '8px' }}>
-                        {card.image && (
+              <div role="tablist" aria-label={isEs ? 'Filtrar recomendaciones' : 'Filter recommendations'} style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                {[
+                  { id: 'all', label: isEs ? 'Todo' : 'All' },
+                  { id: 'catalog', label: isEs ? 'Formulaciones y Protocolos' : 'Formulations & Protocols' },
+                  { id: 'reading', label: isEs ? 'Lecturas' : 'Related Reading' },
+                ].map((tab) => {
+                  const active = discoveryTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setDiscoveryTab(tab.id)}
+                      style={{
+                        minHeight: '34px',
+                        padding: '4px 12px',
+                        borderRadius: '999px',
+                        border: active ? '1px solid #1a73e8' : '1px solid #dadce0',
+                        background: active ? '#e8f0fe' : '#ffffff',
+                        color: active ? '#174ea6' : '#3c4043',
+                        fontSize: '0.74rem',
+                        fontWeight: active ? 700 : 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {discoveryTab !== 'reading' && (
+              <ArticleRelatedCatalog
+                post={post}
+                isEs={isEs}
+                embedded
+                onItemClick={(item) => {
+                  sendAlgoliaInsightsEvent?.({
+                    eventType: 'click',
+                    eventName: 'Blog Discovery Catalog Click',
+                    objectIDs: [item?.key || post?.slug].filter(Boolean),
+                  });
+                }}
+              />
+            )}
+
+            {discoveryTab !== 'catalog' && relatedCards.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: discoveryTab === 'all' ? '12px' : 0, borderTop: discoveryTab === 'all' ? '1px solid #f1f3f4' : 'none' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.72rem', fontWeight: 700, color: '#003666', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    <BookOpen size={13} />
+                    {isEs ? 'Lecturas relacionadas · Atlas Blog' : 'Related Reading · Atlas Blog'}
+                  </span>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+                    <Link
+                      href="/blog"
+                      style={{ fontSize: '0.75rem', fontWeight: 600, color: '#5f6368', textDecoration: 'none' }}
+                    >
+                      {isEs ? '← Volver a Atlas Blog' : '← Back to Atlas Blog'}
+                    </Link>
+                    <Link
+                      href={`/blog/topic/${catObj.id}`}
+                      style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1a73e8', textDecoration: 'none' }}
+                    >
+                      {isEs ? 'Ver tema completo →' : 'View Topic Hub →'}
+                    </Link>
+                  </div>
+                </div>
+                <div className="arc-track" role="list">
+                  {relatedCards.map((card) => (
+                    <Link
+                      key={card.key}
+                      href={card.href}
+                      className="arc-card"
+                      role="listitem"
+                      onClick={() => {
+                        sendAlgoliaInsightsEvent?.({
+                          eventType: 'click',
+                          eventName: 'Blog Discovery Article Click',
+                          objectIDs: [card.key].filter(Boolean),
+                        });
+                      }}
+                    >
+                      <div
+                        className="arc-media"
+                        style={{
+                          padding: card.image ? 0 : '8px',
+                          background: 'linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%)',
+                        }}
+                      >
+                        {card.image ? (
                           <img
                             src={card.image}
                             alt={card.title}
                             loading="lazy"
-                            style={{
-                              width: 64,
-                              height: 42,
-                              objectFit: 'cover',
-                              borderRadius: 6,
-                              border: '1px solid #e2e8f0',
-                              flexShrink: 0,
-                              background: '#f8fafc',
-                            }}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                           />
+                        ) : (
+                          <span className="arc-media-ph" style={{ color: '#003666' }} aria-hidden="true">
+                            <BookOpen size={16} />
+                          </span>
                         )}
-                        <div style={{ fontSize: '0.88rem', fontWeight: 700, lineHeight: 1.35, color: '#202124' }}>
-                          {card.title}
+                        <span className="arc-kind-pill" style={{ color: '#1a73e8' }}>
+                          {card.category}
+                        </span>
+                        <span className="arc-meta-pill">
+                          {card.readTime || 6} min
+                        </span>
+                      </div>
+                      <div className="arc-card-body">
+                        <div className="arc-name">{card.title}</div>
+                        {card.excerpt && <p className="arc-desc">{card.excerpt}</p>}
+                        <div className="arc-foot">
+                          <span className="arc-cta" style={{ color: '#1a73e8' }}>
+                            {isEs ? 'Leer artículo' : 'Read article'} <ArrowRight size={13} />
+                          </span>
                         </div>
                       </div>
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: '#1a73e8', fontWeight: 600 }}>
-                      {isEs ? 'Leer artículo →' : 'Read article →'}
-                    </div>
-                  </Link>
-                ))}
+                    </Link>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </section>
 
           <BriefsSubscribeBar isEs={isEs} source={`post:${post?.slug || 'unknown'}`} />
 

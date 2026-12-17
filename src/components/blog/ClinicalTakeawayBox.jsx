@@ -19,6 +19,7 @@ export default function ClinicalTakeawayBox({ post, isEs = false }) {
       style={{
         marginBottom: '1.75rem',
         border: '1px solid #dadce0',
+        borderTop: '3px solid #1a73e8',
         borderRadius: '10px',
         background: '#f8fafc',
         overflow: 'hidden',
@@ -34,7 +35,7 @@ export default function ClinicalTakeawayBox({ post, isEs = false }) {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 8,
-          padding: '10px 14px',
+          padding: '9px 14px',
           background: 'transparent',
           border: 'none',
           cursor: 'pointer',

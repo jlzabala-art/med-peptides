@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+
+test('BlogPostPage renders heroImageUrl before ClinicalTakeawayBox and moves ArticleRelatedCatalog to unified footer', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/templates/BlogPostPage.jsx'), 'utf8');
+  const heroIdx = src.indexOf('blog-post__featured-image-wrapper');
+  const takeawayIdx = src.indexOf('<ClinicalTakeawayBox');
+  assert.ok(heroIdx > -1 && takeawayIdx > -1, 'BlogPostPage must render hero image and ClinicalTakeawayBox');
+  assert.ok(heroIdx < takeawayIdx, 'Featured hero image must appear before ClinicalTakeawayBox');
+  assert.equal(src.includes('<ArticleRelatedCatalog'), false, 'ArticleRelatedCatalog must be unified into ArticleContextualFooter');
+});
+
+test('ArticleRelatedCatalog excludes raw APIs/bulk powders, reads bodyMdx, and InlineReferencedCompounds covers skin/blend peptides', () => {
+  const catalogSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleRelatedCatalog.jsx'), 'utf8');
+  assert.match(catalogSrc, /from '@\/utils\/strictFilterEngine'/);
+  assert.match(catalogSrc, /export function isFinishedBlogCatalogProduct/);
+  assert.match(catalogSrc, /raw_api/);
+  assert.match(catalogSrc, /raw_material/);
+  assert.match(catalogSrc, /startsWith\('api-'\)/);
+  assert.match(catalogSrc, /bulk api/);
+  assert.match(catalogSrc, /post\.bodyMdx/);
+
+  const matchersSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/InlineReferencedCompounds.jsx'), 'utf8');
+  for (const slug of ['/p/glow', '/p/ghk-cu', '/p/kpv', '/p/ll-37']) {
+    assert.ok(matchersSrc.includes(slug), `COMPOUND_MATCHERS must include ${slug}`);
+  }
+});
+
+test('ArticleContextualFooter unifies ArticleRelatedCatalog and Related Reading into Discovery Hub', () => {
+  const footerSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleContextualFooter.jsx'), 'utf8');
+  assert.match(footerSrc, /<ArticleRelatedCatalog[\s\S]*embedded/);
+  assert.match(footerSrc, /className="arc-track"/);
+  assert.match(footerSrc, /sendAlgoliaInsightsEvent/);
+});
