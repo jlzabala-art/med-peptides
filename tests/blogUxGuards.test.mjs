@@ -113,3 +113,14 @@ test('BlogPostPage safely parses Firestore updatedAt timestamps and standardizes
   assert.equal(/new Date\(post\.updatedAt\)/.test(postPageSrc), false, 'BlogPostPage must use parseBlogDate instead of raw new Date(post.updatedAt)');
   assert.equal(/Atlas Clinical Editorial/.test(adminSrc), false, 'AdminMarketingTab must use Atlas Editorial Board');
 });
+
+test('PeptideStructureViewer redraws 2D SmilesDrawer on tab remount and layout/wrapper enforce scrollRestoration manual', () => {
+  const viewerSrc = fs.readFileSync(path.join(ROOT, 'src/components/product/PeptideStructureViewer.jsx'), 'utf8');
+  const layoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/layout.jsx'), 'utf8');
+  const wrapperSrc = fs.readFileSync(path.join(ROOT, 'src/app/GlobalClientWrapper.jsx'), 'utf8');
+
+  assert.match(viewerSrc, /function TwoDSmilesCanvas\(/);
+  assert.match(viewerSrc, /<TwoDSmilesCanvas\s+smiles=\{structure\.smiles\}/);
+  assert.match(layoutSrc, /scrollRestoration\s*=\s*['"]manual['"]/);
+  assert.match(wrapperSrc, /scrollRestoration\s*=\s*['"]manual['"]/);
+});

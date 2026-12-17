@@ -175,10 +175,24 @@ export default function GlobalClientWrapper({ children }) {
   const { isAdmin, activeRole } = useAuth();
   const isSuperUser = Boolean(isAdmin || activeRole === 'admin');
 
-  // Golden Rule #80: Cross-screen navigation always opens at the top of the destination page.
+  // Golden Rule #80: Cross-screen and initial-entry navigation always open at the top of the page.
   useEffect(() => {
-    if (typeof window === 'undefined' || window.location.hash) return;
+    if (typeof window === 'undefined') return undefined;
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (window.location.hash) return undefined;
+
+    let userInteracted = false;
+    const markInteracted = () => {
+      userInteracted = true;
+    };
+    window.addEventListener('wheel', markInteracted, { passive: true, once: true });
+    window.addEventListener('touchstart', markInteracted, { passive: true, once: true });
+    window.addEventListener('keydown', markInteracted, { passive: true, once: true });
+
     const resetScrollToTop = () => {
+      if (userInteracted) return;
       window.scrollTo(0, 0);
       if (document.documentElement) document.documentElement.scrollTop = 0;
       if (document.body) document.body.scrollTop = 0;
@@ -188,9 +202,18 @@ export default function GlobalClientWrapper({ children }) {
           if (el && typeof el.scrollTop === 'number') el.scrollTop = 0;
         });
     };
+
     resetScrollToTop();
     const rafId = window.requestAnimationFrame(resetScrollToTop);
-    return () => window.cancelAnimationFrame(rafId);
+    const settleTimer = window.setTimeout(resetScrollToTop, 120);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('wheel', markInteracted);
+      window.removeEventListener('touchstart', markInteracted);
+      window.removeEventListener('keydown', markInteracted);
+    };
   }, [pathname]);
 
   const isStandaloneAppRoute =

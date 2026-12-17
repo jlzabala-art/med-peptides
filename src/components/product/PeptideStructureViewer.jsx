@@ -136,23 +136,13 @@ function ThreeDMolCanvas({ pdbId, pubchemCid, height = 280, spinning = false }) 
   );
 }
 
-/**
- * PeptideStructureViewer — Google Cloud Console UX 2D/3D Molecular Inspector
- */
-export default function PeptideStructureViewer({ product }) {
-  const structure = resolvePeptideStructure(product);
+function TwoDSmilesCanvas({ smiles }) {
   const canvasRef = useRef(null);
 
-  const defaultTab = structure?.smiles ? '2d' : '3d';
-  const [activeTab, setActiveTab] = useState(defaultTab);
-  const [spinning, setSpinning] = useState(false);
-  const [resetTick, setResetTick] = useState(0);
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  // Lazy-load SmilesDrawer for 2D structure
   useEffect(() => {
-    if (!structure?.smiles || activeTab !== '2d' || !canvasRef.current) return undefined;
+    if (!smiles || !canvasRef.current) return undefined;
     let cancelled = false;
+    let rafId = null;
 
     async function draw2d() {
       try {
@@ -160,40 +150,49 @@ export default function PeptideStructureViewer({ product }) {
         const SmilesDrawer = mod.default || mod;
         if (cancelled || !canvasRef.current) return;
 
-        const drawer = new SmilesDrawer.Drawer({
-          width: 460,
-          height: 240,
-          bondThickness: 1.4,
-          fontSizeLarge: 11,
-          fontSizeSmall: 7,
-          padding: 18,
-          themes: {
-            light: {
-              C: '#202124',
-              O: '#d93025',
-              N: '#1a73e8',
-              S: '#d97706',
-              P: '#7c3aed',
-              F: '#16a34a',
-              CL: '#16a34a',
-              BR: '#991b1b',
-              CU: '#0d9488',
-              BACKGROUND: '#ffffff',
-            },
-          },
-        });
-
-        SmilesDrawer.parse(
-          structure.smiles,
-          (tree) => {
-            if (!cancelled && canvasRef.current) {
-              drawer.draw(tree, canvasRef.current, 'light', false);
-            }
-          },
-          () => {
-            // Ignore parse errors on complex cyclic notations
+        rafId = window.requestAnimationFrame(() => {
+          if (cancelled || !canvasRef.current) return;
+          const canvas = canvasRef.current;
+          const ctx = canvas.getContext?.('2d');
+          if (ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
           }
-        );
+
+          const drawer = new SmilesDrawer.Drawer({
+            width: 460,
+            height: 240,
+            bondThickness: 1.4,
+            fontSizeLarge: 11,
+            fontSizeSmall: 7,
+            padding: 18,
+            themes: {
+              light: {
+                C: '#202124',
+                O: '#d93025',
+                N: '#1a73e8',
+                S: '#d97706',
+                P: '#7c3aed',
+                F: '#16a34a',
+                CL: '#16a34a',
+                BR: '#991b1b',
+                CU: '#0d9488',
+                BACKGROUND: '#ffffff',
+              },
+            },
+          });
+
+          SmilesDrawer.parse(
+            smiles,
+            (tree) => {
+              if (!cancelled && canvasRef.current) {
+                drawer.draw(tree, canvasRef.current, 'light', false);
+              }
+            },
+            () => {
+              // Ignore parse errors on complex cyclic notations
+            }
+          );
+        });
       } catch (err) {
         console.warn('[PeptideStructureViewer] 2D render skipped:', err);
       }
@@ -202,8 +201,39 @@ export default function PeptideStructureViewer({ product }) {
     draw2d();
     return () => {
       cancelled = true;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [structure?.smiles, activeTab]);
+  }, [smiles]);
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: '6px',
+        padding: '0.5rem',
+        overflowX: 'auto',
+      }}
+    >
+      <canvas ref={canvasRef} width={460} height={240} style={{ maxWidth: '100%', height: 'auto', display: 'block' }} />
+    </div>
+  );
+}
+
+/**
+ * PeptideStructureViewer — Google Cloud Console UX 2D/3D Molecular Inspector
+ */
+export default function PeptideStructureViewer({ product }) {
+  const structure = resolvePeptideStructure(product);
+
+  const defaultTab = structure?.smiles ? '2d' : '3d';
+  const [activeTab, setActiveTab] = useState(defaultTab);
+  const [spinning, setSpinning] = useState(false);
+  const [resetTick, setResetTick] = useState(0);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   if (!structure) return null;
 
@@ -316,20 +346,7 @@ export default function PeptideStructureViewer({ product }) {
 
           {structure.smiles && (
             <GcpTabsContent value="2d">
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '6px',
-                  padding: '0.5rem',
-                  overflowX: 'auto',
-                }}
-              >
-                <canvas ref={canvasRef} width={460} height={240} style={{ maxWidth: '100%', height: 'auto' }} />
-              </div>
+              <TwoDSmilesCanvas smiles={structure.smiles} />
             </GcpTabsContent>
           )}
 
@@ -372,7 +389,7 @@ export default function PeptideStructureViewer({ product }) {
             )}
             {structure.molecularWeight && (
               <span style={{ background: '#f1f3f4', color: '#5f6368', padding: '0.15rem 0.45rem', borderRadius: '4px', fontWeight: 600 }}>
-                {structure.molecularWeight}
+                {String(structure.molecularWeight).replace(/(\s*g\/mol)\s*g\/mol/gi, '$1')}
               </span>
             )}
           </div>

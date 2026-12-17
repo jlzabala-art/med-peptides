@@ -170,6 +170,12 @@ export default function RootLayout({ children }) {
                     var canonicalUrl = 'https://www.atlashealth-services.com' + window.location.pathname + window.location.search + window.location.hash;
                     window.location.replace(canonicalUrl);
                   }
+                  if ('scrollRestoration' in window.history) {
+                    window.history.scrollRestoration = 'manual';
+                  }
+                  if (!window.location.hash) {
+                    window.scrollTo(0, 0);
+                  }
                 } catch(e) {}
               })();
             `
