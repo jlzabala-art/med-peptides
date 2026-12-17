@@ -59,7 +59,7 @@ export const KNOWN_CANONICAL_PEPTIDES = {
   'bpc-157': {
     canonicalKey: 'bpc-157',
     canonicalName: 'BPC-157',
-    aliases: ['bpc-157', 'bpc157', 'bpc 157'],
+    aliases: ['bpc-157', 'bpc157', 'bpc 157', 'bpc'],
     category: 'Recovery & Healing'
   },
   'tb-500': {

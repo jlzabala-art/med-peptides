@@ -119,6 +119,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/p/bpc',
+        destination: '/p/bpc-157',
+        permanent: true,
+      },
+      {
         source: '/auth/login',
         destination: '/login',
         permanent: false,

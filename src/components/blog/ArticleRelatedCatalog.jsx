@@ -133,16 +133,16 @@ export function canonicalProductDedupeKey(p) {
 }
 
 export function resolveCatalogItemIcon(item, isProtocol = false) {
-  if (isProtocol) return <ClipboardList size={20} />;
+  if (isProtocol) return <ClipboardList size={28} strokeWidth={1.75} />;
   const hay = norm(`${item?.title || ''} ${item?.kind || ''} ${item?.meta || ''}`);
-  if (/\b(glow|klow|blend|stack)\b|\+/.test(hay)) return <Layers size={20} />;
-  if (/\b(diagnostic|dna|genetic|epigenetic|test)\b/.test(hay)) return <Dna size={20} />;
-  if (/\b(cream|serum|gel|skin|dermal|cosmeceutical|collagen|ghk)\b/.test(hay)) return <Sparkles size={20} />;
-  if (/\b(spray|drops|water|solution|nasal)\b/.test(hay)) return <Droplets size={20} />;
-  if (/\b(capsule|tablet|oral|supplement|nutraceutical)\b/.test(hay)) return <Pill size={20} />;
-  if (/\b(pen|epipen|syringe|injectable)\b/.test(hay)) return <Syringe size={20} />;
-  if (/\b(nad|longevity|mitochondrial|metabolic|glp|sema|tirz|reta)\b/.test(hay)) return <Activity size={20} />;
-  return <FlaskConical size={20} />;
+  if (/\b(glow|klow|blend|stack)\b|\+/.test(hay)) return <Layers size={28} strokeWidth={1.75} />;
+  if (/\b(diagnostic|dna|genetic|epigenetic|test)\b/.test(hay)) return <Dna size={28} strokeWidth={1.75} />;
+  if (/\b(cream|serum|gel|skin|dermal|cosmeceutical|collagen|ghk)\b/.test(hay)) return <Sparkles size={28} strokeWidth={1.75} />;
+  if (/\b(spray|drops|water|solution|nasal)\b/.test(hay)) return <Droplets size={28} strokeWidth={1.75} />;
+  if (/\b(capsule|tablet|oral|supplement|nutraceutical)\b/.test(hay)) return <Pill size={28} strokeWidth={1.75} />;
+  if (/\b(pen|epipen|syringe|injectable)\b/.test(hay)) return <Syringe size={28} strokeWidth={1.75} />;
+  if (/\b(nad|longevity|mitochondrial|metabolic|glp|sema|tirz|reta)\b/.test(hay)) return <Activity size={28} strokeWidth={1.75} />;
+  return <FlaskConical size={28} strokeWidth={1.75} />;
 }
 
 function protocolCompounds(p) {
@@ -399,8 +399,8 @@ export const ARC_CSS = `
 .arc-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .arc-card { display: flex; flex-direction: column; border: 1px solid #dadce0; border-radius: 10px; background: #fff; text-decoration: none; color: #202124; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; min-height: 44px; }
 .arc-card:hover, .arc-card:focus-visible { border-color: #1a73e8; box-shadow: 0 4px 14px rgba(26,115,232,.12); transform: translateY(-2px); outline: none; }
-.arc-media { position: relative; height: 104px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #eef2f6; overflow: hidden; padding: 8px; }
-.arc-media-ph { width: 44px; height: 44px; border-radius: 12px; background: #ffffff; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(15,23,42,0.06); }
+.arc-media { position: relative; height: 116px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #eef2f6; overflow: hidden; padding: 8px; }
+.arc-media-ph { width: 60px; height: 60px; border-radius: 16px; background: #ffffff; border: 1px solid #dbe4f0; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 0 0 1px rgba(26, 115, 232, 0.06); }
 .arc-kind-pill { position: absolute; top: 8px; left: 8px; font-size: 0.64rem; font-weight: 700; background: rgba(255,255,255,0.94); border: 1px solid #e2e8f0; padding: 2px 8px; border-radius: 999px; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arc-meta-pill { position: absolute; top: 8px; right: 8px; font-size: 0.64rem; font-weight: 600; color: #475569; background: rgba(255,255,255,0.94); border: 1px solid #e2e8f0; padding: 2px 7px; border-radius: 999px; max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arc-card-body { display: flex; flex-direction: column; gap: 6px; padding: 12px; flex: 1; }

@@ -76,3 +76,31 @@ test('GlobalClientWrapper resets scroll to top on route change and Discovery Hub
   assert.equal(/scroll=\{false\}/.test(catalogSrc), false, 'ArticleRelatedCatalog must not disable scroll-to-top');
   assert.equal(/scroll=\{false\}/.test(footerSrc), false, 'ArticleContextualFooter must not disable scroll-to-top');
 });
+
+test('Canonical registry normalizes bare BPC to bpc-157 and /p/bpc permanently redirects to /p/bpc-157', async () => {
+  const { deriveCanonicalIdentity } = await import('../src/utils/canonicalProductRegistry.js');
+  const bareBpc = deriveCanonicalIdentity({ id: 'bpc', name: 'BPC' });
+  const bpcCaps = deriveCanonicalIdentity({ name: 'BPC 200mcg Capsules' });
+  const combo = deriveCanonicalIdentity({ name: 'BPC + TB-500' });
+  assert.equal(bareBpc.canonicalKey, 'bpc-157');
+  assert.equal(bareBpc.canonicalName, 'BPC-157');
+  assert.equal(bpcCaps.canonicalKey, 'bpc-157');
+  assert.equal(combo.canonicalKey, 'bpc-157-tb-500');
+
+  const nextConfigSrc = fs.readFileSync(path.join(ROOT, 'next.config.mjs'), 'utf8');
+  assert.match(nextConfigSrc, /source:\s*['"]\/p\/bpc['"]/);
+  assert.match(nextConfigSrc, /destination:\s*['"]\/p\/bpc-157['"]/);
+});
+
+test('Discovery Hub uses large 60px clinical icons, omits TOPIC tags strip, and AtlasMdxRenderer renders GCP Further Reading cards', () => {
+  const catalogSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleRelatedCatalog.jsx'), 'utf8');
+  const footerSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleContextualFooter.jsx'), 'utf8');
+  const mdxSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/AtlasMdxRenderer.jsx'), 'utf8');
+
+  assert.match(catalogSrc, /size=\{28\}/);
+  assert.match(catalogSrc, /width:\s*60px;\s*height:\s*60px;/);
+  assert.equal(/visibleTags/.test(footerSrc), false, 'ArticleContextualFooter must not render the redundant TOPIC/tags strip');
+  assert.match(mdxSrc, /further_reading/);
+  assert.match(mdxSrc, /NEXT STEPS · CLINICAL RESOURCES/);
+  assert.match(mdxSrc, /scroll=\{true\}/);
+});

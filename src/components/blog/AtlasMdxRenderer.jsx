@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight, BookOpen, ClipboardList, ExternalLink, FlaskConical } from '@/lib/icons';
 import PeptideStructureViewer from '@/components/product/PeptideStructureViewer';
 import ClinicalBiomarkerRangeChart from '@/components/diagnostic/ClinicalBiomarkerRangeChart';
 import { slugifyHeading } from '@/lib/blog/mdxClinicalUtils';
@@ -189,6 +190,78 @@ function parseMdxBlocks(source = '') {
   return blocks;
 }
 
+function extractMarkdownResources(text = '') {
+  const resources = [];
+  const linkRe = /\[([^\]]+)\]\(([^)]+)\)/g;
+  let m;
+  while ((m = linkRe.exec(String(text || ''))) !== null) {
+    const label = m[1].trim();
+    const href = m[2].trim();
+    if (!label || !isSafeHref(href)) continue;
+    const isInternal = href.startsWith('/') || href.startsWith('#');
+    let badge = 'Clinical Reference';
+    let iconType = 'external';
+    let subtitle = 'External peer-reviewed or regulatory source';
+    if (href.startsWith('/p/')) {
+      badge = 'Clinical Monograph';
+      iconType = 'monograph';
+      subtitle = 'Full specification, dosing & reconstitution dossier';
+    } else if (href.startsWith('/proto/')) {
+      badge = 'Clinical Protocol';
+      iconType = 'protocol';
+      subtitle = 'Structured titration schedule & phase blueprint';
+    } else if (href.startsWith('/blog/')) {
+      badge = 'Atlas Clinical Journal';
+      iconType = 'article';
+      subtitle = 'Related clinical review & literature synthesis';
+    }
+    resources.push({ label, href, isInternal, badge, iconType, subtitle });
+  }
+  return resources;
+}
+
+function groupFurtherReadingBlocks(blocks = []) {
+  const out = [];
+  for (let i = 0; i < blocks.length; i += 1) {
+    const blk = blocks[i];
+    if (
+      blk.type === 'heading' &&
+      blk.level <= 3 &&
+      /^(further reading|lecturas adicionales|clinical blueprints|referencias cl[ií]nicas)/i.test(blk.text)
+    ) {
+      const collected = [];
+      let j = i + 1;
+      while (j < blocks.length && (blocks[j].type === 'paragraph' || blocks[j].type === 'list')) {
+        collected.push(blocks[j]);
+        j += 1;
+      }
+      const rawStrings = collected.flatMap((c) => (c.type === 'paragraph' ? [c.text] : c.items || []));
+      const resources = [];
+      const seen = new Set();
+      for (const s of rawStrings) {
+        for (const r of extractMarkdownResources(s)) {
+          if (!seen.has(r.href)) {
+            seen.add(r.href);
+            resources.push(r);
+          }
+        }
+      }
+      if (resources.length > 0) {
+        out.push({
+          type: 'further_reading',
+          heading: blk.text,
+          id: blk.id || slugifyHeading(blk.text),
+          resources,
+        });
+        i = j - 1;
+        continue;
+      }
+    }
+    out.push(blk);
+  }
+  return out;
+}
+
 /**
  * AtlasMdxRenderer — Pure Next-compiled React 19-safe MDX/Markdown server renderer.
  * Supports GFM tables, heading anchors, callouts, lists, and clinical shortcodes
@@ -196,11 +269,113 @@ function parseMdxBlocks(source = '') {
  */
 export default function AtlasMdxRenderer({ source = '', components = {} }) {
   if (!source) return null;
-  const blocks = parseMdxBlocks(source);
+  const blocks = groupFurtherReadingBlocks(parseMdxBlocks(source));
 
   return (
     <div className="atlas-mdx-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', color: '#1e293b' }}>
       {blocks.map((block, idx) => {
+        if (block.type === 'further_reading') {
+          return (
+            <section
+              key={idx}
+              id={block.id}
+              aria-label={block.heading}
+              style={{
+                background: '#f8fafc',
+                border: '1px solid #dadce0',
+                borderRadius: '12px',
+                padding: '18px 20px',
+                margin: '0.75rem 0 0.25rem',
+                scrollMarginTop: '96px',
+              }}
+            >
+              <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#1a73e8' }}>
+                NEXT STEPS · CLINICAL RESOURCES
+              </div>
+              <h2 style={{ margin: '4px 0 0', fontSize: '1.15rem', fontWeight: 750, color: '#003666', lineHeight: 1.3 }}>
+                {block.heading}
+              </h2>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '12px',
+                  marginTop: '14px',
+                }}
+              >
+                {block.resources.map((res) => {
+                  const Icon =
+                    res.iconType === 'monograph'
+                      ? FlaskConical
+                      : res.iconType === 'protocol'
+                        ? ClipboardList
+                        : BookOpen;
+                  const cardInner = (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          borderRadius: '10px',
+                          background: '#eff6ff',
+                          color: '#1a73e8',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Icon size={20} strokeWidth={1.8} />
+                      </span>
+                      <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1 }}>
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#5f6368' }}>
+                          {res.badge}
+                        </span>
+                        <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#202124', lineHeight: 1.3 }}>
+                          {res.label}
+                        </span>
+                        <span style={{ fontSize: '0.76rem', color: '#5f6368', lineHeight: 1.35 }}>
+                          {res.subtitle}
+                        </span>
+                      </span>
+                      <span aria-hidden="true" style={{ color: '#1a73e8', flexShrink: 0, display: 'inline-flex' }}>
+                        {res.isInternal ? <ArrowRight size={16} /> : <ExternalLink size={15} />}
+                      </span>
+                    </>
+                  );
+                  const cardStyle = {
+                    background: '#ffffff',
+                    border: '1px solid #dadce0',
+                    borderRadius: '10px',
+                    padding: '14px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    textDecoration: 'none',
+                    minHeight: '44px',
+                    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+                  };
+                  return res.isInternal ? (
+                    <Link key={res.href} href={res.href} scroll={true} style={cardStyle}>
+                      {cardInner}
+                    </Link>
+                  ) : (
+                    <a
+                      key={res.href}
+                      href={res.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={cardStyle}
+                    >
+                      {cardInner}
+                    </a>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        }
         if (block.type === 'shortcode') {
           if (block.name === 'PeptideStructure') {
             const Comp = components.PeptideStructure || ((props) => <PeptideStructureViewer product={props} />);

@@ -180,62 +180,11 @@ export default function ArticleContextualFooter({
   };
 
   const catObj = normalizeBlogCategory(post?.category);
-  const catLabel = isEs && catObj.labelEs ? catObj.labelEs : catObj.label;
-  const visibleTags = Array.isArray(post?.tags) ? post.tags.filter(Boolean).slice(0, 6) : [];
 
   return (
     <>
       <footer className="acf-root" aria-label="Article navigation and digest" style={{ paddingBottom: 64, paddingTop: 6 }}>
         <div className="acf-inner">
-          {/* Compact 1-line Category + Tags bar */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              flexWrap: 'wrap',
-              marginBottom: 14,
-              paddingBottom: 10,
-              borderBottom: '1px solid #e8eaed',
-            }}
-          >
-            <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: 2 }}>
-              {isEs ? 'Tema:' : 'Topic:'}
-            </span>
-            <Link
-              href={`/blog/topic/${catObj.id}`}
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: '#1a73e8',
-                background: '#e8f0fe',
-                padding: '2px 9px',
-                borderRadius: 999,
-                textDecoration: 'none',
-              }}
-            >
-              {catLabel}
-            </Link>
-            {visibleTags.map((tag) => (
-              <Link
-                key={tag}
-                href={`/blog?q=${encodeURIComponent(tag)}`}
-                style={{
-                  fontSize: '0.71rem',
-                  fontWeight: 500,
-                  color: '#5f6368',
-                  background: '#f8f9fa',
-                  border: '1px solid #e2e8f0',
-                  padding: '2px 8px',
-                  borderRadius: 999,
-                  textDecoration: 'none',
-                }}
-              >
-                #{tag}
-              </Link>
-            ))}
-          </div>
-
           {/* ── Unified Discovery Hub: Formulations, Protocols & Related Reading ── */}
           <section
             aria-label={isEs ? 'Explorar formulaciones, protocolos y lecturas' : 'Discovery Hub: formulations, protocols and reading'}
