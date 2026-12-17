@@ -36,3 +36,9 @@ test('ArticleContextualFooter unifies ArticleRelatedCatalog and Related Reading 
   assert.match(footerSrc, /className="arc-track"/);
   assert.match(footerSrc, /sendAlgoliaInsightsEvent/);
 });
+
+test('AtlasMdxRenderer avoids next-mdx-remote/rsc React version mismatches and sets slugified heading IDs', () => {
+  const mdxSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/AtlasMdxRenderer.jsx'), 'utf8');
+  assert.equal(/from\s+['"]next-mdx-remote/.test(mdxSrc), false, 'AtlasMdxRenderer must not import next-mdx-remote/rsc');
+  assert.match(mdxSrc, /slugifyHeading/);
+});
