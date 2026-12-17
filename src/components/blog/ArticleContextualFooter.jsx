@@ -336,6 +336,7 @@ export default function ArticleContextualFooter({
                     <Link
                       key={card.key}
                       href={card.href}
+                      scroll={true}
                       className="arc-card"
                       role="listitem"
                       onClick={() => {
@@ -369,7 +370,7 @@ export default function ArticleContextualFooter({
                           {card.category}
                         </span>
                         <span className="arc-meta-pill">
-                          {card.readTime || 6} min
+                          {`${String(card.readTime || 6).replace(/\s*min(\s*read)?$/i, '').trim() || '6'} min`}
                         </span>
                       </div>
                       <div className="arc-card-body">

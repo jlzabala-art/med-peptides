@@ -17,6 +17,7 @@ import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './soci
 import GcpSideDrawer from '../ui/GcpSideDrawer';
 import AtlasBlogEditor from '../blog/AtlasBlogEditor';
 import { setDocByPath } from '@/repositories/uiDataRepository';
+import { auth } from '@/firebase';
 import {
   slugifyHeading,
   estimateReadingTimeMinutes,
@@ -63,9 +64,52 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const [blogDraftCategory, setBlogDraftCategory] = useState('Clinical Science');
   const [blogDraftExcerpt, setBlogDraftExcerpt] = useState('');
   const [blogDraftHeroUrl, setBlogDraftHeroUrl] = useState('');
+  const [blogDraftImageStyle, setBlogDraftImageStyle] = useState(0);
+  const [generatingHeroImage, setGeneratingHeroImage] = useState(false);
   const [blogDraftTakeaways, setBlogDraftTakeaways] = useState('');
   const [blogDraftPayload, setBlogDraftPayload] = useState(null);
   const [savingBlogDraft, setSavingBlogDraft] = useState(false);
+
+  const handleGenerateEditorialHero = useCallback(
+    async ({ silent = false, titleOverride, slugOverride } = {}) => {
+      const targetTitle = (titleOverride ?? blogDraftTitle).trim();
+      if (!targetTitle) {
+        if (!silent) toast.error('Enter an article title first to generate an editorial photo.');
+        return null;
+      }
+      const targetSlug = (slugOverride ?? slugifyHeading(targetTitle)) || `article-${Date.now()}`;
+      setGeneratingHeroImage(true);
+      try {
+        const token = auth?.currentUser ? await auth.currentUser.getIdToken() : null;
+        const data = await fetchJson('/api/admin/social-media/generate-image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            title: targetTitle,
+            slug: targetSlug,
+            styleIndex: blogDraftImageStyle,
+          }),
+        });
+        if (data?.imageUrl) {
+          setBlogDraftHeroUrl(data.imageUrl);
+          if (!silent) toast.success('16:9 editorial hero photo generated.');
+          return data.imageUrl;
+        }
+        return null;
+      } catch (err) {
+        if (!silent) {
+          toast.error(err?.message || 'Failed to generate editorial hero photo.');
+        }
+        return null;
+      } finally {
+        setGeneratingHeroImage(false);
+      }
+    },
+    [blogDraftTitle, blogDraftImageStyle]
+  );
   const {
     posts,
     kpis,
@@ -454,10 +498,48 @@ export default function AdminMarketingTab({ isSubTab = false }) {
               type="url"
               value={blogDraftHeroUrl}
               onChange={(e) => setBlogDraftHeroUrl(e.target.value)}
-              placeholder="Cover PNG/JPG URL (optional — auto OG card if blank)"
+              placeholder="Editorial cover URL (16:9 JPG — auto-generated on Save if blank)"
               style={{ padding: '8px 12px', border: '1px solid #dadce0', borderRadius: 6, fontSize: '0.82rem' }}
             />
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <select
+              value={blogDraftImageStyle}
+              onChange={(e) => setBlogDraftImageStyle(Number(e.target.value))}
+              aria-label="Editorial photo style"
+              style={{ padding: '7px 10px', border: '1px solid #dadce0', borderRadius: 6, fontSize: '0.8rem', background: '#fff' }}
+            >
+              <option value={0}>Style 0: Laboratory Macro (Leica SL2)</option>
+              <option value={1}>Style 1: Medical Suite (Hasselblad)</option>
+              <option value={2}>Style 2: Optical Microscopy (Nature/NEJM)</option>
+              <option value={3}>Style 3: Cleanroom Workbench</option>
+            </select>
+            <button
+              type="button"
+              className="gcp-btn-secondary"
+              disabled={generatingHeroImage || !blogDraftTitle.trim()}
+              onClick={() => handleGenerateEditorialHero()}
+            >
+              {generatingHeroImage ? 'Generating 16:9 Photo…' : 'Generate Editorial Photo (16:9)'}
+            </button>
+          </div>
+          {blogDraftHeroUrl.trim() && (
+            <div>
+              <img
+                src={blogDraftHeroUrl.trim()}
+                alt="Editorial cover preview"
+                style={{
+                  width: '100%',
+                  maxWidth: 280,
+                  aspectRatio: '16 / 9',
+                  objectFit: 'cover',
+                  borderRadius: 8,
+                  border: '1px solid #dadce0',
+                  display: 'block',
+                }}
+              />
+            </div>
+          )}
           <textarea
             rows={2}
             value={blogDraftTakeaways}
@@ -499,9 +581,20 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                       .split('\n')
                       .map((s) => s.trim())
                       .filter(Boolean);
-                    const heroImageUrl =
-                      blogDraftHeroUrl.trim() ||
-                      `https://www.atlashealth-services.com/api/og-card?type=article&lang=en&title=${encodeURIComponent(title)}`;
+                    let heroImageUrl = blogDraftHeroUrl.trim();
+                    if (!heroImageUrl) {
+                      const generatedUrl = await handleGenerateEditorialHero({
+                        silent: true,
+                        titleOverride: title,
+                        slugOverride: slug,
+                      });
+                      if (generatedUrl) {
+                        heroImageUrl = generatedUrl;
+                      } else {
+                        heroImageUrl = 'https://www.atlashealth-services.com/api/og?topic=peptides&lang=en';
+                        toast.warning('Editorial photo generator unavailable; saved with fallback OG cover.');
+                      }
+                    }
                     const readTime = estimateReadingTimeMinutes(bodyMdx || blogDraftPayload?.html || blogDraftMdx || title);
                     const today = new Date().toISOString().slice(0, 10);
                     await setDocByPath(

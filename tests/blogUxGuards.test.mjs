@@ -42,3 +42,37 @@ test('AtlasMdxRenderer avoids next-mdx-remote/rsc React version mismatches and s
   assert.equal(/from\s+['"]next-mdx-remote/.test(mdxSrc), false, 'AtlasMdxRenderer must not import next-mdx-remote/rsc');
   assert.match(mdxSrc, /slugifyHeading/);
 });
+
+test('Editorial 16:9 image API route enforces admin auth and canonical blog-assets/atlas-v2 path', () => {
+  const routeSrc = fs.readFileSync(
+    path.join(ROOT, 'src/app/api/admin/social-media/generate-image/route.js'),
+    'utf8'
+  );
+  assert.match(routeSrc, /auth:\s*['"]admin['"]/);
+  assert.match(routeSrc, /generateEditorialHeroBuffer/);
+  assert.match(routeSrc, /blog-assets\/atlas-v2\//);
+});
+
+test('AdminMarketingTab uses /api/admin/social-media/generate-image and never defaults heroImageUrl to /api/og-card', () => {
+  const adminSrc = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
+  assert.match(adminSrc, /\/api\/admin\/social-media\/generate-image/);
+  assert.equal(/\/api\/og-card\?/.test(adminSrc), false, 'AdminMarketingTab must not default heroImageUrl to /api/og-card');
+});
+
+test('ArticleRelatedCatalog deduplicates BPC aliases and uses uniform clinical icons without product <img> tags', () => {
+  const catalogSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleRelatedCatalog.jsx'), 'utf8');
+  assert.match(catalogSrc, /canonicalProductDedupeKey/);
+  assert.match(catalogSrc, /bpc:\s*['"]bpc157['"]/);
+  assert.match(catalogSrc, /bpc157:\s*['"]bpc157['"]/);
+  assert.equal(/<img\b/.test(catalogSrc), false, 'ArticleRelatedCatalog must render uniform clinical icons, not <img> photos');
+});
+
+test('GlobalClientWrapper resets scroll to top on route change and Discovery Hub links do not disable scroll (Rule #80)', () => {
+  const wrapperSrc = fs.readFileSync(path.join(ROOT, 'src/app/GlobalClientWrapper.jsx'), 'utf8');
+  const catalogSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleRelatedCatalog.jsx'), 'utf8');
+  const footerSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/ArticleContextualFooter.jsx'), 'utf8');
+  assert.match(wrapperSrc, /window\.scrollTo\(0,\s*0\)/);
+  assert.match(wrapperSrc, /\[pathname\]/);
+  assert.equal(/scroll=\{false\}/.test(catalogSrc), false, 'ArticleRelatedCatalog must not disable scroll-to-top');
+  assert.equal(/scroll=\{false\}/.test(footerSrc), false, 'ArticleContextualFooter must not disable scroll-to-top');
+});

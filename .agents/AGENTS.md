@@ -756,6 +756,11 @@ El footer sticky del bottom sheet SIEMPRE debe tener:
 - **Prohibido hardcodear texto en español en JSX o catálogos**: Todo texto en español debe vivir en `src/locales/es/`, en módulos `*I18n.js` o en ramas explícitas `isEs` (`lang === 'es'`) obtenidas mediante `useSyncedLanguage()` (`src/hooks/useSyncedLanguage.js`) o `useTranslation()`.
 - **Control en CI (`scripts/audit-golden-rules.mjs`)**: Los módulos remediados (Ola 1+) mantienen `0` fugas permitidas, y un ratchet global bloquea cualquier incremento de archivos con strings en español fuera de i18n.
 
+## 80. Navegación Entre Pantallas Siempre al Inicio (Scroll-to-Top Obligatorio) (Golden Rule)
+- **Inicio de página obligatorio al cambiar de pantalla**: Siempre que el usuario navegue de una pantalla o ruta a otra (artículos de blog, fichas de productos `/p/*`, protocolos `/proto/*`, colecciones o módulos de portales), la pantalla de destino DEBE abrirse siempre al principio (`scrollTop = 0`), nunca en la posición de scroll previa del pie de página.
+- **Excepción única**: Enlaces con ancla explícita en la URL (`#seccion`) dentro de la página destino.
+- **Implementación global y prohibición**: `GlobalClientWrapper.jsx` resetea automáticamente `window`, `documentElement`, `body` y contenedores `<main>` / `.gcp-shell-main` en cada cambio de `pathname`. Queda prohibido usar `scroll={false}` en `<Link>` o `router.push(..., { scroll: false })` para navegación entre pantallas distintas.
+
 
 
 

@@ -2,7 +2,18 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ClipboardList, FlaskConical } from '@/lib/icons';
+import {
+  Activity,
+  ArrowRight,
+  ClipboardList,
+  Dna,
+  Droplets,
+  FlaskConical,
+  Layers,
+  Pill,
+  Sparkles,
+  Syringe,
+} from '@/lib/icons';
 import { useStaticData } from '@/hooks/useStaticData';
 import { useProtocols } from '@/hooks/shared/useProtocols';
 import { COMPOUND_MATCHERS } from './InlineReferencedCompounds';
@@ -100,8 +111,39 @@ function postHaystack(post) {
 }
 
 const productSlug = (p) => p?.slug || p?.id || '';
-const productImage = (p) => p?.image || p?.imageUrl || p?.thumbnail || (Array.isArray(p?.images) ? p.images[0] : '') || '';
 const protocolSlug = (p) => p?.slug || p?.protocol_slug || p?.protocol_id || p?.id || '';
+
+const COMPOUND_CANONICAL_ALIASES = {
+  bpc: 'bpc157',
+  bpc157: 'bpc157',
+  tb4: 'tb500',
+  tb500: 'tb500',
+  thymosinbeta4: 'tb500',
+  ghk: 'ghkcu',
+  ghkcu: 'ghkcu',
+  glowtriplepeptide: 'glow',
+  glow: 'glow',
+  nad: 'nadplus',
+  nadplus: 'nadplus',
+};
+
+export function canonicalProductDedupeKey(p) {
+  const raw = norm(p?.canonicalKey || p?.canonicalName || p?.name || productSlug(p)).replace(/[^a-z0-9]/g, '');
+  return COMPOUND_CANONICAL_ALIASES[raw] || raw;
+}
+
+export function resolveCatalogItemIcon(item, isProtocol = false) {
+  if (isProtocol) return <ClipboardList size={20} />;
+  const hay = norm(`${item?.title || ''} ${item?.kind || ''} ${item?.meta || ''}`);
+  if (/\b(glow|klow|blend|stack)\b|\+/.test(hay)) return <Layers size={20} />;
+  if (/\b(diagnostic|dna|genetic|epigenetic|test)\b/.test(hay)) return <Dna size={20} />;
+  if (/\b(cream|serum|gel|skin|dermal|cosmeceutical|collagen|ghk)\b/.test(hay)) return <Sparkles size={20} />;
+  if (/\b(spray|drops|water|solution|nasal)\b/.test(hay)) return <Droplets size={20} />;
+  if (/\b(capsule|tablet|oral|supplement|nutraceutical)\b/.test(hay)) return <Pill size={20} />;
+  if (/\b(pen|epipen|syringe|injectable)\b/.test(hay)) return <Syringe size={20} />;
+  if (/\b(nad|longevity|mitochondrial|metabolic|glp|sema|tirz|reta)\b/.test(hay)) return <Activity size={20} />;
+  return <FlaskConical size={20} />;
+}
 
 function protocolCompounds(p) {
   const phases = p?.phase_blueprints?.length ? p.phase_blueprints : p?.phases || [];
@@ -146,21 +188,32 @@ export default function ArticleRelatedCatalog({ post, isEs = false, embedded = f
       }
       if (score <= 0) continue;
 
-      const img = productImage(p);
-      const canonicalKey = norm(p.canonicalKey || p.canonicalName || p.name || slug).replace(/[^a-z0-9]/g, '');
+      const canonicalKey = canonicalProductDedupeKey(p);
+      const variantCount = Array.isArray(p.variants) ? p.variants.length : 0;
+      const title = p.name || p.displayName || slug;
+      const kind = p.category || (isEs ? 'Formulación' : 'Formulation');
+      const meta = p.purity || p.presentation || '';
       const candidate = {
         key: slug,
         href: withBlogReferral(`/p/${slug}`),
-        title: p.name || p.displayName || slug,
-        kind: p.category || (isEs ? 'Formulación' : 'Formulation'),
-        meta: p.purity || p.presentation || '',
+        title,
+        kind,
+        meta,
         desc: p.desc || p.shortDescription || p.tagline || '',
-        image: img,
-        score: score + (img ? 2 : 0),
+        iconNode: resolveCatalogItemIcon({ title, kind, meta }, false),
+        variantCount,
+        score,
       };
 
       const prev = byCanonical.get(canonicalKey);
-      if (!prev || candidate.score > prev.score || (!prev.image && candidate.image)) {
+      const isBetter =
+        !prev ||
+        candidate.score > prev.score ||
+        (candidate.score === prev.score && candidate.variantCount > prev.variantCount) ||
+        (candidate.score === prev.score &&
+          candidate.variantCount === prev.variantCount &&
+          candidate.title.length > prev.title.length);
+      if (isBetter) {
         byCanonical.set(canonicalKey, candidate);
       }
     }
@@ -181,7 +234,7 @@ export default function ArticleRelatedCatalog({ post, isEs = false, embedded = f
           kind: m.kind === 'Diagnostic' ? (isEs ? 'Diagnóstico' : 'Diagnostic') : (isEs ? 'Monografía' : 'Monograph'),
           meta: isEs ? 'Referencia clínica' : 'Clinical brief',
           desc: '',
-          image: '',
+          iconNode: resolveCatalogItemIcon({ title: m.label, kind: m.kind, meta: '' }, false),
         });
       }
     }
@@ -302,18 +355,15 @@ function ArcGroup({ icon, label, allHref, allLabel, items, cta, accent, tintBg, 
           <Link
             key={it.key}
             href={it.href}
+            scroll={true}
             className="arc-card"
             role="listitem"
             onClick={() => onItemClick?.(it)}
           >
             <div className="arc-media" style={{ background: tintBg }}>
-              {it.image ? (
-                <img src={it.image} alt="" loading="lazy" className="arc-media-img" />
-              ) : (
-                <span className="arc-media-ph" style={{ color: accent }} aria-hidden="true">
-                  {icon}
-                </span>
-              )}
+              <span className="arc-media-ph" style={{ color: accent }} aria-hidden="true">
+                {it.iconNode || icon}
+              </span>
               <span className="arc-kind-pill" style={{ color: accent }}>
                 {it.kind}
               </span>
@@ -350,8 +400,7 @@ export const ARC_CSS = `
 .arc-card { display: flex; flex-direction: column; border: 1px solid #dadce0; border-radius: 10px; background: #fff; text-decoration: none; color: #202124; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; min-height: 44px; }
 .arc-card:hover, .arc-card:focus-visible { border-color: #1a73e8; box-shadow: 0 4px 14px rgba(26,115,232,.12); transform: translateY(-2px); outline: none; }
 .arc-media { position: relative; height: 104px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #eef2f6; overflow: hidden; padding: 8px; }
-.arc-media-img { width: 100%; height: 100%; object-fit: contain; }
-.arc-media-ph { width: 42px; height: 42px; border-radius: 10px; background: #ffffff; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(15,23,42,0.05); }
+.arc-media-ph { width: 44px; height: 44px; border-radius: 12px; background: #ffffff; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(15,23,42,0.06); }
 .arc-kind-pill { position: absolute; top: 8px; left: 8px; font-size: 0.64rem; font-weight: 700; background: rgba(255,255,255,0.94); border: 1px solid #e2e8f0; padding: 2px 8px; border-radius: 999px; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arc-meta-pill { position: absolute; top: 8px; right: 8px; font-size: 0.64rem; font-weight: 600; color: #475569; background: rgba(255,255,255,0.94); border: 1px solid #e2e8f0; padding: 2px 7px; border-radius: 999px; max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arc-card-body { display: flex; flex-direction: column; gap: 6px; padding: 12px; flex: 1; }

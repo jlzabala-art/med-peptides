@@ -175,6 +175,24 @@ export default function GlobalClientWrapper({ children }) {
   const { isAdmin, activeRole } = useAuth();
   const isSuperUser = Boolean(isAdmin || activeRole === 'admin');
 
+  // Golden Rule #80: Cross-screen navigation always opens at the top of the destination page.
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.location.hash) return;
+    const resetScrollToTop = () => {
+      window.scrollTo(0, 0);
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+      document
+        .querySelectorAll('main, [data-scroll-root="true"], .gcp-shell-main')
+        .forEach((el) => {
+          if (el && typeof el.scrollTop === 'number') el.scrollTop = 0;
+        });
+    };
+    resetScrollToTop();
+    const rafId = window.requestAnimationFrame(resetScrollToTop);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pathname]);
+
   const isStandaloneAppRoute =
     pathname === '/dna-ai' || pathname?.startsWith('/dna-ai/');
 
