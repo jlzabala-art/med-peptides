@@ -36,22 +36,22 @@ export const AI_TIER = {
  */
 const DEFAULT_TIER_WATERFALLS = {
   [AI_TIER.FAST]: [
+    'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
     'gemini-3.5-flash',
     'gemini-3.6-flash',
-    'gemini-3.1-flash-lite',
     'gemini-3.7-flash',
     'gemini-3.8-flash',
-    'gemini-flash-lite-latest',
     'gemini-flash-latest'
   ],
   [AI_TIER.REASONING]: [
     'gemini-3.5-flash',
-    'gemini-3.6-flash',
+    'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
     'gemini-3.7-flash',
     'gemini-3.8-flash',
-    'gemini-3.1-flash-lite',
     'gemini-flash-latest',
     'gemini-pro-latest'
   ],
@@ -64,9 +64,9 @@ const DEFAULT_TIER_WATERFALLS = {
     'gemini-3.1-flash-lite'
   ],
   [AI_TIER.LITE]: [
+    'gemini-3.1-flash-lite',
     'gemini-3.5-flash-lite',
     'gemini-flash-lite-latest',
-    'gemini-3.1-flash-lite',
     'gemini-3.5-flash',
     'gemini-flash-latest'
   ]
@@ -287,7 +287,12 @@ function markModelFailure(modelName, error) {
     reason: msg.slice(0, 180),
     code: classification.code
   });
-  if (classification.code === 'DEPRECATED_OR_NOT_FOUND' || classification.code === 'QUOTA_EXHAUSTED') {
+  if (
+    classification.code === 'DEPRECATED_OR_NOT_FOUND' ||
+    classification.code === 'QUOTA_EXHAUSTED' ||
+    classification.code === 'CAPACITY_UNAVAILABLE' ||
+    classification.code === 'TIMEOUT'
+  ) {
     persistRouterHealthToFirestore();
   }
   return classification;
@@ -430,22 +435,126 @@ function normalizeContentsForRest(contents) {
 }
 
 /**
+ * Executes staggered hedged requests across the top `maxHedgedAttempts` candidates:
+ * launches #1 at t=0, #2 at t=hedgeDelayMs if #1 hasn't finished, and #3 at 2*hedgeDelayMs.
+ * On any immediate error, advances to the next candidate without waiting for the hedge timer.
+ * Whichever candidate resolves first with non-empty text wins immediately.
+ */
+export function runHedgedWaterfall({
+  candidates = [],
+  invokeModel,
+  hedgeDelayMs = 3500,
+  perAttemptTimeoutMs = 12000,
+  totalBudgetMs = 28000,
+  maxHedgedAttempts = 3,
+  onAttemptFailure = null,
+} = {}) {
+  const startedAt = Date.now();
+  const hedgedSlice = candidates.slice(0, Math.min(Math.max(1, maxHedgedAttempts), candidates.length));
+  const attemptedModels = [];
+  if (hedgedSlice.length === 0) {
+    return Promise.resolve({ winner: null, attemptedModels, lastError: null });
+  }
+
+  const minSliceMs = Math.min(2000, Math.max(50, perAttemptTimeoutMs));
+
+  return new Promise((resolve) => {
+    let nextIdx = 0;
+    let activeCount = 0;
+    let settled = false;
+    let lastError = null;
+    let pendingTimer = null;
+
+    const finishIfDone = () => {
+      if (!settled && activeCount === 0 && nextIdx >= hedgedSlice.length) {
+        settled = true;
+        if (pendingTimer) clearTimeout(pendingTimer);
+        resolve({ winner: null, attemptedModels, lastError });
+      }
+    };
+
+    const launchNext = () => {
+      if (settled || nextIdx >= hedgedSlice.length) {
+        finishIfDone();
+        return;
+      }
+      const remainingMs = Math.max(0, totalBudgetMs - (Date.now() - startedAt));
+      if (attemptedModels.length > 0 && remainingMs < minSliceMs) {
+        nextIdx = hedgedSlice.length;
+        finishIfDone();
+        return;
+      }
+
+      const idx = nextIdx;
+      nextIdx += 1;
+      const modelName = hedgedSlice[idx];
+      attemptedModels.push(modelName);
+      activeCount += 1;
+
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+      if (idx + 1 < hedgedSlice.length && hedgeDelayMs > 0) {
+        pendingTimer = setTimeout(() => {
+          pendingTimer = null;
+          if (!settled) launchNext();
+        }, hedgeDelayMs);
+      }
+
+      const attemptTimeoutMs = Math.min(perAttemptTimeoutMs, Math.max(50, remainingMs));
+      Promise.resolve()
+        .then(() =>
+          runWithTimeout(
+            () => invokeModel(modelName),
+            attemptTimeoutMs,
+            `Gemini SDK (${modelName})`
+          )
+        )
+        .then((res) => {
+          activeCount -= 1;
+          if (settled) return;
+          if (res?.text) {
+            settled = true;
+            if (pendingTimer) clearTimeout(pendingTimer);
+            resolve({
+              winner: { ...res, modelName, winnerIndex: idx },
+              attemptedModels,
+              lastError,
+            });
+            return;
+          }
+          if (nextIdx < hedgedSlice.length) {
+            if (pendingTimer) clearTimeout(pendingTimer);
+            launchNext();
+          } else {
+            finishIfDone();
+          }
+        })
+        .catch((err) => {
+          activeCount -= 1;
+          lastError = err;
+          onAttemptFailure?.(modelName, err);
+          if (settled) return;
+          if (nextIdx < hedgedSlice.length) {
+            if (pendingTimer) clearTimeout(pendingTimer);
+            launchNext();
+          } else {
+            finishIfDone();
+          }
+        });
+    };
+
+    launchNext();
+  });
+}
+
+/**
  * Executes a Gemini generation request with automatic multi-model waterfall fallback,
- * strict per-attempt timeouts, total time budget, live model discovery,
- * circuit-breaker health tracking, and direct REST v1beta backup.
+ * staggered hedged racing for interactive tiers, strict per-attempt timeouts, total time budget,
+ * live model discovery, circuit-breaker health tracking, and direct REST v1beta backup.
  *
  * Drop-in replacement for `ai.models.generateContent({ model, contents, config })`.
- *
- * @param {Object} options
- * @param {string} [options.tier='fast'] - Semantic tier ('fast' | 'reasoning' | 'vision' | 'lite')
- * @param {any} options.contents - Prompt string, parts array, or conversation turns
- * @param {Object} [options.config={}] - Generation config (temperature, responseMimeType, responseSchema, systemInstruction, etc.)
- * @param {string} [options.apiKey] - Optional explicit API key (defaults to process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY)
- * @param {Object} [options.aiClient] - Optional pre-instantiated GoogleGenAI client
- * @param {string[]} [options.preferredModels=[]] - Optional extra candidate models
- * @param {number} [options.perAttemptTimeoutMs=25000] - Max ms to wait per individual model attempt
- * @param {number} [options.totalBudgetMs=54000] - Max total ms across all fallback attempts
- * @returns {Promise<{ text: string, modelUsed: string, response: any, attemptedModels: string[], durationMs: number }>}
  */
 export async function generateWithResilientGemini({
   tier = AI_TIER.FAST,
@@ -455,7 +564,9 @@ export async function generateWithResilientGemini({
   aiClient,
   preferredModels = [],
   perAttemptTimeoutMs = DEFAULT_PER_ATTEMPT_TIMEOUT_MS,
-  totalBudgetMs = DEFAULT_TOTAL_BUDGET_MS
+  totalBudgetMs = DEFAULT_TOTAL_BUDGET_MS,
+  hedgeDelayMs = tier === AI_TIER.FAST || tier === AI_TIER.LITE ? 3500 : 0,
+  maxHedgedAttempts = 3,
 } = {}) {
   const startedAt = Date.now();
   const resolvedKey =
@@ -476,34 +587,85 @@ export async function generateWithResilientGemini({
   let lastError = null;
 
   const getRemainingBudgetMs = () => Math.max(0, totalBudgetMs - (Date.now() - startedAt));
-  const minSliceMs = Math.min(3500, Math.max(50, perAttemptTimeoutMs));
+  const effectiveAttemptTimeoutMs =
+    (tier === AI_TIER.FAST || tier === AI_TIER.LITE) && perAttemptTimeoutMs === DEFAULT_PER_ATTEMPT_TIMEOUT_MS
+      ? 12000
+      : perAttemptTimeoutMs;
+  const minSliceMs = Math.min(3500, Math.max(50, effectiveAttemptTimeoutMs));
 
-  // 1. Primary path: GoogleGenAI SDK across candidate waterfall
-  for (const modelName of candidates) {
+  const invokeCandidate = async (modelName) => {
+    const response = await ai.models.generateContent({
+      model: modelName,
+      contents,
+      config,
+    });
+    const extractedText =
+      response?.text ||
+      response?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      '';
+    return { response, text: extractedText };
+  };
+
+  let sequentialStartIndex = 0;
+
+  // 1a. Interactive staggered Hedged Racing across top candidates
+  if (hedgeDelayMs > 0 && candidates.length > 1) {
+    const hedgeResult = await runHedgedWaterfall({
+      candidates,
+      invokeModel: invokeCandidate,
+      hedgeDelayMs,
+      perAttemptTimeoutMs: effectiveAttemptTimeoutMs,
+      totalBudgetMs,
+      maxHedgedAttempts,
+      onAttemptFailure: (modelName, sdkErr) => {
+        const classification = markModelFailure(modelName, sdkErr);
+        if (classification.skipRest) {
+          skipRestForModel.add(modelName);
+        }
+        console.warn(
+          `[GeminiModelRouter] Hedged model "${modelName}" failed [${classification.code}] (${sdkErr?.message || sdkErr}).`
+        );
+      },
+    });
+    attemptedModels.push(...hedgeResult.attemptedModels);
+    if (hedgeResult.lastError) lastError = hedgeResult.lastError;
+    if (hedgeResult.winner?.text) {
+      const { modelName, text, response, winnerIndex } = hedgeResult.winner;
+      const changed = LAST_WORKING_MODEL_BY_TIER.get(tier) !== modelName;
+      LAST_WORKING_MODEL_BY_TIER.set(tier, modelName);
+      if (changed) persistRouterHealthToFirestore();
+      return {
+        text,
+        modelUsed: modelName,
+        durationMs: Date.now() - startedAt,
+        hedgedFallback: winnerIndex > 0,
+        response: {
+          ...response,
+          text,
+          modelUsed: modelName,
+        },
+        attemptedModels,
+      };
+    }
+    sequentialStartIndex = Math.min(maxHedgedAttempts, candidates.length);
+  }
+
+  // 1b. Sequential tail fallback across remaining candidates
+  for (const modelName of candidates.slice(sequentialStartIndex)) {
     const remainingMs = getRemainingBudgetMs();
     if (attemptedModels.length > 0 && remainingMs < minSliceMs) {
       console.warn(`[GeminiModelRouter] Total time budget (${totalBudgetMs}ms) reached after ${attemptedModels.length} attempts.`);
       break;
     }
 
-    const attemptTimeoutMs = Math.min(perAttemptTimeoutMs, remainingMs);
+    const attemptTimeoutMs = Math.min(effectiveAttemptTimeoutMs, remainingMs);
     attemptedModels.push(modelName);
     try {
-      const response = await runWithTimeout(
-        () =>
-          ai.models.generateContent({
-            model: modelName,
-            contents,
-            config
-          }),
+      const { response, text: extractedText } = await runWithTimeout(
+        () => invokeCandidate(modelName),
         attemptTimeoutMs,
         `Gemini SDK (${modelName})`
       );
-
-      const extractedText =
-        response?.text ||
-        response?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        '';
 
       if (extractedText) {
         const changed = LAST_WORKING_MODEL_BY_TIER.get(tier) !== modelName;

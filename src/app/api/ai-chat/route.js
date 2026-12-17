@@ -3,7 +3,8 @@ import { checkRateLimit, peekRateLimit, rateLimitExceededResponse, applyRateLimi
 import { sanitizeText } from '@/utils/apiValidator';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { getPublicPlatformKnowledgeContext } from '@/services/publicKnowledgeService';
-import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
+import { AI_TIER } from '@/lib/ai/geminiModelRouter';
+import { generateWithMultiProviderFallback } from '@/lib/ai/multiProviderRouter';
 import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import { scrubSupplierText } from '@/lib/supplierSanitizer';
@@ -26,6 +27,59 @@ export const SANDBOX_QUERY_LIMIT = 5;
 const queryCache = new Map();
 const CACHE_MAX_ENTRIES = 500;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+function buildContextualFallbackReply({
+  isSpanish,
+  contextAnchor,
+  clinicalEvidenceArticles = [],
+  matchedEntities = [],
+}) {
+  const takeaways = Array.isArray(contextAnchor?.clinicalTakeaways)
+    ? contextAnchor.clinicalTakeaways.filter(Boolean).slice(0, 4)
+    : [];
+  const summary = typeof contextAnchor?.summary === 'string' ? contextAnchor.summary.trim() : '';
+  const title = contextAnchor?.title || contextAnchor?.name || '';
+
+  if (takeaways.length > 0 || summary || matchedEntities.length > 0) {
+    const lines = [];
+    if (title) {
+      lines.push(`**${title}**`);
+    }
+    if (summary) {
+      lines.push(summary.slice(0, 420));
+    }
+    if (takeaways.length > 0) {
+      lines.push(
+        isSpanish ? '**Puntos clave verificados en esta ficha:**' : '**Verified key clinical points on this page:**'
+      );
+      for (const t of takeaways) {
+        lines.push(`• ${t}`);
+      }
+    }
+    if (clinicalEvidenceArticles.length > 0) {
+      const refs = clinicalEvidenceArticles
+        .slice(0, 2)
+        .map((a) => a?.title || a?.slug)
+        .filter(Boolean)
+        .join(' · ');
+      if (refs) {
+        lines.push(
+          isSpanish ? `**Lectura relacionada:** ${refs}` : `**Related clinical reading:** ${refs}`
+        );
+      }
+    }
+    lines.push(
+      isSpanish
+        ? '_Nota: La síntesis conversacional en vivo está experimentando alta demanda en este momento, por lo que mostramos el resumen técnico verificado de la página (no se ha descontado de tu cuota gratuita)._'
+        : '_Note: Live conversational AI synthesis is experiencing high demand right now, so here is the verified technical brief from this page (your free query quota was not deducted)._'
+    );
+    return lines.join('\n\n');
+  }
+
+  return isSpanish
+    ? 'El asistente clínico inteligente no se encuentra disponible temporalmente debido a labores de mantenimiento o alta demanda del servicio. Por favor, reintenta tu consulta en unos minutos o consulta los datos oficiales en esta página (no se ha descontado de tu cuota gratuita).'
+    : 'The clinical AI research copilot is temporarily unavailable due to scheduled service updates or high analytical demand. Please try your inquiry again in a few moments, or refer to the official technical specifications on this page (your free query quota was not deducted).';
+}
 
 function getCachedQuery(key) {
   const hit = queryCache.get(key);
@@ -84,10 +138,10 @@ export async function POST(req) {
   const entityIdentifier = contextAnchor?.slug || contextAnchor?.name || contextAnchor?.code || contextAnchor?.sectionTitle || 'global';
   const queryCacheKey = `${effectiveMode}:${effectiveRole}:${entityIdentifier}:${message.trim().toLowerCase()}`;
 
-  // 1. Rate limit evaluation for all public guest queries (strict 5-query limit; unlimited for signed-in users)
+  // 1. Non-destructive rate limit check before inference (quota is only consumed on successful reply or cache hit)
   let sandboxRateInfo = null;
   if (isPublicSandbox) {
-    sandboxRateInfo = checkRateLimit(req, {
+    sandboxRateInfo = peekRateLimit(req, {
       limit: SANDBOX_QUERY_LIMIT,
       windowMs: 24 * 60 * 60 * 1000,
       tier: 'ai-public-sandbox',
@@ -106,9 +160,16 @@ export async function POST(req) {
     }
   }
 
-  // 2. Cache lookup: Return 0-latency reply using remaining quota from step 1
+  // 2. Cache lookup: Return 0-latency reply and consume 1 sandbox credit
   const cachedHit = isContextualTurn ? null : getCachedQuery(queryCacheKey);
   if (cachedHit) {
+    if (isPublicSandbox) {
+      sandboxRateInfo = checkRateLimit(req, {
+        limit: SANDBOX_QUERY_LIMIT,
+        windowMs: 24 * 60 * 60 * 1000,
+        tier: 'ai-public-sandbox',
+      });
+    }
     return NextResponse.json({
       ...cachedHit,
       cached: true,
@@ -1018,10 +1079,13 @@ GUIDELINES:
         : `\n\n[STRICT COMMERCIAL CONFIDENTIALITY POLICY — NON-ADMIN SESSION (${requestedPricingRole} · Market: ${requestedMarket}): NEVER disclose internal supplier costs, landed costs, master prices, markup percentages (such as +15%, 15%+15%, or 32.25%), or internal upstream manufacturer/wholesaler names. Only reference the customer-facing schedule prices shown on their active screen and present all products strictly under Atlas Health Services white-label branding.]`;
 
       try {
-        const { text: replyText, modelUsed } = await generateWithResilientGemini({
+        const { text: replyText, modelUsed, providerUsed } = await generateWithMultiProviderFallback({
           tier: AI_TIER.FAST,
           apiKey: GEMINI_API_KEY,
           contents: validHistoryTurns,
+          totalBudgetMs: 28000,
+          perAttemptTimeoutMs: 11000,
+          hedgeDelayMs: 3500,
           config: {
             systemInstruction: `${systemPrompt}${rolePolicyInstruction}${buildMemoryInstruction(conversationMemory)}${ATLAS_WIDGET_SYSTEM_INSTRUCTION}`,
             temperature: 0.3,
@@ -1031,6 +1095,14 @@ GUIDELINES:
 
         if (replyText) {
           const safeReplyText = isAdminSession ? replyText : scrubSupplierText(replyText);
+
+          if (isPublicSandbox) {
+            sandboxRateInfo = checkRateLimit(req, {
+              limit: SANDBOX_QUERY_LIMIT,
+              windowMs: 24 * 60 * 60 * 1000,
+              tier: 'ai-public-sandbox',
+            });
+          }
 
           // Cache verified inference result to ensure visitors never deplete quota on repeated searches
           if (!isContextualTurn && !compacted) {
@@ -1045,6 +1117,7 @@ GUIDELINES:
             reply: safeReplyText,
             goal,
             model: modelUsed || 'gemini-resilient-router',
+            provider: providerUsed || 'gemini',
             timestamp: new Date().toISOString(),
             remaining: isPublicSandbox ? sandboxRateInfo.remaining : undefined,
             limit: isPublicSandbox ? SANDBOX_QUERY_LIMIT : undefined,
@@ -1056,15 +1129,18 @@ GUIDELINES:
           return applyRateLimitHeaders(res, rateInfo);
         }
       } catch (sdkErr) {
-        console.warn('[Atlas AI API] Resilient Gemini router exhausted:', sdkErr.message);
+        console.warn('[Atlas AI API] Multi-provider AI router exhausted:', sdkErr.message);
       }
     }
 
-    // If Gemini model execution fails or is unreachable, provide an honest, polite service notice (avoiding misleading simulated replies)
+    // If all AI providers fail or are unreachable, preserve guest quota and return verified page context
     const isSpanish = /[\u00C0-\u017F]|¿|¡|\b(que|como|cual|donde|cuando|por que|para que|precio|hola|gracias|buenos|buenas|dosis|nivel|prueba|test|analisis)\b/i.test(message);
-    const unavailableMessage = isSpanish
-      ? 'El asistente clínico inteligente no se encuentra disponible temporalmente debido a labores de mantenimiento o alta demanda del servicio. Por favor, reintenta tu consulta en unos minutos o consulta los datos oficiales en esta página.'
-      : 'The clinical AI research copilot is temporarily unavailable due to scheduled service updates or high analytical demand. Please try your inquiry again in a few moments, or refer to the official technical specifications on this page.';
+    const unavailableMessage = buildContextualFallbackReply({
+      isSpanish,
+      contextAnchor,
+      clinicalEvidenceArticles,
+      matchedEntities,
+    });
 
     const fallbackRes = NextResponse.json({
       reply: unavailableMessage,
