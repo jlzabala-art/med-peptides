@@ -159,6 +159,60 @@ export function findBestMatchingPost(posts = [], hints = []) {
   return bestScore > 0 ? { post: best, matched: true } : { post: sorted[0], matched: false };
 }
 
+/**
+ * Returns up to `limit` published blog posts ranked by semantic relevance to `hints`,
+ * filling any remaining slots with the most recent published articles so sidebars
+ * always surface useful reading without extra Firestore calls.
+ */
+export function findTopMatchingPosts(posts = [], hints = [], { limit = 3, excludeSlug = '' } = {}) {
+  const excluded = String(excludeSlug || '').trim().toLowerCase();
+  const published = (posts || []).filter(
+    (p) => p && p.status !== 'draft' && p.slug && String(p.slug).trim().toLowerCase() !== excluded
+  );
+  if (published.length === 0) return { posts: [], matchedCount: 0 };
+
+  const sorted = [...published].sort(
+    (a, b) => new Date(b.publishDate || b.createdAt || 0) - new Date(a.publishDate || a.createdAt || 0)
+  );
+
+  const tokens = Array.from(
+    new Set(
+      (Array.isArray(hints) ? hints : [hints])
+        .flatMap((h) => String(h || '').toLowerCase().split(/[\s,/_\-|]+/))
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 3)
+    )
+  );
+
+  if (tokens.length === 0) {
+    return { posts: sorted.slice(0, limit), matchedCount: 0 };
+  }
+
+  const scored = sorted.map((post, idx) => {
+    const title = String(post.title || '').toLowerCase();
+    const cat = String(post.category || '').toLowerCase();
+    const tags = (Array.isArray(post.tags) ? post.tags : []).join(' ').toLowerCase();
+    const excerpt = String(post.excerpt || '').toLowerCase();
+    const slug = String(post.slug || '').toLowerCase();
+
+    let score = 0;
+    for (const tok of tokens) {
+      if (title.includes(tok) || slug.includes(tok)) score += 4;
+      if (tags.includes(tok)) score += 3;
+      if (cat.includes(tok)) score += 2;
+      if (excerpt.includes(tok)) score += 1;
+    }
+    return { post, score, idx };
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.idx - b.idx);
+  const picked = scored.slice(0, limit);
+  return {
+    posts: picked.map((s) => s.post),
+    matchedCount: picked.filter((s) => s.score > 0).length,
+  };
+}
+
 /** Contextual B2B next-step destination for a given canonical category. */
 export function getB2BNextStepForCategory(catId, isEs = false) {
   const map = {

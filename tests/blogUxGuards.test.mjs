@@ -139,3 +139,25 @@ test('PeptideStructureViewer redraws 2D SmilesDrawer on tab remount and layout/w
   assert.match(layoutSrc, /scrollRestoration\s*=\s*['"]manual['"]/);
   assert.match(wrapperSrc, /scrollRestoration\s*=\s*['"]manual['"]/);
 });
+
+test('findTopMatchingPosts ranks up to 3 relevant published posts and SidebarBlogLink renders GCP Related Posts list', async () => {
+  const { findTopMatchingPosts } = await import('../src/config/blogCategories.js');
+  const sample = [
+    { slug: 'draft-glow', title: 'GLOW Draft', status: 'draft', tags: ['glow'], publishDate: '2026-12-18' },
+    { slug: 'glow-post', title: 'Triple-Peptide Synergy GLOW BPC-157', status: 'published', tags: ['glow', 'bpc-157'], publishDate: '2026-12-15' },
+    { slug: 'bpc-post', title: 'BPC-157 Recovery Science', status: 'published', tags: ['bpc-157'], publishDate: '2026-12-10' },
+    { slug: 'tb500-post', title: 'TB-500 Tissue Repair', status: 'published', tags: ['tb-500'], publishDate: '2026-12-08' },
+    { slug: 'unrelated-post', title: 'Lipid Panel Basics', status: 'published', tags: ['lipids'], publishDate: '2026-12-17' },
+  ];
+  const res = findTopMatchingPosts(sample, ['GLOW', 'bpc-157', 'tb-500'], { limit: 3, excludeSlug: 'tb500-post' });
+  assert.equal(res.posts.length, 3);
+  assert.equal(res.posts[0].slug, 'glow-post');
+  assert.equal(res.posts[1].slug, 'bpc-post');
+  assert.equal(res.posts.some((p) => p.slug === 'draft-glow' || p.slug === 'tb500-post'), false);
+
+  const sidebarSrc = fs.readFileSync(path.join(ROOT, 'src/components/blog/SidebarBlogLink.jsx'), 'utf8');
+  assert.match(sidebarSrc, /blogRepository/);
+  assert.match(sidebarSrc, /findTopMatchingPosts/);
+  assert.match(sidebarSrc, /aria-expanded=\{isOpen\}/);
+  assert.match(sidebarSrc, /scroll=\{true\}/);
+});

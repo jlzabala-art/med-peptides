@@ -248,10 +248,17 @@ export default function PeptideMonographWorkspace({
             },
           ]}
           extraRailContent={
-            <div style={{ padding: '0.5rem 0.75rem' }}>
+            <div style={{ padding: '0.5rem 0.75rem 4.75rem' }}>
               <SidebarBlogLink
                 topic={product?.name}
-                hints={[product?.category, product?.slug, ...(Array.isArray(product?.tags) ? product.tags : [])]}
+                lang={lang}
+                hints={[
+                  product?.category,
+                  product?.slug,
+                  product?.genericName,
+                  product?.scientificName,
+                  ...(Array.isArray(product?.tags) ? product.tags : []),
+                ]}
               />
             </div>
           }

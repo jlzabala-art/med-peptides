@@ -120,21 +120,111 @@
 
 /* Discreet public-sidebar blog link (sbl-*) */
 .sbl-wrap {
-  margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #dadce0;
 }
-.sbl-link {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
-  padding: 6px 8px; border-radius: 6px; text-decoration: none; color: #64748b;
-  transition: background .15s, color .15s;
+.sbl-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #3c4043;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  min-height: 30px;
 }
-.sbl-link:hover { background: #f1f5f9; color: #0f172a; }
-.sbl-kicker {
-  display: flex; align-items: center; gap: 5px; font-size: 0.66rem; font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;
+.sbl-header:hover {
+  background: #f1f3f4;
+  color: #202124;
+}
+.sbl-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sbl-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e8f0fe;
+  color: #1557b0;
+}
+.sbl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+.sbl-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: #3c4043;
+  border-left: 2px solid transparent;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.sbl-item:hover {
+  background: #e8f0fe;
+  color: #1557b0;
+  border-left-color: #1a73e8;
 }
 .sbl-title {
-  font-size: 0.76rem; font-weight: 500; line-height: 1.35; margin-top: 2px;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.32;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sbl-meta {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #5f6368;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sbl-item:hover .sbl-meta {
+  color: #1557b0;
+}
+.sbl-arrow {
+  flex-shrink: 0;
+  margin-top: 3px;
+  opacity: 0.55;
+}
+.sbl-item:hover .sbl-arrow {
+  opacity: 1;
+}
+.sbl-all {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 3px 8px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: #1557b0;
+  text-decoration: none;
+}
+.sbl-all:hover {
+  text-decoration: underline;
 }
 
 /* ─── Reading Progress & Clean GCP Post Header (jrn-post-*) ───────────────── */
