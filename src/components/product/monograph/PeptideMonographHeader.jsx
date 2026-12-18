@@ -251,7 +251,7 @@ export default function PeptideMonographHeader({
                 alignItems: 'center',
                 gap: '6px'
               }}>
-                <span style={{ textTransform: 'uppercase', fontSize: '0.68rem', fontWeight: 750, color: '#94a3b8', letterSpacing: '0.05em' }}>{tM.genericLabel}</span>
+                <span style={{ textTransform: 'uppercase', fontSize: '0.68rem', fontWeight: 750, color: '#64748b', letterSpacing: '0.05em' }}>{tM.genericLabel}</span>
                 <span style={{ color: '#334155' }}>{cleanScientific}</span>
               </div>
             )}

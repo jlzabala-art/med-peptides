@@ -127,12 +127,12 @@ const COMPOUND_CANONICAL_ALIASES = {
   nadplus: 'nadplus',
 };
 
-export function canonicalProductDedupeKey(p) {
+function canonicalProductDedupeKey(p) {
   const raw = norm(p?.canonicalKey || p?.canonicalName || p?.name || productSlug(p)).replace(/[^a-z0-9]/g, '');
   return COMPOUND_CANONICAL_ALIASES[raw] || raw;
 }
 
-export function resolveCatalogItemIcon(item, isProtocol = false) {
+function resolveCatalogItemIcon(item, isProtocol = false) {
   if (isProtocol) return <ClipboardList size={28} strokeWidth={1.75} />;
   const hay = norm(`${item?.title || ''} ${item?.kind || ''} ${item?.meta || ''}`);
   if (/\b(glow|klow|blend|stack)\b|\+/.test(hay)) return <Layers size={28} strokeWidth={1.75} />;

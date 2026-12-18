@@ -173,7 +173,7 @@ export default function PeptideMonographWorkspace({
   }, []);
 
   return (
-    <div className="pds-monograph-workspace-root">
+    <div className="pds-monograph-workspace-root" role="main" id="main-content">
       {/* 1. Compact Product Identity Header */}
       <PeptideMonographHeader
         product={product}
@@ -363,9 +363,9 @@ export default function PeptideMonographWorkspace({
                   <span style={{ fontSize: '0.64rem', fontWeight: 800, color: activeTab === 'overview' ? '#003666' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Module 1
                   </span>
-                  <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'overview' ? '#003666' : '#1e293b' }}>
+                  <h2 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'overview' ? '#003666' : '#1e293b' }}>
                     Clinical Overview & Identity
-                  </h3>
+                  </h2>
                 </div>
               </div>
               <div style={{
@@ -434,9 +434,9 @@ export default function PeptideMonographWorkspace({
                       {purifiedProtocols.length || 2} available
                     </span>
                   </div>
-                  <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'protocols' ? '#003666' : '#1e293b' }}>
+                  <h2 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'protocols' ? '#003666' : '#1e293b' }}>
                     Clinical Protocols & Titration
-                  </h3>
+                  </h2>
                 </div>
               </div>
               <div style={{
@@ -502,9 +502,9 @@ export default function PeptideMonographWorkspace({
                   <span style={{ fontSize: '0.64rem', fontWeight: 800, color: activeTab === 'preparation' ? '#003666' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Module 3
                   </span>
-                  <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'preparation' ? '#003666' : '#1e293b' }}>
+                  <h2 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'preparation' ? '#003666' : '#1e293b' }}>
                     Preparation & Administration Guide
-                  </h3>
+                  </h2>
                 </div>
               </div>
               <div style={{
@@ -571,9 +571,9 @@ export default function PeptideMonographWorkspace({
                   <span style={{ fontSize: '0.64rem', fontWeight: 800, color: activeTab === 'quality' ? '#003666' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Module 4
                   </span>
-                  <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'quality' ? '#003666' : '#1e293b' }}>
+                  <h2 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'quality' ? '#003666' : '#1e293b' }}>
                     Quality, HPLC & Verified Batch
-                  </h3>
+                  </h2>
                 </div>
               </div>
               <div style={{
@@ -634,9 +634,9 @@ export default function PeptideMonographWorkspace({
                   <span style={{ fontSize: '0.64rem', fontWeight: 800, color: activeTab === 'references' ? '#003666' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Module 5
                   </span>
-                  <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'references' ? '#003666' : '#1e293b' }}>
+                  <h2 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'references' ? '#003666' : '#1e293b' }}>
                     References, Evidence & Literature
-                  </h3>
+                  </h2>
                 </div>
               </div>
               <div style={{
@@ -691,9 +691,9 @@ export default function PeptideMonographWorkspace({
                   <span style={{ fontSize: '0.64rem', fontWeight: 800, color: activeTab === 'synergy' ? '#003666' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Module 6
                   </span>
-                  <h3 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'synergy' ? '#003666' : '#1e293b' }}>
+                  <h2 style={{ margin: '1px 0 0 0', fontSize: '0.88rem', fontWeight: 800, color: activeTab === 'synergy' ? '#003666' : '#1e293b' }}>
                     Atlas Recommendations
-                  </h3>
+                  </h2>
                 </div>
               </div>
               <div style={{

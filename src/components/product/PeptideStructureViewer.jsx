@@ -21,16 +21,21 @@ function ThreeDMolCanvas({ pdbId, pubchemCid, height = 280, spinning = false }) 
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [loadError, setError] = useState('');
+  const spinningRef = useRef(spinning);
+  useEffect(() => {
+    spinningRef.current = spinning;
+  }, [spinning]);
+  const missingIds = !pdbId && !pubchemCid;
+  const error = missingIds ? 'No 3D PDB or PubChem conformer ID available for this compound.' : loadError;
 
   useEffect(() => {
     if (!containerRef.current) return undefined;
-    if (!pdbId && !pubchemCid) {
-      setError('No 3D PDB or PubChem conformer ID available for this compound.');
-      return undefined;
-    }
+    if (missingIds) return undefined;
 
     let cancelled = false;
+    // Resource-fetch lifecycle flags: intentional synchronous reset before async load.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError('');
 
@@ -63,7 +68,7 @@ function ThreeDMolCanvas({ pdbId, pubchemCid, height = 280, spinning = false }) 
         }
         viewer.zoomTo();
         viewer.render();
-        if (spinning) viewer.spin(true);
+        if (spinningRef.current) viewer.spin(true);
       } catch {
         if (!cancelled) {
           setError('3D conformer unavailable offline or blocked by network.');
@@ -77,7 +82,7 @@ function ThreeDMolCanvas({ pdbId, pubchemCid, height = 280, spinning = false }) 
     return () => {
       cancelled = true;
     };
-  }, [pdbId, pubchemCid]);
+  }, [pdbId, pubchemCid, missingIds]);
 
   useEffect(() => {
     if (viewerRef.current) {
@@ -271,7 +276,7 @@ export default function PeptideStructureViewer({ product }) {
               fontWeight: 700,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-              color: '#1a73e8',
+              color: '#1557b0',
             }}
           >
             Molecular Inspector · 2D / 3D Structure

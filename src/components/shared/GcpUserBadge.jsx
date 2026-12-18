@@ -111,7 +111,7 @@ export default function GcpUserBadge({
     if (rawRole === 'admin') {
       return {
         roleLabel: 'ADMIN PORTAL',
-        avatarBgColor: '#16a34a' // Green
+        avatarBgColor: '#15803d' // Green
       };
     }
     if (rawRole === 'doctor' || rawRole === 'medical_director') {

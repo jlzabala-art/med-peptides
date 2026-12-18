@@ -15,7 +15,7 @@ export default function BrandLogo({
   const isLight = variant === 'light' || variant === 'white';
   
   const primaryColor = textColor || (isLight ? '#FFFFFF' : '#003666');
-  const secondaryColor = customSecondaryColor || (isLight ? '#38bdf8' : '#0284c7');
+  const secondaryColor = customSecondaryColor || (isLight ? '#38bdf8' : '#0369a1');
   
   const iconSize = size === 'compact' ? 28 : 34;
   const fontSize = size === 'compact' ? '1.1rem' : '1.3rem';

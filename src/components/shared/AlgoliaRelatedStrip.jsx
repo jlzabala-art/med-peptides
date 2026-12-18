@@ -98,7 +98,7 @@ export default function AlgoliaRelatedStrip({
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', marginBottom: '0.9rem', flexWrap: 'wrap' }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#1a73e8', marginBottom: '2px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#1557b0', marginBottom: '2px' }}>
             <Sparkles size={13} />
             <span>{badgeText}</span>
           </div>
@@ -152,7 +152,7 @@ export default function AlgoliaRelatedStrip({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '4px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                    <FlaskConical size={13} color="#1a73e8" style={{ flexShrink: 0 }} />
+                    <FlaskConical size={13} color="#1557b0" style={{ flexShrink: 0 }} />
                     <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {hit.category || 'Formulation'}
                     </span>
@@ -181,7 +181,7 @@ export default function AlgoliaRelatedStrip({
                   </div>
                 )}
               </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 600, color: '#1a73e8' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 600, color: '#1557b0' }}>
                 <span>{patientView ? (isEs ? 'Ver guía' : 'Open guide') : (isEs ? 'Ver monografía' : 'View monograph')}</span>
                 <ArrowRight size={12} />
               </div>

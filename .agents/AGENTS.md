@@ -9,6 +9,9 @@
 > - **Commit, push, CI tests, E2E, deploy a producción** → `atlas-release-gatekeeper`
 > - **Pantalla/pestaña en Admin, Doctor, Patient o Wholesaler** → `atlas-panel-screen`
 > - **Traducciones o textos UI** → `atlas-i18n-single-language`
+> - **IA, Atlas AI, Gemini, modelo saturado/429/503, fallback, cuota gratuita** → `atlas-ai-resilience`
+> - **Metadatos, WhatsApp/OG, compartir, imagen de post, autor del blog, alias de producto** → `atlas-social-metadata`
+> - **Alta de proveedor, licencias/PDFs regulatorios, contactos Bigin** → `atlas-supplier-onboarding`
 
 > **Matriz de Precedencia y Compatibilidad (Resolución de Solapes)**
 > 1. **Atlas AI sin duplicados (Reglas #59 + #63)**: En páginas de monografía/colección con dock inferior fijo (`/p/*`, `/raw/*`, `/c/*`), `PublicUnifiedHeader` oculta automáticamente su botón superior de Atlas AI para que viva únicamente en el dock inferior (Regla #59). En el resto de páginas públicas, `PublicUnifiedHeader` muestra `Atlas AI` y `GlobalPublicAtlasDrawer` lo atiende globalmente (Regla #63).

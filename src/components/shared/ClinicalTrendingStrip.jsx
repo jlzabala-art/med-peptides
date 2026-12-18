@@ -106,7 +106,7 @@ export default function ClinicalTrendingStrip({
                     {hit.category || 'Clinical Peptide'}
                   </div>
                 </div>
-                <ArrowRight size={12} color="#1a73e8" style={{ flexShrink: 0 }} />
+                <ArrowRight size={12} color="#1557b0" style={{ flexShrink: 0 }} />
               </button>
             );
           }
@@ -130,11 +130,11 @@ export default function ClinicalTrendingStrip({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', color: '#64748b', fontWeight: 600 }}>
-                <FlaskConical size={12} color="#1a73e8" />
+                <FlaskConical size={12} color="#1557b0" />
                 <span>{hit.category || 'Formulation'}</span>
               </div>
               <div style={{ fontSize: '0.84rem', fontWeight: 700 }}>{name}</div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 600, color: '#1a73e8' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 600, color: '#1557b0' }}>
                 <span>{isEs ? 'Ver monografía' : 'View monograph'}</span>
                 <ArrowRight size={11} />
               </div>

@@ -438,7 +438,7 @@ export function deriveCanonicalIdentity(product = {}) {
   }
 
   // 6. Check single peptide word boundaries
-  for (const [key, def] of Object.entries(KNOWN_CANONICAL_PEPTIDES)) {
+  for (const def of Object.values(KNOWN_CANONICAL_PEPTIDES)) {
     for (const alias of def.aliases) {
       // Regex word-boundary check
       const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

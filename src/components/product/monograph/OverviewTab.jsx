@@ -107,7 +107,7 @@ function PresentationStrengthCard({ row, onRowClick }) {
           <div style={{ fontSize: '0.62rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
             {isDiagnostic ? 'Specimen Matrix' : 'Diluent / Vehicle'}
           </div>
-          <div style={{ color: '#0284c7', fontWeight: 700, marginTop: '2px' }}>{row.recommendedDiluent}</div>
+          <div style={{ color: '#0369a1', fontWeight: 700, marginTop: '2px' }}>{row.recommendedDiluent}</div>
         </div>
 
         <div style={{ background: '#f8fafc', padding: '0.35rem 0.5rem', borderRadius: '4px', border: '1px solid #f1f5f9' }}>
@@ -417,7 +417,7 @@ export default function OverviewTab({
           header: 'Specimen Matrix',
           field: 'recommendedDiluent',
           width: '20%',
-          render: (row) => <span style={{ color: '#0284c7', fontWeight: 700 }}>{row.recommendedDiluent}</span>
+          render: (row) => <span style={{ color: '#0369a1', fontWeight: 700 }}>{row.recommendedDiluent}</span>
         },
         {
           header: 'Methodology & Tech',
@@ -492,7 +492,7 @@ export default function OverviewTab({
         header: 'Vehicle / Diluent',
         field: 'recommendedDiluent',
         width: '20%',
-        render: (row) => <span style={{ color: '#0284c7', fontWeight: 700 }}>{row.recommendedDiluent}</span>
+        render: (row) => <span style={{ color: '#0369a1', fontWeight: 700 }}>{row.recommendedDiluent}</span>
       },
       {
         header: 'Concentration / Volume',

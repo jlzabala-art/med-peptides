@@ -114,6 +114,21 @@ test('BlogPostPage safely parses Firestore updatedAt timestamps and standardizes
   assert.equal(/Atlas Clinical Editorial/.test(adminSrc), false, 'AdminMarketingTab must use Atlas Editorial Board');
 });
 
+test('Atlas skills for AI resilience, social metadata and supplier onboarding exist and are routed from AGENTS.md', () => {
+  const agents = fs.readFileSync(path.join(ROOT, '.agents/AGENTS.md'), 'utf8');
+  for (const name of ['atlas-ai-resilience', 'atlas-social-metadata', 'atlas-supplier-onboarding']) {
+    const skillPath = path.join(ROOT, `.agents/skills/${name}/SKILL.md`);
+    assert.ok(fs.existsSync(skillPath), `${name} SKILL.md must exist`);
+    assert.match(fs.readFileSync(skillPath, 'utf8'), new RegExp(`name: ${name}`));
+    assert.match(agents, new RegExp(name));
+  }
+});
+
+test('Peptide monograph workspace exposes a main landmark', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/components/product/monograph/PeptideMonographWorkspace.jsx'), 'utf8');
+  assert.match(src, /pds-monograph-workspace-root"\s+role="main"/);
+});
+
 test('PeptideStructureViewer redraws 2D SmilesDrawer on tab remount and layout/wrapper enforce scrollRestoration manual', () => {
   const viewerSrc = fs.readFileSync(path.join(ROOT, 'src/components/product/PeptideStructureViewer.jsx'), 'utf8');
   const layoutSrc = fs.readFileSync(path.join(ROOT, 'src/app/layout.jsx'), 'utf8');
