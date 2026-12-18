@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Type } from '@google/genai';
-import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
+import { AI_TIER } from '@/lib/ai/geminiModelRouter';
+import { generateWithMultiProviderFallback } from '@/lib/ai/multiProviderRouter';
 import { checkRateLimit, rateLimitExceededResponse, applyRateLimitHeaders } from '@/utils/rateLimiter';
 import { sanitizeText } from '@/utils/apiValidator';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
@@ -79,8 +80,8 @@ Return strictly JSON matching the schema:
       },
     };
 
-    const result = await generateWithResilientGemini({
-      tier: AI_TIER.FLASH,
+    const result = await generateWithMultiProviderFallback({
+      tier: AI_TIER.VISION,
       contents: [
         {
           inlineData: {
@@ -118,7 +119,11 @@ Return strictly JSON matching the schema:
         : [],
     };
 
-    return applyRateLimitHeaders(NextResponse.json({ success: true, data: clean }), rl);
+    const okRes = NextResponse.json(
+      { success: true, data: clean },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' } }
+    );
+    return applyRateLimitHeaders(okRes, rl);
   } catch (err) {
     return NextResponse.json(
       { error: err?.message || 'Failed to extract treatment plan PDF.' },

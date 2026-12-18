@@ -83,6 +83,45 @@ test('Labels Studio loader prevents stale 404 caching, supports rxCode/#-prefix/
   assert.match(routeSrc, /Cache-Control':\s*'no-store/);
   assert.match(routeSrc, /invalidateRxCache/);
 
-  assert.match(queueSrc, /fresh=1/);
-  assert.match(queueSrc, /cache:\s*'no-store'/);
+  assert.match(queueSrc, /fresh:\s*true/);
+  assert.match(queueSrc, /loadPrescriptionLabels/);
+});
+
+test('Labels Studio Phase 1-3: invalidateRxAliases, labelsRepository, AI_TIER.VISION, no-store APIs, and quickManualRxSchema', async () => {
+  const { RX_RAM_CACHE, invalidateRxAliases } = await import('../src/lib/rxCache.js');
+  const { quickManualRxSchema } = await import('../src/app/labels/utils/quickManualRxSchema.js');
+
+  RX_RAM_CACHE.set('AGLWG8ISUNBN1X5PMNBU', { data: { id: 'Aglwg8isuNbn1x5pmNBu' }, expiresAt: Date.now() + 60000 });
+  RX_RAM_CACHE.set('50928', { data: { code: '50928' }, expiresAt: Date.now() + 60000 });
+  RX_RAM_CACHE.set('RX-50928', { data: { code: '50928' }, expiresAt: Date.now() + 60000 });
+  invalidateRxAliases({ id: 'Aglwg8isuNbn1x5pmNBu', code: '50928', rxCode: '50928', prescriptionNumber: '50928' });
+  assert.equal(RX_RAM_CACHE.has('AGLWG8ISUNBN1X5PMNBU'), false);
+  assert.equal(RX_RAM_CACHE.has('50928'), false);
+  assert.equal(RX_RAM_CACHE.has('RX-50928'), false);
+
+  const repoSrc = fs.readFileSync(path.join(ROOT, 'src/repositories/labelsRepository.js'), 'utf8');
+  assert.match(repoSrc, /fetchJson/);
+  assert.match(repoSrc, /cache:\s*'no-store'/);
+  for (const fn of ['fetchLabelsKpis', 'searchLabelsWorklist', 'loadPrescriptionLabels', 'removeLabelPart', 'restoreLabelPart']) {
+    assert.match(repoSrc, new RegExp(`export async function ${fn}\\(`));
+  }
+
+  const parseSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/labels/parse-plan-pdf/route.js'), 'utf8');
+  assert.match(parseSrc, /generateWithMultiProviderFallback/);
+  assert.match(parseSrc, /AI_TIER\.VISION/);
+  assert.equal(/AI_TIER\.FLASH/.test(parseSrc), false, 'parse-plan-pdf must use AI_TIER.VISION, never undefined AI_TIER.FLASH');
+
+  for (const routeFile of ['import', 'save', 'remove-part']) {
+    const src = fs.readFileSync(path.join(ROOT, `src/app/api/labels/${routeFile}/route.js`), 'utf8');
+    assert.match(src, /invalidateRxAliases/, `${routeFile}/route.js must invalidate all Rx aliases`);
+  }
+
+  const valid = quickManualRxSchema.safeParse({
+    patientName: 'Reem F M Alghanim',
+    parts: [{ formulaQuery: 'Micronized Progesterone 75 mg', volume: '60 Capsules' }],
+  });
+  assert.equal(valid.success, true);
+
+  const invalid = quickManualRxSchema.safeParse({ patientName: '', parts: [] });
+  assert.equal(invalid.success, false);
 });

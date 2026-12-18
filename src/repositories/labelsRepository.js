@@ -29,6 +29,7 @@ import { getCustomsFriendlySuggestions } from '../utils/labels/customsNaming';
 import { normalizeLabelsArray } from '../utils/labels/labelContract';
 import { prescriptionRepository } from './prescriptionRepository';
 import { logger } from '../utils/logger';
+import { fetchJson } from '@/lib/http/fetchJson';
 
 // Layer 1: In-memory cache with TTL (Golden Rule #2)
 const memoryCache = new Map();
@@ -480,6 +481,97 @@ export async function recordCustomsProformaInvoice(payload = {}) {
     createdAt: payload.createdAt || new Date().toISOString(),
   });
   return ref.id;
+}
+
+export const LABELS_QUERY_KEYS = {
+  all: ['labels'],
+  kpis: () => ['labels', 'kpis'],
+  worklist: (q = '') => ['labels', 'worklist', String(q || '').trim().toLowerCase()],
+  rx: (code = '') => ['labels', 'rx', String(code || '').trim().replace(/^#+/, '').toUpperCase()],
+};
+
+function mergeHeaders(authHeaders = {}, extra = {}) {
+  return {
+    ...authHeaders,
+    ...extra,
+  };
+}
+
+export async function fetchLabelsKpis({ authHeaders = {} } = {}) {
+  return fetchJson('/api/labels/kpis', {
+    headers: mergeHeaders(authHeaders),
+    cache: 'no-store',
+  });
+}
+
+export async function searchLabelsWorklist(queryText = '', { authHeaders = {} } = {}) {
+  const q = String(queryText || '').trim();
+  return fetchJson(`/api/labels/search?q=${encodeURIComponent(q)}`, {
+    headers: mergeHeaders(authHeaders),
+    cache: 'no-store',
+  });
+}
+
+export async function loadPrescriptionLabels(code, { authHeaders = {}, fresh = true } = {}) {
+  const cleanCode = String(code || '').trim().replace(/^#+/, '');
+  if (!cleanCode) {
+    throw new Error('Missing prescription code');
+  }
+  const qs = fresh ? '&fresh=1' : '';
+  return fetchJson(`/api/labels/load?code=${encodeURIComponent(cleanCode)}${qs}`, {
+    headers: mergeHeaders(authHeaders),
+    cache: 'no-store',
+  });
+}
+
+export async function removeLabelPart({ rawId, partIndex, labelsSnapshot, reason, authHeaders = {} }) {
+  return fetchJson('/api/labels/remove-part', {
+    method: 'POST',
+    headers: mergeHeaders(authHeaders, { 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify({
+      rawId,
+      partIndex,
+      labelsSnapshot,
+      reason,
+    }),
+  });
+}
+
+export async function restoreLabelPart({ rawId, removedIndex = 0, authHeaders = {} }) {
+  return fetchJson('/api/labels/remove-part', {
+    method: 'PUT',
+    headers: mergeHeaders(authHeaders, { 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify({ rawId, removedIndex }),
+  });
+}
+
+export async function savePrescriptionLabels(payload, { authHeaders = {} } = {}) {
+  return fetchJson('/api/labels/save', {
+    method: 'POST',
+    headers: mergeHeaders(authHeaders, { 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function importPrescriptionsBatch(prescriptions, { authHeaders = {} } = {}) {
+  return fetchJson('/api/labels/import', {
+    method: 'POST',
+    headers: mergeHeaders(authHeaders, { 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify({ prescriptions }),
+  });
+}
+
+export async function markLabelPrinted(payload, { authHeaders = {} } = {}) {
+  return fetchJson('/api/labels/labeled', {
+    method: 'POST',
+    headers: mergeHeaders(authHeaders, { 'Content-Type': 'application/json' }),
+    cache: 'no-store',
+    body: JSON.stringify(payload),
+  });
 }
 
 export default labelsRepository;

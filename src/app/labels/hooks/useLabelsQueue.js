@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { loadPrescriptionLabels } from '@/repositories/labelsRepository';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db, auth } from '@/firebase';
@@ -208,19 +209,15 @@ export function useLabelsQueue({
     setIsLoadingRx(true);
     try {
       const authHeaders = await buildAuthHeaders(user);
-      const loadUrl = `/api/labels/load?code=${encodeURIComponent(cleanCode)}&fresh=1`;
-      let res = await fetch(loadUrl, {
-        headers: authHeaders,
-        cache: 'no-store',
-      });
-      if (!res.ok && res.status !== 401 && res.status !== 403) {
+      let data;
+      try {
+        data = await loadPrescriptionLabels(cleanCode, { authHeaders, fresh: true });
+      } catch (firstErr) {
+        const st = Number(firstErr?.status || 0);
+        if (st === 401 || st === 403) throw firstErr;
         await new Promise((r) => setTimeout(r, 400));
-        res = await fetch(loadUrl, {
-          headers: authHeaders,
-          cache: 'no-store',
-        });
+        data = await loadPrescriptionLabels(cleanCode, { authHeaders, fresh: true });
       }
-      const data = await res.json().catch(() => ({}));
       if (data?.success && data.rx) {
         const enrichedLabels = (data.labels || []).map((lbl) => {
           const opt = detectOptimalLabelDimensions(lbl);
@@ -266,16 +263,21 @@ export function useLabelsQueue({
           date: data.rx.prescriptionDate || data.rx.date || null
         });
         if (updated?.length > 0) setRecentPrescriptions?.(updated);
-      } else if (res.status === 401 || res.status === 403) {
-        toast.error(isEs ? 'Sesión de administrador expirada; vuelve a iniciar sesión' : 'Admin session expired; please sign in again');
-      } else if (res.status >= 500) {
-        toast.error(data?.error || (isEs ? 'Error del servidor al cargar la prescripción' : 'Server error loading prescription'));
       } else {
         toast.error(isEs ? `No se encontraron datos para #${cleanCode}` : `No data found for #${cleanCode}`);
       }
     } catch (err) {
-      console.error('Error adding patient to batch:', err);
-      toast.error(isEs ? 'Error al cargar la prescripción' : 'Failed to load prescription');
+      const st = Number(err?.status || 0);
+      if (st === 401 || st === 403) {
+        toast.error(isEs ? 'Sesión de administrador expirada; vuelve a iniciar sesión' : 'Admin session expired; please sign in again');
+      } else if (st >= 500) {
+        toast.error(err?.message || (isEs ? 'Error del servidor al cargar la prescripción' : 'Server error loading prescription'));
+      } else if (st === 404) {
+        toast.error(isEs ? `No se encontraron datos para #${cleanCode}` : `No data found for #${cleanCode}`);
+      } else {
+        console.error('Error adding patient to batch:', err);
+        toast.error(isEs ? 'Error al cargar la prescripción' : 'Failed to load prescription');
+      }
     } finally {
       setIsLoadingRx(false);
     }
@@ -354,7 +356,7 @@ export function useLabelsQueue({
     } finally {
       setIsLoadingRx(false);
     }
-  }, [patientQueue, isEs, updateUrlWithQueue, activeQueueIndex, labelIndex]);
+  }, [patientQueue, isEs, updateUrlWithQueue, activeQueueIndex, labelIndex, user]);
 
   const handleRemoveFromQueue = useCallback((idxToRemove, e) => {
     e?.stopPropagation?.();

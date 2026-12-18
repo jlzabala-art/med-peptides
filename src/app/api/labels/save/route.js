@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebaseAdmin';
-import { invalidateRxCache } from '@/lib/rxCache';
+import { invalidateRxAliases } from '@/lib/rxCache';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { getCustomsFriendlySuggestions } from '@/utils/labels/customsNaming';
@@ -348,8 +348,7 @@ export async function POST(request) {
 
     // Invalidate Server Memory Cache
     try {
-      invalidateRxCache(resolvedDocId);
-      if (targetId && targetId !== resolvedDocId) invalidateRxCache(targetId);
+      invalidateRxAliases(existingData, resolvedDocId, targetId, sanitizedPayload);
     } catch {
       // non-fatal
     }
@@ -363,17 +362,23 @@ export async function POST(request) {
       console.warn('[api/labels/save] Algolia sync non-fatal warning:', err.message);
     });
 
-    return NextResponse.json({
-      success: true,
-      docId: resolvedDocId,
-      updatedLabel: updatedLabelRecord,
-      currentLabelsSnapshot,
-      version: nextVersion,
-      approvalStatus: resolvedStatus
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        docId: resolvedDocId,
+        updatedLabel: updatedLabelRecord,
+        currentLabelsSnapshot,
+        version: nextVersion,
+        approvalStatus: resolvedStatus
+      },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' } }
+    );
   } catch (error) {
     console.error('[api/labels/save] Error:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' } }
+    );
   }
 }
 

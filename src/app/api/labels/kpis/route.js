@@ -3,6 +3,7 @@ import { adminDb, admin } from '@/lib/firebaseAdmin';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 
 export const dynamic = 'force-dynamic';
+const NO_STORE = { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' };
 
 /**
  * GET /api/labels/kpis
@@ -91,17 +92,20 @@ export async function GET() {
       });
     }
 
-    return NextResponse.json({
-      success: true,
-      kpis: {
-        totalPrescriptions,
-        totalPrintedA4Count,
-        totalPrintedLabelsCount: totalPrintedLabelsCount || totalPrintedA4Count,
-        uploadedThisWeek: uploadedThisWeek ?? 0
+    return NextResponse.json(
+      {
+        success: true,
+        kpis: {
+          totalPrescriptions,
+          totalPrintedA4Count,
+          totalPrintedLabelsCount: totalPrintedLabelsCount || totalPrintedA4Count,
+          uploadedThisWeek: uploadedThisWeek ?? 0
+        },
+        printCountsByCode,
+        printDetailsByCode
       },
-      printCountsByCode,
-      printDetailsByCode
-    });
+      { headers: NO_STORE }
+    );
   } catch (err) {
     console.error('[API /api/labels/kpis] Error:', err);
     return NextResponse.json({
@@ -262,14 +266,17 @@ export async function POST(request) {
       }, { merge: true }).catch(() => {});
     }
 
-    return NextResponse.json({
-      success: true,
-      updated,
-      printCountsByCode: updatedCounts,
-      printDetailsByCode: updatedDetails
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        updated,
+        printCountsByCode: updatedCounts,
+        printDetailsByCode: updatedDetails
+      },
+      { headers: NO_STORE }
+    );
   } catch (err) {
     console.error('[POST /api/labels/kpis] Error incrementing print count:', err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: NO_STORE });
   }
 }

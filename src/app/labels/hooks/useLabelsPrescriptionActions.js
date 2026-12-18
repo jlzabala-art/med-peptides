@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { notifyPrescriptionMutation } from '../utils/labelHelpers';
+import { removeLabelPart, restoreLabelPart } from '@/repositories/labelsRepository';
 
 /**
  * Encapsulates prescription part-level mutations (remove & restore)
@@ -30,18 +31,13 @@ export function useLabelsPrescriptionActions({
     if (!targetId) return;
     setRemovingPartIndex(partIdx);
     try {
-      const res = await fetch('/api/labels/remove-part', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rawId: targetId,
-          partIndex: partIdx,
-          labelsSnapshot: labels,
-          reason,
-        }),
+      const data = await removeLabelPart({
+        rawId: targetId,
+        partIndex: partIdx,
+        labelsSnapshot: labels,
+        reason,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'Could not remove part');
+      if (!data?.success) throw new Error(data?.error || 'Could not remove part');
       setLabels(data.labels || []);
       setCurrentRx((prev) =>
         prev ? { ...prev, pharmacyLabels: data.labels, parts: data.parts, removedParts: data.removedParts } : prev
@@ -95,13 +91,8 @@ export function useLabelsPrescriptionActions({
     const targetId = currentRx?.id || cleanRxCode || activeCode;
     if (!targetId) return;
     try {
-      const res = await fetch('/api/labels/remove-part', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rawId: targetId, removedIndex: removedIdx }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'Could not restore part');
+      const data = await restoreLabelPart({ rawId: targetId, removedIndex: removedIdx });
+      if (!data?.success) throw new Error(data?.error || 'Could not restore part');
       setLabels(data.labels || []);
       setCurrentRx((prev) =>
         prev ? { ...prev, pharmacyLabels: data.labels, parts: data.parts, removedParts: data.removedParts } : prev

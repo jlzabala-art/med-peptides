@@ -5,6 +5,7 @@ import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 
 export const dynamic = 'force-dynamic';
+const NO_STORE = { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' };
 
 /**
  * GET /api/labels/search
@@ -330,7 +331,7 @@ export async function GET(request) {
         }
       }
 
-      return NextResponse.json({ success: true, results });
+      return NextResponse.json({ success: true, results }, { headers: NO_STORE });
     }
 
     const qLower = query.toLowerCase();
@@ -499,9 +500,9 @@ export async function GET(request) {
       }
     }
 
-    return NextResponse.json({ success: true, results: results.slice(0, 15) });
+    return NextResponse.json({ success: true, results: results.slice(0, 15) }, { headers: NO_STORE });
   } catch (error) {
     console.error('[api/labels/search] Error:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: error.message }, { status: 500, headers: NO_STORE });
   }
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getRecentPrescriptions, RECENT_KEY, sanitizeRecentCode, RX_SYNC_CHANNEL } from '../utils/labelHelpers';
+import { fetchLabelsKpis, searchLabelsWorklist } from '@/repositories/labelsRepository';
 
 export function useLabelsWorklist() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,8 +85,7 @@ export function useLabelsWorklist() {
   useEffect(() => {
     let isMounted = true;
     const fetchKpis = () => {
-      fetch('/api/labels/kpis')
-        .then((res) => res.json())
+      fetchLabelsKpis()
         .then((data) => {
           if (isMounted && data?.success) {
             setLabelsKpis(data.kpis || data);
@@ -192,11 +192,8 @@ export function useLabelsWorklist() {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(`/api/labels/search?q=${encodeURIComponent(searchQuery.trim())}`, {
-          signal: controller.signal
-        });
-        if (res.ok) {
-          const data = await res.json();
+        const data = await searchLabelsWorklist(searchQuery.trim());
+        if (!controller.signal.aborted && data?.results) {
           setSearchResults(data.results || []);
         }
       } catch (e) {
@@ -204,7 +201,9 @@ export function useLabelsWorklist() {
           console.warn('Search error:', e);
         }
       } finally {
-        setIsSearching(false);
+        if (!controller.signal.aborted) {
+          setIsSearching(false);
+        }
       }
     }, searchQuery.trim() ? 220 : 0);
 

@@ -9,8 +9,11 @@ import {
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { searchAlgoliaFederated } from '../../../services/algoliaSearch';
 import PharmapolisLabelSvg from '@/components/prescription/PharmapolisLabelSvg';
-
-const QMRX_DRAFT_KEY = 'atlas_quick_manual_rx_draft_v1';
+import {
+  loadQuickManualRxDraft,
+  saveQuickManualRxDraft,
+  clearQuickManualRxDraft,
+} from '../utils/quickManualRxSchema';
 
 const QUICK_RX_TEMPLATES = [
   {
@@ -349,48 +352,42 @@ export default function QuickManualRxModal({ isOpen, onClose, onCreated, isEs = 
 
   // Restore draft from localStorage on open
   useEffect(() => {
-    if (!isOpen || typeof window === 'undefined') return;
-    try {
-      const raw = window.localStorage.getItem(QMRX_DRAFT_KEY);
-      if (!raw) return;
-      const draft = JSON.parse(raw);
-      if (draft && (draft.patientQuery || draft.formulaQuery || (draft.partsDraft && draft.partsDraft.length > 0))) {
-        if (draft.patientQuery) setPatientQuery(draft.patientQuery);
-        if (draft.patientSelected) setPatientSelected(draft.patientSelected);
-        if (draft.doctorQuery) setDoctorQuery(draft.doctorQuery);
-        if (draft.doctorSelected) setDoctorSelected(draft.doctorSelected);
-        if (Array.isArray(draft.partsDraft) && draft.partsDraft.length > 0) {
-          setPartsDraft(draft.partsDraft);
-          const idx = Math.min(draft.activePartIdx || 0, draft.partsDraft.length - 1);
-          setActivePartIdx(idx);
-          loadPartSnapshot(draft.partsDraft[idx]);
-        } else {
-          loadPartSnapshot(draft);
-        }
-        setHasDraftRestored(true);
+    if (!isOpen) return;
+    const draft = loadQuickManualRxDraft();
+    if (draft && (draft.patientQuery || draft.formulaQuery || (draft.partsDraft && draft.partsDraft.length > 0))) {
+      if (draft.patientQuery) setPatientQuery(draft.patientQuery);
+      if (draft.patientSelected) setPatientSelected(draft.patientSelected);
+      if (draft.doctorQuery) setDoctorQuery(draft.doctorQuery);
+      if (draft.doctorSelected) setDoctorSelected(draft.doctorSelected);
+      if (Array.isArray(draft.partsDraft) && draft.partsDraft.length > 0) {
+        setPartsDraft(draft.partsDraft);
+        const idx = Math.min(draft.activePartIdx || 0, draft.partsDraft.length - 1);
+        setActivePartIdx(idx);
+        loadPartSnapshot(draft.partsDraft[idx]);
+      } else {
+        loadPartSnapshot(draft);
       }
-    } catch { /* ignore */ }
+      setHasDraftRestored(true);
+    }
   }, [isOpen, loadPartSnapshot]);
 
   // Auto-save draft to localStorage while editing
   useEffect(() => {
-    if (!isOpen || typeof window === 'undefined') return;
+    if (!isOpen) return;
     const currentSnap = buildCurrentPartSnapshot();
     const updatedParts = partsDraft.length > 0
       ? partsDraft.map((p, i) => (i === activePartIdx ? currentSnap : p))
       : [currentSnap];
     const hasContent = Boolean(patientQuery || patientSelected || currentSnap.formulaQuery || currentSnap.ingredientChips.length);
     if (!hasContent) return;
-    try {
-      window.localStorage.setItem(QMRX_DRAFT_KEY, JSON.stringify({
-        patientQuery,
-        patientSelected,
-        doctorQuery,
-        doctorSelected,
-        activePartIdx,
-        partsDraft: updatedParts,
-      }));
-    } catch { /* ignore */ }
+    saveQuickManualRxDraft({
+      patientQuery,
+      patientSelected,
+      doctorQuery,
+      doctorSelected,
+      activePartIdx,
+      partsDraft: updatedParts,
+    });
   }, [isOpen, patientQuery, patientSelected, doctorQuery, doctorSelected, activePartIdx, partsDraft, buildCurrentPartSnapshot]);
 
   // ── Close on outside click ─────────────────────────────────────────────────
@@ -631,7 +628,7 @@ export default function QuickManualRxModal({ isOpen, onClose, onCreated, isEs = 
     setPartsDraft([]); setActivePartIdx(0);
     loadPartSnapshot({});
     setHasDraftRestored(false);
-    try { window.localStorage.removeItem(QMRX_DRAFT_KEY); } catch { /* ignore */ }
+    clearQuickManualRxDraft();
   }
 
   // ── Submit ─────────────────────────────────────────────────────────────────

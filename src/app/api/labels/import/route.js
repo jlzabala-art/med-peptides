@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminDb, admin } from '@/lib/firebaseAdmin';
-import { invalidateRxCache } from '@/lib/rxCache';
+import { invalidateRxAliases } from '@/lib/rxCache';
 import { syncBatchPrescriptionsToAlgolia } from '@/services/algoliaSyncService';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { processPrescriptionZohoOnImport } from '@/actions/zohoAutoIngestMatcher';
@@ -164,8 +164,11 @@ export async function POST(request) {
     }
 
     await batch.commit();
-    created.forEach(c => {
-      try { invalidateRxCache?.(c.id); } catch { /* noop */ }
+    created.forEach((c, idx) => {
+      const src = list[idx] || {};
+      try {
+        invalidateRxAliases([c.id, c.code, src.rxCode, src.prescriptionNumber, src.fileNumber]);
+      } catch { /* noop */ }
     });
 
     // In-process atomic Algolia synchronization (Guarantees zero missed search records)
@@ -213,9 +216,15 @@ export async function POST(request) {
       });
     });
 
-    return NextResponse.json({ success: true, created });
+    return NextResponse.json(
+      { success: true, created },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' } }
+    );
   } catch (error) {
     console.error('[api/labels/import] Error:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' } }
+    );
   }
 }

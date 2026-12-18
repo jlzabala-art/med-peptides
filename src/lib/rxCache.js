@@ -30,3 +30,44 @@ export function invalidateRxCache(code) {
   RX_RAM_CACHE.delete(strippedCode);
   RX_RAM_CACHE.delete(prefixedCode);
 }
+
+/**
+ * Invalidates all known cache keys (Firestore ID, code, rxCode, prescriptionNumber,
+ * fileNumber, sampleCode, fagron.boxId) for an imported or mutated prescription.
+ */
+export function invalidateRxAliases(rxOrCodes, ...extraCodes) {
+  const candidates = [];
+  const pushVal = (v) => {
+    if (v === null || v === undefined) return;
+    const str = String(v).trim();
+    if (str) candidates.push(str);
+  };
+
+  const inspect = (item) => {
+    if (!item) return;
+    if (Array.isArray(item)) {
+      item.forEach(inspect);
+      return;
+    }
+    if (typeof item === 'object') {
+      pushVal(item.id);
+      pushVal(item.docId);
+      pushVal(item.code);
+      pushVal(item.rxCode);
+      pushVal(item.prescriptionNumber);
+      pushVal(item.prescriptionCode);
+      pushVal(item.fileNumber);
+      pushVal(item.sampleCode);
+      pushVal(item.fagron?.boxId);
+      return;
+    }
+    pushVal(item);
+  };
+
+  inspect(rxOrCodes);
+  inspect(extraCodes);
+
+  for (const key of new Set(candidates)) {
+    invalidateRxCache(key);
+  }
+}

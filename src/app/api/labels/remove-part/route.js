@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { admin } from '@/lib/firebaseAdmin';
-import { invalidateRxCache } from '@/lib/rxCache';
+import { invalidateRxAliases } from '@/lib/rxCache';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { deepSanitize, resolvePrescriptionDocAdmin } from '@/lib/labels/resolvePrescriptionAdmin';
@@ -44,8 +44,7 @@ async function syncPostMutation(targetDocRef, resolvedDocId, existingData, updat
   }
 
   try {
-    invalidateRxCache(resolvedDocId);
-    if (targetId && targetId !== resolvedDocId) invalidateRxCache(targetId);
+    invalidateRxAliases(existingData, resolvedDocId, targetId);
   } catch {
     // non-fatal
   }
