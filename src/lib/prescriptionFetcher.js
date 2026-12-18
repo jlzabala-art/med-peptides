@@ -13,7 +13,7 @@ export {
 // ⚡ Per-Request React Server Component memoization
 export const getPrescriptionData = cache(async (code) => {
   if (!adminDb || !code) return null;
-  const rawCode = decodeURIComponent(code).trim();
+  const rawCode = decodeURIComponent(String(code)).trim().replace(/^#+/, '');
   const upperCode = rawCode.toUpperCase();
 
   // 1. RAM Cache
@@ -43,7 +43,13 @@ export const getPrescriptionData = cache(async (code) => {
 
   const cleanCodeNoPrefix = upperCode.replace(/^RX-/, '');
   const prefixedCode = upperCode.startsWith('RX-') ? upperCode : `RX-${upperCode}`;
-  const codesToSearch = Array.from(new Set([upperCode, rawCode, cleanCodeNoPrefix, prefixedCode]));
+  const codesToSearch = Array.from(new Set([
+    upperCode,
+    rawCode,
+    cleanCodeNoPrefix,
+    prefixedCode,
+    ...(/^\d+$/.test(cleanCodeNoPrefix) ? [Number(cleanCodeNoPrefix)] : []),
+  ]));
 
   // 2.5 Resolve registry aliases (e.g. BOX03088AATRI -> 51890, RX-51890)
   try {
@@ -73,7 +79,7 @@ export const getPrescriptionData = cache(async (code) => {
   // 3. Prescription Number lookup
   if (!rxDoc) {
     const qSnap = await adminDb.collection('prescriptions')
-      .where('prescriptionNumber', 'in', codesToSearch)
+      .where('prescriptionNumber', 'in', codesToSearch.slice(0, 10))
       .limit(1)
       .get()
       .catch(() => null);
@@ -82,10 +88,10 @@ export const getPrescriptionData = cache(async (code) => {
     }
   }
 
-  // 4. Fallback search by prescriptionCode or code
+  // 4. Fallback search by prescriptionCode, rxCode, code, or fileNumber
   if (!rxDoc) {
     const qSnap2 = await adminDb.collection('prescriptions')
-      .where('prescriptionCode', 'in', codesToSearch)
+      .where('prescriptionCode', 'in', codesToSearch.slice(0, 10))
       .limit(1)
       .get()
       .catch(() => null);
@@ -95,8 +101,19 @@ export const getPrescriptionData = cache(async (code) => {
   }
 
   if (!rxDoc) {
+    const qSnapRxCode = await adminDb.collection('prescriptions')
+      .where('rxCode', 'in', codesToSearch.slice(0, 10))
+      .limit(1)
+      .get()
+      .catch(() => null);
+    if (qSnapRxCode && !qSnapRxCode.empty) {
+      rxDoc = { id: qSnapRxCode.docs[0].id, ...qSnapRxCode.docs[0].data() };
+    }
+  }
+
+  if (!rxDoc) {
     const qSnap3 = await adminDb.collection('prescriptions')
-      .where('code', 'in', codesToSearch)
+      .where('code', 'in', codesToSearch.slice(0, 10))
       .limit(1)
       .get()
       .catch(() => null);
@@ -107,7 +124,7 @@ export const getPrescriptionData = cache(async (code) => {
 
   if (!rxDoc) {
     const qSnap4 = await adminDb.collection('prescriptions')
-      .where('fileNumber', 'in', codesToSearch)
+      .where('fileNumber', 'in', codesToSearch.slice(0, 10))
       .limit(1)
       .get()
       .catch(() => null);
@@ -256,7 +273,7 @@ export const getPrescriptionData = cache(async (code) => {
     cleanRx.patient.maskedPhone = p.length > 6 ? `${p.slice(0, 5)} *** **${p.slice(-2)}` : 'Confidential';
   }
 
-  if (cleanRx.clinic && cleanRx.clinic.toLowerCase().includes('mediluxe')) {
+  if (typeof cleanRx.clinic === 'string' && cleanRx.clinic.toLowerCase().includes('mediluxe')) {
     cleanRx.clinic = 'Atlas Services Clinical Care';
   }
 

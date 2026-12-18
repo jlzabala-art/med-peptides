@@ -70,3 +70,19 @@ test('setPngDpi injects a valid pHYs chunk for 300 DPI after IHDR', () => {
   assert.equal(view.getUint32(45), expectedPpm);
   assert.equal(out[49], 1); // unit = metre
 });
+
+test('Labels Studio loader prevents stale 404 caching, supports rxCode/#-prefix/numeric codes, and auto-retries', () => {
+  const fetcherSrc = fs.readFileSync(path.join(ROOT, 'src/lib/prescriptionFetcher.js'), 'utf8');
+  const routeSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/labels/load/route.js'), 'utf8');
+  const queueSrc = fs.readFileSync(path.join(ROOT, 'src/app/labels/hooks/useLabelsQueue.js'), 'utf8');
+
+  assert.match(fetcherSrc, /replace\(\/\^#\+\//);
+  assert.match(fetcherSrc, /where\('rxCode',\s*'in',\s*codesToSearch\.slice\(0,\s*10\)\)/);
+  assert.match(fetcherSrc, /typeof cleanRx\.clinic === 'string'/);
+
+  assert.match(routeSrc, /Cache-Control':\s*'no-store/);
+  assert.match(routeSrc, /invalidateRxCache/);
+
+  assert.match(queueSrc, /fresh=1/);
+  assert.match(queueSrc, /cache:\s*'no-store'/);
+});

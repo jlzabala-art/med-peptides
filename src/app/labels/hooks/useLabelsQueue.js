@@ -192,7 +192,8 @@ export function useLabelsQueue({
 
   const handleSelectOrAddPatient = useCallback(async (code, activateImmediately = true, preferredVariant = null) => {
     if (!code) return;
-    const cleanCode = String(code).trim();
+    const cleanCode = String(code).trim().replace(/^#+/, '');
+    if (!cleanCode) return;
     const existingIdx = patientQueue.findIndex(p => String(p.code).toUpperCase() === cleanCode.toUpperCase());
 
     if (existingIdx >= 0) {
@@ -207,10 +208,19 @@ export function useLabelsQueue({
     setIsLoadingRx(true);
     try {
       const authHeaders = await buildAuthHeaders(user);
-      const res = await fetch(`/api/labels/load?code=${encodeURIComponent(cleanCode)}`, {
+      const loadUrl = `/api/labels/load?code=${encodeURIComponent(cleanCode)}&fresh=1`;
+      let res = await fetch(loadUrl, {
         headers: authHeaders,
+        cache: 'no-store',
       });
-      const data = await res.json();
+      if (!res.ok && res.status !== 401 && res.status !== 403) {
+        await new Promise((r) => setTimeout(r, 400));
+        res = await fetch(loadUrl, {
+          headers: authHeaders,
+          cache: 'no-store',
+        });
+      }
+      const data = await res.json().catch(() => ({}));
       if (data?.success && data.rx) {
         const enrichedLabels = (data.labels || []).map((lbl) => {
           const opt = detectOptimalLabelDimensions(lbl);
@@ -258,6 +268,8 @@ export function useLabelsQueue({
         if (updated?.length > 0) setRecentPrescriptions?.(updated);
       } else if (res.status === 401 || res.status === 403) {
         toast.error(isEs ? 'Sesión de administrador expirada; vuelve a iniciar sesión' : 'Admin session expired; please sign in again');
+      } else if (res.status >= 500) {
+        toast.error(data?.error || (isEs ? 'Error del servidor al cargar la prescripción' : 'Server error loading prescription'));
       } else {
         toast.error(isEs ? `No se encontraron datos para #${cleanCode}` : `No data found for #${cleanCode}`);
       }
@@ -267,7 +279,7 @@ export function useLabelsQueue({
     } finally {
       setIsLoadingRx(false);
     }
-  }, [patientQueue, handleSwitchActivePatient, setSearchOpen, updateUrlWithQueue, activeQueueIndex, labelIndex, setRecentPrescriptions, isEs]);
+  }, [patientQueue, handleSwitchActivePatient, setSearchOpen, updateUrlWithQueue, activeQueueIndex, labelIndex, setRecentPrescriptions, isEs, user]);
 
   const handleAddMultipleToQueue = useCallback(async (codes = [], activateIfEmpty = true) => {
     const uniqueNewCodes = codes

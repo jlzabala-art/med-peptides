@@ -1,9 +1,16 @@
 import { NextResponse } from 'next/server';
-import { getPrescriptionData } from '@/lib/prescriptionFetcher';
+import { getPrescriptionData, invalidateRxCache } from '@/lib/prescriptionFetcher';
 import { getPharmapolisLabelsForPrescription, PHARMAPOLIS_LABELS_REGISTRY } from '@/data/pharmapolisLabelsMap';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 
 export const dynamic = 'force-dynamic';
+
+function noStoreJson(payload, status = 200) {
+  return NextResponse.json(payload, {
+    status,
+    headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' },
+  });
+}
 
 /**
  * GET /api/labels/load?code=51812
@@ -13,14 +20,18 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request) {
   if (!(await isAdminServerSession())) {
-    return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    return noStoreJson({ error: 'Forbidden: Admin access required' }, 403);
   }
   try {
     const { searchParams } = new URL(request.url);
-    const code = (searchParams.get('code') || searchParams.get('rx') || '').trim();
+    const code = (searchParams.get('code') || searchParams.get('rx') || '').trim().replace(/^#+/, '');
 
     if (!code) {
-      return NextResponse.json({ success: false, error: 'Missing code parameter' }, { status: 400 });
+      return noStoreJson({ success: false, error: 'Missing code parameter' }, 400);
+    }
+
+    if (searchParams.get('fresh') === '1') {
+      invalidateRxCache(code);
     }
 
     // 1. Fetch prescription from Firestore / cache
@@ -53,19 +64,19 @@ export async function GET(request) {
     }
 
     if (!rx) {
-      return NextResponse.json({ success: false, error: `Prescription #${code} not found` }, { status: 404 });
+      return noStoreJson({ success: false, error: `Prescription #${code} not found` }, 404);
     }
 
     // 3. Derive labels
     const labels = getPharmapolisLabelsForPrescription(rx);
 
-    return NextResponse.json({
+    return noStoreJson({
       success: true,
       rx,
       labels: labels || []
     });
   } catch (error) {
     console.error('[api/labels/load] Error:', error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return noStoreJson({ success: false, error: error.message }, 500);
   }
 }
