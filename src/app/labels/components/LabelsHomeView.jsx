@@ -39,6 +39,7 @@ import LabelsThroughputStrip from './LabelsThroughputStrip';
 import PrescriptionStatusPopover from '@/components/prescription/PrescriptionStatusPopover';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { sanitizeRecentCode, getWorklistTestKind } from '../utils/labelHelpers';
+import { buildWhatsAppUrl, normalizePhoneE164 } from '@/utils/phoneUtils';
 
 function LabelsWorklistMobileCard({
   row: p,
@@ -386,7 +387,8 @@ function LabelsWorklistMobileCard({
                   setPhoneDraft('');
                   return;
                 }
-                window.open(`https://wa.me/${rawPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                const waUrl = buildWhatsAppUrl(rawPhone, msg) || `https://wa.me/${rawPhone}?text=${encodeURIComponent(msg)}`;
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
                 markRowShared(cleanCode);
                 setOpenRowMenuCode(null);
               }}
@@ -419,11 +421,13 @@ function LabelsWorklistMobileCard({
                 <button
                   type="button"
                   onClick={() => {
-                    const cleaned = phoneDraft.replace(/[^\d]/g, '');
+                    const e164 = normalizePhoneE164(phoneDraft);
+                    const cleaned = (e164 || phoneDraft).replace(/[^\d]/g, '');
                     const msg = isEs
                       ? `Hola ${patientDisplayName}, aquí tienes tu guía privada (#${cleanCode}): ${patientUrl}`
                       : `Hi ${patientDisplayName}, here is your private treatment guide (#${cleanCode}): ${patientUrl}`;
-                    window.open(`${cleaned ? `https://wa.me/${cleaned}` : 'https://wa.me/'}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                    const waUrl = buildWhatsAppUrl(phoneDraft, msg) || `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    window.open(waUrl, '_blank', 'noopener,noreferrer');
                     markRowShared(cleanCode, cleaned);
                     setMissingPhoneCode(null);
                     setOpenRowMenuCode(null);
@@ -2124,7 +2128,8 @@ export default function LabelsHomeView({
                                         setPhoneDraft('');
                                         return;
                                       }
-                                      window.open(`https://wa.me/${rawPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                                      const waUrl = buildWhatsAppUrl(rawPhone, msg) || `https://wa.me/${rawPhone}?text=${encodeURIComponent(msg)}`;
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
                                       markRowShared(cleanCode);
                                       setOpenRowMenuCode(null);
                                     }}
@@ -2183,12 +2188,13 @@ export default function LabelsHomeView({
                                         <button
                                           type="button"
                                           onClick={() => {
-                                            const cleaned = phoneDraft.replace(/[^\d]/g, '');
+                                            const e164 = normalizePhoneE164(phoneDraft);
+                                            const cleaned = (e164 || phoneDraft).replace(/[^\d]/g, '');
                                             const msg = isEs
                                               ? `Hola ${pName}, gracias por confiar en Atlas Health. Aquí tienes tu guía privada de tratamiento (#${cleanCode}) con instrucciones y refill en 1 clic: ${patientUrl}`
                                               : `Hi ${pName}, thank you for trusting Atlas Health. Here is your private treatment guide (#${cleanCode}) with instructions & 1-click refill: ${patientUrl}`;
-                                            const waBase = cleaned ? `https://wa.me/${cleaned}` : 'https://wa.me/';
-                                            window.open(`${waBase}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                                            const waUrl = buildWhatsAppUrl(phoneDraft, msg) || `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                                            window.open(waUrl, '_blank', 'noopener,noreferrer');
                                             markRowShared(cleanCode, cleaned);
                                             setMissingPhoneCode(null);
                                             setOpenRowMenuCode(null);

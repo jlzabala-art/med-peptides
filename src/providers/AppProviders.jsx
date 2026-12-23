@@ -5,7 +5,6 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { get, set, del } from 'idb-keyval';
-import { HelmetProvider } from 'react-helmet-async';
 import { initStorageQuotaGuard } from '../utils/storageQuotaGuard';
 
 // Contexts
@@ -78,9 +77,7 @@ export default function AppProviders({ children }) {
           <TenantProvider>
             <ShopProvider>
               <CartProvider>
-
-                  <HelmetProvider>
-                    <ThemeProvider>
+                <ThemeProvider>
                       <NotificationProvider>
                         <PreferencesProvider>
                           <CopilotProvider>
@@ -99,8 +96,6 @@ export default function AppProviders({ children }) {
                         </PreferencesProvider>
                       </NotificationProvider>
                     </ThemeProvider>
-                  </HelmetProvider>
-
               </CartProvider>
             </ShopProvider>
           </TenantProvider>

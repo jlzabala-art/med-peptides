@@ -1,42 +1,28 @@
-import React from 'react';
-import { Helmet } from 'react-helmet-async';
+'use client';
+
+import { useEffect } from 'react';
 import { useSEOStore } from '../hooks/usePageMeta';
 
+/**
+ * Legacy client SEO helper — updates document.title & meta description without react-helmet-async.
+ * Next.js App Router pages should prefer native `generateMetadata`.
+ */
 export default function SEO() {
-  const meta = useSEOStore(state => state.meta);
+  const meta = useSEOStore((state) => state.meta);
 
-  if (!meta) return null;
+  useEffect(() => {
+    if (!meta || typeof document === 'undefined') return;
+    if (meta.title) document.title = meta.title;
+    if (meta.description) {
+      let tag = document.querySelector('meta[name="description"]');
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute('name', 'description');
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', meta.description);
+    }
+  }, [meta]);
 
-  return (
-    <Helmet>
-      {/* Standard Metadata */}
-      <title>{meta.title}</title>
-      <meta name="description" content={meta.description} />
-      
-      {/* Open Graph / Facebook */}
-      <meta property="og:type" content="website" />
-      <meta property="og:url" content={meta.path} />
-      <meta property="og:title" content={meta.title} />
-      <meta property="og:description" content={meta.description} />
-      <meta property="og:image" content={meta.image} />
-      <meta property="og:site_name" content="Atlas Health" />
-      
-      {/* Twitter */}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:url" content={meta.path} />
-      <meta name="twitter:title" content={meta.title} />
-      <meta name="twitter:description" content={meta.description} />
-      <meta name="twitter:image" content={meta.image} />
-
-      {/* Canonical Link */}
-      <link rel="canonical" href={meta.path || undefined} />
-
-      {/* Structured Data */}
-      {meta.structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(meta.structuredData)}
-        </script>
-      )}
-    </Helmet>
-  );
+  return null;
 }

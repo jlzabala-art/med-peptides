@@ -6,7 +6,6 @@ import ShipmentStepper from '../ui/ShipmentStepper';
 import Card from '../ui/Card';
 import Modal from '../ui/Modal';
 import Spinner from '../ui/Spinner';
-import axios from 'axios';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import AppActionGroup from '../ui/AppActionGroup';
@@ -35,11 +34,15 @@ export default function ShippingTrackerTab({ supplierId }) {
 
   // React Query mutation to fetch AI insight
   const fetchInsight = async () => {
-    const response = await axios.post(
-      `${process.env.NEXT_PUBLIC_SUPPLIER_AI_URL}/insights`,
-      { supplierId }
-    );
-    return response.data;
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPPLIER_AI_URL}/insights`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supplierId }),
+    });
+    if (!response.ok) {
+      throw new Error(`Insight request failed (${response.status})`);
+    }
+    return response.json();
   };
   const { mutate: mutateInsight, isLoading: insightLoading } = useMutation(fetchInsight, {
     onSuccess: (data) => {

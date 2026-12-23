@@ -1,5 +1,4 @@
 // Server-only module (Instagram Graph API v21.0 + optional 4:5 sharp resize). Never import from client components.
-import axios from 'axios';
 import { getStorage } from 'firebase-admin/storage';
 import { formatInstagramCaption } from './instagramCopy';
 
@@ -42,8 +41,9 @@ export async function prepareInstagramImageUrl({ imageUrl, postId, existingIgIma
 
   try {
     const { default: sharp } = await import('sharp');
-    const resp = await axios.get(absUrl, { responseType: 'arraybuffer', timeout: 10000 });
-    const buf = await sharp(Buffer.from(resp.data))
+    const resp = await fetch(absUrl, { signal: AbortSignal.timeout(10000) });
+    if (!resp.ok) return absUrl;
+    const buf = await sharp(Buffer.from(await resp.arrayBuffer()))
       .resize(1080, 1350, { fit: 'cover', position: 'attention' })
       .jpeg({ quality: 90, mozjpeg: true })
       .toBuffer();
@@ -63,12 +63,15 @@ export async function prepareInstagramImageUrl({ imageUrl, postId, existingIgIma
 
 async function waitForContainerReady(creationId, accessToken, maxAttempts = 6) {
   for (let i = 0; i < maxAttempts; i++) {
-    const statusResp = await axios.get(`${GRAPH_API_BASE}/${creationId}`, {
-      params: { fields: 'status_code,status' },
-      headers: { Authorization: `Bearer ${accessToken}` },
-      timeout: 8000,
-    });
-    const code = statusResp.data?.status_code;
+    const statusResp = await fetch(
+      `${GRAPH_API_BASE}/${creationId}?fields=status_code,status`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    const statusJson = await statusResp.json().catch(() => ({}));
+    const code = statusJson?.status_code;
     if (code === 'FINISHED') return true;
     if (code === 'ERROR' || code === 'EXPIRED') {
       throw new InstagramPublishError(`Instagram media processing failed (${code}).`, {
@@ -144,19 +147,26 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
       image_url: mediaUrl,
       caption,
     });
-    const createResp = await axios.post(
+    const createResp = await fetch(
       `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`,
-      createBody.toString(),
       {
+        method: 'POST',
         headers: {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        timeout: 15000,
+        body: createBody.toString(),
+        signal: AbortSignal.timeout(15000),
       }
     );
+    const createJson = await createResp.json().catch(() => ({}));
+    if (!createResp.ok) {
+      const err = new Error(createJson?.error?.message || `Instagram media error (${createResp.status})`);
+      err.response = { status: createResp.status, data: createJson };
+      throw err;
+    }
 
-    const creationId = createResp.data?.id;
+    const creationId = createJson?.id;
     if (!creationId) {
       throw new InstagramPublishError('Instagram did not return a media container ID.', {
         code: 'IG_CONTAINER_EMPTY',
@@ -168,19 +178,26 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
     await waitForContainerReady(creationId, accessToken);
 
     const publishBody = new URLSearchParams({ creation_id: creationId });
-    const publishResp = await axios.post(
+    const publishResp = await fetch(
       `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media_publish`,
-      publishBody.toString(),
       {
+        method: 'POST',
         headers: {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        timeout: 15000,
+        body: publishBody.toString(),
+        signal: AbortSignal.timeout(15000),
       }
     );
+    const publishJson = await publishResp.json().catch(() => ({}));
+    if (!publishResp.ok) {
+      const err = new Error(publishJson?.error?.message || `Instagram publish error (${publishResp.status})`);
+      err.response = { status: publishResp.status, data: publishJson };
+      throw err;
+    }
 
-    const mediaId = publishResp.data?.id || creationId;
+    const mediaId = publishJson?.id || creationId;
     const now = new Date();
 
     await postRef.set(

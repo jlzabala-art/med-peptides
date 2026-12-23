@@ -5,7 +5,6 @@ import { updateDocByPath } from '../repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import DoctorNav from '../components/doctor/DoctorNav';
 import styles from './DoctorProfile.module.css';
-import { Helmet } from 'react-helmet-async';
 
 export default function DoctorProfile() {
   const { user, userProfile } = useAuth();
@@ -57,10 +56,6 @@ export default function DoctorProfile() {
 
   return (
     <div className={styles.container}>
-      <Helmet>
-        <title>Physician Profile – Med‑Peptides</title>
-        <meta name="description" content="Edit physician profile information, including personal data and preferences." />
-      </Helmet>
       <DoctorNav menuKey="profile" />
       <section className={styles.content}>
         <h2>Physician Profile</h2>

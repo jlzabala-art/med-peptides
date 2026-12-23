@@ -1,5 +1,4 @@
 // Server-only module (uses node:fs + LinkedIn access tokens). Never import from client components.
-import axios from 'axios';
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
 
@@ -133,10 +132,11 @@ async function readHeroImage(rawUrl) {
 
   const absoluteUrl = resolveAbsoluteImageUrl(trimmed);
   if (!absoluteUrl) return null;
-  const resp = await axios.get(absoluteUrl, { responseType: 'arraybuffer', timeout: TIMEOUTS.imageRead });
-  const buffer = Buffer.from(resp.data);
+  const resp = await fetch(absoluteUrl, { signal: AbortSignal.timeout(TIMEOUTS.imageRead) });
+  if (!resp.ok) return null;
+  const buffer = Buffer.from(await resp.arrayBuffer());
   if (!buffer.length) return null;
-  return { buffer, contentType: resp.headers['content-type'] || 'image/jpeg' };
+  return { buffer, contentType: resp.headers.get('content-type') || 'image/jpeg' };
 }
 
 async function uploadNativeImage({ accessToken, urn, imageUrl }) {
@@ -144,36 +144,37 @@ async function uploadNativeImage({ accessToken, urn, imageUrl }) {
     const img = await readHeroImage(imageUrl);
     if (!img) return null;
 
-    const registerResp = await axios.post(
-      'https://api.linkedin.com/v2/assets?action=registerUpload',
-      {
+    const registerResp = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
+      method: 'POST',
+      signal: AbortSignal.timeout(TIMEOUTS.register),
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'X-Restli-Protocol-Version': '2.0.0',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
         registerUploadRequest: {
           recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
           owner: urn,
           serviceRelationships: [{ relationshipType: 'OWNER', identifier: 'urn:li:userGeneratedContent' }],
         },
-      },
-      {
-        timeout: TIMEOUTS.register,
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'X-Restli-Protocol-Version': '2.0.0',
-          'Content-Type': 'application/json',
-        },
-      }
-    );
+      }),
+    });
+    if (!registerResp.ok) return null;
+    const registerJson = await registerResp.json();
 
     const uploadUrl =
-      registerResp.data?.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
-    const asset = registerResp.data?.value?.asset;
+      registerJson?.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
+    const asset = registerJson?.value?.asset;
     if (!uploadUrl || !asset) return null;
 
-    await axios.put(uploadUrl, img.buffer, {
-      timeout: TIMEOUTS.upload,
-      maxBodyLength: Infinity,
-      maxContentLength: Infinity,
+    const putResp = await fetch(uploadUrl, {
+      method: 'PUT',
+      signal: AbortSignal.timeout(TIMEOUTS.upload),
       headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': img.contentType },
+      body: img.buffer,
     });
+    if (!putResp.ok) return null;
 
     return asset;
   } catch (err) {
@@ -292,46 +293,54 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
           media: [{ status: 'READY', description: { text: excerpt || title }, originalUrl: blogUrl, title: { text: title } }],
         };
 
-    const liRes = await axios.post(
-      'https://api.linkedin.com/v2/ugcPosts',
-      {
+    const liRes = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+      method: 'POST',
+      signal: AbortSignal.timeout(TIMEOUTS.post),
+      headers: {
+        Authorization: `Bearer ${liData.accessToken}`,
+        'X-Restli-Protocol-Version': '2.0.0',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
         author: liData.urn,
         lifecycleState: 'PUBLISHED',
         specificContent: { 'com.linkedin.ugc.ShareContent': shareContent },
         visibility: { 'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC' },
-      },
-      {
-        timeout: TIMEOUTS.post,
-        headers: {
-          Authorization: `Bearer ${liData.accessToken}`,
-          'X-Restli-Protocol-Version': '2.0.0',
-          'Content-Type': 'application/json',
-        },
-      }
-    );
+      }),
+    });
+    const liJson = await liRes.json().catch(() => ({}));
+    if (!liRes.ok) {
+      const err = new Error(liJson?.message || `LinkedIn API error (${liRes.status})`);
+      err.response = { status: liRes.status, data: liJson };
+      throw err;
+    }
 
-    const linkedInPostId = liRes.data?.id || liRes.headers?.['x-restli-id'] || 'published';
+    const linkedInPostId = liJson?.id || liRes.headers.get('x-restli-id') || 'published';
     const mediaMode = imageAsset ? 'IMAGE' : 'ARTICLE';
 
     let linkedInCommentId = null;
     if (linkInFirstComment && linkedInPostId && linkedInPostId !== 'published') {
       try {
-        const commentRes = await axios.post(
+        const commentRes = await fetch(
           `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(linkedInPostId)}/comments`,
           {
-            actor: liData.urn,
-            message: { text: isEs ? `Lee la revisión clínica completa: ${blogUrl}` : `Read the full clinical brief: ${blogUrl}` },
-          },
-          {
-            timeout: 10000,
+            method: 'POST',
+            signal: AbortSignal.timeout(10000),
             headers: {
               Authorization: `Bearer ${liData.accessToken}`,
               'X-Restli-Protocol-Version': '2.0.0',
               'Content-Type': 'application/json',
             },
+            body: JSON.stringify({
+              actor: liData.urn,
+              message: { text: isEs ? `Lee la revisión clínica completa: ${blogUrl}` : `Read the full clinical brief: ${blogUrl}` },
+            }),
           }
         );
-        linkedInCommentId = commentRes.data?.id || 'posted';
+        if (commentRes.ok) {
+          const commentJson = await commentRes.json().catch(() => ({}));
+          linkedInCommentId = commentJson?.id || 'posted';
+        }
       } catch (commentErr) {
         console.warn('[LinkedInPublisher] 1st comment failed (non-fatal):', commentErr.response?.data || commentErr.message);
       }
