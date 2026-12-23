@@ -15,9 +15,91 @@ import {
 } from './ProtocolComputationEngine';
 import { getPeptidePK } from '../../data/peptidePharmacokinetics';
 import { toPng } from 'html-to-image';
+import AtlasChart from '@/components/ui/AtlasChart';
 
 // Phase-colors fallback (for phase band stripes — not in engine)
 const PHASE_COLORS = ['#38bdf8', '#34d399', '#a78bfa', '#fb923c', '#f87171'];
+
+// ── Interactive ECharts Titration Curve ───────────────────────────────────────
+function ProtocolTitrationAtlasChart({ compounds = [], totalWeeks = 4, phaseBlocks = [], doseUnit = 'mg', zoomedPhase = null }) {
+  const xStart = zoomedPhase ? Math.max(1, zoomedPhase.startWeek) : 1;
+  const xEnd = zoomedPhase ? Math.max(xStart, zoomedPhase.endWeek) : Math.max(1, totalWeeks);
+
+  const option = useMemo(() => {
+    const weeks = [];
+    for (let w = xStart; w <= xEnd; w += 1) weeks.push(w);
+
+    const markAreas = (phaseBlocks || [])
+      .filter((ph) => {
+        const name = String(ph?.name || '').toLowerCase();
+        return name.includes('ther') || name.includes('maint') || name.includes('active');
+      })
+      .map((ph) => {
+        const s = Math.max(xStart, Number(ph.startWeek) || 1);
+        const e = Math.min(xEnd, (Number(ph.startWeek) || 1) + (Number(ph.durationWeeks) || 1));
+        if (e <= s) return null;
+        return [
+          { name: normalizePhaseLabel(ph.name), xAxis: `W${s}`, itemStyle: { color: 'rgba(16, 185, 129, 0.12)' } },
+          { xAxis: `W${e}` },
+        ];
+      })
+      .filter(Boolean);
+
+    const visibleCompounds = (compounds || []).filter((c) => c.visible !== false);
+
+    return {
+      backgroundColor: '#060b14',
+      grid: { left: 48, right: 20, top: 34, bottom: 32 },
+      legend: {
+        top: 4,
+        right: 8,
+        textStyle: { color: '#cbd5e1', fontSize: 11 },
+      },
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: '#0f172a',
+        borderColor: 'rgba(56,189,248,0.35)',
+        borderWidth: 1,
+        textStyle: { color: '#f8fafc', fontSize: 11 },
+        valueFormatter: (val) => `${val} ${doseUnit}`,
+      },
+      xAxis: {
+        type: 'category',
+        data: weeks.map((w) => `W${w}`),
+        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.2)' } },
+        axisLabel: { color: '#94a3b8', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: '#94a3b8',
+          fontSize: 11,
+          formatter: (v) => `${v} ${doseUnit}`,
+        },
+        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.08)' } },
+      },
+      series: visibleCompounds.map((comp, idx) => ({
+        name: comp.name,
+        type: 'line',
+        step: 'end',
+        smooth: false,
+        symbolSize: 7,
+        itemStyle: { color: comp.color || getCompoundColor(idx) },
+        lineStyle: { width: 2.5, color: comp.color || getCompoundColor(idx) },
+        data: weeks.map((w) => Number(interpolateDose(comp.points || [], w).toFixed(2))),
+        markArea: idx === 0 && markAreas.length > 0
+          ? { silent: true, label: { color: '#34d399', fontSize: 10 }, data: markAreas }
+          : undefined,
+      })),
+    };
+  }, [compounds, xStart, xEnd, phaseBlocks, doseUnit]);
+
+  return (
+    <div style={{ background: '#060b14', borderRadius: 10, border: '1px solid rgba(255,255,255,0.1)', padding: '6px 8px' }}>
+      <AtlasChart bare option={option} height={220} renderer="svg" />
+    </div>
+  );
+}
 
 // ── SVG Dose Escalation Chart (interactive) ───────────────────────────────────
 // zoomedPhase: { startWeek, endWeek } | null — restricts the visible X window
@@ -1494,9 +1576,10 @@ export default function ProtocolHeaderCharts({ protocol, onChartRef }) {
         }}>View results by</span>
         <div style={{ display: 'flex', gap: '0.35rem', flex: 1 }}>
           {[
-            { id: 'peptide', label: '💊 By Peptide', hint: "See each compound's dose curve individually", accent: '#38bdf8' },
-            { id: 'pk',      label: '📈 PK Simulator', hint: 'See simulated hourly blood concentration curves', accent: '#ec4899' },
-            { id: 'phase',   label: '📋 By Phase',   hint: 'See how compounds are grouped per protocol phase', accent: '#34d399' },
+            { id: 'peptide',   label: '💊 By Peptide',  hint: "See each compound's dose curve individually", accent: '#38bdf8' },
+            { id: 'titration', label: '📊 Titration',   hint: 'Interactive ECharts weekly titration curve with therapeutic bands', accent: '#a78bfa' },
+            { id: 'pk',        label: '📈 PK Simulator', hint: 'See simulated hourly blood concentration curves', accent: '#ec4899' },
+            { id: 'phase',     label: '📋 By Phase',    hint: 'See how compounds are grouped per protocol phase', accent: '#34d399' },
           ].map(opt => {
             const active = viewMode === opt.id;
             return (
@@ -1601,6 +1684,14 @@ export default function ProtocolHeaderCharts({ protocol, onChartRef }) {
               phaseBlocks={phaseBlocks}
               hoveredPhase={hoveredPhase}
               onPhaseHover={setHoveredPhase}
+              zoomedPhase={zoomedPhase}
+            />
+          ) : viewMode === 'titration' ? (
+            <ProtocolTitrationAtlasChart
+              compounds={compounds}
+              totalWeeks={totalWeeks}
+              phaseBlocks={phaseBlocks}
+              doseUnit={dominantUnit}
               zoomedPhase={zoomedPhase}
             />
           ) : (

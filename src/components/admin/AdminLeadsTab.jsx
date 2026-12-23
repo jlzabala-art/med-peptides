@@ -59,10 +59,6 @@ import { calculateDetailedAIScore } from './leads/LeadUtils';
 import AdminTabErrorBoundary from './AdminTabErrorBoundary';
 import MobileLeadCard from '../shared/mobile/MobileLeadCard';
 
-// Recharts is heavy (~200KB) — loaded only when the chart section renders
-const { BarChart: RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = 
-  typeof window !== 'undefined' ? require('recharts') : {};
-
 export default function AdminLeadsTab({ isSubTab = false, initialLeads = null, serverKPIs = null }) {
   const { isAdmin, user } = useAuth();
   const { toast } = useToast();

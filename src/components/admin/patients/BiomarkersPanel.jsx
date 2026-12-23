@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { usePatientBiomarkers } from '../../../hooks/data/usePatientBiomarkers';
 import { patientRepository } from '../../../repositories/patientRepository';
 import notifier from '../../../services/NotificationService';
 import { logger } from '../../../utils/logger';
-import {
-  ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, Legend
-} from 'recharts';
+import AtlasChart from '@/components/ui/AtlasChart';
 import { Activity, Plus, FlaskConical } from 'lucide-react';
 
 const MARKER_CONFIG = {
@@ -50,11 +48,74 @@ export default function BiomarkersPanel({ patientId, patientName, prescriptions 
     })
     .slice(0, 3); // max 3 overlays
 
-  const chartData = series.map(pt => ({
-    date: formatDate(pt.date),
-    value: Number(pt.value),
-    timestamp: pt.date?.getTime?.() || 0,
-  }));
+  const chartData = useMemo(
+    () =>
+      series.map((pt) => ({
+        date: formatDate(pt.date),
+        value: Number(pt.value),
+        timestamp: pt.date?.getTime?.() || 0,
+      })),
+    [series]
+  );
+
+  const biomarkerOption = useMemo(() => {
+    const hasNormal = Array.isArray(config?.normal) && config.normal.length === 2;
+    return {
+      grid: { left: 56, right: 20, top: 24, bottom: 28 },
+      tooltip: {
+        trigger: 'axis',
+        valueFormatter: (val) => `${val} ${config.unit}`,
+      },
+      xAxis: {
+        type: 'category',
+        data: chartData.map((d) => d.date),
+        axisLine: { lineStyle: { color: '#e2e8f0' } },
+        axisLabel: { color: '#94a3b8', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: {
+          color: '#94a3b8',
+          fontSize: 11,
+          formatter: (v) => `${v} ${config.unit}`,
+        },
+        splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } },
+      },
+      series: [
+        {
+          name: config.label,
+          type: 'line',
+          smooth: true,
+          symbolSize: 8,
+          itemStyle: { color: config.color },
+          lineStyle: { width: 2.5, color: config.color },
+          data: chartData.map((d) => d.value),
+          markArea: hasNormal
+            ? {
+                silent: true,
+                data: [
+                  [
+                    { yAxis: config.normal[0], itemStyle: { color: 'rgba(22, 163, 74, 0.10)' } },
+                    { yAxis: config.normal[1] },
+                  ],
+                ],
+              }
+            : undefined,
+          markLine: hasNormal
+            ? {
+                silent: true,
+                symbol: 'none',
+                lineStyle: { type: 'dashed' },
+                data: [
+                  { yAxis: config.normal[1], lineStyle: { color: '#16a34a' }, label: { formatter: 'Max', color: '#16a34a', fontSize: 10 } },
+                  { yAxis: config.normal[0], lineStyle: { color: '#dc2626' }, label: { formatter: 'Min', color: '#dc2626', fontSize: 10 } },
+                ],
+              }
+            : undefined,
+        },
+      ],
+    };
+  }, [chartData, config]);
 
   async function handleAddBiomarker(e) {
     e.preventDefault();
@@ -147,32 +208,7 @@ export default function BiomarkersPanel({ patientId, patientName, prescriptions 
             <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-muted)', fontSize: '0.8rem' }}>Click "Log Result" to add bloodwork data.</p>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} unit={config.unit} width={60} />
-              <Tooltip
-                contentStyle={{ fontSize: '0.8rem', borderRadius: '8px', border: '1px solid var(--border)' }}
-                formatter={(val) => [`${val} ${config.unit}`, config.label]}
-              />
-              {/* Normal range references */}
-              {config.normal && (
-                <>
-                  <ReferenceLine y={config.normal[1]} stroke="#16a34a" strokeDasharray="4 2" label={{ value: 'Max', fontSize: 10, fill: '#16a34a' }} />
-                  <ReferenceLine y={config.normal[0]} stroke="#dc2626" strokeDasharray="4 2" label={{ value: 'Min', fontSize: 10, fill: '#dc2626' }} />
-                </>
-              )}
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke={config.color}
-                strokeWidth={2.5}
-                dot={{ r: 4, fill: config.color }}
-                activeDot={{ r: 6 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <AtlasChart bare option={biomarkerOption} height={260} />
         )}
 
         {/* Protocol overlay legend */}

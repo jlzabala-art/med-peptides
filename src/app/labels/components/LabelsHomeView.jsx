@@ -35,6 +35,7 @@ import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import LabelsRowQuickPreview from './LabelsRowQuickPreview';
 import LabelsQuickReprintDrawer from './LabelsQuickReprintDrawer';
+import LabelsThroughputStrip from './LabelsThroughputStrip';
 import PrescriptionStatusPopover from '@/components/prescription/PrescriptionStatusPopover';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { sanitizeRecentCode, getWorklistTestKind } from '../utils/labelHelpers';
@@ -979,6 +980,11 @@ export default function LabelsHomeView({
           </div>
         </button>
       </div>
+
+      <LabelsThroughputStrip
+        prescriptions={allWorklistItems}
+        tabCounts={worklistTabCounts}
+      />
 
       {/* Full-Width Prescriptions Worklist (Balanced Single-Column GCP Layout) */}
       <div style={{ width: '100%' }}>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, ClipboardList, ExternalLink, FlaskConical } from '@/lib/icons';
 import PeptideStructureViewer from '@/components/product/PeptideStructureViewer';
 import ClinicalBiomarkerRangeChart from '@/components/diagnostic/ClinicalBiomarkerRangeChart';
+import ClinicalComparisonChart from '@/components/diagnostic/ClinicalComparisonChart';
 import { slugifyHeading } from '@/lib/blog/mdxClinicalUtils';
 
 function isSafeHref(href = '') {
@@ -96,7 +97,7 @@ function parseMdxBlocks(source = '') {
       continue;
     }
 
-    const shortcodeMatch = /^<(PeptideStructure|BiomarkerChart)\b([^>]*)\/?>$/.exec(trimmed);
+    const shortcodeMatch = /^<(PeptideStructure|BiomarkerChart|ClinicalComparisonChart)\b([^>]*)\/?>$/.exec(trimmed);
     if (shortcodeMatch) {
       blocks.push({
         type: 'shortcode',
@@ -383,6 +384,10 @@ export default function AtlasMdxRenderer({ source = '', components = {} }) {
           }
           if (block.name === 'BiomarkerChart') {
             const Comp = components.BiomarkerChart || ((props) => <ClinicalBiomarkerRangeChart {...props} />);
+            return <Comp key={idx} {...block.props} />;
+          }
+          if (block.name === 'ClinicalComparisonChart') {
+            const Comp = components.ClinicalComparisonChart || ((props) => <ClinicalComparisonChart {...props} />);
             return <Comp key={idx} {...block.props} />;
           }
           return null;

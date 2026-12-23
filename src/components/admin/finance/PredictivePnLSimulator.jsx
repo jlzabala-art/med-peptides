@@ -1,14 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
-
-
-
-
+import React, { useMemo, useState } from 'react';
 import { Bot, Sparkles, TrendingUp, AlertTriangle } from '@/lib/icons';
-import { 
-  ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, Area 
-} from 'recharts';
+import AtlasChart from '@/components/ui/AtlasChart';
 
 export default function PredictivePnLSimulator({ pnl2026 }) {
   const [query, setQuery] = useState('');
@@ -107,6 +101,78 @@ export default function PredictivePnLSimulator({ pnl2026 }) {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(val);
   };
 
+  const simOption = useMemo(() => {
+    if (!Array.isArray(projectedData) || projectedData.length === 0) return {};
+    const accent = insights?.isPositive ? '#16a34a' : '#dc2626';
+    const areaStart = insights?.isPositive ? 'rgba(22, 163, 74, 0.28)' : 'rgba(220, 38, 38, 0.28)';
+    const areaEnd = insights?.isPositive ? 'rgba(22, 163, 74, 0.0)' : 'rgba(220, 38, 38, 0.0)';
+
+    return {
+      grid: { left: 56, right: 20, top: 32, bottom: 32 },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        valueFormatter: (val) => formatCurrency(Number(val || 0)),
+      },
+      legend: {
+        top: 0,
+        right: 0,
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { fontSize: 12, color: '#5f6368' },
+      },
+      xAxis: {
+        type: 'category',
+        data: projectedData.map((d) => d.month),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: '#5f6368', fontSize: 12 },
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: {
+          color: '#5f6368',
+          fontSize: 12,
+          formatter: (v) => `€${(v / 1000).toFixed(0)}k`,
+        },
+        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
+      },
+      series: [
+        {
+          name: 'Beneficio Actual (Real)',
+          type: 'bar',
+          barMaxWidth: 38,
+          itemStyle: { color: '#cbd5e1', borderRadius: [4, 4, 0, 0] },
+          data: projectedData.map((d) => Math.round(d.baselineProfit || 0)),
+        },
+        {
+          name: 'Beneficio Proyectado',
+          type: 'line',
+          smooth: true,
+          symbolSize: 8,
+          itemStyle: { color: accent },
+          lineStyle: { width: 3, color: accent },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: areaStart },
+                { offset: 1, color: areaEnd },
+              ],
+            },
+          },
+          data: projectedData.map((d) => Math.round(d.projectedProfit || 0)),
+        },
+      ],
+    };
+  }, [projectedData, insights]);
+
   return (
     <div className="glass-card-premium" style={{ overflow: 'hidden', marginTop: '2rem' }}>
       <div style={{ padding: '1.5rem', background: 'linear-gradient(90deg, rgba(15,23,42,1) 0%, rgba(30,41,59,1) 100%)', color: 'white', display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -198,48 +264,12 @@ export default function PredictivePnLSimulator({ pnl2026 }) {
             </div>
 
             {/* Chart */}
-            <div style={{ width: '100%', height: '400px' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={projectedData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                  <XAxis dataKey="month" tick={{ fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
-                  <YAxis 
-                    tickFormatter={(val) => `€${val/1000}k`} 
-                    tick={{ fill: 'var(--text-muted)' }} 
-                    axisLine={false} 
-                    tickLine={false} 
-                  />
-                  <RechartsTooltip 
-                    formatter={(value) => formatCurrency(value)}
-                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' }}
-                  />
-                  <Legend wrapperStyle={{ paddingTop: '20px' }} />
-                  <Bar 
-                    dataKey="baselineProfit" 
-                    name="Beneficio Actual (Real)" 
-                    fill="var(--surface-raised)" 
-                    stroke="var(--border)"
-                    radius={[4, 4, 0, 0]}
-                    barSize={40}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="projectedProfit" 
-                    name="Beneficio Proyectado" 
-                    fill="url(#colorProjected)" 
-                    stroke={insights.isPositive ? 'var(--success)' : 'var(--danger)'} 
-                    strokeWidth={3}
-                  />
-
-                  <defs>
-                    <linearGradient id="colorProjected" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={insights.isPositive ? 'var(--success)' : 'var(--danger)'} stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor={insights.isPositive ? 'var(--success)' : 'var(--danger)'} stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-
-                </ComposedChart>
-              </ResponsiveContainer>
+            <div style={{ width: '100%' }}>
+              <AtlasChart
+                bare
+                option={simOption}
+                height={380}
+              />
             </div>
           </div>
         )}

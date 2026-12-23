@@ -1,12 +1,71 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StatusChip } from '../../ui';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import AtlasChart from '@/components/ui/AtlasChart';
 import { Target, TrendingUp, Activity, CheckCircle } from '@/lib/icons';
 
 export default function ClinicalProgressTracker({ protocol, onEnrichMonitoring }) {
   const biomarkerData = protocol?.clinical_biomarker_data;
   const [isGenerating, setIsGenerating] = React.useState(false);
-  
+
+  const progressData = useMemo(() => biomarkerData?.progressData || [], [biomarkerData]);
+  const biomarkerName = biomarkerData?.biomarker_name || 'Biomarker';
+  const targetLabel = biomarkerData?.target_label || 'Clinical Target';
+
+  const trajectoryOption = useMemo(
+    () => ({
+      grid: { left: 40, right: 20, top: 24, bottom: 26 },
+      tooltip: { trigger: 'axis' },
+      xAxis: {
+        type: 'category',
+        data: progressData.map((d) => `W${d.week}`),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: '#64748b', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        min: 0,
+        max: 100,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: '#64748b', fontSize: 11 },
+        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
+      },
+      series: [
+        {
+          name: 'Improvement Score',
+          type: 'line',
+          smooth: true,
+          symbolSize: 8,
+          itemStyle: { color: '#0ea5e9' },
+          lineStyle: { width: 3, color: '#0ea5e9' },
+          data: progressData.map((d) => Number(d.biomarker || 0)),
+          markArea: {
+            silent: true,
+            data: [
+              [
+                { yAxis: 80, itemStyle: { color: 'rgba(22, 163, 74, 0.10)' } },
+                { yAxis: 100 },
+              ],
+            ],
+          },
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            data: [
+              {
+                yAxis: 80,
+                lineStyle: { color: '#16a34a', type: 'dashed' },
+                label: { formatter: 'Clinical Target', color: '#16a34a', fontSize: 11 },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+    [progressData]
+  );
+
   if (!biomarkerData) {
     return (
       <div style={{ background: 'white', borderRadius: '12px', border: '1px dashed #cbd5e1', padding: '3rem', textAlign: 'center', color: '#64748b' }}>
@@ -40,10 +99,6 @@ export default function ClinicalProgressTracker({ protocol, onEnrichMonitoring }
       </div>
     );
   }
-
-  const progressData = biomarkerData.progressData || [];
-  const biomarkerName = biomarkerData.biomarker_name || 'Biomarker';
-  const targetLabel = biomarkerData.target_label || 'Clinical Target';
 
   // Calculate actual treatment duration from phases or protocol property
   const activeTreatmentWeeks = protocol?.duration_weeks || protocol?.phases?.reduce((acc, phase) => acc + (phase.durationWeeks || 0), 0) || 6;
@@ -110,23 +165,11 @@ export default function ClinicalProgressTracker({ protocol, onEnrichMonitoring }
       </div>
 
       {/* Chart Section */}
-      <div style={{ height: '300px', width: '100%', background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9' }}>
-        <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <div style={{ width: '100%', background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #f1f5f9' }}>
+        <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.9rem', color: '#475569', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <TrendingUp size={16} /> Projected Biomarker Trajectory
         </h4>
-        <ResponsiveContainer width="100%" height="90%">
-          <LineChart data={progressData} margin={{ top: 5, right: 20, bottom: 5, left: -20 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-            <XAxis dataKey="week" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} domain={[0, 100]} />
-            <Tooltip 
-              contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
-              labelStyle={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '4px' }}
-            />
-            <ReferenceLine y={80} label={{ position: 'top', value: 'Clinical Target', fill: '#16a34a', fontSize: 12 }} stroke="#16a34a" strokeDasharray="3 3" />
-            <Line type="monotone" dataKey="biomarker" stroke="#0ea5e9" strokeWidth={3} dot={{ r: 4, strokeWidth: 2 }} activeDot={{ r: 6, stroke: '#0284c7', strokeWidth: 2 }} name="Improvement Score" />
-          </LineChart>
-        </ResponsiveContainer>
+        <AtlasChart bare option={trajectoryOption} height={250} isEmpty={progressData.length === 0} />
       </div>
 
     </div>
