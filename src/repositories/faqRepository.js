@@ -1,5 +1,5 @@
  
-import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, query, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 
 
@@ -11,9 +11,9 @@ export const faqRepository = {
    *   - protocol_ids[]  — related protocol IDs
    *   - is_global       — true if not product-specific
    */
-  async getAllFaqs() {
+  async getAllFaqs({ maxLimit = 100 } = {}) {
     try {
-      const snapshot = await getDocs(collection(db, 'peptide_faq'));
+      const snapshot = await getDocs(query(collection(db, 'peptide_faq'), limit(maxLimit)));
       return snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()

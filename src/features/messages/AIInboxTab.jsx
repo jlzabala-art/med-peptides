@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '../../firebase';
 
-import { collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc, addDoc } from '@/repositories/uiDataRepository';
 import { Bot, Mail, CheckCircle, XCircle, ArrowRight, ArrowLeft, Activity, AlertTriangle, FileText } from '@/lib/icons';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import AIContextBadge from '@/components/ui/AIContextBadge';

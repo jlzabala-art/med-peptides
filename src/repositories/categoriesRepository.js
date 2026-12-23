@@ -34,6 +34,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -76,7 +77,7 @@ export async function getAllCategories({ forceRefresh = false, activeOnly = fals
 
   // L4: Firestore query
   try {
-    const q = query(categoriesCol(), orderBy('sortOrder', 'asc'));
+    const q = query(categoriesCol(), orderBy('sortOrder', 'asc'), limit(100));
     const snap = await getDocs(q);
 
     const categories = snap.docs.map(d => ({
@@ -215,7 +216,7 @@ export async function deleteCategory(categoryId) {
   try {
     // Safety check: ensure no products reference this category
     const prodSnap = await getDocs(
-      query(collection(db, 'products'), where('categoryId', '==', categoryId))
+      query(collection(db, 'products'), where('categoryId', '==', categoryId), limit(1))
     );
     if (!prodSnap.empty) {
       throw new Error(

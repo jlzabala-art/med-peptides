@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { collection, getDocs, query, limit } from 'firebase/firestore';
+import { collection, getDocs, query, limit } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 
 export const useCatalogStore = create(

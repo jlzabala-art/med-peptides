@@ -30,6 +30,7 @@ import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import AdminTabErrorBoundary from './AdminTabErrorBoundary';
 import useDataModuleState from '../../hooks/useDataModuleState';
 import MobileClinicCard from '../shared/mobile/MobileClinicCard';
+import { updateDocByPath } from '@/repositories/uiDataRepository';
 
 // ── Dashboard KPI Cards (Standard MetricCard & KpiScopeBar - Golden Rule #22 & #38) ──
 function ClinicKPIs({ data, isFiltered, scope, onScopeChange, totalCount }) {
@@ -242,9 +243,7 @@ export default function AdminClinicsTab({ isSubTab = false, initialData = null, 
               customerType="clinic"
               onUpdate={async (id, data) => {
                 try {
-                  const { updateDoc, doc } = await import('firebase/firestore');
-                  const { db } = await import('@/firebase');
-                  await updateDoc(doc(db, 'clinics', id), data);
+                  await updateDocByPath(['clinics', id], data);
                   refresh();
                 } catch (err) {
                   console.error('Failed to update clinic tier:', err);

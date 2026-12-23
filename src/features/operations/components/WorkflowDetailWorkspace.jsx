@@ -6,7 +6,7 @@ import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { db, functions } from '../../../firebase';
 
 
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from '@/repositories/uiDataRepository';
 import { httpsCallable } from 'firebase/functions';
 
 export default function WorkflowDetailWorkspace({ item, onBack, onUpdateItem }) {

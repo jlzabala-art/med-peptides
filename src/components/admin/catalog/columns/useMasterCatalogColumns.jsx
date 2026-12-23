@@ -14,6 +14,7 @@ import { useWorkspaceStore } from '../../../../stores/useWorkspaceStore';
 import notifier from '../../../../services/NotificationService';
 import { resolveItemSku } from '../../../../utils/skuResolver';
 import { updateProduct } from '../../../../repositories/productRepository';
+import { updateDocByPath } from '@/repositories/uiDataRepository';
 import {
   PackageCheck,
   FlaskConical,
@@ -571,9 +572,7 @@ export function useMasterCatalogColumns({
                     [row.id]: { ...row, ...updatePayload }
                   }));
 
-                  const { doc, updateDoc } = await import('firebase/firestore');
-                  const { db } = await import('@/firebase');
-                  await updateDoc(doc(db, 'products', row.id), {
+                  await updateDocByPath(['products', row.id], {
                     ...updatePayload,
                     updatedAt: new Date().toISOString()
                   });

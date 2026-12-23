@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { collection, getDocs, query, limit } from 'firebase/firestore';
+import { collection, getDocs, query, limit } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 const db = fb?.db;
 

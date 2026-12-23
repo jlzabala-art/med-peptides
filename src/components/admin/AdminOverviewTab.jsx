@@ -32,6 +32,7 @@ import './AdminOverviewTab.css';
 
 import DashboardEngine from '../../engine/DashboardEngine';
 import configRepository from '../../repositories/configRepository';
+import { collection, query, where, getDocs, limit as firestoreLimit } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 import notifier from '../../services/NotificationService';
 
@@ -86,7 +87,6 @@ export default function AdminOverviewTab({
   useEffect(() => {
     async function fetchClinicalInquiries() {
       try {
-        const { collection, query, where, getDocs, limit: firestoreLimit } = await import('firebase/firestore');
         let combined = [];
 
         // 1. Fetch live inquiries submitted via the Public Institutional Drawer

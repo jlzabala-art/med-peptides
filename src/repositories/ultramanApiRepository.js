@@ -65,9 +65,9 @@ export async function getUltramanApis({ forceRefresh = false } = {}) {
     let items = [];
     if (typeof window !== 'undefined') {
       const { firestoreDb } = await import('../firebase');
-      const { collection, getDocs } = await import('firebase/firestore');
+      const { collection, getDocs, query, limit } = await import('firebase/firestore');
       if (firestoreDb) {
-        const snap = await getDocs(collection(firestoreDb, 'ultraman_apis'));
+        const snap = await getDocs(query(collection(firestoreDb, 'ultraman_apis'), limit(200)));
         if (!snap.empty) {
           items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         }
@@ -76,7 +76,7 @@ export async function getUltramanApis({ forceRefresh = false } = {}) {
       // Server-side
       const { getFirestore } = await import('firebase-admin/firestore');
       const db = getFirestore();
-      const snap = await db.collection('ultraman_apis').get();
+      const snap = await db.collection('ultraman_apis').limit(200).get();
       if (!snap.empty) {
         items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       }

@@ -7,7 +7,7 @@ import { messagingService } from '../../services/messagingService';
 import { generateThreadInsights } from '../../services/adminAiService';
 import { db } from '../../firebase';
 
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import RichMessageCard from './RichMessageCard';
 import AIInboxTab from './AIInboxTab';
 

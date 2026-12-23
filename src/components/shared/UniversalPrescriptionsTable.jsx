@@ -15,7 +15,7 @@ import UniversalOrderBuilder from './order-builder/UniversalOrderBuilder';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 // eslint-disable-next-line no-restricted-imports
 import { db } from '../../firebase';
-import { doc, getDoc } from '@/repositories/uiDataRepository';
+import { doc, getDoc, updateDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { getPrescriptionColumns, formatDoctorName } from '../admin/prescriptions/prescriptionColumns';
 import { classifyPrescription, PRESCRIPTION_TYPE_CONFIG } from '../../data/prescriptionTypeClassifier';
@@ -767,9 +767,6 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
               });
             });
 
-            const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore');
-            const { db } = await import('../../firebase');
-
             await updateDoc(doc(db, 'prescriptions', targetRx.id), {
               items: mergedItems,
               prescriptionLines: mergedItems,
@@ -1431,8 +1428,6 @@ export default function UniversalPrescriptionsTable({ doctorId, patientId, readO
                 notifier?.confirmCritical(
                   `Cancel prescription for ${targetRx?.patientName || 'this patient'}?`,
                   async () => {
-                    const { doc, updateDoc } = await import('firebase/firestore');
-                    const { db } = await import('../../firebase');
                     await updateDoc(doc(db, 'prescriptions', targetRx.id), { status: 'cancelled' });
                     toast.success('Prescription cancelled.');
                     refresh();

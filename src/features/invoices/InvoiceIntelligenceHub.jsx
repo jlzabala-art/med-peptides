@@ -2,7 +2,7 @@
 
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
+import { collection, query, onSnapshot, orderBy } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 
 import FinancialKPIHeader from './FinancialKPIHeader';

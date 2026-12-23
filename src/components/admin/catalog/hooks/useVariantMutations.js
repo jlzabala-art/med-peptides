@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { updateProduct, updateVariant } from '../../../../repositories/productRepository';
+import { deleteField, updateDocByPath } from '@/repositories/uiDataRepository';
 import { createVariantTimelineEntry } from '../../../../utils/variantTimelineHelper';
 import { resolveChannelPrice, COMMERCIAL_CHANNELS } from '../../../../utils/commercialPricingHelper';
 import notifier from '../../../../services/NotificationService';
@@ -56,9 +57,7 @@ export function useVariantMutations({ selectedProduct, setSelectedProduct, displ
       };
 
       if (selectedProduct?.id) {
-        const { doc, updateDoc } = await import('firebase/firestore');
-        const { db } = await import('../../../../firebase');
-        await updateDoc(doc(db, 'products', selectedProduct.id), {
+        await updateDocByPath(['products', selectedProduct.id], {
           supplierPricing: updatedSp,
           updatedAt: new Date().toISOString()
         }).catch(() => {});
@@ -96,9 +95,7 @@ export function useVariantMutations({ selectedProduct, setSelectedProduct, displ
       };
 
       if (selectedProduct?.id) {
-        const { doc, updateDoc } = await import('firebase/firestore');
-        const { db } = await import('../../../../firebase');
-        await updateDoc(doc(db, 'products', selectedProduct.id), {
+        await updateDocByPath(['products', selectedProduct.id], {
           supplierPricing: updatedSp,
           updatedAt: new Date().toISOString()
         }).catch(() => {});
@@ -246,11 +243,7 @@ export function useVariantMutations({ selectedProduct, setSelectedProduct, displ
     }));
 
     try {
-      const { doc, updateDoc, deleteField } = await import('firebase/firestore');
-      const { db } = await import('../../../../firebase');
-      
-      const variantRef = doc(db, 'products', selectedProduct.id, 'variants', variantId);
-      await updateDoc(variantRef, {
+      await updateDocByPath(['products', selectedProduct.id, 'variants', variantId], {
         [`pricing.${channel}`]: deleteField(),
         [`${channel}_price`]: deleteField(),
         [`${channel}_price_10`]: deleteField(),

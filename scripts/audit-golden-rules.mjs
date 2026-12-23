@@ -192,12 +192,19 @@ console.log(`Missing @/lib/icons exp. : ${missingIconImports.length} (enforced =
 console.log(`Raw <table> (non-PDF)    : ${rawTables.length} (inventory)`);
 console.log(`Client-root page.jsx     : ${clientRootPages.length} (inventory)`);
 
-// 6. Enforced Firestore-in-UI Ratchet (Golden Rule #2)
+// 6. Enforced Firestore-in-UI Ratchet (Golden Rule #2) — catches static & dynamic imports
 const MAX_FIRESTORE_UI_IMPORTS = 0;
 const firestoreUiImports = srcFiles
   .map((f) => path.relative(ROOT, f))
-  .filter((rel) => (rel.startsWith('src/components/') || rel.startsWith('src/templates/')))
-  .filter((rel) => /from\s+['"]firebase\/firestore['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
+  .filter((rel) =>
+    rel.startsWith('src/components/') ||
+    rel.startsWith('src/templates/') ||
+    rel.startsWith('src/app/') ||
+    (rel.startsWith('src/features/') && !rel.includes('/repository/')) ||
+    rel.startsWith('src/stores/')
+  )
+  .filter((rel) => !rel.includes('__tests__/') && !/\.test\.[jt]sx?$/.test(rel))
+  .filter((rel) => /(?:from\s+|import\s*\(\s*)['"]firebase\/firestore['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 console.log(`Firestore-in-UI imports  : ${firestoreUiImports.length} (ratchet <= ${MAX_FIRESTORE_UI_IMPORTS})`);
 
 // 6b. Enforced jsPDF & react-hot-toast Migration Ratchets

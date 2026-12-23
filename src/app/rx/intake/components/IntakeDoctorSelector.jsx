@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit } from '@/repositories/uiDataRepository';
 import { db } from '@/firebase';
 import { searchAlgoliaFederated } from '@/services/algoliaSearch';
 import {

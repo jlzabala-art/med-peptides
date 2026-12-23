@@ -357,7 +357,6 @@ const renderOrderDetails = (order, onUpdate) => {
                 } else {
                   updatedItems[idx] = { ...updatedItems[idx], quantity: newQty };
                 }
-                const { doc, updateDoc } = await import('firebase/firestore');
                 await updateDoc(doc(db, 'bulk_orders', order.id), {
                   aggregated_items: updatedItems,
                   updatedAt: serverTimestamp()

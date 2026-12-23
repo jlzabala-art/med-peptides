@@ -9,7 +9,7 @@ import {
   ShieldAlert, ShieldCheck
 } from 'lucide-react';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
-import { collection, doc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 // eslint-disable-next-line no-restricted-imports -- fallback write when server session is unavailable + lab_results collection
 import { db, auth } from '../../../firebase';
 import { prescriptionSchema } from '../../../schemas/prescriptionSchema';

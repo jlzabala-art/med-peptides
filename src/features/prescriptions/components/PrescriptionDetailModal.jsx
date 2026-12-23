@@ -9,7 +9,7 @@ import HighDensityDrawer from '../../../components/ui/HighDensityDrawer';
 import StandardDrawerTabs from '../../../components/common/StandardDrawerTabs';
 import DocumentPreviewModal from '../../../components/ui/DocumentPreviewModal';
 import RequestSupplierRFQModal from './RequestSupplierRFQModal';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc } from '@/repositories/uiDataRepository';
 import * as fb from '../../../firebase';
 const db = fb?.db;
 
@@ -363,8 +363,6 @@ export default function PrescriptionDetailModal({
 
   const handleApprove = async () => {
     try {
-      const { doc, updateDoc } = await import('firebase/firestore');
-      const { db } = await import('../../../firebase');
       await updateDoc(doc(db, 'prescriptions', rx.id), {
         status: 'approved',
         validationStatus: 'Approved',

@@ -277,7 +277,7 @@ export const createOrderPrefetchSlice = (set, get) => ({
     }));
 
     try {
-      const { collection, query, where, limit, getDocs } = await import('firebase/firestore');
+      const { collection, query, where, limit, getDocs } = await import('@/repositories/uiDataRepository');
       const { db } = await import('../../firebase');
 
       const docsMap = new Map();

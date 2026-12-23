@@ -6,7 +6,8 @@ import {
   getDocs, 
   query, 
   where, 
-  orderBy, 
+  orderBy,
+  limit,
   deleteDoc, 
   serverTimestamp 
 } from 'firebase/firestore';
@@ -66,14 +67,15 @@ export async function saveWorkspaceDraft(userId, {
 /**
  * Retrieves all workspace drafts for a user
  */
-export async function getUserWorkspaceDrafts(userId) {
+export async function getUserWorkspaceDrafts(userId, { maxLimit = 50 } = {}) {
   if (!userId) return [];
 
   try {
     const q = query(
       collection(db, 'workspace_drafts'),
       where('userId', '==', userId),
-      orderBy('updatedAt', 'desc')
+      orderBy('updatedAt', 'desc'),
+      limit(maxLimit)
     );
 
     const snap = await getDocs(q);
@@ -83,7 +85,8 @@ export async function getUserWorkspaceDrafts(userId) {
     try {
       const qFallback = query(
         collection(db, 'workspace_drafts'),
-        where('userId', '==', userId)
+        where('userId', '==', userId),
+        limit(maxLimit)
       );
       const snap = await getDocs(qFallback);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));

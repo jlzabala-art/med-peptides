@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
 import { Copy, Download, UploadCloud, Percent, ArrowUpRight, XCircle, Eye, BookOpen, Package, ClipboardList, ShoppingCart } from '@/lib/icons';
-import { doc, updateDoc, getDocs, collection } from 'firebase/firestore';
+import { doc, updateDoc, getDocs, collection } from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../../services/NotificationService';

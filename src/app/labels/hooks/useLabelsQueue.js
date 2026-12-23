@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { loadPrescriptionLabels } from '@/repositories/labelsRepository';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from '@/repositories/uiDataRepository';
 import { db, auth } from '@/firebase';
 
 async function buildAuthHeaders(user) {

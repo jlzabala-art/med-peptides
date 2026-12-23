@@ -16,6 +16,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   increment,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
@@ -46,7 +47,7 @@ export const catalogRepository = {
    */
   async getCatalogBySlug(slug) {
     try {
-      const q = query(catalogsCol(), where('slug', '==', slug));
+      const q = query(catalogsCol(), where('slug', '==', slug), limit(1));
       const snap = await getDocs(q);
       if (snap.empty) return null;
       const d = snap.docs[0];
@@ -57,11 +58,11 @@ export const catalogRepository = {
     }
   },
 
-  async getCatalogsByOwner(ownerId, ownerType = null) {
+  async getCatalogsByOwner(ownerId, ownerType = null, { maxLimit = 100 } = {}) {
     try {
-      let q = query(catalogsCol(), where('ownerId', '==', ownerId));
+      let q = query(catalogsCol(), where('ownerId', '==', ownerId), limit(maxLimit));
       if (ownerType) {
-        q = query(catalogsCol(), where('ownerId', '==', ownerId), where('ownerType', '==', ownerType));
+        q = query(catalogsCol(), where('ownerId', '==', ownerId), where('ownerType', '==', ownerType), limit(maxLimit));
       }
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -74,9 +75,9 @@ export const catalogRepository = {
   /**
    * Fetch all public catalogs (visible to everyone to clone).
    */
-  async getPublicCatalogs() {
+  async getPublicCatalogs({ maxLimit = 100 } = {}) {
     try {
-      const q = query(catalogsCol(), where('visibility', '==', 'public'));
+      const q = query(catalogsCol(), where('visibility', '==', 'public'), limit(maxLimit));
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (err) {
@@ -88,9 +89,9 @@ export const catalogRepository = {
   /**
    * Get all catalogs (for global admin view).
    */
-  async getAllCatalogs() {
+  async getAllCatalogs({ maxLimit = 100 } = {}) {
     try {
-      const snap = await getDocs(catalogsCol());
+      const snap = await getDocs(query(catalogsCol(), limit(maxLimit)));
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (err) {
       console.error('[catalogRepository] getAllCatalogs error:', err);
@@ -182,28 +183,28 @@ export const catalogRepository = {
   /**
    * Fetch leads for a specific catalog, or for an owner.
    */
-  async getLeadsByOwner(ownerId) {
+  async getLeadsByOwner(ownerId, { maxLimit = 100 } = {}) {
     try {
-      const q = query(leadsCol(), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'));
+      const q = query(leadsCol(), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'), limit(maxLimit));
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (err) {
       console.error('[catalogRepository] getLeadsByOwner error:', err);
       // fallback without orderby if index is building
-      const q = query(leadsCol(), where('ownerId', '==', ownerId));
+      const q = query(leadsCol(), where('ownerId', '==', ownerId), limit(maxLimit));
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
   },
 
-  async getLeadsForCatalog(catalogId) {
+  async getLeadsForCatalog(catalogId, { maxLimit = 100 } = {}) {
     try {
-      const q = query(leadsCol(), where('catalogId', '==', catalogId), orderBy('createdAt', 'desc'));
+      const q = query(leadsCol(), where('catalogId', '==', catalogId), orderBy('createdAt', 'desc'), limit(maxLimit));
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (err) {
       console.error('[catalogRepository] getLeadsForCatalog error:', err);
-      const q = query(leadsCol(), where('catalogId', '==', catalogId));
+      const q = query(leadsCol(), where('catalogId', '==', catalogId), limit(maxLimit));
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
@@ -212,14 +213,14 @@ export const catalogRepository = {
   /**
    * Fetch all leads for global admin view.
    */
-  async getAllLeads() {
+  async getAllLeads({ maxLimit = 100 } = {}) {
     try {
-      const q = query(leadsCol(), orderBy('createdAt', 'desc'));
+      const q = query(leadsCol(), orderBy('createdAt', 'desc'), limit(maxLimit));
       const snap = await getDocs(q);
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (err) {
       console.error('[catalogRepository] getAllLeads error:', err);
-      const snap = await getDocs(leadsCol());
+      const snap = await getDocs(query(leadsCol(), limit(maxLimit)));
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
   }

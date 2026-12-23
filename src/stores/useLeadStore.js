@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { collection, getDocs, query, limit, orderBy, doc, updateDoc } from 'firebase/firestore';
+import { collection, getDocs, query, limit, orderBy, doc, updateDoc } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 
 export const useLeadStore = create(

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from 'react';
-import { collection, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { collection, getDocs, writeBatch, doc } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 
 export default function Migrate() {

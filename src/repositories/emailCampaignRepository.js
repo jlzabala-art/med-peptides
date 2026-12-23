@@ -16,6 +16,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   increment
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
@@ -47,21 +48,21 @@ export const emailCampaignRepository = {
     return cleanData;
   },
 
-  async getCampaignsByOwner(ownerId) {
-    const q = query(campaignsCol(), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'));
+  async getCampaignsByOwner(ownerId, { maxLimit = 100 } = {}) {
+    const q = query(campaignsCol(), where('ownerId', '==', ownerId), orderBy('createdAt', 'desc'), limit(maxLimit));
     try {
       const snap = await getDocs(q);
       return snap.docs.map(d => d.data());
     } catch (e) {
       // Fallback if index isn't created yet
-      const fallbackQuery = query(campaignsCol(), where('ownerId', '==', ownerId));
+      const fallbackQuery = query(campaignsCol(), where('ownerId', '==', ownerId), limit(maxLimit));
       const snap = await getDocs(fallbackQuery);
       return snap.docs.map(d => d.data());
     }
   },
 
-  async getAllCampaigns() {
-    const snap = await getDocs(campaignsCol());
+  async getAllCampaigns({ maxLimit = 100 } = {}) {
+    const snap = await getDocs(query(campaignsCol(), limit(maxLimit)));
     return snap.docs.map(d => d.data());
   },
 
@@ -86,8 +87,8 @@ export const emailCampaignRepository = {
     return cleanData;
   },
 
-  async getTemplatesByOwner(ownerId) {
-    const q = query(templatesCol(), where('ownerId', '==', ownerId));
+  async getTemplatesByOwner(ownerId, { maxLimit = 100 } = {}) {
+    const q = query(templatesCol(), where('ownerId', '==', ownerId), limit(maxLimit));
     const snap = await getDocs(q);
     return snap.docs.map(d => d.data());
   },

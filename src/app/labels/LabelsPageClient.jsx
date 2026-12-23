@@ -42,7 +42,7 @@ import {
   Upload,
 } from '@/lib/icons';
 import { useAuth } from '@/context/AuthContext';
-import { doc, updateDoc, increment } from 'firebase/firestore';
+import { doc, updateDoc, increment } from '@/repositories/uiDataRepository';
 import { db } from '@/firebase';
 import { trackToolUsage } from '@/hooks/useAnalytics';
 import {

@@ -21,6 +21,7 @@ import {
   query,
   where,
   getDocs,
+  limit,
   addDoc,
   serverTimestamp
 } from 'firebase/firestore';
@@ -113,7 +114,7 @@ export const labelsRepository = {
     for (const cand of candidates) {
       for (const field of ['code', 'prescriptionCode', 'fileNumber', 'id', 'fagron.boxId', 'fagronDetails.boxId']) {
         try {
-          const q = query(collection(db, 'prescriptions'), where(field, '==', cand));
+          const q = query(collection(db, 'prescriptions'), where(field, '==', cand), limit(1));
           const qSnap = await getDocs(q);
           if (!qSnap.empty) {
             targetDocRef = qSnap.docs[0].ref;

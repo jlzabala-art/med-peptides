@@ -3,11 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   collection,
+  doc,
   query,
   orderBy,
   onSnapshot,
   where,
+  getDocs,
   addDoc,
+  updateDoc,
   serverTimestamp,
 } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
@@ -62,10 +65,8 @@ export default function MessagingWidget({ role, ownerId }) {
   const [allUsers, setAllUsers] = useState([]);
   useEffect(() => {
     if (showNewChat && (isAdmin || effectiveRole === 'admin') && allUsers.length === 0) {
-      import('firebase/firestore').then(({ collection, getDocs, query }) => {
-        getDocs(query(collection(db, 'users'))).then((snap) => {
-          setAllUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        });
+      getDocs(query(collection(db, 'users'))).then((snap) => {
+        setAllUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       });
     }
   }, [showNewChat, isAdmin, effectiveRole, allUsers.length]);
@@ -475,7 +476,6 @@ export default function MessagingWidget({ role, ownerId }) {
                   onResolved={
                     activeConv?.status !== 'resolved'
                       ? async () => {
-                          const { updateDoc, doc } = await import('firebase/firestore');
                           await updateDoc(doc(db, 'conversations', activeConvId), {
                             status: 'resolved',
                           });

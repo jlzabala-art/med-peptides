@@ -37,7 +37,7 @@ import UniversalShareDrawer from '../ui/UniversalShareDrawer';
 import InlineEditableCell from '../ui/InlineEditableCell';
 import { calculateClinicalCompleteness, getProtocolDisplayName } from '../../utils/protocolHelpers';
 import { CANONICAL_PROTOCOL_CATEGORIES } from '../../utils/firestoreModelGuard';
-import { collection, query, where, getDocs } from '@/repositories/uiDataRepository';
+import { collection, query, where, getDocs, doc, getDoc } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 import MobileProtocolCard from './mobile/MobileProtocolCard';
 import MobileActionSheet from '../ui/MobileActionSheet';
@@ -330,14 +330,12 @@ export default function UniversalProtocolsTable({ role = 'admin', isSubTab = fal
 
     // Direct Firestore Fast-Path fetch if not in current page
     if (directQuery.length >= 15) {
-      import('firebase/firestore').then(({ doc, getDoc }) => {
-        getDoc(doc(db, 'protocols', directQuery)).then(snap => {
-          if (snap.exists()) {
-            const timer = setTimeout(() => setSelectedProtocol({ id: snap.id, ...snap.data() }), 0);
-            return () => clearTimeout(timer);
-          }
-        }).catch(console.error);
-      });
+      getDoc(doc(db, 'protocols', directQuery)).then(snap => {
+        if (snap.exists()) {
+          const timer = setTimeout(() => setSelectedProtocol({ id: snap.id, ...snap.data() }), 0);
+          return () => clearTimeout(timer);
+        }
+      }).catch(console.error);
     }
   }, [searchParams, protocols]);
 

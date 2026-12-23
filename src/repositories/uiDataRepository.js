@@ -26,6 +26,7 @@ import {
   collectionGroup,
   increment,
   writeBatch,
+  deleteField,
 } from 'firebase/firestore';
 
 export {
@@ -50,6 +51,7 @@ export {
   collectionGroup,
   increment,
   writeBatch,
+  deleteField,
 };
 import { db } from '../firebase';
 
