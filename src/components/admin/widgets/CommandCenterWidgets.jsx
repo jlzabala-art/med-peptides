@@ -1,26 +1,36 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import OperationalKPICard from '../../shared/widgets/OperationalKPICard';
 
 import { TrendingUp, ArrowRight, Sparkles, AlertTriangle, Briefcase, Server, DollarSign, Users, Send, RefreshCw, MoreHorizontal, ChevronRight, FileText } from '../../../lib/icons';
 import { formatAEDtoDual } from '../../../utils/currencies';
 import DataTable from '../../ui/DataTable';
-import dynamic from 'next/dynamic';
-
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
-const LineChart = dynamic(() => import('recharts').then(mod => mod.LineChart), { ssr: false });
-const Line = dynamic(() => import('recharts').then(mod => mod.Line), { ssr: false });
-const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false });
-const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
-const Tooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
+import AtlasChart from '@/components/ui/AtlasChart';
 
 // Sparkline Component
 function MiniSparkline({ data, color }) {
-  if (!data || !Array.isArray(data) || data.length < 2) return null;
+  const option = useMemo(() => {
+    if (!data || !Array.isArray(data) || data.length < 2) return null;
+    return {
+      grid: { left: 0, right: 0, top: 2, bottom: 2 },
+      tooltip: { show: false },
+      xAxis: { type: 'category', show: false, data: data.map((_, i) => i) },
+      yAxis: { type: 'value', show: false },
+      series: [
+        {
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          animation: false,
+          lineStyle: { color: color || '#1a73e8', width: 2 },
+          data: data.map((d) => Number(d?.value ?? 0)),
+        },
+      ],
+    };
+  }, [data, color]);
+
+  if (!option) return null;
   return (
     <div
       style={{
@@ -31,18 +41,7 @@ function MiniSparkline({ data, color }) {
         top: '1.25rem',
       }}
     >
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data}>
-          <Line
-            type="monotone"
-            dataKey="value"
-            stroke={color}
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
+      <AtlasChart bare option={option} height={24} />
     </div>
   );
 }
@@ -738,53 +737,49 @@ export function CashFlowForecast({ cashFlowData = [], riskLevel = 'Low' }) {
         `}</style>
 
         <div className="cc-cf-chart">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="widgetIn" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0284c7" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="#0284c7" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="widgetOut" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-              <XAxis
-                dataKey="name"
-                fontSize={10}
-                stroke="#94a3b8"
-                tickLine={false}
-                axisLine={false}
-              />
-              <YAxis fontSize={10} stroke="#94a3b8" tickLine={false} axisLine={false} />
-              <Tooltip
-                contentStyle={{
-                  fontSize: '0.75rem',
-                  borderRadius: '8px',
-                  border: 'none',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="Incoming"
-                stroke="#0284c7"
-                fillOpacity={1}
-                fill="url(#widgetIn)"
-                strokeWidth={2}
-              />
-              <Area
-                type="monotone"
-                dataKey="Outgoing"
-                stroke="#ef4444"
-                fillOpacity={1}
-                fill="url(#widgetOut)"
-                strokeWidth={2}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          <AtlasChart
+            bare
+            height={140}
+            option={{
+              grid: { left: 32, right: 8, top: 10, bottom: 20 },
+              tooltip: { trigger: 'axis' },
+              xAxis: {
+                type: 'category',
+                boundaryGap: false,
+                data: (data || []).map((d) => d.name),
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { color: '#94a3b8', fontSize: 10 },
+              },
+              yAxis: {
+                type: 'value',
+                axisLine: { show: false },
+                axisTick: { show: false },
+                axisLabel: { color: '#94a3b8', fontSize: 10 },
+                splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } },
+              },
+              series: [
+                {
+                  name: 'Incoming',
+                  type: 'line',
+                  smooth: true,
+                  symbol: 'none',
+                  lineStyle: { color: '#0284c7', width: 2 },
+                  areaStyle: { color: 'rgba(2, 132, 199, 0.16)' },
+                  data: (data || []).map((d) => Number(d.Incoming || 0)),
+                },
+                {
+                  name: 'Outgoing',
+                  type: 'line',
+                  smooth: true,
+                  symbol: 'none',
+                  lineStyle: { color: '#ef4444', width: 2 },
+                  areaStyle: { color: 'rgba(239, 68, 68, 0.16)' },
+                  data: (data || []).map((d) => Number(d.Outgoing || 0)),
+                },
+              ],
+            }}
+          />
         </div>
 
         <div

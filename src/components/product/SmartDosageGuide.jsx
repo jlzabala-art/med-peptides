@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 
 
 
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import AtlasChart from '@/components/ui/AtlasChart';
 import { getPeptidePK } from '../../data/peptidePharmacokinetics';
 import { Clock, Zap, AlertTriangle, ChevronDown, ChevronUp, Info, GraduationCap } from '@/lib/icons';
 
@@ -119,6 +119,54 @@ export default function SmartDosageGuide({ product, selectedVariant }) {
     return points;
   }, [halfLifeHours]);
 
+  const pkOption = useMemo(
+    () => ({
+      grid: { left: 36, right: 20, top: 14, bottom: 22 },
+      tooltip: {
+        trigger: 'axis',
+        valueFormatter: (val) => `${val}%`,
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: chartData.map((d) => d.timeLabel),
+        axisLine: { lineStyle: { color: '#cbd5e1' } },
+        axisLabel: { color: '#64748b', fontSize: 10 },
+      },
+      yAxis: {
+        type: 'value',
+        min: 0,
+        max: 100,
+        axisLabel: { color: '#64748b', fontSize: 10, formatter: '{value}%' },
+        splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } },
+      },
+      series: [
+        {
+          name: 'Concentration',
+          type: 'line',
+          smooth: true,
+          symbolSize: 5,
+          itemStyle: { color: '#0284c7' },
+          lineStyle: { width: 2.5, color: '#0284c7' },
+          areaStyle: { color: 'rgba(0, 209, 255, 0.14)' },
+          data: chartData.map((d) => d.concentration),
+          markLine: {
+            silent: true,
+            symbol: 'none',
+            data: [
+              {
+                yAxis: 50,
+                lineStyle: { color: 'rgba(0,163,224,0.45)', type: 'dashed' },
+                label: { formatter: 'T1/2 (50%)', color: '#0284c7', fontSize: 9 },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+    [chartData]
+  );
+
   if ((!pk?.half_life && !scientificPK) || !recommendation) return null;
 
   const SEVERITY_COLORS = {
@@ -208,7 +256,7 @@ export default function SmartDosageGuide({ product, selectedVariant }) {
             {recommendation.detail}
           </p>
 
-          {/* Recharts Pharmacokinetics Curve */}
+          {/* ECharts Pharmacokinetics Curve */}
           {chartData.length > 0 && (
             <div style={{ 
               background: '#FFFFFF', 
@@ -220,27 +268,7 @@ export default function SmartDosageGuide({ product, selectedVariant }) {
               <h5 style={{ margin: '0 0 0.75rem 0', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.05em' }}>
                 Estimated Plasma Clearance Curve (Half-life)
               </h5>
-              <div style={{ width: '100%', height: 140 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}>
-                    <XAxis dataKey="timeLabel" stroke="var(--text-muted)" fontSize={9} tickLine={false} />
-                    <YAxis stroke="var(--text-muted)" fontSize={9} domain={[0, 100]} unit="%" tickLine={false} />
-                    <Tooltip 
-                      formatter={(value) => [`${value}%`, 'Concentration']}
-                      labelFormatter={(label) => `Time: ${label}`}
-                      contentStyle={{ background: '#0A1626', border: 'none', borderRadius: '8px', color: '#FFF', fontSize: '0.75rem' }}
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="concentration" 
-                      stroke="var(--secondary)" 
-                      fill="rgba(0, 209, 255, 0.12)" 
-                      strokeWidth={2.5} 
-                    />
-                    <ReferenceLine y={50} stroke="rgba(0,163,224,0.25)" strokeDasharray="3 3" label={{ value: 'T1/2 (50%)', position: 'right', fill: 'var(--secondary)', fontSize: 8, fontWeight: 700 }} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+              <AtlasChart bare option={pkOption} height={150} />
             </div>
           )}
 

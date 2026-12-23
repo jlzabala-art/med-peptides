@@ -16,6 +16,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { GcpToaster } from '../components/ui/primitives/GcpToaster';
 import AppErrorBoundary from '../components/AppErrorBoundary';
 import GoogleAnalyticsTracker from '../components/analytics/GoogleAnalyticsTracker';
+import WebVitalsReporter from '../components/shared/WebVitalsReporter';
 
 // ⚡ Dynamic Client-Only Lazy Imports for Zero TBT & Optimal LCP
 const PWAInstallPrompt = dynamic(() => import('../components/mobile/PWAInstallPrompt'), { ssr: false });
@@ -262,6 +263,7 @@ export default function GlobalClientWrapper({ children }) {
           <PdfPreviewProvider>
             <AppErrorBoundary>
               <GoogleAnalyticsTracker />
+              <WebVitalsReporter />
               {children}
               {!isPrivatePortalRoute && !hideBottomStickyBar && <GlobalBottomStickyBar />}
               <AtlasCopilotHost />
@@ -285,6 +287,7 @@ export default function GlobalClientWrapper({ children }) {
         <PdfPreviewProvider>
           <StorefrontShell>{children}</StorefrontShell>
           <GoogleAnalyticsTracker />
+          <WebVitalsReporter />
           <GlobalBottomStickyBar />
           <AtlasCopilotHost />
           <GlobalQrModal />

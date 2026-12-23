@@ -3,7 +3,6 @@ import { Lock, Check, Copy, X, Star, Building, User, ArrowUpRight, FileText, Dow
 import { Tabs, StatusChip, CopyableId, DataTable, AppActionGroup } from '../../ui';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import notifier from '../../../services/NotificationService';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UniversalForm } from '../../shared/UniversalFormDrawer';
 import MetricCard from '../../ui/MetricCard';
 import { collection, collectionGroup, query, where, getDocs, limit } from '@/repositories/uiDataRepository';

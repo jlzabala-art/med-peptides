@@ -18,19 +18,7 @@ import Calendar from 'lucide-react/dist/esm/icons/calendar';
 import Coins from 'lucide-react/dist/esm/icons/coins';
 import UserCheck from 'lucide-react/dist/esm/icons/user-check';
 import React, { useState, useMemo, useEffect } from 'react';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from 'recharts';
+import AtlasChart from '@/components/ui/AtlasChart';
 import { usePreferences } from '../../../context/PreferencesContext';
 import SkeletonLoader from '../../ui/SkeletonLoader';
 import AnimatedNumber from '../../ui/AnimatedNumber';
@@ -154,6 +142,67 @@ export default function FinanceBudget({ dashboardData }) {
       ];
     }
   }, [timelinePeriod]);
+
+  const budgetPieOption = useMemo(
+    () => ({
+      tooltip: {
+        trigger: 'item',
+        valueFormatter: (v) => `$${Number(v || 0).toLocaleString()}`,
+      },
+      series: [
+        {
+          name: 'Budget',
+          type: 'pie',
+          radius: ['68%', '92%'],
+          center: ['50%', '50%'],
+          label: { show: false },
+          itemStyle: { borderColor: '#ffffff', borderWidth: 2 },
+          data: pieData.map((entry) => ({
+            name: entry.name,
+            value: entry.value,
+            itemStyle: { color: entry.color },
+          })),
+        },
+      ],
+    }),
+    [pieData]
+  );
+
+  const budgetBarOption = useMemo(
+    () => ({
+      grid: { left: 44, right: 10, top: 14, bottom: 24 },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+      xAxis: {
+        type: 'category',
+        data: timelineData.map((d) => d.name),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { fontSize: 10, color: '#64748b' },
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { fontSize: 10, color: '#64748b' },
+        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
+      },
+      series: [
+        {
+          name: 'Budget',
+          type: 'bar',
+          itemStyle: { color: '#cbd5e1', borderRadius: [3, 3, 0, 0] },
+          data: timelineData.map((d) => d.budget),
+        },
+        {
+          name: 'Spent',
+          type: 'bar',
+          itemStyle: { color: '#1a73e8', borderRadius: [3, 3, 0, 0] },
+          data: timelineData.map((d) => d.spent),
+        },
+      ],
+    }),
+    [timelineData]
+  );
 
   // CFO Report Generator simulation
   const handleGenerateReport = (type) => {
@@ -742,25 +791,7 @@ export default function FinanceBudget({ dashboardData }) {
                   flexShrink: 0,
                 }}
               >
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={85}
-                      paddingAngle={4}
-                      dataKey="value"
-                      stroke="rgba(0,0,0,0)"
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => `$${v.toLocaleString()}`} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <AtlasChart bare option={budgetPieOption} height={isMobile ? 180 : 220} />
                 <div
                   style={{
                     position: 'absolute',
@@ -938,17 +969,8 @@ export default function FinanceBudget({ dashboardData }) {
             </div>
           </div>
 
-          <div style={{ height: '180px', width: '100%', marginTop: '0.5rem' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={timelineData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 9 }} />
-                <YAxis tick={{ fontSize: 9 }} />
-                <Tooltip />
-                <Bar dataKey="budget" fill="#cbd5e1" name="Budget" />
-                <Bar dataKey="spent" fill="var(--primary)" name="Spent" />
-              </BarChart>
-            </ResponsiveContainer>
+          <div style={{ width: '100%', marginTop: '0.5rem' }}>
+            <AtlasChart bare option={budgetBarOption} height={180} />
           </div>
           <span
             style={{

@@ -1,16 +1,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell
-} from 'recharts';
+import AtlasChart from '@/components/ui/AtlasChart';
 
 import { useProtocols } from '../../../hooks/shared/useProtocols';
 import { useStaticData } from '../../../hooks/useStaticData';
@@ -77,24 +68,45 @@ export default function ProfitMarginAnalysis() {
 
   const chartData = protocolMargins.slice(0, 5);
 
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div style={{ background: 'white', padding: '1rem', border: '1px solid #e2e8f0', borderRadius: '12px', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)' }}>
-          <p style={{ margin: '0 0 0.5rem 0', fontWeight: 800, color: '#0f172a' }}>{payload[0].payload.name}</p>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '2rem', marginBottom: '0.25rem' }}>
-            <span style={{ color: '#64748b', fontSize: '0.85rem' }}>Profit:</span>
-            <strong style={{ color: '#10b981' }}>{formatCurrency(payload[0].value)}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '2rem' }}>
-            <span style={{ color: '#64748b', fontSize: '0.85rem' }}>Margin:</span>
-            <strong style={{ color: '#0f172a' }}>{payload[0].payload.marginPercent}%</strong>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
+  const marginOption = useMemo(
+    () => ({
+      grid: { left: 48, right: 16, top: 16, bottom: 26 },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        valueFormatter: (val) => formatCurrency(Number(val || 0)),
+      },
+      xAxis: {
+        type: 'category',
+        data: chartData.map((d) => d.shortName),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: '#64748b', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: '#64748b', fontSize: 11, formatter: (v) => `$${v}` },
+        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
+      },
+      series: [
+        {
+          name: 'Gross Profit',
+          type: 'bar',
+          barMaxWidth: 42,
+          data: chartData.map((entry) => ({
+            value: Number(entry.grossProfit.toFixed(2)),
+            itemStyle: {
+              color: entry.marginPercent >= 50 ? '#10b981' : '#f59e0b',
+              borderRadius: [6, 6, 0, 0],
+            },
+          })),
+        },
+      ],
+    }),
+    [chartData, formatCurrency]
+  );
 
   return (
     <div className="glass-card-premium" style={{ borderTop: '4px solid var(--success)', position: 'relative', overflow: 'hidden' }}>
@@ -112,21 +124,9 @@ export default function ProfitMarginAnalysis() {
         </div>
 
         {/* Top 5 Chart */}
-        <div style={{ height: '250px', marginBottom: '2.5rem', background: '#f8fafc', padding: '1.5rem', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
+        <div style={{ marginBottom: '2.5rem', background: '#f8fafc', padding: '1.5rem', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
           <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: '#475569', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Top 5 Most Profitable Protocols</h4>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }} barSize={40}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-              <XAxis dataKey="shortName" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} dy={10} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={(value) => `$${value}`} />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(16, 185, 129, 0.05)' }} />
-              <Bar dataKey="grossProfit" radius={[6, 6, 0, 0]}>
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.marginPercent >= 50 ? '#10b981' : '#f59e0b'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <AtlasChart bare option={marginOption} height={220} isEmpty={chartData.length === 0} />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
