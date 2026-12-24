@@ -7,6 +7,8 @@ describe('repositories/index.js barrel', () => {
     'blogRepository',
     'configRepository',
     'conversationRepository',
+    'converters',
+    'documentsRepository',
     'inventoryRepository',
     'labelsRepository',
     'orderRepository',

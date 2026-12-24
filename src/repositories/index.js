@@ -16,6 +16,8 @@ export { default as biomarkersRepository } from './biomarkersRepository';
 export { default as blogRepository } from './blogRepository';
 export { default as configRepository } from './configRepository';
 export { default as conversationRepository } from './conversationRepository';
+export { default as converters } from './converters';
+export { default as documentsRepository } from './documentsRepository';
 export { default as inventoryRepository } from './inventoryRepository';
 export { default as labelsRepository } from './labelsRepository';
 export { default as orderRepository } from './orderRepository';
