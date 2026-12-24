@@ -26,7 +26,12 @@ import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
-import { documentsRepository, quotationRepository } from '@/repositories';
+import {
+  customerRepository,
+  documentsRepository,
+  quotationRepository,
+  supplierRepository,
+} from '@/repositories';
 import { fmtUsd } from '../magentaQuotesData';
 
 export default function MagentaQuoteDetailClient({ record, requestedId }) {
@@ -48,16 +53,37 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const [supplierRfqNotes, setSupplierRfqNotes] = useState('');
   const [isCreatingSupplierRfq, setIsCreatingSupplierRfq] = useState(false);
   const [createdSupplierRfq, setCreatedSupplierRfq] = useState(null);
+  const [suppliersList, setSuppliersList] = useState([]);
+  const [selectedSupplierId, setSelectedSupplierId] = useState('OLlBbQjgrj6tY7GmM2Jo');
+  const [linkedSupplierRfqs, setLinkedSupplierRfqs] = useState([]);
+  const [customerProfile, setCustomerProfile] = useState(null);
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
+  const [publishForm, setPublishForm] = useState({ sqId: '', discountPct: 25, commissionPct: 6, notes: '' });
+  const [isPublishingQuote, setIsPublishingQuote] = useState(false);
+  const [isConvertingPo, setIsConvertingPo] = useState(false);
+  const [convertedPo, setConvertedPo] = useState(null);
+
+  const selectedSupplier = suppliersList.find((s) => s.id === selectedSupplierId) || null;
 
   const handleRequestSupplierQuote = async () => {
     if (!record || isCreatingSupplierRfq) return;
     setIsCreatingSupplierRfq(true);
     try {
+      const targetName =
+        selectedSupplier?.name || selectedSupplier?.companyName || record.supplierName || 'Lotusland Limited';
+      const targetSlug =
+        selectedSupplier?.slug ||
+        targetName
+          .toLowerCase()
+          .replace(/\s+limited$/i, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') ||
+        'lotusland';
       const result = await quotationRepository.requestSupplierQuote({
         sourceQuoteId: record.recordId,
-        supplierId: 'OLlBbQjgrj6tY7GmM2Jo',
-        supplierName: record.supplierName || 'Lotusland Limited',
-        supplierSlug: 'lotusland',
+        supplierId: selectedSupplierId || 'OLlBbQjgrj6tY7GmM2Jo',
+        supplierName: targetName,
+        supplierSlug: targetSlug,
         notes: supplierRfqNotes.trim(),
         items: (record.items || []).map((it) => ({
           name: it.apiName,
@@ -66,11 +92,74 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         })),
       });
       setCreatedSupplierRfq(result);
+      setLinkedSupplierRfqs((prev) => [
+        {
+          id: result.sqId,
+          quotationNumber: result.sqId,
+          supplierName: targetName,
+          status: result.status || 'awaiting',
+          totalQuantityGrams: result.totalQuantityGrams,
+        },
+        ...prev,
+      ]);
       toast.success(`Supplier RFQ ${result.sqId} created`);
     } catch (err) {
       toast.error(err?.message || 'Could not create supplier RFQ');
     } finally {
       setIsCreatingSupplierRfq(false);
+    }
+  };
+
+  const handlePublishClientQuote = async () => {
+    if (!record || !publishForm.sqId || isPublishingQuote) return;
+    setIsPublishingQuote(true);
+    try {
+      const res = await quotationRepository.publishClientQuoteFromSupplier({
+        sqId: publishForm.sqId,
+        sourceQuoteId: record.recordId,
+        clientSlug: 'magenta',
+        discountPct: Number(publishForm.discountPct),
+        commissionPct: Number(publishForm.commissionPct),
+        notes: publishForm.notes.trim(),
+      });
+      toast.success(`Published client quote ${res.clientQuoteId} (${fmtUsd(res.grandTotalUSD)})`);
+      setIsPublishOpen(false);
+      setLinkedSupplierRfqs((prev) =>
+        prev.map((r) => (r.id === publishForm.sqId ? { ...r, status: 'published' } : r))
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Could not publish client quote');
+    } finally {
+      setIsPublishingQuote(false);
+    }
+  };
+
+  const handleConvertToSupplierPo = async () => {
+    if (!record || isConvertingPo) return;
+    setIsConvertingPo(true);
+    try {
+      const latestSq = linkedSupplierRfqs[0] || null;
+      const res = await quotationRepository.convertApprovedQuoteToSupplierPO({
+        quoteId: record.recordId,
+        sqId: latestSq?.id || '',
+        supplierId: latestSq?.supplierId || 'OLlBbQjgrj6tY7GmM2Jo',
+        supplierName: latestSq?.supplierName || record.supplierName || 'Lotusland Limited',
+        items: (record.items || []).map((it) => ({
+          name: it.apiName,
+          quantityGrams: Number(it.quantityGrams || 0),
+          unitPriceUsd: Number(it.unitPriceUSD || 0),
+        })),
+      });
+      setConvertedPo(res);
+      toast.success(
+        res.alreadyConverted
+          ? `Supplier PO ${res.poNumber} already exists`
+          : `Supplier PO ${res.poNumber} created`
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Could not convert to supplier PO');
+    } finally {
+      setIsConvertingPo(false);
     }
   };
 
@@ -103,6 +192,39 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     };
   }, [record?.recordId]);
 
+  useEffect(() => {
+    let active = true;
+    customerRepository
+      .getCustomerById('bioblend-compounding-pharmacy')
+      .then((doc) => {
+        if (active && doc) setCustomerProfile(doc);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!canSeeCostTier || !record?.recordId) return;
+    let active = true;
+    supplierRepository
+      .listActiveSuppliers({ limitCount: 50 })
+      .then((rows) => {
+        if (active && Array.isArray(rows) && rows.length > 0) setSuppliersList(rows);
+      })
+      .catch(() => {});
+    quotationRepository
+      .listSupplierQuotationsBySourceQuote(record.recordId, 20)
+      .then((rows) => {
+        if (active && Array.isArray(rows)) setLinkedSupplierRfqs(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [canSeeCostTier, record?.recordId]);
+
   const handleDownloadCommercialPdf = async () => {
     if (!record || isDownloadingPdf) return;
     setIsDownloadingPdf(true);
@@ -111,8 +233,19 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         import('@/pdf'),
         import('@/pdf/AtlasCommercialQuoteDocument'),
       ]);
+      const pdfRecord = customerProfile
+        ? {
+            ...record,
+            client: {
+              ...record.client,
+              companyName: customerProfile.companyName || customerProfile.name || record.client?.companyName,
+              trn: customerProfile.trn || record.client?.trn,
+              paymentTerms: customerProfile.paymentTerms || record.client?.paymentTerms,
+            },
+          }
+        : record;
       await downloadReactPdfBlob(
-        <AtlasCommercialQuoteDocument record={record} />,
+        <AtlasCommercialQuoteDocument record={pdfRecord} />,
         `${record.recordId}-commercial-proposal.pdf`
       );
       toast.success('Commercial PDF downloaded');
@@ -444,6 +577,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                   padding: '10px 14px',
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
                   gap: '10px',
                   flexWrap: 'wrap',
                   color: '#166534',
@@ -451,12 +585,102 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                   fontWeight: 650,
                 }}
               >
-                <CheckCircle2 size={16} color="#16a34a" />
-                <span>
-                  Approved by {approval.approvedByName} ({approval.approvedByEmail})
-                  {approval.approvedAt ? ` · ${String(approval.approvedAt).slice(0, 10)}` : ''}
-                  {approval.poNumber ? ` · PO: ${approval.poNumber}` : ''}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <CheckCircle2 size={16} color="#16a34a" />
+                  <span>
+                    Approved by {approval.approvedByName} ({approval.approvedByEmail})
+                    {approval.approvedAt ? ` · ${String(approval.approvedAt).slice(0, 10)}` : ''}
+                    {approval.poNumber ? ` · PO: ${approval.poNumber}` : ''}
+                  </span>
+                </div>
+                {canSeeCostTier && (
+                  convertedPo?.poNumber || approval.poId ? (
+                    <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#003666' }}>
+                      Supplier PO: <CopyableId value={convertedPo?.poNumber || approval.poId} />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isConvertingPo}
+                      onClick={handleConvertToSupplierPo}
+                      style={{
+                        minHeight: '34px',
+                        padding: '0 12px',
+                        borderRadius: '6px',
+                        border: '1px solid #003666',
+                        background: '#003666',
+                        color: '#ffffff',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {isConvertingPo ? 'Creating PO...' : 'Convert to Supplier PO'}
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+
+            {canSeeCostTier && linkedSupplierRfqs.length > 0 && (
+              <div
+                className="no-print"
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px dashed #cbd5e1',
+                  borderRadius: '8px',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  fontSize: '0.78rem',
+                }}
+              >
+                <div style={{ fontWeight: 800, color: '#003666', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Internal Sourcing RFQs (Admin Only)
+                </div>
+                {linkedSupplierRfqs.map((sq) => (
+                  <div
+                    key={sq.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                      paddingTop: '4px',
+                      borderTop: '1px solid #e2e8f0',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <CopyableId value={sq.id} />
+                      <span style={{ color: '#475569' }}>{sq.supplierName || 'Supplier'}</span>
+                      <StatusBadge status={sq.status || 'awaiting'} />
+                    </div>
+                    {sq.status !== 'published' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPublishForm({ sqId: sq.id, discountPct: 25, commissionPct: 6, notes: '' });
+                          setIsPublishOpen(true);
+                        }}
+                        style={{
+                          minHeight: '30px',
+                          padding: '0 10px',
+                          borderRadius: '5px',
+                          border: '1px solid #dadce0',
+                          background: '#ffffff',
+                          color: '#003666',
+                          fontSize: '0.74rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Publish Client Quote
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
 
@@ -769,6 +993,27 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
 
             {!createdSupplierRfq ? (
               <>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>
+                    Supplier
+                  </label>
+                  <select
+                    value={selectedSupplierId}
+                    onChange={(e) => setSelectedSupplierId(e.target.value)}
+                    style={{ minHeight: '42px', padding: '0 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem', backgroundColor: '#ffffff' }}
+                  >
+                    {suppliersList.length > 0 ? (
+                      suppliersList.map((sup) => (
+                        <option key={sup.id} value={sup.id}>
+                          {sup.name || sup.companyName || sup.id}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="OLlBbQjgrj6tY7GmM2Jo">{record.supplierName || 'Lotusland Limited'}</option>
+                    )}
+                  </select>
+                </div>
+
                 <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '8px 10px', backgroundColor: '#f8fafc', fontSize: '0.80rem' }}>
                   {(record.items || []).map((it) => (
                     <div key={it.itemNumber} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
@@ -831,6 +1076,73 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 </div>
               </div>
             )}
+          </div>
+        </GcpDialogContent>
+      </GcpDialog>
+
+      <GcpDialog open={isPublishOpen} onOpenChange={setIsPublishOpen}>
+        <GcpDialogContent size="sm">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#003666' }}>
+                Publish Client Quote
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '0.80rem', color: '#64748b' }}>
+                From supplier RFQ <CopyableId value={publishForm.sqId} />. Discount &amp; commission remain strictly internal.
+              </p>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>Supplier Discount (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={90}
+                  step="0.5"
+                  value={publishForm.discountPct}
+                  onChange={(e) => setPublishForm((f) => ({ ...f, discountPct: e.target.value }))}
+                  style={{ minHeight: '42px', padding: '0 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem' }}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>Commission (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  value={publishForm.commissionPct}
+                  onChange={(e) => setPublishForm((f) => ({ ...f, commissionPct: e.target.value }))}
+                  style={{ minHeight: '42px', padding: '0 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem' }}
+                />
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>Notes (optional)</label>
+              <textarea
+                rows={2}
+                value={publishForm.notes}
+                onChange={(e) => setPublishForm((f) => ({ ...f, notes: e.target.value }))}
+                style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem', resize: 'vertical' }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setIsPublishOpen(false)}
+                style={{ minHeight: '42px', padding: '0 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isPublishingQuote}
+                onClick={handlePublishClientQuote}
+                style={{ minHeight: '42px', padding: '0 16px', borderRadius: '6px', border: '1px solid #003666', background: '#003666', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+              >
+                {isPublishingQuote ? 'Publishing...' : 'Publish Quote'}
+              </button>
+            </div>
           </div>
         </GcpDialogContent>
       </GcpDialog>

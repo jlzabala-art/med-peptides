@@ -7,6 +7,7 @@
  * broken during gradual schema adoption, while reads consistently normalize
  * `createdAt` / `updatedAt` timestamps and attach `id`.
  */
+import { z } from 'zod';
 import { createZodFirestoreConverter } from '../schemas/firestoreConverters.js';
 import { ProductSchema } from '../schemas/productSchema.zod.js';
 import { PatientSchema } from '../schemas/patientSchema.zod.js';
@@ -16,6 +17,39 @@ import { QuotationSchema } from '../schemas/quotationSchema.zod.js';
 import { ProtocolSchemaZod } from '../schemas/protocolSchema.zod.js';
 import { AnyCustomerSchema } from '../schemas/customerSchema.zod.js';
 
+const SupplierQuotationSchema = z
+  .object({
+    id: z.string().optional(),
+    quotationNumber: z.string().optional(),
+    title: z.string().optional(),
+    sourceQuoteId: z.string().optional(),
+    supplierId: z.string().optional(),
+    supplierName: z.string().optional(),
+    supplierSlug: z.string().optional(),
+    currency: z.string().optional(),
+    status: z.string().optional(),
+    totalQuantityGrams: z.number().optional(),
+    items: z.array(z.record(z.any())).optional(),
+    notes: z.string().optional(),
+  })
+  .passthrough();
+
+const QuotationApprovalSchema = z
+  .object({
+    id: z.string().optional(),
+    quoteId: z.string().optional(),
+    clientSlug: z.string().optional(),
+    status: z.string().optional(),
+    approvedByName: z.string().optional(),
+    approvedByEmail: z.string().optional(),
+    poNumber: z.string().optional(),
+    poId: z.string().optional(),
+    notes: z.string().optional(),
+    grandTotalUSD: z.number().nullable().optional(),
+    approvedAt: z.string().optional(),
+  })
+  .passthrough();
+
 export const productConverter = createZodFirestoreConverter(ProductSchema);
 export const patientConverter = createZodFirestoreConverter(PatientSchema);
 export const prescriptionConverter = createZodFirestoreConverter(PrescriptionSchema);
@@ -23,6 +57,8 @@ export const orderConverter = createZodFirestoreConverter(OrderSchema);
 export const quotationConverter = createZodFirestoreConverter(QuotationSchema);
 export const protocolConverter = createZodFirestoreConverter(ProtocolSchemaZod);
 export const customerConverter = createZodFirestoreConverter(AnyCustomerSchema);
+export const supplierQuotationConverter = createZodFirestoreConverter(SupplierQuotationSchema);
+export const quotationApprovalConverter = createZodFirestoreConverter(QuotationApprovalSchema);
 
 export const converters = {
   productConverter,
@@ -32,6 +68,8 @@ export const converters = {
   quotationConverter,
   protocolConverter,
   customerConverter,
+  supplierQuotationConverter,
+  quotationApprovalConverter,
 };
 
 export default converters;

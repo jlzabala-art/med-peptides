@@ -11,10 +11,6 @@ const ApproveQuoteSchema = z.object({
   grandTotalUSD: z.number().finite().nonnegative().optional(),
 });
 
-const RFQ_ID_BY_QUOTE = {
-  'QT-MAG-20261224': 'rfq-magenta-2026-12-24',
-};
-
 export const GET = withApiHandler(
   async ({ req, db }) => {
     const url = new URL(req.url);
@@ -93,23 +89,42 @@ export const POST = withApiHandler(
 
     await approvalRef.set(record);
 
-    const linkedRfqId = RFQ_ID_BY_QUOTE[quoteId];
-    if (linkedRfqId) {
-      await db
+    // Dynamically find matching agency_rfqs record without hardcoded ID maps
+    let linkedRfqRef = null;
+    const byQuoteNum = await db
+      .collection('agency_rfqs')
+      .where('quotationNumber', '==', quoteId)
+      .limit(1)
+      .get();
+    if (!byQuoteNum.empty) {
+      linkedRfqRef = byQuoteNum.docs[0].ref;
+    } else {
+      const byQuoteId = await db
         .collection('agency_rfqs')
-        .doc(linkedRfqId)
-        .set(
-          {
-            status: 'approved',
-            approvedAt: now,
-            approvedByName,
-            approvedByEmail,
-            poNumber: poNumber || null,
-            approvalNotes: notes || null,
-            updatedAt: now,
-          },
-          { merge: true }
-        );
+        .where('quoteId', '==', quoteId)
+        .limit(1)
+        .get();
+      if (!byQuoteId.empty) {
+        linkedRfqRef = byQuoteId.docs[0].ref;
+      } else {
+        const directSnap = await db.collection('agency_rfqs').doc(quoteId).get();
+        if (directSnap.exists) linkedRfqRef = directSnap.ref;
+      }
+    }
+
+    if (linkedRfqRef) {
+      await linkedRfqRef.set(
+        {
+          status: 'approved',
+          approvedAt: now,
+          approvedByName,
+          approvedByEmail,
+          poNumber: poNumber || null,
+          approvalNotes: notes || null,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
     }
 
     return {

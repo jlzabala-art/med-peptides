@@ -25,7 +25,7 @@ import {
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
-import { customerRepository } from '@/repositories';
+import { customerRepository, documentsRepository } from '@/repositories';
 import {
   MAGENTA_RECIPIENTS,
   buildUnifiedRecords,
@@ -43,6 +43,27 @@ export default function MagentaQuotationClient() {
   const [selectedRecipientIds, setSelectedRecipientIds] = useState(() =>
     MAGENTA_RECIPIENTS.map((r) => r.id)
   );
+  const [docCountsByEntity, setDocCountsByEntity] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    documentsRepository
+      .listDocumentsByEntity({ maxLimit: 100 })
+      .then((docs) => {
+        if (!active || !Array.isArray(docs)) return;
+        const counts = {};
+        docs.forEach((d) => {
+          const eid = d.entityId;
+          if (!eid) return;
+          counts[eid] = (counts[eid] || 0) + 1;
+        });
+        setDocCountsByEntity(counts);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync recipients live from customerRepository (Firestore SSOT with safe fallback)
   useEffect(() => {
@@ -229,18 +250,40 @@ export default function MagentaQuotationClient() {
       key: 'actions',
       header: '',
       label: 'Open',
-      width: '5%',
+      width: '9%',
       align: 'right',
-      render: (_val, row) => (
-        <Link
-          href={`/b2b/quotes/magenta/${encodeURIComponent(row.recordId)}`}
-          onClick={(e) => e.stopPropagation()}
-          title={`Open ${row.recordId}`}
-          style={{ display: 'inline-flex', alignItems: 'center', color: '#003666' }}
-        >
-          <ArrowRight size={15} />
-        </Link>
-      ),
+      render: (_val, row) => {
+        const docCount = docCountsByEntity[row.recordId] || 0;
+        return (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            {docCount > 0 && (
+              <span
+                title={`${docCount} attached document(s)`}
+                style={{
+                  fontSize: '0.70rem',
+                  fontWeight: 700,
+                  color: '#003666',
+                  backgroundColor: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '999px',
+                  padding: '1px 6px',
+                  lineHeight: 1.4,
+                }}
+              >
+                {docCount} PDF
+              </span>
+            )}
+            <Link
+              href={`/b2b/quotes/magenta/${encodeURIComponent(row.recordId)}`}
+              onClick={(e) => e.stopPropagation()}
+              title={`Open ${row.recordId}`}
+              style={{ display: 'inline-flex', alignItems: 'center', color: '#003666' }}
+            >
+              <ArrowRight size={15} />
+            </Link>
+          </div>
+        );
+      },
     },
   ];
 

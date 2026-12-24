@@ -26,11 +26,53 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
-import { invalidateCache } from '../lib/cache';
+import { getCache, setCache, invalidateCache } from '../lib/cache';
 
 /** Invalidates cached supplier records (Golden Rule #2). */
 export function invalidateSupplierCache(supplierId = null) {
   invalidateCache(supplierId ? `supplier_${supplierId}` : 'supplier_');
+}
+
+/**
+ * Lists active suppliers from Firestore (bounded + cached, Golden Rules #1 & #2).
+ * @param {{ limitCount?: number, forceRefresh?: boolean }} opts
+ * @returns {Promise<object[]>}
+ */
+export async function listActiveSuppliers({ limitCount = 50, forceRefresh = false } = {}) {
+  const safeLimit = Math.min(Math.max(Number(limitCount) || 50, 1), 100);
+  const cacheKey = `supplier_list_active_${safeLimit}`;
+  if (!forceRefresh) {
+    const cached = getCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  const snap = await getDocs(query(suppliersCol(), limit(safeLimit)));
+  const rows = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((s) => s.status !== 'inactive' && s.status !== 'archived' && s.status !== 'disabled')
+    .sort((a, b) => String(a.name || a.companyName || '').localeCompare(String(b.name || b.companyName || '')));
+  setCache(cacheKey, rows);
+  return rows;
+}
+
+/**
+ * Updates supplier portal checklist via authenticated admin API route.
+ * @param {string} slug
+ * @param {{ checklist?: object[], activeStageIndex?: number, batchCode?: string, status?: string }} payload
+ */
+export async function updateSupplierPortalChecklist(slug, payload = {}) {
+  if (!slug) throw new Error('Supplier portal slug is required');
+  const res = await fetch(`/api/supplier-portal/${encodeURIComponent(slug)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to update supplier portal checklist');
+  }
+  invalidateSupplierCache(slug);
+  return json;
 }
 
 const suppliersCol  = () => collection(db, 'suppliers');
@@ -283,6 +325,8 @@ export const supplierRepository = {
   getSupplierProfile,
   getSupplierById,
   getSuppliersByIds,
+  listActiveSuppliers,
+  updateSupplierPortalChecklist,
   getProductsBySupplier,
   getOrdersBySupplier,
   getRFQsBySupplier,

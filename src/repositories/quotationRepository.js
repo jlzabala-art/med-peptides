@@ -17,7 +17,11 @@ import {
 import { db } from '../firebase';
 import { validateQuotationWrite } from './quotationWriteGuard';
 import { getCache, setCache, invalidateCache } from '../lib/cache';
-import { quotationConverter } from './converters';
+import {
+  quotationConverter,
+  supplierQuotationConverter,
+  quotationApprovalConverter,
+} from './converters';
 import logger from '../utils/logger';
 
 const COLLECTION = 'quotations';
@@ -36,9 +40,14 @@ export async function getQuotationById(quotationId) {
   return data;
 }
 
-export function invalidateQuotationCache(quotationId) {
-  if (!quotationId) return;
+export function invalidateQuotationCache(quotationId = null) {
+  if (!quotationId) {
+    invalidateCache(`${COLLECTION}/`);
+    invalidateCache('supplier_quotations_');
+    return;
+  }
   invalidateCache(`${COLLECTION}/${quotationId}`);
+  invalidateCache(`supplier_quotations_${quotationId}`);
 }
 
 export async function createQuotation(data) {
@@ -315,6 +324,31 @@ export async function approveQuote(payload) {
   };
 }
 
+export async function listSupplierQuotationsBySourceQuote(sourceQuoteId, maxLimit = 20) {
+  if (!sourceQuoteId) return [];
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 20, 1), 50);
+  const cacheKey = `supplier_quotations_${sourceQuoteId}_${safeLimit}`;
+  const cached = getCache(cacheKey);
+  if (cached) return cached;
+
+  try {
+    const colRef = collection(db, 'supplier_quotations').withConverter(supplierQuotationConverter);
+    const q = query(colRef, where('sourceQuoteId', '==', sourceQuoteId), limit(safeLimit));
+    const snap = await getDocs(q);
+    const rows = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    setCache(cacheKey, rows);
+    return rows;
+  } catch (err) {
+    logger.error('[quotationRepository] listSupplierQuotationsBySourceQuote failed', {
+      sourceQuoteId,
+      error: err.message,
+    });
+    return [];
+  }
+}
+
 export async function requestSupplierQuote(payload) {
   const res = await fetch('/api/quotes/request-supplier', {
     method: 'POST',
@@ -325,7 +359,35 @@ export async function requestSupplierQuote(payload) {
   if (!res.ok) {
     throw new Error(json?.error || json?.message || 'Failed to create supplier RFQ');
   }
-  invalidateQuotationCache();
+  invalidateQuotationCache(payload?.sourceQuoteId || null);
+  return json?.data || json;
+}
+
+export async function publishClientQuoteFromSupplier(payload) {
+  const res = await fetch('/api/quotes/publish-from-supplier', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to publish client quote');
+  }
+  invalidateQuotationCache(payload?.sourceQuoteId || null);
+  return json?.data || json;
+}
+
+export async function convertApprovedQuoteToSupplierPO(payload) {
+  const res = await fetch('/api/quotes/convert-to-po', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to convert quote to supplier PO');
+  }
+  invalidateQuotationCache(payload?.quoteId || null);
   return json?.data || json;
 }
 
@@ -333,6 +395,9 @@ export const quotationRepository = {
   getQuoteApproval,
   approveQuote,
   requestSupplierQuote,
+  publishClientQuoteFromSupplier,
+  convertApprovedQuoteToSupplierPO,
+  listSupplierQuotationsBySourceQuote,
   getQuotationById,
   createQuotation,
   updateQuotation,
@@ -353,6 +418,8 @@ export const quotationRepository = {
   updateSupplierQuotation,
   extendQuotationValidity,
   converter: quotationConverter,
+  supplierQuotationConverter,
+  quotationApprovalConverter,
 };
 
 export default quotationRepository;

@@ -9,6 +9,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import MobileConnectedStepper from '@/components/ui/MobileConnectedStepper';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import { supplierRepository } from '@/repositories';
 import {
   Building2,
   Package,
@@ -99,16 +100,10 @@ export default function SupplierOrderPortalClient({
     try {
       const nextActiveIdx = checklist.findIndex((c) => c.status !== 'completed');
       const resolvedIdx = nextActiveIdx === -1 ? Math.max(0, checklist.length - 1) : nextActiveIdx;
-      const res = await fetch(`/api/supplier-portal/${encodeURIComponent(slug)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          checklist,
-          activeStageIndex: resolvedIdx,
-        }),
+      const data = await supplierRepository.updateSupplierPortalChecklist(slug, {
+        checklist,
+        activeStageIndex: resolvedIdx,
       });
-      if (!res.ok) throw new Error('Save failed');
-      const data = await res.json();
       setActiveOrder(data.activeOrder || activeOrder);
       setSelectedStepIdx(resolvedIdx);
       setEditingStepId(null);
