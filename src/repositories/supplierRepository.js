@@ -321,12 +321,33 @@ export async function createPurchaseOrder(poData = {}) {
 
 // ─── EXPORT OBJECT (para compatibilidad con imports { supplierRepository }) ────
 
+/**
+ * Submits supplier unit prices (and optional PDF/CoA document URL) for an awaiting RFQ.
+ * @param {string} slug
+ * @param {{ sqId: string, shareToken?: string, items: Array<{ lineNumber: number, unitPriceUsd: number }>, notes?: string, documentUrl?: string, documentTitle?: string }} payload
+ */
+export async function submitSupplierQuoteResponse(slug, payload = {}) {
+  if (!slug) throw new Error('Supplier portal slug is required');
+  const res = await fetch(`/api/supplier-portal/${encodeURIComponent(slug)}/rfq-response`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to submit supplier quote response');
+  }
+  invalidateSupplierCache(slug);
+  return json?.data || json;
+}
+
 export const supplierRepository = {
   getSupplierProfile,
   getSupplierById,
   getSuppliersByIds,
   listActiveSuppliers,
   updateSupplierPortalChecklist,
+  submitSupplierQuoteResponse,
   getProductsBySupplier,
   getOrdersBySupplier,
   getRFQsBySupplier,

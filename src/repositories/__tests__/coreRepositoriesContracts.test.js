@@ -40,8 +40,28 @@ describe('Core repositories contract (Golden Rule #2)', () => {
     }
   });
 
-  it('quotationRepository exposes getQuoteApproval and approveQuote helpers', () => {
-    expect(typeof repos.quotationRepository.getQuoteApproval).toBe('function');
-    expect(typeof repos.quotationRepository.approveQuote).toBe('function');
+  it('quotationRepository exposes sourcing cycle helpers and converters', () => {
+    for (const fn of [
+      'getQuoteApproval',
+      'approveQuote',
+      'requestSupplierQuote',
+      'listSupplierQuotationsBySourceQuote',
+      'publishClientQuoteFromSupplier',
+      'convertApprovedQuoteToSupplierPO',
+    ]) {
+      expect(typeof repos.quotationRepository[fn], `Missing quotationRepository.${fn}`).toBe('function');
+    }
+    expect(repos.quotationRepository.supplierQuotationConverter).toBeDefined();
+    expect(repos.quotationRepository.quotationApprovalConverter).toBeDefined();
+  });
+
+  it('supplierRepository exposes portal and active supplier helpers', () => {
+    for (const fn of [
+      'listActiveSuppliers',
+      'updateSupplierPortalChecklist',
+      'submitSupplierQuoteResponse',
+    ]) {
+      expect(typeof repos.supplierRepository[fn], `Missing supplierRepository.${fn}`).toBe('function');
+    }
   });
 });
