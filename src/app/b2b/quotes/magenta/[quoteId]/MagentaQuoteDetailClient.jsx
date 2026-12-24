@@ -5,6 +5,8 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   Box,
+  CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   Printer,
@@ -16,6 +18,10 @@ import CopyableId from '@/components/ui/CopyableId';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatusBadge from '@/components/ui/StatusBadge';
 import EmptyState from '@/components/ui/EmptyState';
+import {
+  GcpDialog,
+  GcpDialogContent,
+} from '@/components/ui/primitives/GcpDialog';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
@@ -27,8 +33,95 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const { canSeeCostTier } = useSurfacePolicy();
   const [showInternalAudit, setShowInternalAudit] = useState(false);
   const [attachedDocs, setAttachedDocs] = useState([]);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [approval, setApproval] = useState(null);
+  const [isApproveOpen, setIsApproveOpen] = useState(false);
+  const [isSubmittingApproval, setIsSubmittingApproval] = useState(false);
+  const [approveForm, setApproveForm] = useState({
+    approvedByName: record?.client?.contactName?.replace(/\s*\([^)]*\)\s*/g, '').trim() || '',
+    approvedByEmail: record?.client?.contactEmail || '',
+    poNumber: '',
+    notes: '',
+    confirmed: false,
+  });
 
   const showAudit = Boolean(canSeeCostTier && showInternalAudit);
+
+  useEffect(() => {
+    if (!record?.recordId) return;
+    let active = true;
+    fetch(`/api/quotes/approve?quoteId=${encodeURIComponent(record.recordId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((payload) => {
+        if (active && payload?.approval) setApproval(payload.approval);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [record?.recordId]);
+
+  const handleDownloadCommercialPdf = async () => {
+    if (!record || isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      const [{ downloadReactPdfBlob }, { AtlasCommercialQuoteDocument }] = await Promise.all([
+        import('@/pdf'),
+        import('@/pdf/AtlasCommercialQuoteDocument'),
+      ]);
+      await downloadReactPdfBlob(
+        <AtlasCommercialQuoteDocument record={record} />,
+        `${record.recordId}-commercial-proposal.pdf`
+      );
+      toast.success('Commercial PDF downloaded');
+    } catch (err) {
+      console.error('Commercial PDF error:', err);
+      toast.error('Could not generate PDF');
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
+  const handleSubmitApproval = async (e) => {
+    e.preventDefault();
+    if (!record || isSubmittingApproval) return;
+    if (!approveForm.approvedByName.trim() || !approveForm.approvedByEmail.trim()) {
+      toast.error('Please enter your name and email');
+      return;
+    }
+    if (!approveForm.confirmed) {
+      toast.error('Please confirm approval of the quotation');
+      return;
+    }
+    setIsSubmittingApproval(true);
+    try {
+      const res = await fetch('/api/quotes/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quoteId: record.recordId,
+          clientSlug: 'magenta',
+          approvedByName: approveForm.approvedByName.trim(),
+          approvedByEmail: approveForm.approvedByEmail.trim(),
+          poNumber: approveForm.poNumber.trim(),
+          notes: approveForm.notes.trim(),
+          grandTotalUSD: Number(record.grandTotalUSD || 0),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || 'Approval failed');
+      const nextApproval = json?.approval || json?.data?.approval;
+      if (nextApproval) setApproval(nextApproval);
+      setIsApproveOpen(false);
+      toast.success(
+        json?.alreadyApproved ? 'This quotation was already approved' : 'Quotation approved — thank you!'
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Could not submit approval');
+    } finally {
+      setIsSubmittingApproval(false);
+    }
+  };
 
   useEffect(() => {
     if (!record?.recordId) return;
@@ -212,13 +305,34 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
             </button>
             <button
               type="button"
+              onClick={handleDownloadCommercialPdf}
+              disabled={isDownloadingPdf}
+              className="puh-btn puh-btn-ghost"
+              title="Download commercial proposal PDF (economic table only)"
+            >
+              <Download size={14} />
+              <span className="puh-btn-label">{isDownloadingPdf ? 'Generating...' : 'PDF'}</span>
+            </button>
+            <button
+              type="button"
               onClick={handlePrint}
-              className="puh-btn"
-              style={{ background: '#2563eb', border: '1px solid #1d4ed8', color: '#ffffff', fontWeight: 600 }}
+              className="puh-btn puh-btn-ghost"
+              title="Print full page"
             >
               <Printer size={14} />
-              <span className="puh-btn-label">Print / Save PDF</span>
+              <span className="puh-btn-label">Print</span>
             </button>
+            {record.recordType === 'active_quote' && !approval && (
+              <button
+                type="button"
+                onClick={() => setIsApproveOpen(true)}
+                className="puh-btn"
+                style={{ background: '#003666', border: '1px solid #003666', color: '#ffffff', fontWeight: 700 }}
+              >
+                <CheckCircle2 size={14} />
+                <span className="puh-btn-label">Approve Offer</span>
+              </button>
+            )}
           </div>
         }
       />
@@ -272,6 +386,31 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 <span>All Quotes &amp; History</span>
               </Link>
             </div>
+
+            {approval && (
+              <div
+                style={{
+                  backgroundColor: '#f0fdf4',
+                  border: '1px solid #86efac',
+                  borderRadius: '8px',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                  color: '#166534',
+                  fontSize: '0.82rem',
+                  fontWeight: 650,
+                }}
+              >
+                <CheckCircle2 size={16} color="#16a34a" />
+                <span>
+                  Approved by {approval.approvedByName} ({approval.approvedByEmail})
+                  {approval.approvedAt ? ` · ${String(approval.approvedAt).slice(0, 10)}` : ''}
+                  {approval.poNumber ? ` · PO: ${approval.poNumber}` : ''}
+                </span>
+              </div>
+            )}
 
             {/* ── Header Metadata Card ── */}
             <div
@@ -481,6 +620,92 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
           </div>
         </AtlasLeftRailLayout>
       </main>
+
+      <GcpDialog open={isApproveOpen} onOpenChange={setIsApproveOpen}>
+        <GcpDialogContent size="md">
+          <form onSubmit={handleSubmitApproval} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.10rem', fontWeight: 800, color: '#003666' }}>
+                Approve Quotation {record.recordId}
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '0.80rem', color: '#64748b' }}>
+                {record.supplierName} · {record.totalQuantityGrams} g · {fmtUsd(record.grandTotalUSD)} USD
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>Full Name *</label>
+              <input
+                type="text"
+                required
+                value={approveForm.approvedByName}
+                onChange={(e) => setApproveForm((f) => ({ ...f, approvedByName: e.target.value }))}
+                style={{ minHeight: '42px', padding: '0 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>Business Email *</label>
+              <input
+                type="email"
+                required
+                value={approveForm.approvedByEmail}
+                onChange={(e) => setApproveForm((f) => ({ ...f, approvedByEmail: e.target.value }))}
+                style={{ minHeight: '42px', padding: '0 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>PO Number (optional)</label>
+              <input
+                type="text"
+                value={approveForm.poNumber}
+                onChange={(e) => setApproveForm((f) => ({ ...f, poNumber: e.target.value }))}
+                placeholder="e.g. PO-2026-1042"
+                style={{ minHeight: '42px', padding: '0 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>Notes (optional)</label>
+              <textarea
+                rows={2}
+                value={approveForm.notes}
+                onChange={(e) => setApproveForm((f) => ({ ...f, notes: e.target.value }))}
+                placeholder="Delivery instructions or comments..."
+                style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem', resize: 'vertical' }}
+              />
+            </div>
+
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '0.80rem', color: '#334155', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={approveForm.confirmed}
+                onChange={(e) => setApproveForm((f) => ({ ...f, confirmed: e.target.checked }))}
+                style={{ marginTop: '2px' }}
+              />
+              <span>I confirm approval of this commercial quotation ({fmtUsd(record.grandTotalUSD)} USD).</span>
+            </label>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setIsApproveOpen(false)}
+                style={{ minHeight: '42px', padding: '0 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingApproval}
+                style={{ minHeight: '42px', padding: '0 16px', borderRadius: '6px', border: '1px solid #003666', background: '#003666', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+              >
+                {isSubmittingApproval ? 'Submitting...' : 'Confirm Approval'}
+              </button>
+            </div>
+          </form>
+        </GcpDialogContent>
+      </GcpDialog>
     </div>
   );
 }
