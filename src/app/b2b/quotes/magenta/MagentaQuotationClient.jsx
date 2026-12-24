@@ -8,59 +8,261 @@ import {
   Printer,
   CheckCircle2,
   ExternalLink,
+  Search,
+  History,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 import CopyableId from '@/components/ui/CopyableId';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatusBadge from '@/components/ui/StatusBadge';
+import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
+import { Tabs } from '@/components/ui/Tabs';
+import EmptyState from '@/components/ui/EmptyState';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 import { documentsRepository } from '@/repositories';
 import {
+  LOTUSLAND_INVOICES_REGISTRY,
   MAGENTA_OFFICIAL_QUOTATION_202611,
   MAGENTA_OFFICIAL_QUOTATION_20261127,
   MAGENTA_OFFICIAL_QUOTATION_20261224,
 } from '@/services/lotuslandProcurementService';
 
-// Ordered most recent → oldest
-const ALL_QUOTES = [
-  MAGENTA_OFFICIAL_QUOTATION_20261224,
-  MAGENTA_OFFICIAL_QUOTATION_20261127,
-  MAGENTA_OFFICIAL_QUOTATION_202611,
-].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+const TODAY_ISO = '2026-12-24';
 
-const QUOTES_BY_ID = Object.fromEntries(ALL_QUOTES.map((q) => [q.quoteId, q]));
+function normalizeProductKey(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\bbulk api\b/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function buildUnifiedRecords() {
+  const official = [
+    MAGENTA_OFFICIAL_QUOTATION_20261224,
+    MAGENTA_OFFICIAL_QUOTATION_20261127,
+    MAGENTA_OFFICIAL_QUOTATION_202611,
+  ].map((q) => {
+    const expired = Boolean(q.validUntil && q.validUntil < TODAY_ISO);
+    return {
+      recordId: q.quoteId,
+      recordType: expired ? 'historical_quote' : 'active_quote',
+      typeLabel: expired ? 'Historical Quote' : 'Active Quote',
+      status: expired ? 'archived' : 'active',
+      statusLabel: expired ? 'Historical' : 'Active Quote',
+      date: q.date,
+      validUntil: q.validUntil,
+      supplierName: q.supplier?.companyName || 'Lotusland Limited',
+      client: q.client,
+      commercialTerms: q.commercialTerms,
+      currency: q.totals?.currency || 'USD',
+      totalQuantityGrams: Number(q.totals?.totalQuantityGrams || 0),
+      grandTotalUSD: Number(q.totals?.grandTotalUSD || 0),
+      lotuslandNetCostUSD: Number(q.totals?.lotuslandNetCostUSD || 0),
+      mediluxeGrossMarginUSD: Number(q.totals?.mediluxeGrossMarginUSD || 0),
+      isOfficialQuote: true,
+      items: (q.items || []).map((it, idx) => ({
+        itemNumber: it.itemNumber || idx + 1,
+        apiName: it.apiName,
+        datasheetHref: it.datasheetHref || null,
+        casNumber: it.casNumber || 'Available on CoA',
+        therapeuticClass: it.therapeuticClass || 'Bulk API',
+        grade: it.grade || 'Compounding Reference Grade',
+        quantityGrams: Number(it.quantityGrams || 0),
+        lotuslandUnitCostUSD: Number(it.lotuslandUnitCostUSD || 0),
+        unitPriceUSD: Number(it.unitPriceUSD || 0),
+        lineTotalUSD: Number(it.lineTotalUSD || 0),
+      })),
+    };
+  });
+
+  const invoices = (LOTUSLAND_INVOICES_REGISTRY || []).map((inv) => {
+    const rate = Number(inv.rateToUSD || 1);
+    const items = (inv.items || []).map((it, idx) => {
+      const qty = Number(it.quantityGrams || it.quantity || 0);
+      const unitUsd = Number((Number(it.unitPrice || 0) * rate).toFixed(2));
+      const lineUsd = Number((Number(it.lineTotal || unitUsd * qty) * rate).toFixed(2));
+      return {
+        itemNumber: idx + 1,
+        apiName: it.name || it.apiName || 'API Principle',
+        datasheetHref: null,
+        casNumber: it.casNumber || 'On Invoice / CoA',
+        therapeuticClass: it.category === 'api_raw_materials' ? 'Bulk API Raw Material' : (it.category || 'Bulk API'),
+        grade: inv.currency && inv.currency !== 'USD' ? `Converted from ${inv.currency}` : 'Verified Supply Invoice',
+        quantityGrams: qty,
+        lotuslandUnitCostUSD: unitUsd,
+        unitPriceUSD: unitUsd,
+        lineTotalUSD: lineUsd,
+      };
+    });
+    const totalGrams = Number(
+      items.reduce((acc, it) => acc + (Number(it.quantityGrams) || 0), 0).toFixed(2)
+    );
+    return {
+      recordId: inv.invoiceNumber,
+      recordType: 'purchased_invoice',
+      typeLabel: 'Purchased',
+      status: 'completed',
+      statusLabel: 'Purchased',
+      date: inv.date,
+      validUntil: null,
+      supplierName: 'Lotusland Limited',
+      client: {
+        companyName: inv.buyer || 'Magenta Pharma Medicine Trading LLC',
+        trn: '100574948400003',
+        paymentTerms: 'Completed Allocation',
+      },
+      commercialTerms: {
+        incoterm: inv.notes || 'Historical Lotusland Allocation',
+      },
+      currency: 'USD',
+      totalQuantityGrams: totalGrams,
+      grandTotalUSD: Number(inv.grandTotalUSD || inv.grandTotal || 0),
+      lotuslandNetCostUSD: Number(inv.grandTotalUSD || inv.grandTotal || 0),
+      mediluxeGrossMarginUSD: 0,
+      isOfficialQuote: false,
+      items,
+    };
+  });
+
+  return [...official, ...invoices].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+function buildProductPriceHistory(records) {
+  const map = new Map();
+  for (const rec of records) {
+    for (const it of rec.items) {
+      const key = normalizeProductKey(it.apiName);
+      if (!key) continue;
+      if (!map.has(key)) {
+        map.set(key, {
+          productKey: key,
+          productName: it.apiName,
+          datasheetHref: it.datasheetHref || null,
+          entries: [],
+        });
+      }
+      const bucket = map.get(key);
+      if (!bucket.datasheetHref && it.datasheetHref) {
+        bucket.datasheetHref = it.datasheetHref;
+      }
+      bucket.entries.push({
+        ref: rec.recordId,
+        date: rec.date,
+        typeLabel: rec.typeLabel,
+        status: rec.status,
+        quantityGrams: it.quantityGrams,
+        unitPriceUSD: it.unitPriceUSD,
+        lineTotalUSD: it.lineTotalUSD,
+      });
+    }
+  }
+
+  return [...map.values()]
+    .map((p) => {
+      const sorted = [...p.entries].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const prices = sorted.map((e) => e.unitPriceUSD).filter((n) => Number.isFinite(n) && n > 0);
+      const latest = sorted[0];
+      const minPrice = prices.length ? Math.min(...prices) : 0;
+      const maxPrice = prices.length ? Math.max(...prices) : 0;
+      return {
+        ...p,
+        entries: sorted,
+        lastDate: latest?.date || '—',
+        lastRef: latest?.ref || '—',
+        lastTypeLabel: latest?.typeLabel || '—',
+        lastStatus: latest?.status || 'archived',
+        lastQty: latest?.quantityGrams || 0,
+        lastUnitPriceUSD: latest?.unitPriceUSD || 0,
+        minPriceUSD: minPrice,
+        maxPriceUSD: maxPrice,
+        occurrences: sorted.length,
+      };
+    })
+    .sort((a, b) => String(b.lastDate).localeCompare(String(a.lastDate)));
+}
+
+const fmtUsd = (val) =>
+  `$${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function MagentaQuotationClient() {
   const { canSeeCostTier } = useSurfacePolicy();
-  const [selectedQuoteId, setSelectedQuoteId] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const q = new URLSearchParams(window.location.search).get('quote');
-      if (q && QUOTES_BY_ID[q]) return q;
-    }
-    return ALL_QUOTES[0].quoteId;
-  });
+  const allRecords = useMemo(() => buildUnifiedRecords(), []);
+  const allProductHistory = useMemo(() => buildProductPriceHistory(allRecords), [allRecords]);
+
+  const [activeTab, setActiveTab] = useState('records');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all'); // all | active_quote | historical_quote | purchased_invoice
+  const [periodFilter, setPeriodFilter] = useState('all'); // all | 90d | 2026 | 2025
   const [showInternalAudit, setShowInternalAudit] = useState(false);
   const [attachedDocs, setAttachedDocs] = useState([]);
 
-  const showAudit = Boolean(canSeeCostTier && showInternalAudit);
-  const quote = QUOTES_BY_ID[selectedQuoteId] || ALL_QUOTES[0];
+  const [selectedRecordId, setSelectedRecordId] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('quote');
+      if (q && allRecords.some((r) => r.recordId === q)) return q;
+    }
+    return allRecords[0]?.recordId || 'QT-MAG-20261224';
+  });
 
-  const handleSelectQuote = (quoteId) => {
-    setSelectedQuoteId(quoteId);
+  const showAudit = Boolean(canSeeCostTier && showInternalAudit);
+
+  const handleSelectRecord = (recordId) => {
+    setSelectedRecordId(recordId);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
-      url.searchParams.set('quote', quoteId);
+      url.searchParams.set('quote', recordId);
       window.history.replaceState({}, '', url.toString());
     }
   };
 
-  // Load any attached PDFs/CoAs for the selected quote via documentsRepository
+  const resetFilters = () => {
+    setSearchQuery('');
+    setTypeFilter('all');
+    setPeriodFilter('all');
+  };
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allRecords.filter((rec) => {
+      if (typeFilter !== 'all' && rec.recordType !== typeFilter) return false;
+      if (periodFilter === '90d' && rec.date < '2026-09-25') return false;
+      if (periodFilter === '2026' && !rec.date.startsWith('2026')) return false;
+      if (periodFilter === '2025' && !rec.date.startsWith('2025')) return false;
+      if (!q) return true;
+      const inHeader =
+        rec.recordId.toLowerCase().includes(q) ||
+        rec.supplierName.toLowerCase().includes(q) ||
+        rec.typeLabel.toLowerCase().includes(q);
+      const inItems = rec.items.some((it) => it.apiName.toLowerCase().includes(q));
+      return inHeader || inItems;
+    });
+  }, [allRecords, searchQuery, typeFilter, periodFilter]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allProductHistory;
+    return allProductHistory.filter(
+      (p) =>
+        p.productName.toLowerCase().includes(q) ||
+        p.entries.some((e) => e.ref.toLowerCase().includes(q))
+    );
+  }, [allProductHistory, searchQuery]);
+
+  const selectedRecord = useMemo(
+    () => allRecords.find((r) => r.recordId === selectedRecordId) || filteredRecords[0] || allRecords[0],
+    [allRecords, selectedRecordId, filteredRecords]
+  );
+
+  // Load any attached PDFs/CoAs for the selected record via documentsRepository
   useEffect(() => {
+    if (!selectedRecord?.recordId) return;
     let active = true;
     documentsRepository
-      .listDocumentsByEntity({ entityId: quote.quoteId, maxLimit: 20 })
+      .listDocumentsByEntity({ entityId: selectedRecord.recordId, maxLimit: 20 })
       .then((docs) => {
         if (active) setAttachedDocs(Array.isArray(docs) ? docs : []);
       })
@@ -70,41 +272,51 @@ export default function MagentaQuotationClient() {
     return () => {
       active = false;
     };
-  }, [quote.quoteId]);
+  }, [selectedRecord?.recordId]);
 
-  const handlePrint = () => {
-    if (typeof window !== 'undefined') {
-      window.print();
+  const kpis = useMemo(() => {
+    const totalValue = filteredRecords.reduce((acc, r) => acc + r.grandTotalUSD, 0);
+    const totalMass = filteredRecords.reduce((acc, r) => acc + r.totalQuantityGrams, 0);
+    const uniqueProds = new Set();
+    for (const r of filteredRecords) {
+      for (const it of r.items) uniqueProds.add(normalizeProductKey(it.apiName));
     }
-  };
+    return {
+      count: filteredRecords.length,
+      totalValue,
+      totalMass: Number(totalMass.toFixed(1)),
+      uniqueProducts: activeTab === 'history' ? filteredProducts.length : uniqueProds.size,
+    };
+  }, [filteredRecords, filteredProducts, activeTab]);
 
-  const overviewRows = useMemo(
-    () =>
-      ALL_QUOTES.map((q) => {
-        const isExpired = q.validUntil && q.validUntil < new Date().toISOString().slice(0, 10);
-        return {
-          quoteId: q.quoteId,
-          date: q.date,
-          validUntil: q.validUntil,
-          supplierName: q.supplier?.companyName || 'Lotusland Limited',
-          itemCount: q.items?.length || 0,
-          totalGrams: q.totals?.totalQuantityGrams || 0,
-          grandTotalUSD: q.totals?.grandTotalUSD || 0,
-          status: isExpired ? 'archived' : 'active',
-          statusLabel: isExpired ? 'Historical' : 'Active Quote',
-        };
-      }),
-    []
-  );
+  const hasActiveFilters = Boolean(searchQuery.trim() || typeFilter !== 'all' || periodFilter !== 'all');
+
+  const activeFilterChips = [];
+  if (typeFilter !== 'all') {
+    activeFilterChips.push({
+      key: 'type',
+      label: 'Type',
+      value: typeFilter.replace('_', ' '),
+      onRemove: () => setTypeFilter('all'),
+    });
+  }
+  if (periodFilter !== 'all') {
+    activeFilterChips.push({
+      key: 'period',
+      label: 'Period',
+      value: periodFilter === '90d' ? 'Last 90 days' : periodFilter,
+      onRemove: () => setPeriodFilter('all'),
+    });
+  }
 
   const overviewColumns = [
     {
-      key: 'quoteId',
-      header: 'Quotation Ref',
-      label: 'Quotation Ref',
-      width: '22%',
+      key: 'recordId',
+      header: 'Reference',
+      label: 'Reference',
+      width: '21%',
       render: (val) => {
-        const active = val === selectedQuoteId;
+        const active = val === selectedRecord?.recordId;
         return (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {active && <CheckCircle2 size={14} color="#003666" />}
@@ -119,14 +331,21 @@ export default function MagentaQuotationClient() {
       key: 'date',
       header: 'Date',
       label: 'Date',
-      width: '13%',
+      width: '12%',
       render: (val) => <span style={{ color: '#0f172a', fontWeight: 600 }}>{val}</span>,
+    },
+    {
+      key: 'typeLabel',
+      header: 'Type',
+      label: 'Type',
+      width: '14%',
+      render: (val, row) => <StatusBadge status={row.status} label={val} />,
     },
     {
       key: 'supplierName',
       header: 'Supplier',
       label: 'Supplier',
-      width: '18%',
+      width: '16%',
       render: (val) => <span style={{ color: '#334155', fontWeight: 650 }}>{val}</span>,
     },
     {
@@ -135,13 +354,13 @@ export default function MagentaQuotationClient() {
       label: 'Items',
       width: '8%',
       align: 'right',
-      render: (val) => <span style={{ fontWeight: 650, color: '#334155' }}>{val}</span>,
+      render: (_val, row) => <span style={{ fontWeight: 650, color: '#334155' }}>{row.items.length}</span>,
     },
     {
-      key: 'totalGrams',
+      key: 'totalQuantityGrams',
       header: 'Mass (g)',
       label: 'Mass (g)',
-      width: '10%',
+      width: '11%',
       align: 'right',
       render: (val) => <span style={{ fontWeight: 700, color: '#0f172a' }}>{val} g</span>,
     },
@@ -149,21 +368,9 @@ export default function MagentaQuotationClient() {
       key: 'grandTotalUSD',
       header: 'Total (USD)',
       label: 'Total (USD)',
-      width: '15%',
+      width: '18%',
       align: 'right',
-      render: (val) => (
-        <span style={{ fontWeight: 800, color: '#003666' }}>
-          ${val.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      label: 'Status',
-      width: '14%',
-      align: 'right',
-      render: (val, row) => <StatusBadge status={val} label={row.statusLabel} />,
+      render: (val) => <span style={{ fontWeight: 800, color: '#003666' }}>{fmtUsd(val)}</span>,
     },
   ];
 
@@ -174,23 +381,17 @@ export default function MagentaQuotationClient() {
       label: '#',
       width: '5%',
       align: 'center',
-      render: (val) => (
-        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#64748b' }}>
-          {val}
-        </span>
-      ),
+      render: (val) => <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#64748b' }}>{val}</span>,
     },
     {
       key: 'apiName',
       header: 'API Active Principle & CAS',
       label: 'API Active Principle & CAS',
-      width: showAudit ? '28%' : '34%',
+      width: showAudit ? '28%' : '35%',
       render: (_val, row) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>
-              {row.apiName}
-            </span>
+            <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
             {row.datasheetHref && (
               <Link
                 href={row.datasheetHref}
@@ -210,70 +411,49 @@ export default function MagentaQuotationClient() {
                   textDecoration: 'none',
                   whiteSpace: 'nowrap',
                 }}
-                title={`Open shareable technical datasheet for ${row.apiName}`}
               >
                 <FileText size={11} />
                 <span>Technical Datasheet</span>
               </Link>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.70rem', color: '#64748b' }}>
-            <span>CAS: {row.casNumber}</span>
-            <span>·</span>
-            <span>{row.grade}</span>
+          <div style={{ fontSize: '0.70rem', color: '#64748b' }}>
+            CAS: {row.casNumber} · {row.grade}
           </div>
         </div>
       ),
     },
     {
       key: 'therapeuticClass',
-      header: 'Therapeutic Class',
-      label: 'Therapeutic Class',
-      width: '20%',
+      header: 'Category',
+      label: 'Category',
+      width: '19%',
       render: (val) => (
-        <span style={{
-          fontSize: '0.72rem',
-          fontWeight: 650,
-          backgroundColor: '#eff6ff',
-          color: '#1e40af',
-          padding: '2px 8px',
-          borderRadius: '4px',
-          display: 'inline-block',
-        }}>
+        <span style={{ fontSize: '0.72rem', fontWeight: 650, backgroundColor: '#eff6ff', color: '#1e40af', padding: '2px 8px', borderRadius: '4px', display: 'inline-block' }}>
           {val}
         </span>
       ),
     },
     {
       key: 'quantityGrams',
-      header: 'Quantity',
-      label: 'Quantity',
-      width: '11%',
+      header: 'Qty (g)',
+      label: 'Qty (g)',
+      width: '10%',
       align: 'right',
-      render: (val) => (
-        <div style={{ textAlign: 'right' }}>
-          <span style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.90rem' }}>
-            {val} g
-          </span>
-        </div>
-      ),
+      render: (val) => <span style={{ fontWeight: 800, color: '#0f172a' }}>{val} g</span>,
     },
     ...(showAudit
       ? [
           {
             key: 'lotuslandUnitCostUSD',
-            header: 'Net Cost / g (-25%)',
-            label: 'Net Cost / g (-25%)',
+            header: 'Net Cost / g',
+            label: 'Net Cost / g',
             width: '12%',
             align: 'right',
             render: (val) => (
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontWeight: 700, color: '#0284c7', fontSize: '0.84rem' }}>
-                  ${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                </span>
-                <div style={{ fontSize: '0.64rem', color: '#64748b' }}>
-                  Admin Cost
-                </div>
+                <span style={{ fontWeight: 700, color: '#0284c7', fontSize: '0.84rem' }}>{fmtUsd(val)}</span>
+                <div style={{ fontSize: '0.64rem', color: '#64748b' }}>Admin Only</div>
               </div>
             ),
           },
@@ -285,32 +465,97 @@ export default function MagentaQuotationClient() {
       label: 'Unit Price (USD / g)',
       width: showAudit ? '12%' : '15%',
       align: 'right',
-      render: (val) => (
-        <div style={{ textAlign: 'right' }}>
-          <span style={{ fontWeight: 800, color: '#166534', fontSize: '0.92rem' }}>
-            ${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-          </span>
-        </div>
-      ),
+      render: (val) => <span style={{ fontWeight: 800, color: '#166534' }}>{fmtUsd(val)}</span>,
     },
     {
       key: 'lineTotalUSD',
       header: 'Line Total (USD)',
       label: 'Line Total (USD)',
-      width: '15%',
+      width: '16%',
       align: 'right',
-      render: (val) => (
-        <div style={{ textAlign: 'right' }}>
-          <span style={{ fontWeight: 850, color: '#003666', fontSize: '0.94rem' }}>
-            ${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-          </span>
-        </div>
-      ),
+      render: (val) => <span style={{ fontWeight: 850, color: '#003666' }}>{fmtUsd(val)}</span>,
     },
   ];
 
-  const isSelectedExpired =
-    quote.validUntil && quote.validUntil < new Date().toISOString().slice(0, 10);
+  const productHistoryColumns = [
+    {
+      key: 'productName',
+      header: 'Product (Purchased / Quoted to Magenta)',
+      label: 'Product',
+      width: '30%',
+      render: (val, row) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: 800, color: '#003666' }}>{val}</span>
+          {row.datasheetHref && (
+            <Link
+              href={row.datasheetHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textDecoration: 'none' }}
+            >
+              Datasheet ↗
+            </Link>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'lastDate',
+      header: 'Last Date',
+      label: 'Last Date',
+      width: '12%',
+      render: (val) => <span style={{ fontWeight: 600, color: '#0f172a' }}>{val}</span>,
+    },
+    {
+      key: 'lastRef',
+      header: 'Last Ref',
+      label: 'Last Ref',
+      width: '17%',
+      render: (val) => <CopyableId value={val} />,
+    },
+    {
+      key: 'lastQty',
+      header: 'Last Qty',
+      label: 'Last Qty',
+      width: '9%',
+      align: 'right',
+      render: (val) => <span style={{ fontWeight: 650 }}>{val} g</span>,
+    },
+    {
+      key: 'lastUnitPriceUSD',
+      header: 'Last Price / g',
+      label: 'Last Price / g',
+      width: '13%',
+      align: 'right',
+      render: (val) => <span style={{ fontWeight: 800, color: '#166534' }}>{fmtUsd(val)}</span>,
+    },
+    {
+      key: 'range',
+      header: 'Min – Max (USD/g)',
+      label: 'Min – Max',
+      width: '13%',
+      align: 'right',
+      render: (_val, row) => (
+        <span style={{ fontSize: '0.78rem', color: '#475569' }}>
+          {row.minPriceUSD === row.maxPriceUSD
+            ? fmtUsd(row.minPriceUSD)
+            : `${fmtUsd(row.minPriceUSD)} – ${fmtUsd(row.maxPriceUSD)}`}
+        </span>
+      ),
+    },
+    {
+      key: 'occurrences',
+      header: 'Records',
+      label: 'Records',
+      width: '6%',
+      align: 'right',
+      render: (val) => <span style={{ fontWeight: 700, color: '#003666' }}>{val}</span>,
+    },
+  ];
+
+  const handlePrint = () => {
+    if (typeof window !== 'undefined') window.print();
+  };
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
@@ -322,7 +567,7 @@ export default function MagentaQuotationClient() {
         breadcrumb={[
           { label: 'B2B Quotations', href: '/lotusland' },
           { label: 'Lotusland Limited' },
-          { label: quote.quoteId },
+          { label: 'Magenta' },
         ]}
         extraActions={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -331,23 +576,16 @@ export default function MagentaQuotationClient() {
                 type="button"
                 onClick={() => setShowInternalAudit(!showInternalAudit)}
                 className="puh-btn puh-btn-ghost"
-                title="Admin only: toggle internal supplier discount & commission audit"
+                title="Admin only: toggle internal cost & commission audit"
               >
-                <span className="puh-btn-label">
-                  {showAudit ? 'Admin Audit (ON)' : 'Client View'}
-                </span>
+                <span className="puh-btn-label">{showAudit ? 'Admin Audit (ON)' : 'Client View'}</span>
               </button>
             )}
             <button
               type="button"
               onClick={handlePrint}
               className="puh-btn"
-              style={{
-                background: '#2563eb',
-                border: '1px solid #1d4ed8',
-                color: '#ffffff',
-                fontWeight: 600,
-              }}
+              style={{ background: '#2563eb', border: '1px solid #1d4ed8', color: '#ffffff', fontWeight: 600 }}
             >
               <Printer size={14} />
               <span className="puh-btn-label">Print / Save PDF</span>
@@ -359,349 +597,305 @@ export default function MagentaQuotationClient() {
       <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '5.5rem' }}>
         <AtlasLeftRailLayout
           title="Lotusland Limited"
-          status={isSelectedExpired ? 'archived' : 'active'}
+          status="active"
           statusLabel="USD"
-          entityId={quote.quoteId}
-          storageKey="atlas_rail_magenta_quotes_v2"
-          propertiesTitle="Quotation Summary"
+          entityId={selectedRecord?.recordId || 'QT-MAG-20261224'}
+          storageKey="atlas_rail_magenta_quotes_v3"
+          propertiesTitle="Client Portal Summary"
           properties={[
             { label: 'Supplier', value: 'Lotusland Limited' },
             { label: 'Client', value: 'Magenta Pharma' },
-            { label: 'Selected Ref', value: quote.quoteId, copyable: true },
-            { label: 'Quotes Shown', value: String(ALL_QUOTES.length) },
+            { label: 'Total Records', value: String(allRecords.length) },
+            { label: 'Unique Products', value: String(allProductHistory.length) },
+            { label: 'Selected Ref', value: selectedRecord?.recordId || '—', copyable: true },
             { label: 'Currency', value: 'USD' },
-            {
-              label: 'Selected Total',
-              value: `$${quote.totals.grandTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-            },
           ]}
-          primaryAction={{
-            label: 'Print / Save PDF',
-            icon: Printer,
-            onClick: handlePrint,
-          }}
+          primaryAction={{ label: 'Print / Save PDF', icon: Printer, onClick: handlePrint }}
           links={[{ label: 'Lotusland Audit Ledger', href: '/lotusland' }]}
-          mobileTriggerLabel="Supplier & Quote Info"
+          mobileTriggerLabel="Supplier & Summary"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             <Breadcrumb
               items={[
                 { label: 'B2B Procurement', href: '/lotusland' },
                 { label: 'Lotusland Limited', href: '/lotusland' },
-                { label: 'Magenta Quotations' },
+                { label: 'Magenta Quotations & History' },
               ]}
             />
 
-            {/* ── 1. Master Table: All Quotations (Newest → Oldest) ── */}
-            <div
-              className="no-print"
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
-                overflow: 'hidden',
-              }}
-            >
-              <div
-                style={{
-                  padding: '12px 16px',
-                  borderBottom: '1px solid #e2e8f0',
-                  backgroundColor: '#f8fafc',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <FileText size={16} color="#003666" />
-                  <span style={{ fontWeight: 800, fontSize: '0.86rem', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Official Quotations — Ordered Newest First ({ALL_QUOTES.length})
-                  </span>
-                </div>
-                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  Click a row to view full line items
-                </span>
-              </div>
-
-              <DataTable
-                data={overviewRows}
-                columns={overviewColumns}
-                keyField="quoteId"
-                onRowClick={(row) => handleSelectQuote(row.quoteId)}
-                emptyMessage="No quotations available."
-              />
-            </div>
-
-            {/* ── 2. Selected Quotation Header ── */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                padding: '1.25rem 1.5rem',
-                boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                    <StatusBadge
-                      status={isSelectedExpired ? 'archived' : 'active'}
-                      label={isSelectedExpired ? 'Historical Reference' : 'Active Official Quote'}
-                    />
-                    <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                      Reference: <CopyableId value={quote.quoteId} />
-                    </span>
-                  </div>
-                  <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#003666' }}>
-                    {quote.supplier?.companyName || 'Lotusland Limited'} · Official Quotation for Magenta
-                  </h1>
-                  <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
-                    Bulk API supply quotation for {quote.client.companyName}.
-                  </p>
-                </div>
-
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.70rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
-                    Quotation Date
-                  </div>
-                  <div style={{ fontSize: '0.90rem', fontWeight: 750, color: '#0f172a' }}>
-                    {quote.date}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: isSelectedExpired ? '#64748b' : '#d97706', fontWeight: 650, marginTop: '2px' }}>
-                    Valid until: {quote.validUntil}
-                  </div>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                  gap: '1rem',
-                  marginTop: '1rem',
-                  paddingTop: '1rem',
-                  borderTop: '1px solid #e2e8f0',
-                }}
-              >
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '4px' }}>
-                    Supplier
-                  </div>
-                  <div style={{ fontWeight: 750, color: '#0f172a', fontSize: '0.84rem' }}>
-                    {quote.supplier?.companyName || 'Lotusland Limited'}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
-                    {quote.commercialTerms?.incoterm || 'CIP Dubai / Express Cold-Chain Air Courier'}
-                  </div>
-                </div>
-
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '4px' }}>
-                    Billed To (Client)
-                  </div>
-                  <div style={{ fontWeight: 750, color: '#0f172a', fontSize: '0.84rem' }}>
-                    {quote.client.companyName}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
-                    {quote.client.contactName ? `Attn: ${quote.client.contactName} · ` : ''}TRN: {quote.client.trn}
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: '#166534', marginTop: '2px' }}>
-                    Terms: {quote.client.paymentTerms}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ── 3. Clean Client-Facing KPIs (Zero Discount/Commission Exposure) ── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px', boxShadow: '0 1px 2px rgba(60,64,67,0.06)' }}>
+            {/* ── 4 Dynamic KPIs (Golden Rule #22) ── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
                 <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                  Total Quotation (USD)
+                  Matching Quotes / Orders
                 </span>
                 <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#003666', marginTop: '3px' }}>
-                  ${quote.totals.grandTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  {kpis.count}
                 </div>
-                <div style={{ fontSize: '0.70rem', color: '#16a34a', fontWeight: 650, marginTop: '2px' }}>
-                  Supplier: {quote.supplier?.companyName || 'Lotusland Limited'}
+                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                  {hasActiveFilters ? 'Matching active filters' : 'Entire Magenta history'}
                 </div>
               </div>
-
-              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px', boxShadow: '0 1px 2px rgba(60,64,67,0.06)' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
                 <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                  Total Quantity
+                  Total Value (USD)
                 </span>
                 <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
-                  {quote.totals.totalQuantityGrams} g
+                  {fmtUsd(kpis.totalValue)}
                 </div>
-                <div style={{ fontSize: '0.70rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 650, marginTop: '2px' }}>
+                  Supplier: Lotusland Limited
+                </div>
+              </div>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Total Mass (g)
+                </span>
+                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
+                  {kpis.totalMass} g
+                </div>
+                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
                   Net API Mass
                 </div>
               </div>
-
-              {showAudit ? (
-                <>
-                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px', boxShadow: '0 1px 2px rgba(60,64,67,0.06)' }}>
-                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Net Cost (-25%)
-                    </span>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0284c7', marginTop: '3px' }}>
-                      ${quote.totals.lotuslandNetCostUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </div>
-                    <div style={{ fontSize: '0.70rem', color: '#64748b', marginTop: '2px' }}>
-                      Admin Only · Internal Cost Basis
-                    </div>
-                  </div>
-                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px', boxShadow: '0 1px 2px rgba(60,64,67,0.06)' }}>
-                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Commission (+6%)
-                    </span>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#16a34a', marginTop: '3px' }}>
-                      +${quote.totals.mediluxeGrossMarginUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                    </div>
-                    <div style={{ fontSize: '0.70rem', color: '#16a34a', fontWeight: 700, marginTop: '2px' }}>
-                      Admin Only · Mediluxe Margin
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px', boxShadow: '0 1px 2px rgba(60,64,67,0.06)' }}>
-                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Active Line Items
-                    </span>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
-                      {quote.items.length}
-                    </div>
-                    <div style={{ fontSize: '0.70rem', color: '#64748b', marginTop: '2px' }}>
-                      Bulk API Principles
-                    </div>
-                  </div>
-                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px', boxShadow: '0 1px 2px rgba(60,64,67,0.06)' }}>
-                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Validity
-                    </span>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: isSelectedExpired ? '#64748b' : '#16a34a', marginTop: '3px' }}>
-                      {quote.validUntil}
-                    </div>
-                    <div style={{ fontSize: '0.70rem', color: '#64748b', marginTop: '2px' }}>
-                      {quote.commercialTerms?.incoterm || 'Express Cold-Chain'}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* ── 4. Line Items Table ── */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '8px',
-                border: '1px solid #dadce0',
-                boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
-                overflow: 'hidden',
-              }}
-            >
-              <div
-                style={{
-                  padding: '12px 16px',
-                  borderBottom: '1px solid #e2e8f0',
-                  backgroundColor: '#f8fafc',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '8px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Box size={16} color="#003666" />
-                  <span style={{ fontWeight: 800, fontSize: '0.86rem', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Quotation Line Items ({quote.items.length} Active Principles)
-                  </span>
-                </div>
-                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                  Air courier cold-chain delivery: 5–7 business days
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Unique Products
                 </span>
-              </div>
-
-              <DataTable
-                data={quote.items}
-                columns={lineColumns}
-                keyField="itemNumber"
-                emptyMessage="No items in this quotation."
-              />
-
-              <div
-                style={{
-                  padding: '14px 18px',
-                  backgroundColor: '#f8fafc',
-                  borderTop: '2px solid #cbd5e1',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '12px',
-                }}
-              >
-                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                  All {quote.items.length} APIs supplied with batch Certificate of Analysis (HPLC &amp; MS identity).
+                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#003666', marginTop: '3px' }}>
+                  {kpis.uniqueProducts}
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                    Grand Total (USD):
-                  </span>
-                  <div style={{ fontSize: '1.30rem', fontWeight: 850, color: '#003666' }}>
-                    ${quote.totals.grandTotalUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })} USD
-                  </div>
+                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                  Quoted or purchased by Magenta
                 </div>
               </div>
             </div>
 
-            {/* ── 5. Attached Documents (from documentsRepository) ── */}
-            {attachedDocs.length > 0 && (
-              <div
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '8px',
-                  border: '1px solid #dadce0',
-                  padding: '12px 16px',
-                  boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
-                }}
-              >
-                <div style={{ fontSize: '0.76rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '8px' }}>
-                  Attached Documents ({attachedDocs.length})
+            {/* ── Global Search Bar First (Golden Rule #7) ── */}
+            <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <GlobalSearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Search Magenta's historical prices, products (e.g. Cartalax, BPC-157, Tirzepatide) or invoice ref..."
+                resultCount={activeTab === 'history' ? filteredProducts.length : filteredRecords.length}
+                namespace="magenta-quotes-history"
+                size="lg"
+                filters={activeFilterChips}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                {[
+                  { id: 'all', label: 'All Records' },
+                  { id: 'active_quote', label: 'Active Quote' },
+                  { id: 'historical_quote', label: 'Historical Quote' },
+                  { id: 'purchased_invoice', label: 'Purchased' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTypeFilter(opt.id)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '0.74rem',
+                      fontWeight: typeFilter === opt.id ? 700 : 500,
+                      cursor: 'pointer',
+                      border: `1px solid ${typeFilter === opt.id ? '#003666' : '#dadce0'}`,
+                      backgroundColor: typeFilter === opt.id ? '#003666' : '#ffffff',
+                      color: typeFilter === opt.id ? '#ffffff' : '#3c4043',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                <span style={{ color: '#cbd5e1', margin: '0 4px' }}>|</span>
+                {[
+                  { id: 'all', label: 'All Time' },
+                  { id: '90d', label: 'Last 90d' },
+                  { id: '2026', label: '2026' },
+                  { id: '2025', label: '2025' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setPeriodFilter(opt.id)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '0.74rem',
+                      fontWeight: periodFilter === opt.id ? 700 : 500,
+                      cursor: 'pointer',
+                      border: `1px solid ${periodFilter === opt.id ? '#0d9488' : '#dadce0'}`,
+                      backgroundColor: periodFilter === opt.id ? '#f0fdfa' : '#ffffff',
+                      color: periodFilter === opt.id ? '#0f766e' : '#3c4043',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '0.74rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: '1px solid #fecaca',
+                      backgroundColor: '#fef2f2',
+                      color: '#dc2626',
+                    }}
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* ── Tabs: Quotations & Orders vs Price History by Product ── */}
+            <Tabs
+              activeTab={activeTab}
+              onChange={setActiveTab}
+              tabs={[
+                { id: 'records', label: `Quotations & Orders (${filteredRecords.length})`, icon: FileText },
+                { id: 'history', label: `Price History by Product (${filteredProducts.length})`, icon: History },
+              ]}
+            />
+
+            {activeTab === 'records' ? (
+              <>
+                <div
+                  className="no-print"
+                  style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', overflow: 'hidden' }}
+                >
+                  {filteredRecords.length === 0 ? (
+                    <EmptyState
+                      icon={Search}
+                      title="No matching quotations or orders"
+                      subtitle="Try clearing your search term or adjusting the type/period filters."
+                      action={{ label: 'Reset filters', onClick: resetFilters }}
+                      compact
+                    />
+                  ) : (
+                    <DataTable
+                      data={filteredRecords}
+                      columns={overviewColumns}
+                      keyField="recordId"
+                      onRowClick={(row) => handleSelectRecord(row.recordId)}
+                      emptyMessage="No quotations or orders available."
+                    />
+                  )}
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {attachedDocs.map((d) => (
-                    <a
-                      key={d.id}
-                      href={d.downloadUrl || d.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                        color: '#1a73e8',
-                        backgroundColor: '#eff6ff',
-                        border: '1px solid #bfdbfe',
-                        borderRadius: '6px',
-                        padding: '6px 10px',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <FileText size={13} />
-                      <span>{d.title || d.documentType || d.id}</span>
-                      <ExternalLink size={12} />
-                    </a>
-                  ))}
-                </div>
+
+                {selectedRecord && (
+                  <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', overflow: 'hidden' }}>
+                    <div style={{ padding: '14px 18px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <StatusBadge status={selectedRecord.status} label={selectedRecord.typeLabel} />
+                          <CopyableId value={selectedRecord.recordId} />
+                          <span style={{ fontSize: '0.76rem', color: '#64748b' }}>· {selectedRecord.date}</span>
+                        </div>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#003666', marginTop: '4px' }}>
+                          {selectedRecord.supplierName} — {selectedRecord.client.companyName}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                          {selectedRecord.client.contactName ? `Attn: ${selectedRecord.client.contactName} · ` : ''}
+                          {selectedRecord.validUntil ? `Valid until: ${selectedRecord.validUntil}` : 'Historical supply invoice'}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                          Total (USD)
+                        </div>
+                        <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#003666' }}>
+                          {fmtUsd(selectedRecord.grandTotalUSD)}
+                        </div>
+                        {showAudit && selectedRecord.isOfficialQuote && (
+                          <div style={{ fontSize: '0.70rem', color: '#16a34a', fontWeight: 700 }}>
+                            Net: {fmtUsd(selectedRecord.lotuslandNetCostUSD)} · Comm (+6%): +{fmtUsd(selectedRecord.mediluxeGrossMarginUSD)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ padding: '10px 16px', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Box size={15} color="#003666" />
+                      <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#003666', textTransform: 'uppercase' }}>
+                        Line Items ({selectedRecord.items.length})
+                      </span>
+                    </div>
+
+                    <DataTable
+                      data={selectedRecord.items}
+                      columns={lineColumns}
+                      keyField="itemNumber"
+                      emptyMessage="No items in this record."
+                    />
+
+                    {attachedDocs.length > 0 && (
+                      <div style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '6px' }}>
+                          Attached Documents ({attachedDocs.length})
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                          {attachedDocs.map((d) => (
+                            <a
+                              key={d.id}
+                              href={d.downloadUrl || d.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', fontWeight: 600, color: '#1a73e8', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '5px 10px', textDecoration: 'none' }}
+                            >
+                              <FileText size={13} />
+                              <span>{d.title || d.documentType || d.id}</span>
+                              <ExternalLink size={12} />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', overflow: 'hidden' }}>
+                {filteredProducts.length === 0 ? (
+                  <EmptyState
+                    icon={Search}
+                    title="No matching product in Magenta's history"
+                    subtitle="This search only covers products previously quoted or purchased by Magenta."
+                    action={{ label: 'Clear search', onClick: resetFilters }}
+                    compact
+                  />
+                ) : (
+                  <DataTable
+                    data={filteredProducts}
+                    columns={productHistoryColumns}
+                    keyField="productKey"
+                    expandableRender={(row) => (
+                      <div style={{ padding: '10px 16px', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '8px' }}>
+                          Full Price History — {row.productName} ({row.entries.length} records)
+                        </div>
+                        <DataTable
+                          data={row.entries}
+                          keyField="ref"
+                          columns={[
+                            { key: 'date', header: 'Date', label: 'Date', width: '16%' },
+                            { key: 'ref', header: 'Reference', label: 'Reference', width: '24%', render: (v) => <CopyableId value={v} /> },
+                            { key: 'typeLabel', header: 'Type', label: 'Type', width: '18%', render: (v, r) => <StatusBadge status={r.status} label={v} /> },
+                            { key: 'quantityGrams', header: 'Qty (g)', label: 'Qty (g)', width: '12%', align: 'right', render: (v) => `${v} g` },
+                            { key: 'unitPriceUSD', header: 'Unit Price (USD/g)', label: 'Unit Price', width: '15%', align: 'right', render: (v) => <strong style={{ color: '#166534' }}>{fmtUsd(v)}</strong> },
+                            { key: 'lineTotalUSD', header: 'Line Total', label: 'Line Total', width: '15%', align: 'right', render: (v) => fmtUsd(v) },
+                          ]}
+                        />
+                      </div>
+                    )}
+                    emptyMessage="No product history available."
+                  />
+                )}
               </div>
             )}
           </div>
