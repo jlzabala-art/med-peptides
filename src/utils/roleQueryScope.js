@@ -5,7 +5,7 @@
  * Automatically injects UID tenant scoping constraints based on role claims.
  */
 
-import { where } from 'firebase/firestore';
+import { where } from '../repositories/uiDataRepository.js';
 
 /**
  * Applies security scoping constraints to a Firestore query based on role.

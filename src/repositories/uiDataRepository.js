@@ -69,7 +69,7 @@ export {
   startAt,
   sum,
 };
-import { db } from '../firebase';
+import { db } from '../firebase.js';
 
 function buildConstraints({ filters = [], orderByField = null, orderDir = 'desc', maxLimit = 50 } = {}) {
   const parts = [];

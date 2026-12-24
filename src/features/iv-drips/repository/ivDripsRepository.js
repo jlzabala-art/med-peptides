@@ -3,7 +3,7 @@
  * Capa de acceso a datos para IV Drips.
  * Cache: RAM (10min) → localStorage (30min) → Firestore
  */
-import { collection, doc, getDocs, getDoc, query, where, limit, orderBy } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, query, where, limit, orderBy } from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
 
 const CACHE_TTL_MS = 10 * 60 * 1000;

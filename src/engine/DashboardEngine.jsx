@@ -5,7 +5,7 @@ import { WIDGET_REGISTRY, DEFAULT_DOCTOR_CONFIG, DEFAULT_PATIENT_CONFIG, DEFAULT
 import { motion } from 'framer-motion';
 import * as fb from '../firebase';
 const db = fb?.db;
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from '@/repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 

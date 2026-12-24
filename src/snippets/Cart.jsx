@@ -23,7 +23,7 @@ import { useRouter } from 'next/navigation';
 import { EXCHANGE_RATES } from '../utils/currencies';
 import { useClinicalContextStore } from '../stores/clinicalContextStore';
 import { getPatientsByDoctor } from '../repositories/userRepository';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 
 

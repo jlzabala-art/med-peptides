@@ -16,7 +16,7 @@ import {
   EmailAuthProvider,
   linkWithCredential
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, query, where, getDocs, updateDoc, arrayUnion, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, query, where, getDocs, updateDoc, arrayUnion, onSnapshot } from '@/repositories/uiDataRepository';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, functions, storage } from '../firebase';
 

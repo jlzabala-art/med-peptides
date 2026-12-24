@@ -38,7 +38,7 @@ export async function prefetchModuleData(moduleId, queryClient, role = 'admin') 
         queryClient.prefetchQuery({
           queryKey: ['quotations', 'list', { effectiveRole: role }],
           queryFn: async () => {
-            const { collection, getDocs, limit, query } = await import('firebase/firestore');
+            const { collection, getDocs, limit, query } = await import('@/repositories/uiDataRepository');
             const { db } = await import('@/firebase');
             const snap = await getDocs(query(collection(db, 'quotations'), limit(50)));
             return snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -53,7 +53,7 @@ export async function prefetchModuleData(moduleId, queryClient, role = 'admin') 
         queryClient.prefetchQuery({
           queryKey: ['purchase-orders', 'list'],
           queryFn: async () => {
-            const { collection, getDocs, limit, query } = await import('firebase/firestore');
+            const { collection, getDocs, limit, query } = await import('@/repositories/uiDataRepository');
             const { db } = await import('@/firebase');
             const snap = await getDocs(query(collection(db, 'purchase-orders'), limit(50)));
             return snap.docs.map(d => ({ id: d.id, ...d.data() }));

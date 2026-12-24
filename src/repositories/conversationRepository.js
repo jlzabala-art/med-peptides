@@ -18,6 +18,12 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { logger } from '../utils/logger';
+import { invalidateCache } from '../lib/cache';
+
+/** Invalidates cached conversation records (Golden Rule #2). */
+export function invalidateConversationCache(conversationId = null) {
+  invalidateCache(conversationId ? `conversation_${conversationId}` : 'conversation_');
+}
 
 /**
  * Suscribe al conteo de mensajes no leídos en conversaciones.
@@ -165,6 +171,7 @@ export const conversationRepository = {
   getDoctorPatientRelationships,
   getDirectMessages,
   sendDirectMessage,
+  invalidateConversationCache,
 };
 
 export default conversationRepository;

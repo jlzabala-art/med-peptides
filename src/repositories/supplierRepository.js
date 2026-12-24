@@ -26,6 +26,12 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { invalidateCache } from '../lib/cache';
+
+/** Invalidates cached supplier records (Golden Rule #2). */
+export function invalidateSupplierCache(supplierId = null) {
+  invalidateCache(supplierId ? `supplier_${supplierId}` : 'supplier_');
+}
 
 const suppliersCol  = () => collection(db, 'suppliers');
 const productsCol   = () => collection(db, 'products');
@@ -284,5 +290,6 @@ export const supplierRepository = {
   getShipmentsBySupplier,
   updateShipmentStatus,
   createPurchaseOrder,
+  invalidateSupplierCache,
 };
 

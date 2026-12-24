@@ -29,6 +29,12 @@ import {
 import { db } from '../firebase';
 import { productRepository } from './productRepository';
 import { protocolRepository } from './protocolRepository';
+import { invalidateCache } from '../lib/cache';
+
+/** Invalidates cached wholesaler records (Golden Rule #2). */
+export function invalidateWholesalerCache(wholesalerId = null) {
+  invalidateCache(wholesalerId ? `wholesaler_${wholesalerId}` : 'wholesaler_');
+}
 
 /**
  * Suscribe a las prescripciones asignadas a un mayorista.
@@ -416,6 +422,7 @@ export const wholesalerRepository = {
   updateTenantBranding,
   getTenantGeography,
   updateTenantGeography,
+  invalidateWholesalerCache,
 };
 
 export default wholesalerRepository;

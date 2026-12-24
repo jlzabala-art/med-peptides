@@ -1,4 +1,4 @@
-import { getDoc, doc } from 'firebase/firestore';
+import { getDoc, doc } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 
 /**

@@ -10,7 +10,7 @@ import {
   doc,
   serverTimestamp,
   Timestamp,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db, auth } from '../firebase';
 
 // ─── Constants ───────────────────────────────────────────────────────────────

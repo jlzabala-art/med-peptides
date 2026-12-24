@@ -192,18 +192,14 @@ console.log(`Missing @/lib/icons exp. : ${missingIconImports.length} (enforced =
 console.log(`Raw <table> (non-PDF)    : ${rawTables.length} (inventory)`);
 console.log(`Client-root page.jsx     : ${clientRootPages.length} (inventory)`);
 
-// 6. Enforced Firestore-in-UI Ratchet (Golden Rule #2) — catches static & dynamic imports
+// 6. Enforced Firestore-in-UI Ratchet (Golden Rule #2) — covers all runtime src/ outside src/repositories/
 const MAX_FIRESTORE_UI_IMPORTS = 0;
 const firestoreUiImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) =>
-    rel.startsWith('src/components/') ||
-    rel.startsWith('src/templates/') ||
-    rel.startsWith('src/app/') ||
-    (rel.startsWith('src/features/') && !rel.includes('/repository/')) ||
-    rel.startsWith('src/stores/') ||
-    rel.startsWith('src/hooks/') ||
-    rel.startsWith('src/services/')
+    !rel.startsWith('src/repositories/') &&
+    !rel.startsWith('src/scripts/') &&
+    rel !== 'src/firebase.js'
   )
   .filter((rel) => !rel.includes('__tests__/') && !/\.test\.[jt]sx?$/.test(rel))
   .filter((rel) => {
