@@ -175,6 +175,7 @@ export function AuthProvider({ children, serverUser = null }) {
   const [manualActiveRole, setManualActiveRole] = useState(() => (typeof window !== 'undefined' ? sessionStorage.getItem('activeRole') : null));
   const [rolePermissions, setRolePermissions] = useState(DEFAULT_ROLE_PERMISSIONS);
   const [isMfaEnrolled, setIsMfaEnrolled] = useState(serverUser ? serverUser.mfaEnrolled : false);
+  const [authRedirectError, setAuthRedirectError] = useState('');
 
   // Sync role permissions in real-time from Firestore /settings/permissions
   useEffect(() => {
@@ -281,6 +282,14 @@ export function AuthProvider({ children, serverUser = null }) {
       }
     }).catch((err) => {
       console.warn('[AuthContext] getRedirectResult check:', err);
+      const code = err?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        setAuthRedirectError('This domain is not yet authorized for Google Sign-In. Please use Email & Password.');
+      } else if (code === 'auth/web-storage-unsupported' || code === 'auth/operation-not-supported-in-this-environment') {
+        setAuthRedirectError('Your browser blocked sign-in storage. Open this page in Safari or use Email & Password.');
+      } else if (code && code !== 'auth/no-auth-event') {
+        setAuthRedirectError(`Google sign-in failed (${code}). Try opening in Safari or using Email & Password.`);
+      }
     });
   }, []);
 
@@ -794,6 +803,8 @@ export function AuthProvider({ children, serverUser = null }) {
     isVerified,
     isAdmin,
     isMfaEnrolled,
+    authRedirectError,
+    clearAuthRedirectError: () => setAuthRedirectError(''),
     // ── B2B Portal roles ──
     isPatient,
     isPhysician,
@@ -818,6 +829,7 @@ export function AuthProvider({ children, serverUser = null }) {
     isVerified, 
     isAdmin,
     isMfaEnrolled,
+    authRedirectError,
     isPatient,
     isPhysician,
     isStaff,

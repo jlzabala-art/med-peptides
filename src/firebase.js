@@ -13,10 +13,19 @@ if (typeof window !== 'undefined' && !process.env.NEXT_PUBLIC_FIREBASE_API_KEY) 
   console.warn('[Firebase] NEXT_PUBLIC_FIREBASE_API_KEY not found in bundle — using built-in fallback config. Set this in GitHub Actions secrets > production environment to silence this warning.');
 }
 
+const isAtlasProdHost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'www.atlashealth-services.com' ||
+    window.location.hostname === 'atlashealth-services.com');
+
 const firebaseConfig = {
   // Non-secret identifiers — safe to have fallbacks for local dev convenience
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyDOV2zFeLGtPsE_O2b-gR3NHZygPspiSws",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "med-peptides-app-27a3a.firebaseapp.com",
+  // Use same-origin authDomain on Atlas production hosts so iOS Safari / WebKit ITP
+  // does not partition or drop signInWithRedirect state across firebaseapp.com.
+  authDomain: isAtlasProdHost
+    ? window.location.hostname
+    : (process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "med-peptides-app-27a3a.firebaseapp.com"),
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "med-peptides-app",
   storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "med-peptides-app.firebasestorage.app",
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "514143707883",

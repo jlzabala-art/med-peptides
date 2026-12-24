@@ -45,7 +45,7 @@ export default function AuthPage({ onBack }) {
     || searchParams.get('next');
   const redirectTo = (explicitSearchRedirect && explicitSearchRedirect !== '/customer') ? explicitSearchRedirect : null;
   const isSwitchAccount = searchParams.get('switch') === 'true' || searchParams.get('action') === 'switch';
-  const { user, userProfile, updateProfileData, isProfessional, isProfessionalPending, isPhysician, isAdmin, activeRole, login, logout, resetPassword, linkPassword, loginWithGoogle, loading: authLoading } = useAuth();
+  const { user, userProfile, updateProfileData, isProfessional, isProfessionalPending, isPhysician, isAdmin, activeRole, login, logout, resetPassword, linkPassword, loginWithGoogle, loading: authLoading, authRedirectError, clearAuthRedirectError } = useAuth();
   const { register, loading: registerLoading, error: registerError } = useRegistration();
   const loading = authLoading || registerLoading;
   const { prefs, hasCompleted } = useGuestPreferences();
@@ -88,6 +88,13 @@ export default function AuthPage({ onBack }) {
   const [intendedUse, setIntendedUse] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    if (authRedirectError) {
+      setError(authRedirectError);
+      if (clearAuthRedirectError) clearAuthRedirectError();
+    }
+  }, [authRedirectError, clearAuthRedirectError]);
   const [submitting, setSubmitting] = useState(false);
   const [mobileBenefitsOpen, setMobileBenefitsOpen] = useState(false);
   // Pre-fill selectedGoals if guest preference matches
