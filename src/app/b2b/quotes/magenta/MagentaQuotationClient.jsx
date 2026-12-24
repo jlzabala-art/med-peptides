@@ -29,15 +29,25 @@ import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 import {
   MAGENTA_OFFICIAL_QUOTATION_202611,
   MAGENTA_OFFICIAL_QUOTATION_20261127,
+  MAGENTA_OFFICIAL_QUOTATION_20261224,
 } from '@/services/lotuslandProcurementService';
+
+const QUOTES_BY_ID = {
+  'QT-MAG-20261224': MAGENTA_OFFICIAL_QUOTATION_20261224,
+  'QT-MAG-20261127': MAGENTA_OFFICIAL_QUOTATION_20261127,
+  'QT-MAG-20261104': MAGENTA_OFFICIAL_QUOTATION_202611,
+};
 
 export default function MagentaQuotationClient() {
   const { canSeeCostTier } = useSurfacePolicy();
-  const [selectedQuoteId, setSelectedQuoteId] = useState('QT-MAG-20261127');
-  const quote =
-    selectedQuoteId === 'QT-MAG-20261127'
-      ? MAGENTA_OFFICIAL_QUOTATION_20261127
-      : MAGENTA_OFFICIAL_QUOTATION_202611;
+  const [selectedQuoteId, setSelectedQuoteId] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('quote');
+      if (q && QUOTES_BY_ID[q]) return q;
+    }
+    return 'QT-MAG-20261224';
+  });
+  const quote = QUOTES_BY_ID[selectedQuoteId] || MAGENTA_OFFICIAL_QUOTATION_20261224;
   const [showInternalAudit, setShowInternalAudit] = useState(false);
   const showAudit = Boolean(canSeeCostTier && showInternalAudit);
 
@@ -252,6 +262,7 @@ export default function MagentaQuotationClient() {
           storageKey="atlas_rail_magenta_quotes"
           navTitle="Official Quotes"
           navItems={[
+            { id: 'QT-MAG-20261224', label: 'QT-MAG-20261224 · 65g', icon: FileText, shortLabel: '24' },
             { id: 'QT-MAG-20261127', label: 'QT-MAG-20261127 · 270g', icon: FileText, shortLabel: '27' },
             { id: 'QT-MAG-20261104', label: 'QT-MAG-20261104 · 60.2g', icon: FileText, shortLabel: '04' },
           ]}
@@ -283,6 +294,7 @@ export default function MagentaQuotationClient() {
         {/* Quote Switcher (Admin & Client) */}
         <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {[
+            { id: 'QT-MAG-20261224', label: 'QT-MAG-20261224 · Bioregulators & Peptide APIs (65g · $157,847.25)' },
             { id: 'QT-MAG-20261127', label: 'QT-MAG-20261127 · Metabolic & Incretin Bulk (270g · $303,690)' },
             { id: 'QT-MAG-20261104', label: 'QT-MAG-20261104 · Previous Allocation (60.2g · $37,179.50)' },
           ].map((opt) => {
