@@ -9,6 +9,7 @@ import {
   History,
   ArrowRight,
   SlidersHorizontal,
+  Mail,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 import CopyableId from '@/components/ui/CopyableId';
@@ -23,7 +24,9 @@ import {
 } from '@/components/ui/primitives/GcpMobileSheet';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 import {
+  MAGENTA_RECIPIENTS,
   buildUnifiedRecords,
   buildProductPriceHistory,
   normalizeProductKey,
@@ -32,8 +35,32 @@ import {
 
 export default function MagentaQuotationClient() {
   const router = useRouter();
+  const { canSeeCostTier } = useSurfacePolicy();
   const allRecords = useMemo(() => buildUnifiedRecords(), []);
   const allProductHistory = useMemo(() => buildProductPriceHistory(allRecords), [allRecords]);
+  const [selectedRecipientIds, setSelectedRecipientIds] = useState(() =>
+    MAGENTA_RECIPIENTS.map((r) => r.id)
+  );
+
+  const toggleRecipient = (id) => {
+    setSelectedRecipientIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const buildMailtoHref = () => {
+    const selected = MAGENTA_RECIPIENTS.filter((r) => selectedRecipientIds.includes(r.id));
+    const toList = selected.filter((r) => r.role === 'to').map((r) => r.email);
+    const ccList = selected.filter((r) => r.role === 'cc').map((r) => r.email);
+    const quoteUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(latestQuoteId)}`;
+    const subject = `Official Quotation ${latestQuoteId} — Lotusland Limited`;
+    const body = `Dear Lynn and team,\n\nPlease find our official quotation (${latestQuoteId}) for the requested peptides at the link below:\n${quoteUrl}\n\nBest regards,\nJose Luis Zabala`;
+    const qs = new URLSearchParams();
+    if (ccList.length > 0) qs.set('cc', ccList.join(','));
+    qs.set('subject', subject);
+    qs.set('body', body);
+    return `mailto:${toList.join(',')}?${qs.toString()}`;
+  };
 
   const [activeTab, setActiveTab] = useState('records');
   const [searchQuery, setSearchQuery] = useState('');
@@ -349,6 +376,92 @@ export default function MagentaQuotationClient() {
                 <div style={{ fontSize: '0.64rem', color: '#64748b', marginTop: '1px' }}>
                   Magenta history
                 </div>
+              </div>
+            </div>
+
+            {/* ── Distribution Recipients (Zoho Bigin Verified Contacts) ── */}
+            <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Mail size={15} color="#003666" />
+                  <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Distribution Recipients ({MAGENTA_RECIPIENTS.length})
+                  </span>
+                </div>
+                {canSeeCostTier && selectedRecipientIds.length > 0 && (
+                  <a
+                    href={buildMailtoHref()}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '5px 12px',
+                      borderRadius: '6px',
+                      backgroundColor: '#003666',
+                      color: '#ffffff',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Mail size={13} />
+                    <span>Open Email Draft ({selectedRecipientIds.length})</span>
+                  </a>
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px' }}>
+                {MAGENTA_RECIPIENTS.map((r) => {
+                  const checked = selectedRecipientIds.includes(r.id);
+                  return (
+                    <div
+                      key={r.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '8px',
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        border: `1px solid ${checked ? '#cbd5e1' : '#e2e8f0'}`,
+                        backgroundColor: checked ? '#f8fafc' : '#ffffff',
+                        opacity: canSeeCostTier && !checked ? 0.6 : 1,
+                      }}
+                    >
+                      {canSeeCostTier && (
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleRecipient(r.id)}
+                          aria-label={`Include ${r.name}`}
+                          style={{ marginTop: '3px', cursor: 'pointer' }}
+                        />
+                      )}
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span
+                            style={{
+                              fontSize: '0.62rem',
+                              fontWeight: 800,
+                              textTransform: 'uppercase',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                              backgroundColor: r.role === 'to' ? '#eff6ff' : '#f1f5f9',
+                              color: r.role === 'to' ? '#1d4ed8' : '#475569',
+                              border: `1px solid ${r.role === 'to' ? '#bfdbfe' : '#cbd5e1'}`,
+                            }}
+                          >
+                            {r.role.toUpperCase()}
+                          </span>
+                          <span style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a' }}>{r.name}</span>
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '1px' }}>{r.title}</div>
+                        <div style={{ fontSize: '0.72rem', marginTop: '2px' }}>
+                          <CopyableId value={r.email} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

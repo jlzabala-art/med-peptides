@@ -12,6 +12,37 @@ import {
 
 export const TODAY_ISO = '2026-12-24';
 
+export const MAGENTA_RECIPIENTS = [
+  {
+    id: 'lynn-iglesia',
+    role: 'to',
+    name: 'Lynn Iglesia',
+    title: 'Purchase Executive',
+    email: 'liglesia@magenta-investments.com',
+    secondaryEmail: 'procurement@magenta-health.ae',
+    phone: '+971 50 521 4903',
+    biginContactId: '7006116000000960040',
+  },
+  {
+    id: 'jan-alomia',
+    role: 'cc',
+    name: 'Jan Alomia',
+    title: 'Technical Chief of Pharmacy (RX Head)',
+    email: 'rxhead@magenta-health.ae',
+    phone: '+971 50 616 7657',
+    biginContactId: '7006116000000613306',
+  },
+  {
+    id: 'noriel-punzalan',
+    role: 'cc',
+    name: 'Noriel Punzalan',
+    title: 'Coordinator',
+    email: 'sc@rx-plus.ae',
+    phone: '+971 50 490 4371',
+    biginContactId: '7006116000001024105',
+  },
+];
+
 export function normalizeProductKey(name) {
   return String(name || '')
     .toLowerCase()
