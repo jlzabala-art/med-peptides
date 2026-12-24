@@ -26,6 +26,7 @@ import {
 import { db } from '../firebase';
 import { validateOrderWrite } from './orderWriteGuard';
 import { getCache, setCache, invalidateCache } from '../lib/cache';
+import { orderConverter } from './converters';
 import { canTransitionTo } from '../schemas/transactionalStateMachine';
 import { ClinicalStateTransitionError } from '../errors/ClinicalErrors';
 import { withRetry } from './_resilience';
@@ -237,6 +238,7 @@ export async function generateOrderPaymentLink({ orderId, currency = 'usd', send
 }
 
 const orderRepository = {
+  converter: orderConverter,
   getOrderById,
   getOrdersByUser,
   getAllOrders,

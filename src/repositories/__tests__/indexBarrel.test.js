@@ -10,6 +10,7 @@ describe('repositories/index.js barrel', () => {
     'converters',
     'documentsRepository',
     'inventoryRepository',
+    'ivDripsRepository',
     'labelsRepository',
     'orderRepository',
     'patientRepository',

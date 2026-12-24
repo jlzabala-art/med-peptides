@@ -6,7 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import * as fb from '../../../firebase';
 const functions = fb?.functions;
-import { listCollectionBounded } from '../../../repositories/uiDataRepository';
+import { listDocumentsByEntity } from '@/repositories/documentsRepository';
 
 
 
@@ -59,8 +59,9 @@ export default function ProductMicrosite({ product, onUpdateProduct }) {
     async function fetchBatches() {
       setLoadingBatches(true);
       try {
-        const data = await listCollectionBounded('uploaded_documents', {
-          filters: [{ field: 'productId', op: '==', value: product.id }],
+        const data = await listDocumentsByEntity({
+          entityId: product.id,
+          entityField: 'productId',
           maxLimit: 50,
         });
         // Sort manually by date

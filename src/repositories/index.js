@@ -19,6 +19,7 @@ export { default as conversationRepository } from './conversationRepository';
 export { default as converters } from './converters';
 export { default as documentsRepository } from './documentsRepository';
 export { default as inventoryRepository } from './inventoryRepository';
+export { default as ivDripsRepository } from './ivDripsRepository';
 export { default as labelsRepository } from './labelsRepository';
 export { default as orderRepository } from './orderRepository';
 export { default as patientRepository } from './patientRepository';

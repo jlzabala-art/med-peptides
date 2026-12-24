@@ -9,6 +9,11 @@ import {
   customerConverter,
 } from '../converters';
 import { documentsRepository } from '../documentsRepository';
+import { ivDripsRepository } from '../ivDripsRepository';
+import patientRepository from '../patientRepository';
+import orderRepository from '../orderRepository';
+import quotationRepository from '../quotationRepository';
+import { customerRepository } from '../customerRepository';
 
 describe('Canonical Firestore Zod converters', () => {
   const all = [
@@ -57,5 +62,22 @@ describe('documentsRepository contract', () => {
     }
     expect(() => documentsRepository.invalidateDocumentsCache()).not.toThrow();
     expect(() => documentsRepository.invalidateDocumentsCache('entity-1')).not.toThrow();
+  });
+});
+
+describe('Core repositories expose canonical Zod converters & ivDripsRepository', () => {
+  it('attaches .converter on patient, order, quotation, and customer repositories', () => {
+    for (const repo of [patientRepository, orderRepository, quotationRepository, customerRepository]) {
+      expect(repo.converter).toBeDefined();
+      expect(typeof repo.converter.fromFirestore).toBe('function');
+      expect(typeof repo.converter.toFirestore).toBe('function');
+    }
+  });
+
+  it('ivDripsRepository exposes bounded fetchers and non-throwing cache invalidator', () => {
+    for (const fn of ['invalidateIvDripsCache', 'fetchIvVials', 'fetchIvVialById', 'fetchIvIngredients']) {
+      expect(typeof ivDripsRepository[fn]).toBe('function');
+    }
+    expect(() => ivDripsRepository.invalidateIvDripsCache()).not.toThrow();
   });
 });

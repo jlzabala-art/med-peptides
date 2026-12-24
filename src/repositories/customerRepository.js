@@ -35,6 +35,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { getCache, setCache, invalidateCache, DEFAULT_TTL_MS } from '../lib/cache';
+import { customerConverter } from './converters';
 import { withRetry } from './_resilience';
 import { logger } from '../utils/logger';
 import {
@@ -299,4 +300,5 @@ export const customerRepository = {
     // Also invalidate list caches
     invalidateCache('customers:list');
   },
+  converter: customerConverter,
 };

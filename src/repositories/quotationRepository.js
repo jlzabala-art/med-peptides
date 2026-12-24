@@ -17,6 +17,7 @@ import {
 import { db } from '../firebase';
 import { validateQuotationWrite } from './quotationWriteGuard';
 import { getCache, setCache, invalidateCache } from '../lib/cache';
+import { quotationConverter } from './converters';
 import logger from '../utils/logger';
 
 const COLLECTION = 'quotations';
@@ -307,6 +308,7 @@ export const quotationRepository = {
   fetchSupplierQuotationRevisions,
   updateSupplierQuotation,
   extendQuotationValidity,
+  converter: quotationConverter,
 };
 
 export default quotationRepository;

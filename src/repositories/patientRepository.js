@@ -33,6 +33,7 @@ import {
 import { db } from '../firebase';
 import { validatePatientWrite } from './patientWriteGuard';
 import { getCache, setCache, invalidateCache } from '../lib/cache';
+import { patientConverter } from './converters';
 import { logPHIAccess, PHI_ACTIONS } from '../services/PHIAuditService';
 import { syncPatientToAlgolia, removeObjectFromAlgolia } from '../services/algoliaSyncService';
 import { withRetry } from './_resilience';
@@ -445,6 +446,7 @@ export const patientRepository = {
 };
 
 export const PatientRepository = patientRepository;
+patientRepository.converter = patientConverter;
 export const getPatientById = patientRepository.getPatientById.bind(patientRepository);
 export const getPatientsPage = patientRepository.getPatientsPage.bind(patientRepository);
 export const createPatient = patientRepository.createPatient.bind(patientRepository);
