@@ -9,6 +9,13 @@
  *   - Supplier-facing RFQs NEVER include client name, selling price, or agency margin.
  */
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  computeInboundMessageIdHash,
+  computeSemanticFingerprint,
+  computeItemOverlapScore,
+  classifyInboundDecision,
+  normalizeEntityKey,
+} from '@/lib/quotes/inboundQuoteDedupe';
 
 /**
  * Finds the matching `agency_rfqs` document reference for a quotation ID without hardcoded maps.
@@ -362,4 +369,268 @@ export async function convertApprovedQuoteToPoServer(payload, { db = adminDb } =
   );
 
   return { alreadyConverted: false, poId: poNumber, poNumber, status: 'open', totalAmount, itemCount: lineItems.length };
+}
+
+/**
+ * Ingests a parsed inbound quote/RFQ email using 4-layer deduplication:
+ *   Layer 1: `inbound_email_events/{messageHash}` (idempotency)
+ *   Layer 2: Explicit reference (`QT-`/`SQ-`/`RFQ-`) match
+ *   Layer 3: Semantic `fingerprintHash` (14-day window)
+ *   Layer 4: Partial item overlap (>= 70%) or low confidence -> `inbound_quote_inbox` (`needs_review`)
+ */
+export async function ingestInboundQuoteEmailServer(parsed, { rawMeta = {}, db = adminDb } = {}) {
+  const {
+    direction = 'unknown',
+    entityName = '',
+    externalRef = '',
+    items = [],
+    currency = 'USD',
+    notes = '',
+    confidence = 0.8,
+  } = parsed || {};
+
+  const now = new Date().toISOString();
+  const messageHash = computeInboundMessageIdHash(
+    rawMeta.messageId,
+    `${rawMeta.from || ''}|${rawMeta.subject || ''}|${(rawMeta.text || '').slice(0, 500)}`
+  );
+
+  // Layer 1: exact Message-ID / payload hash
+  const eventRef = db.collection('inbound_email_events').doc(messageHash);
+  const existingEvent = await eventRef.get();
+  const messageExists = existingEvent.exists;
+
+  const hasIncomingPrices = (Array.isArray(items) ? items : []).some((it) => Number(it?.unitPriceUsd || 0) > 0);
+  const entityKey = normalizeEntityKey(entityName || rawMeta.from || '');
+  const fingerprintHash = computeSemanticFingerprint({ direction, entityKey, items });
+
+  const targetCol = direction === 'supplier_quote' ? 'supplier_quotations' : 'agency_rfqs';
+  let threadMatch = null;
+  let fingerprintMatch = null;
+  let overlapMatch = null;
+
+  if (!messageExists) {
+    // Layer 2: explicit reference lookup
+    if (externalRef) {
+      const refSnap = await db.collection(targetCol).doc(externalRef).get();
+      if (refSnap.exists) {
+        threadMatch = { id: refSnap.id, ...(refSnap.data() || {}) };
+      }
+    }
+
+    // Layer 3 & 4: bounded recent scan (last 40 docs) for fingerprint & partial overlap
+    if (!threadMatch) {
+      const recentSnap = await db.collection(targetCol).limit(40).get();
+      const cutoffMs = Date.now() - 14 * 24 * 60 * 60 * 1000;
+      let bestScore = 0;
+      let bestDoc = null;
+
+      for (const docSnap of recentSnap.docs) {
+        const d = docSnap.data() || {};
+        if (d.fingerprintHash && d.fingerprintHash === fingerprintHash) {
+          const createdMs = Date.parse(d.createdAt || d.updatedAt || '') || Date.now();
+          if (createdMs >= cutoffMs) {
+            fingerprintMatch = { id: docSnap.id, ...d };
+            break;
+          }
+        }
+        const score = computeItemOverlapScore(items, d.items || []);
+        if (score > bestScore) {
+          bestScore = score;
+          bestDoc = { id: docSnap.id, score };
+        }
+      }
+      if (!fingerprintMatch && bestDoc && bestDoc.score >= 0.7) {
+        overlapMatch = bestDoc;
+      }
+    }
+  }
+
+  const decision = classifyInboundDecision({
+    messageExists,
+    threadMatch,
+    fingerprintMatch,
+    hasIncomingPrices,
+    overlapMatch,
+    confidence,
+    direction,
+  });
+
+  let createdOrUpdatedId = decision.matchedId || null;
+
+  if (decision.action === 'create_new') {
+    const dateStamp = now.slice(0, 10).replace(/-/g, '');
+    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const totalQuantityGrams = Number(
+      items.reduce((acc, it) => acc + Number(it?.quantityGrams || 0), 0).toFixed(2)
+    );
+
+    if (direction === 'supplier_quote') {
+      const sqId = `SQ-MAIL-${dateStamp}-${suffix}`;
+      const pricedItems = items.map((it, idx) => {
+        const qty = Number(it?.quantityGrams || 0);
+        const unit = Number(it?.unitPriceUsd || 0);
+        return {
+          lineNumber: idx + 1,
+          name: it.rawName || it.name || `Item ${idx + 1}`,
+          quantityGrams: qty,
+          units: 'g',
+          unitPriceUsd: unit > 0 ? unit : null,
+          totalUsd: unit > 0 ? Number((unit * qty).toFixed(2)) : null,
+        };
+      });
+      const grandTotalUsd = Number(pricedItems.reduce((acc, it) => acc + Number(it.totalUsd || 0), 0).toFixed(2));
+      await db.collection('supplier_quotations').doc(sqId).set({
+        id: sqId,
+        quotationNumber: sqId,
+        title: `${entityName || 'Supplier'} Quote (${dateStamp})`,
+        supplierName: entityName || 'Unknown Supplier',
+        currency,
+        status: hasIncomingPrices ? 'quoted' : 'awaiting',
+        totalQuantityGrams,
+        grandTotalUsd,
+        items: pricedItems,
+        notes,
+        fingerprintHash,
+        source: 'inbound_email',
+        createdAt: now,
+        updatedAt: now,
+      });
+      createdOrUpdatedId = sqId;
+    } else {
+      const rfqId = `rfq-mail-${dateStamp}-${suffix.toLowerCase()}`;
+      await db.collection('agency_rfqs').doc(rfqId).set({
+        id: rfqId,
+        clientName: entityName || rawMeta.from || 'Unknown Client',
+        status: 'pending',
+        currency,
+        totalQuantityGrams,
+        items: items.map((it, idx) => ({
+          lineNumber: idx + 1,
+          name: it.rawName || it.name || `Item ${idx + 1}`,
+          quantityGrams: Number(it?.quantityGrams || 0),
+        })),
+        notes,
+        fingerprintHash,
+        source: 'inbound_email',
+        createdAt: now,
+        updatedAt: now,
+      });
+      createdOrUpdatedId = rfqId;
+    }
+  } else if (decision.action === 'merge_quoted' && decision.matchedId) {
+    const sqRef = db.collection('supplier_quotations').doc(decision.matchedId);
+    const sqSnap = await sqRef.get();
+    if (sqSnap.exists) {
+      const existingItems = sqSnap.data()?.items || [];
+      const mergedItems = existingItems.map((ex, idx) => {
+        const match = items.find((inc) =>
+          computeItemOverlapScore([inc], [ex]) >= 1
+        );
+        const unit = match ? Number(match.unitPriceUsd || 0) : Number(ex.unitPriceUsd || 0);
+        const qty = Number(ex.quantityGrams || 0);
+        return {
+          ...ex,
+          lineNumber: ex.lineNumber || idx + 1,
+          unitPriceUsd: unit > 0 ? unit : null,
+          totalUsd: unit > 0 ? Number((unit * qty).toFixed(2)) : null,
+        };
+      });
+      const grandTotalUsd = Number(mergedItems.reduce((acc, it) => acc + Number(it.totalUsd || 0), 0).toFixed(2));
+      await sqRef.set(
+        { items: mergedItems, grandTotalUsd, status: 'quoted', fingerprintHash, updatedAt: now },
+        { merge: true }
+      );
+    }
+  }
+
+  // Record idempotency event & inbox entry
+  if (!messageExists) {
+    await eventRef.set({ id: messageHash, action: decision.action, matchedId: createdOrUpdatedId, createdAt: now });
+  }
+
+  const inboxStatus =
+    decision.action === 'create_new'
+      ? 'created'
+      : decision.action === 'merge_quoted'
+        ? 'merged_quoted'
+        : decision.action === 'skip_duplicate' || decision.action === 'attach_thread'
+          ? 'skipped_duplicate'
+          : 'needs_review';
+
+  const inboxRef = await db.collection('inbound_quote_inbox').add({
+    messageHash,
+    direction,
+    entityName: entityName || rawMeta.from || 'Unknown',
+    senderEmail: rawMeta.from || '',
+    subject: rawMeta.subject || '',
+    externalRef: externalRef || null,
+    fingerprintHash,
+    action: decision.action,
+    status: inboxStatus,
+    reason: decision.reason,
+    linkedRecordId: createdOrUpdatedId,
+    confidence: Number(confidence || 0),
+    itemCount: Array.isArray(items) ? items.length : 0,
+    items: Array.isArray(items) ? items : [],
+    currency,
+    notes,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return {
+    inboxId: inboxRef.id,
+    action: decision.action,
+    status: inboxStatus,
+    reason: decision.reason,
+    linkedRecordId: createdOrUpdatedId,
+    direction,
+    itemCount: Array.isArray(items) ? items.length : 0,
+  };
+}
+
+export async function listInboundQuoteInboxServer({ maxLimit = 50, db = adminDb } = {}) {
+  if (!db) return [];
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 50, 1), 100);
+  const snap = await db.collection('inbound_quote_inbox').limit(safeLimit).get();
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() || {}) }))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
+export async function resolveInboundQuoteInboxItemServer(inboxId, action, targetId = '', { db = adminDb } = {}) {
+  const ref = db.collection('inbound_quote_inbox').doc(String(inboxId));
+  const snap = await ref.get();
+  if (!snap.exists) return { error: 'Inbox item not found', status: 404 };
+  const item = snap.data() || {};
+  const now = new Date().toISOString();
+
+  if (action === 'dismiss') {
+    await ref.set({ status: 'dismissed', updatedAt: now }, { merge: true });
+    return { id: inboxId, status: 'dismissed' };
+  }
+
+  if (action === 'link_existing') {
+    await ref.set({ status: 'linked', linkedRecordId: targetId || item.linkedRecordId || null, updatedAt: now }, { merge: true });
+    return { id: inboxId, status: 'linked', linkedRecordId: targetId || item.linkedRecordId || null };
+  }
+
+  if (action === 'create_new') {
+    const res = await ingestInboundQuoteEmailServer(
+      {
+        direction: item.direction === 'supplier_quote' ? 'supplier_quote' : 'client_rfq',
+        entityName: item.entityName,
+        items: item.items || [],
+        currency: item.currency || 'USD',
+        notes: item.notes || '',
+        confidence: 1,
+      },
+      { rawMeta: { messageId: `force-${inboxId}-${Date.now()}`, from: item.senderEmail, subject: item.subject }, db }
+    );
+    await ref.set({ status: 'created', linkedRecordId: res.linkedRecordId, updatedAt: now }, { merge: true });
+    return { id: inboxId, status: 'created', linkedRecordId: res.linkedRecordId };
+  }
+
+  return { error: 'Unsupported action', status: 400 };
 }

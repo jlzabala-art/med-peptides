@@ -391,7 +391,45 @@ export async function convertApprovedQuoteToSupplierPO(payload) {
   return json?.data || json;
 }
 
+export async function submitInboundQuoteEmail(payload) {
+  const res = await fetch('/api/webhooks/inbound-quote-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to process forwarded email');
+  }
+  invalidateQuotationCache();
+  return json?.data || json;
+}
+
+export async function listInboundQuoteInbox() {
+  const res = await fetch('/api/quotes/inbound-inbox');
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json?.items || json?.data?.items || [];
+}
+
+export async function resolveInboundQuoteInboxItem(payload) {
+  const res = await fetch('/api/quotes/inbound-inbox', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to resolve inbox item');
+  }
+  invalidateQuotationCache();
+  return json?.data || json;
+}
+
 export const quotationRepository = {
+  submitInboundQuoteEmail,
+  listInboundQuoteInbox,
+  resolveInboundQuoteInboxItem,
   getQuoteApproval,
   approveQuote,
   requestSupplierQuote,

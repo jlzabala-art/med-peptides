@@ -18,6 +18,7 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 import { customerRepository } from '@/repositories';
+import InboundQuotesInbox from './InboundQuotesInbox';
 import { normalizeFirestoreTimestamp } from '@/schemas/firestoreConverters';
 import { fmtUsd } from './magenta/magentaQuotesData';
 
@@ -326,6 +327,8 @@ export default function QuotesClientsDirectoryClient({ clients = [] }) {
                 />
               )}
             </div>
+
+            <InboundQuotesInbox />
           </div>
         </AtlasLeftRailLayout>
       </main>
