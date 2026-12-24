@@ -16,8 +16,8 @@ const RFQ_ID_BY_QUOTE = {
 };
 
 export const GET = withApiHandler(
-  async ({ request, db }) => {
-    const url = new URL(request.url);
+  async ({ req, db }) => {
+    const url = new URL(req.url);
     const quoteId = (url.searchParams.get('quoteId') || '').trim();
     if (!quoteId) {
       return { status: 400, data: { error: 'quoteId is required' } };
