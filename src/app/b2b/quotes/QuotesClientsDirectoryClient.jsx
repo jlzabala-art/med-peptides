@@ -85,14 +85,31 @@ export default function QuotesClientsDirectoryClient({ clients = [] }) {
       key: 'suppliers',
       header: 'Suppliers',
       label: 'Suppliers',
-      width: '16%',
+      width: '15%',
       render: (val) => <span style={{ color: '#334155', fontWeight: 650 }}>{val}</span>,
+    },
+    {
+      key: 'linkedUsersCount',
+      header: 'Users',
+      label: 'Users',
+      width: '9%',
+      align: 'right',
+      render: (val) => (
+        <Link
+          href="/admin/users"
+          onClick={(e) => e.stopPropagation()}
+          title="View linked client users in Admin → Users"
+          style={{ color: '#1a73e8', fontWeight: 700, textDecoration: 'none' }}
+        >
+          {val || 0}
+        </Link>
+      ),
     },
     {
       key: 'totalRecords',
       header: 'Quotes / Orders',
       label: 'Quotes / Orders',
-      width: '14%',
+      width: '12%',
       align: 'right',
       render: (_val, row) => (
         <span style={{ fontWeight: 650, color: '#0f172a' }}>

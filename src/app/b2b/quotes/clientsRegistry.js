@@ -16,10 +16,12 @@ export function buildQuotesClientsDirectory() {
   return [
     {
       slug: 'magenta',
+      customerId: 'bioblend-compounding-pharmacy',
       clientName: 'Magenta Pharma Medicine Trading LLC',
       contactName: 'Lynn Iglesia',
       country: 'Dubai, UAE',
       trn: '100574948400003',
+      linkedUsersCount: 8,
       suppliers: suppliers.join(', ') || 'Lotusland Limited',
       activeQuotes,
       historicalQuotes,

@@ -814,6 +814,18 @@ export default function UsersTable({ initialUsers = null, kpisData = null, isSub
           });
         }
 
+        if (u.quotesSlug) {
+          actions.push({
+            label: 'View Quotes',
+            icon: FileText,
+            tooltip: 'Open B2B quotations portal for this client',
+            onClick: (e) => {
+              e.stopPropagation();
+              window.open(`/b2b/quotes/${encodeURIComponent(u.quotesSlug)}`, '_blank', 'noopener,noreferrer');
+            }
+          });
+        }
+
         // Multi-Portfolio Catalog Sharing Drawer
         actions.push({
           label: 'Catálogos B2B',
