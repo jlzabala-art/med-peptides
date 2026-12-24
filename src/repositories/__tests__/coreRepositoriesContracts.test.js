@@ -39,4 +39,9 @@ describe('Core repositories contract (Golden Rule #2)', () => {
       expect(ui[fn], `Missing uiDataRepository.${fn}`).toBeDefined();
     }
   });
+
+  it('quotationRepository exposes getQuoteApproval and approveQuote helpers', () => {
+    expect(typeof repos.quotationRepository.getQuoteApproval).toBe('function');
+    expect(typeof repos.quotationRepository.approveQuote).toBe('function');
+  });
 });

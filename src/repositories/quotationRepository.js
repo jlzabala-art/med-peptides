@@ -288,7 +288,36 @@ export const fetchSupplierQuotationRevisions = async (quoteGroupId) => {
   }
 };
 
+export async function getQuoteApproval(quoteId) {
+  if (!quoteId) return null;
+  const res = await fetch(`/api/quotes/approve?quoteId=${encodeURIComponent(quoteId)}`);
+  if (!res.ok) return null;
+  const json = await res.json();
+  return json?.approval || json?.data?.approval || null;
+}
+
+export async function approveQuote(payload) {
+  const res = await fetch('/api/quotes/approve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Approval failed');
+  }
+  if (payload?.quoteId) {
+    invalidateQuotationCache(payload.quoteId);
+  }
+  return {
+    alreadyApproved: Boolean(json?.alreadyApproved),
+    approval: json?.approval || json?.data?.approval || null,
+  };
+}
+
 export const quotationRepository = {
+  getQuoteApproval,
+  approveQuote,
   getQuotationById,
   createQuotation,
   updateQuotation,

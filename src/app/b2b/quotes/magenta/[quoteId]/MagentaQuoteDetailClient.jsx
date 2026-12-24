@@ -26,7 +26,7 @@ import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
-import { documentsRepository } from '@/repositories';
+import { documentsRepository, quotationRepository } from '@/repositories';
 import { fmtUsd } from '../magentaQuotesData';
 
 export default function MagentaQuoteDetailClient({ record, requestedId }) {
@@ -50,10 +50,10 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   useEffect(() => {
     if (!record?.recordId) return;
     let active = true;
-    fetch(`/api/quotes/approve?quoteId=${encodeURIComponent(record.recordId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((payload) => {
-        if (active && payload?.approval) setApproval(payload.approval);
+    quotationRepository
+      .getQuoteApproval(record.recordId)
+      .then((next) => {
+        if (active && next) setApproval(next);
       })
       .catch(() => {});
     return () => {
@@ -95,26 +95,19 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     }
     setIsSubmittingApproval(true);
     try {
-      const res = await fetch('/api/quotes/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          quoteId: record.recordId,
-          clientSlug: 'magenta',
-          approvedByName: approveForm.approvedByName.trim(),
-          approvedByEmail: approveForm.approvedByEmail.trim(),
-          poNumber: approveForm.poNumber.trim(),
-          notes: approveForm.notes.trim(),
-          grandTotalUSD: Number(record.grandTotalUSD || 0),
-        }),
+      const { approval: nextApproval, alreadyApproved } = await quotationRepository.approveQuote({
+        quoteId: record.recordId,
+        clientSlug: 'magenta',
+        approvedByName: approveForm.approvedByName.trim(),
+        approvedByEmail: approveForm.approvedByEmail.trim(),
+        poNumber: approveForm.poNumber.trim(),
+        notes: approveForm.notes.trim(),
+        grandTotalUSD: Number(record.grandTotalUSD || 0),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || 'Approval failed');
-      const nextApproval = json?.approval || json?.data?.approval;
       if (nextApproval) setApproval(nextApproval);
       setIsApproveOpen(false);
       toast.success(
-        json?.alreadyApproved ? 'This quotation was already approved' : 'Quotation approved — thank you!'
+        alreadyApproved ? 'This quotation was already approved' : 'Quotation approved — thank you!'
       );
     } catch (err) {
       toast.error(err?.message || 'Could not submit approval');

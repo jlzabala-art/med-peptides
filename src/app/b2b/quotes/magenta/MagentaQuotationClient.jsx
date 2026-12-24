@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -25,6 +25,7 @@ import {
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
+import { customerRepository } from '@/repositories';
 import {
   MAGENTA_RECIPIENTS,
   buildUnifiedRecords,
@@ -38,9 +39,36 @@ export default function MagentaQuotationClient() {
   const { canSeeCostTier } = useSurfacePolicy();
   const allRecords = useMemo(() => buildUnifiedRecords(), []);
   const allProductHistory = useMemo(() => buildProductPriceHistory(allRecords), [allRecords]);
+  const [recipients, setRecipients] = useState(MAGENTA_RECIPIENTS);
   const [selectedRecipientIds, setSelectedRecipientIds] = useState(() =>
     MAGENTA_RECIPIENTS.map((r) => r.id)
   );
+
+  // Sync recipients live from customerRepository (Firestore SSOT with safe fallback)
+  useEffect(() => {
+    let active = true;
+    customerRepository
+      .getCustomerById('bioblend-compounding-pharmacy')
+      .then((doc) => {
+        if (!active || !Array.isArray(doc?.recipients) || doc.recipients.length === 0) return;
+        const normalized = doc.recipients.map((r, idx) => ({
+          id: r.id || r.biginContactId || `recipient-${idx}`,
+          role: r.role || 'cc',
+          name: r.name,
+          title: r.title || '',
+          email: r.email,
+          secondaryEmail: r.secondaryEmail || null,
+          phone: r.phone || '',
+          biginContactId: r.biginContactId || null,
+        }));
+        setRecipients(normalized);
+        setSelectedRecipientIds(normalized.map((r) => r.id));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleRecipient = (id) => {
     setSelectedRecipientIds((prev) =>
@@ -49,7 +77,7 @@ export default function MagentaQuotationClient() {
   };
 
   const buildMailtoHref = () => {
-    const selected = MAGENTA_RECIPIENTS.filter((r) => selectedRecipientIds.includes(r.id));
+    const selected = recipients.filter((r) => selectedRecipientIds.includes(r.id));
     const toList = selected.filter((r) => r.role === 'to').map((r) => r.email);
     const ccList = selected.filter((r) => r.role === 'cc').map((r) => r.email);
     const quoteUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(latestQuoteId)}`;
@@ -385,7 +413,7 @@ export default function MagentaQuotationClient() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Mail size={15} color="#003666" />
                   <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Distribution Recipients ({MAGENTA_RECIPIENTS.length})
+                    Distribution Recipients ({recipients.length})
                   </span>
                 </div>
                 {canSeeCostTier && selectedRecipientIds.length > 0 && (
@@ -411,7 +439,7 @@ export default function MagentaQuotationClient() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px' }}>
-                {MAGENTA_RECIPIENTS.map((r) => {
+                {recipients.map((r) => {
                   const checked = selectedRecipientIds.includes(r.id);
                   return (
                     <div
