@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -17,17 +17,75 @@ import EmptyState from '@/components/ui/EmptyState';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
+import { customerRepository } from '@/repositories';
+import { normalizeFirestoreTimestamp } from '@/schemas/firestoreConverters';
 import { fmtUsd } from './magenta/magentaQuotesData';
 
 export default function QuotesClientsDirectoryClient({ clients = [] }) {
   const router = useRouter();
   const { canSeeCostTier } = useSurfacePolicy();
   const [searchQuery, setSearchQuery] = useState('');
+  const [dynamicClients, setDynamicClients] = useState(clients);
+
+  // Merge any additional B2B clients configured with `quotesSlug` in Firestore via customerRepository
+  useEffect(() => {
+    if (!canSeeCostTier) return;
+    let active = true;
+    customerRepository
+      .getCustomers({ limitCount: 50 })
+      .then((res) => {
+        if (!active) return;
+        const rows = Array.isArray(res) ? res : (Array.isArray(res?.customers) ? res.customers : (res?.items || []));
+        const bySlug = new Map(clients.map((c) => [c.slug, c]));
+        for (const cust of rows) {
+          const slug = typeof cust?.quotesSlug === 'string' ? cust.quotesSlug.trim() : '';
+          if (!slug) continue;
+          if (bySlug.has(slug)) {
+            const existing = bySlug.get(slug);
+            bySlug.set(slug, {
+              ...existing,
+              linkedUsersCount: existing.linkedUsersCount || 0,
+              lastActivity:
+                existing.lastActivity ||
+                normalizeFirestoreTimestamp(cust.updatedAt)?.slice(0, 10) ||
+                '—',
+            });
+          } else {
+            bySlug.set(slug, {
+              slug,
+              customerId: cust.id,
+              clientName: cust.companyName || cust.name || slug,
+              contactName: cust.contactName || '',
+              country: cust.country || '—',
+              trn: cust.trn || '—',
+              linkedUsersCount: Array.isArray(cust.recipients) ? cust.recipients.length : 0,
+              suppliers: cust.supplierName || '—',
+              activeQuotes: 0,
+              historicalQuotes: 0,
+              purchasedInvoices: 0,
+              totalRecords: 0,
+              lastActivity: normalizeFirestoreTimestamp(cust.updatedAt)?.slice(0, 10) || '—',
+              latestQuoteId: '',
+              totalValueUSD: 0,
+              status: 'active',
+              statusLabel: 'Configured',
+            });
+          }
+        }
+        setDynamicClients(
+          [...bySlug.values()].sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [canSeeCostTier, clients]);
 
   const filteredClients = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return clients;
-    return clients.filter(
+    if (!q) return dynamicClients;
+    return dynamicClients.filter(
       (c) =>
         c.clientName.toLowerCase().includes(q) ||
         c.country.toLowerCase().includes(q) ||
@@ -35,7 +93,7 @@ export default function QuotesClientsDirectoryClient({ clients = [] }) {
         (c.contactName || '').toLowerCase().includes(q) ||
         (c.latestQuoteId || '').toLowerCase().includes(q)
     );
-  }, [clients, searchQuery]);
+  }, [dynamicClients, searchQuery]);
 
   if (!canSeeCostTier) {
     return (
