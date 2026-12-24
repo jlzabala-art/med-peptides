@@ -1,0 +1,464 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Box,
+  ExternalLink,
+  FileText,
+  Printer,
+  Search,
+} from 'lucide-react';
+import DataTable from '@/components/ui/DataTable';
+import CopyableId from '@/components/ui/CopyableId';
+import Breadcrumb from '@/components/ui/Breadcrumb';
+import StatusBadge from '@/components/ui/StatusBadge';
+import EmptyState from '@/components/ui/EmptyState';
+import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
+import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
+import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
+import { documentsRepository } from '@/repositories';
+import { fmtUsd } from '../magentaQuotesData';
+
+export default function MagentaQuoteDetailClient({ record, requestedId }) {
+  const { canSeeCostTier } = useSurfacePolicy();
+  const [showInternalAudit, setShowInternalAudit] = useState(false);
+  const [attachedDocs, setAttachedDocs] = useState([]);
+
+  const showAudit = Boolean(canSeeCostTier && showInternalAudit);
+
+  useEffect(() => {
+    if (!record?.recordId) return;
+    let active = true;
+    documentsRepository
+      .listDocumentsByEntity({ entityId: record.recordId, maxLimit: 20 })
+      .then((docs) => {
+        if (active) setAttachedDocs(Array.isArray(docs) ? docs : []);
+      })
+      .catch(() => {
+        if (active) setAttachedDocs([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [record?.recordId]);
+
+  const handlePrint = () => {
+    if (typeof window !== 'undefined') window.print();
+  };
+
+  if (!record) {
+    return (
+      <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
+        <PublicUnifiedHeader
+          brandHref="/b2b/quotes/magenta"
+          loginRedirect="/b2b/quotes/magenta"
+          hideCurrencySelector={true}
+          hideAccountManager={true}
+          breadcrumb={[
+            { label: 'B2B Quotations' },
+            { label: 'Magenta Summary', href: '/b2b/quotes/magenta' },
+            { label: requestedId || 'Not Found' },
+          ]}
+        />
+        <main className="atlas-page-shell" style={{ flex: 1, width: '100%', padding: '2rem 1rem' }}>
+          <EmptyState
+            icon={Search}
+            title="Quotation not found"
+            subtitle={`No Magenta quotation or invoice matches reference "${requestedId}".`}
+            action={{ label: 'Back to All Quotes & History', href: '/b2b/quotes/magenta' }}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  const lineColumns = [
+    {
+      key: 'itemNumber',
+      header: '#',
+      label: '#',
+      width: '5%',
+      align: 'center',
+      render: (val) => (
+        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#64748b' }}>{val}</span>
+      ),
+    },
+    {
+      key: 'apiName',
+      header: 'API Active Principle & CAS',
+      label: 'API Active Principle & CAS',
+      width: showAudit ? '28%' : '36%',
+      render: (_val, row) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
+          <div style={{ fontSize: '0.70rem', color: '#64748b' }}>
+            CAS: {row.casNumber} · {row.grade}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'therapeuticClass',
+      header: 'Category',
+      label: 'Category',
+      width: '19%',
+      render: (val) => (
+        <span
+          style={{
+            fontSize: '0.72rem',
+            fontWeight: 650,
+            backgroundColor: '#eff6ff',
+            color: '#1e40af',
+            padding: '2px 8px',
+            borderRadius: '4px',
+            display: 'inline-block',
+          }}
+        >
+          {val}
+        </span>
+      ),
+    },
+    {
+      key: 'quantityGrams',
+      header: 'Qty (g)',
+      label: 'Qty (g)',
+      width: '10%',
+      align: 'right',
+      render: (val) => <span style={{ fontWeight: 800, color: '#0f172a' }}>{val} g</span>,
+    },
+    ...(showAudit
+      ? [
+          {
+            key: 'lotuslandUnitCostUSD',
+            header: 'Net Cost / g',
+            label: 'Net Cost / g',
+            width: '12%',
+            align: 'right',
+            render: (val) => (
+              <div style={{ textAlign: 'right' }}>
+                <span style={{ fontWeight: 700, color: '#0284c7', fontSize: '0.84rem' }}>
+                  {fmtUsd(val)}
+                </span>
+                <div style={{ fontSize: '0.64rem', color: '#64748b' }}>Admin Only</div>
+              </div>
+            ),
+          },
+        ]
+      : []),
+    {
+      key: 'unitPriceUSD',
+      header: showAudit ? 'Quoted / g (+6%)' : 'Unit Price (USD / g)',
+      label: 'Unit Price (USD / g)',
+      width: showAudit ? '12%' : '15%',
+      align: 'right',
+      render: (val) => <span style={{ fontWeight: 800, color: '#166534' }}>{fmtUsd(val)}</span>,
+    },
+    {
+      key: 'lineTotalUSD',
+      header: 'Line Total (USD)',
+      label: 'Line Total (USD)',
+      width: '15%',
+      align: 'right',
+      render: (val) => <span style={{ fontWeight: 850, color: '#003666' }}>{fmtUsd(val)}</span>,
+    },
+  ];
+
+  return (
+    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
+      <PublicUnifiedHeader
+        brandHref="/b2b/quotes/magenta"
+        loginRedirect={`/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`}
+        hideCurrencySelector={true}
+        hideAccountManager={true}
+        breadcrumb={[
+          { label: 'Magenta Quotes', href: '/b2b/quotes/magenta' },
+          { label: record.recordId },
+        ]}
+        extraActions={
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            {canSeeCostTier && (
+              <button
+                type="button"
+                onClick={() => setShowInternalAudit(!showInternalAudit)}
+                className="puh-btn puh-btn-ghost"
+                title="Admin only: toggle internal cost & commission audit"
+              >
+                <span className="puh-btn-label">{showAudit ? 'Admin Audit (ON)' : 'Client View'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="puh-btn"
+              style={{ background: '#2563eb', border: '1px solid #1d4ed8', color: '#ffffff', fontWeight: 600 }}
+            >
+              <Printer size={14} />
+              <span className="puh-btn-label">Print / Save PDF</span>
+            </button>
+          </div>
+        }
+      />
+
+      <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '5.5rem' }}>
+        <AtlasLeftRailLayout
+          title={record.supplierName}
+          status={record.status}
+          statusLabel={record.typeLabel}
+          entityId={record.recordId}
+          storageKey="atlas_rail_magenta_quote_detail_v1"
+          propertiesTitle="Quotation Details"
+          properties={[
+            { label: 'Supplier', value: record.supplierName },
+            { label: 'Client', value: 'Magenta Pharma' },
+            { label: 'Reference', value: record.recordId, copyable: true },
+            { label: 'Date', value: record.date },
+            { label: 'Validity', value: record.validUntil || 'Historical' },
+            { label: 'Total', value: fmtUsd(record.grandTotalUSD) },
+          ]}
+          primaryAction={{ label: 'Print / Save PDF', icon: Printer, onClick: handlePrint }}
+          links={[{ label: '← All Quotes & History', href: '/b2b/quotes/magenta' }]}
+          mobileTriggerLabel="Quote Details"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+              <Breadcrumb
+                items={[
+                  { label: 'B2B Quotations' },
+                  { label: 'Magenta Quotations & History', href: '/b2b/quotes/magenta' },
+                  { label: record.recordId },
+                ]}
+              />
+              <Link
+                href="/b2b/quotes/magenta"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.80rem',
+                  fontWeight: 700,
+                  color: '#003666',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '6px',
+                  padding: '6px 12px',
+                  textDecoration: 'none',
+                }}
+              >
+                <ArrowLeft size={14} />
+                <span>All Quotes &amp; History</span>
+              </Link>
+            </div>
+
+            {/* ── Header Metadata Card ── */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '8px',
+                border: '1px solid #dadce0',
+                padding: '1.25rem 1.5rem',
+                boxShadow: '0 1px 2px rgba(60,64,67,0.06)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                    <StatusBadge status={record.status} label={record.typeLabel} />
+                    <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                      Reference: <CopyableId value={record.recordId} />
+                    </span>
+                  </div>
+                  <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#003666' }}>
+                    {record.supplierName} · Official Quotation for Magenta
+                  </h1>
+                  <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+                    Bulk API supply documentation for {record.client.companyName}.
+                  </p>
+                </div>
+
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.70rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
+                    Date
+                  </div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 750, color: '#0f172a' }}>{record.date}</div>
+                  {record.validUntil && (
+                    <div style={{ fontSize: '0.72rem', color: record.status === 'active' ? '#d97706' : '#64748b', fontWeight: 650, marginTop: '2px' }}>
+                      Valid until: {record.validUntil}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                  gap: '1rem',
+                  marginTop: '1rem',
+                  paddingTop: '1rem',
+                  borderTop: '1px solid #e2e8f0',
+                }}
+              >
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Supplier
+                  </div>
+                  <div style={{ fontWeight: 750, color: '#0f172a', fontSize: '0.84rem' }}>{record.supplierName}</div>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
+                    {record.commercialTerms?.incoterm || 'CIP Dubai / Express Cold-Chain Air Courier'}
+                  </div>
+                </div>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Billed To (Client)
+                  </div>
+                  <div style={{ fontWeight: 750, color: '#0f172a', fontSize: '0.84rem' }}>{record.client.companyName}</div>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
+                    {record.client.contactName ? `Attn: ${record.client.contactName} · ` : ''}
+                    TRN: {record.client.trn}
+                  </div>
+                  <div style={{ fontSize: '0.72rem', color: '#166534', marginTop: '2px' }}>
+                    Terms: {record.client.paymentTerms}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── 4 Clean KPIs ── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Total Amount (USD)
+                </span>
+                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#003666', marginTop: '3px' }}>
+                  {fmtUsd(record.grandTotalUSD)}
+                </div>
+                <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 650, marginTop: '2px' }}>
+                  Supplier: {record.supplierName}
+                </div>
+              </div>
+
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Total Quantity
+                </span>
+                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
+                  {record.totalQuantityGrams} g
+                </div>
+                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>Net API Mass</div>
+              </div>
+
+              {showAudit && record.isOfficialQuote ? (
+                <>
+                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Net Cost (-25%)
+                    </span>
+                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0284c7', marginTop: '3px' }}>
+                      {fmtUsd(record.lotuslandNetCostUSD)}
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>Admin Only</div>
+                  </div>
+                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Commission (+6%)
+                    </span>
+                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#16a34a', marginTop: '3px' }}>
+                      +{fmtUsd(record.mediluxeGrossMarginUSD)}
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 700, marginTop: '2px' }}>
+                      Admin Only · Mediluxe
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Line Items
+                    </span>
+                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
+                      {record.items.length}
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>Bulk API Principles</div>
+                  </div>
+                  <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
+                    <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Validity / Status
+                    </span>
+                    <div style={{ fontSize: '1.25rem', fontWeight: 850, color: record.status === 'active' ? '#16a34a' : '#64748b', marginTop: '3px' }}>
+                      {record.validUntil || record.statusLabel}
+                    </div>
+                    <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                      {record.isOfficialQuote ? 'Express Cold-Chain' : 'Completed Supply'}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* ── Line Items Table ── */}
+            <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', overflow: 'hidden' }}>
+              <div style={{ padding: '12px 16px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Box size={16} color="#003666" />
+                  <span style={{ fontWeight: 800, fontSize: '0.86rem', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Quotation Line Items ({record.items.length} Active Principles)
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                  Air courier cold-chain delivery: 5–7 business days
+                </span>
+              </div>
+
+              <DataTable
+                data={record.items}
+                columns={lineColumns}
+                keyField="itemNumber"
+                emptyMessage="No items in this quotation."
+              />
+
+              <div style={{ padding: '14px 18px', backgroundColor: '#f8fafc', borderTop: '2px solid #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  All {record.items.length} APIs supplied with batch Certificate of Analysis (HPLC &amp; MS identity).
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                    Grand Total (USD):
+                  </span>
+                  <div style={{ fontSize: '1.30rem', fontWeight: 850, color: '#003666' }}>
+                    {fmtUsd(record.grandTotalUSD)} USD
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {attachedDocs.length > 0 && (
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', padding: '12px 16px' }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#003666', textTransform: 'uppercase', marginBottom: '8px' }}>
+                  Attached Documents ({attachedDocs.length})
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {attachedDocs.map((d) => (
+                    <a
+                      key={d.id}
+                      href={d.downloadUrl || d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 600, color: '#1a73e8', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '6px 10px', textDecoration: 'none' }}
+                    >
+                      <FileText size={13} />
+                      <span>{d.title || d.documentType || d.id}</span>
+                      <ExternalLink size={12} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </AtlasLeftRailLayout>
+      </main>
+    </div>
+  );
+}
