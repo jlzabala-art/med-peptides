@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   FileText,
   Box,
@@ -390,33 +389,7 @@ export default function MagentaQuotationClient() {
       width: showAudit ? '28%' : '35%',
       render: (_val, row) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
-            {row.datasheetHref && (
-              <Link
-                href={row.datasheetHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                  color: '#1a73e8',
-                  backgroundColor: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  padding: '2px 7px',
-                  borderRadius: '999px',
-                  textDecoration: 'none',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <FileText size={11} />
-                <span>Technical Datasheet</span>
-              </Link>
-            )}
-          </div>
+          <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
           <div style={{ fontSize: '0.70rem', color: '#64748b' }}>
             CAS: {row.casNumber} · {row.grade}
           </div>
@@ -483,20 +456,8 @@ export default function MagentaQuotationClient() {
       header: 'Product (Purchased / Quoted to Magenta)',
       label: 'Product',
       width: '30%',
-      render: (val, row) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 800, color: '#003666' }}>{val}</span>
-          {row.datasheetHref && (
-            <Link
-              href={row.datasheetHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a73e8', textDecoration: 'none' }}
-            >
-              Datasheet ↗
-            </Link>
-          )}
-        </div>
+      render: (val) => (
+        <span style={{ fontWeight: 800, color: '#003666' }}>{val}</span>
       ),
     },
     {
@@ -560,12 +521,12 @@ export default function MagentaQuotationClient() {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
       <PublicUnifiedHeader
-        brandHref="/lotusland"
+        brandHref="/b2b/quotes/magenta"
         loginRedirect="/b2b/quotes/magenta"
         hideCurrencySelector={true}
         hideAccountManager={true}
         breadcrumb={[
-          { label: 'B2B Quotations', href: '/lotusland' },
+          { label: 'B2B Quotations' },
           { label: 'Lotusland Limited' },
           { label: 'Magenta' },
         ]}
@@ -611,14 +572,13 @@ export default function MagentaQuotationClient() {
             { label: 'Currency', value: 'USD' },
           ]}
           primaryAction={{ label: 'Print / Save PDF', icon: Printer, onClick: handlePrint }}
-          links={[{ label: 'Lotusland Audit Ledger', href: '/lotusland' }]}
           mobileTriggerLabel="Supplier & Summary"
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             <Breadcrumb
               items={[
-                { label: 'B2B Procurement', href: '/lotusland' },
-                { label: 'Lotusland Limited', href: '/lotusland' },
+                { label: 'B2B Quotations' },
+                { label: 'Lotusland Limited' },
                 { label: 'Magenta Quotations & History' },
               ]}
             />
