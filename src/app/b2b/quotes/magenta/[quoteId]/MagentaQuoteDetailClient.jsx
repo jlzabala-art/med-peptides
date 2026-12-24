@@ -27,11 +27,17 @@ import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
 import {
-  customerRepository,
   documentsRepository,
   quotationRepository,
-  supplierRepository,
 } from '@/repositories';
+import {
+  useActiveSuppliersQuery,
+  useB2BCustomerProfileQuery,
+  useLinkedSupplierRfqsQuery,
+  useQuoteApprovalQuery,
+  useInvalidateB2BQuotes,
+} from '@/hooks/useB2BQuotesData';
+import InternalSourcingPanel from './InternalSourcingPanel';
 import { fmtUsd } from '../magentaQuotesData';
 
 export default function MagentaQuoteDetailClient({ record, requestedId }) {
@@ -92,6 +98,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         })),
       });
       setCreatedSupplierRfq(result);
+      invalidateSupplierRfqs(record.recordId);
       setLinkedSupplierRfqs((prev) => [
         {
           id: result.sqId,
@@ -178,52 +185,29 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
 
   const showAudit = Boolean(canSeeCostTier && showInternalAudit);
 
-  useEffect(() => {
-    if (!record?.recordId) return;
-    let active = true;
-    quotationRepository
-      .getQuoteApproval(record.recordId)
-      .then((next) => {
-        if (active && next) setApproval(next);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [record?.recordId]);
+  const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
+  const approvalQuery = useQuoteApprovalQuery(record?.recordId);
+  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy');
+  const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
+  const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
 
   useEffect(() => {
-    let active = true;
-    customerRepository
-      .getCustomerById('bioblend-compounding-pharmacy')
-      .then((doc) => {
-        if (active && doc) setCustomerProfile(doc);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (approvalQuery.data) setApproval(approvalQuery.data);
+  }, [approvalQuery.data]);
 
   useEffect(() => {
-    if (!canSeeCostTier || !record?.recordId) return;
-    let active = true;
-    supplierRepository
-      .listActiveSuppliers({ limitCount: 50 })
-      .then((rows) => {
-        if (active && Array.isArray(rows) && rows.length > 0) setSuppliersList(rows);
-      })
-      .catch(() => {});
-    quotationRepository
-      .listSupplierQuotationsBySourceQuote(record.recordId, 20)
-      .then((rows) => {
-        if (active && Array.isArray(rows)) setLinkedSupplierRfqs(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [canSeeCostTier, record?.recordId]);
+    if (customerProfileQuery.data) setCustomerProfile(customerProfileQuery.data);
+  }, [customerProfileQuery.data]);
+
+  useEffect(() => {
+    if (Array.isArray(activeSuppliersQuery.data) && activeSuppliersQuery.data.length > 0) {
+      setSuppliersList(activeSuppliersQuery.data);
+    }
+  }, [activeSuppliersQuery.data]);
+
+  useEffect(() => {
+    if (Array.isArray(linkedRfqsQuery.data)) setLinkedSupplierRfqs(linkedRfqsQuery.data);
+  }, [linkedRfqsQuery.data]);
 
   const handleDownloadCommercialPdf = async () => {
     if (!record || isDownloadingPdf) return;
@@ -280,6 +264,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         grandTotalUSD: Number(record.grandTotalUSD || 0),
       });
       if (nextApproval) setApproval(nextApproval);
+      invalidateQuoteApproval(record.recordId);
       setIsApproveOpen(false);
       toast.success(
         alreadyApproved ? 'This quotation was already approved' : 'Quotation approved — thank you!'
@@ -622,66 +607,14 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               </div>
             )}
 
-            {canSeeCostTier && linkedSupplierRfqs.length > 0 && (
-              <div
-                className="no-print"
-                style={{
-                  backgroundColor: '#f8fafc',
-                  border: '1px dashed #cbd5e1',
-                  borderRadius: '8px',
-                  padding: '10px 14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                  fontSize: '0.78rem',
+            {canSeeCostTier && (
+              <InternalSourcingPanel
+                supplierRfqs={linkedSupplierRfqs}
+                onOpenPublish={(sq) => {
+                  setPublishForm({ sqId: sq.id, discountPct: 25, commissionPct: 6, notes: '' });
+                  setIsPublishOpen(true);
                 }}
-              >
-                <div style={{ fontWeight: 800, color: '#003666', fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Internal Sourcing RFQs (Admin Only)
-                </div>
-                {linkedSupplierRfqs.map((sq) => (
-                  <div
-                    key={sq.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                      paddingTop: '4px',
-                      borderTop: '1px solid #e2e8f0',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <CopyableId value={sq.id} />
-                      <span style={{ color: '#475569' }}>{sq.supplierName || 'Supplier'}</span>
-                      <StatusBadge status={sq.status || 'awaiting'} />
-                    </div>
-                    {sq.status !== 'published' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPublishForm({ sqId: sq.id, discountPct: 25, commissionPct: 6, notes: '' });
-                          setIsPublishOpen(true);
-                        }}
-                        style={{
-                          minHeight: '30px',
-                          padding: '0 10px',
-                          borderRadius: '5px',
-                          border: '1px solid #dadce0',
-                          background: '#ffffff',
-                          color: '#003666',
-                          fontSize: '0.74rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Publish Client Quote
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+              />
             )}
 
             {/* ── Header Metadata Card ── */}

@@ -25,7 +25,8 @@ import {
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
-import { customerRepository, documentsRepository } from '@/repositories';
+import { customerRepository } from '@/repositories';
+import { useEntityDocumentCountsQuery } from '@/hooks/useB2BQuotesData';
 import {
   MAGENTA_RECIPIENTS,
   buildUnifiedRecords,
@@ -34,36 +35,34 @@ import {
   fmtUsd,
 } from './magentaQuotesData';
 
-export default function MagentaQuotationClient() {
+export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
   const router = useRouter();
   const { canSeeCostTier } = useSurfacePolicy();
-  const allRecords = useMemo(() => buildUnifiedRecords(), []);
+  const allRecords = useMemo(() => {
+    const base = buildUnifiedRecords();
+    if (!Array.isArray(firestoreQuotes) || firestoreQuotes.length === 0) return base;
+    const seen = new Set(base.map((r) => r.recordId));
+    const extras = firestoreQuotes
+      .filter((fq) => fq.recordId && !seen.has(fq.recordId))
+      .map((fq) => ({
+        recordId: fq.recordId,
+        recordType: 'active_quote',
+        typeLabel: 'Active Quote',
+        status: fq.status || 'published',
+        date: String(fq.publishedAt || fq.updatedAt || '').slice(0, 10),
+        supplierName: fq.supplierName || 'Lotusland Limited',
+        totalQuantityGrams: Number(fq.totalQuantityGrams || 0),
+        grandTotalUSD: Number(fq.grandTotalUSD || 0),
+        items: Array.isArray(fq.items) ? fq.items : [],
+      }));
+    return [...extras, ...base].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }, [firestoreQuotes]);
   const allProductHistory = useMemo(() => buildProductPriceHistory(allRecords), [allRecords]);
   const [recipients, setRecipients] = useState(MAGENTA_RECIPIENTS);
   const [selectedRecipientIds, setSelectedRecipientIds] = useState(() =>
     MAGENTA_RECIPIENTS.map((r) => r.id)
   );
-  const [docCountsByEntity, setDocCountsByEntity] = useState({});
-
-  useEffect(() => {
-    let active = true;
-    documentsRepository
-      .listDocumentsByEntity({ maxLimit: 100 })
-      .then((docs) => {
-        if (!active || !Array.isArray(docs)) return;
-        const counts = {};
-        docs.forEach((d) => {
-          const eid = d.entityId;
-          if (!eid) return;
-          counts[eid] = (counts[eid] || 0) + 1;
-        });
-        setDocCountsByEntity(counts);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: docCountsByEntity = {} } = useEntityDocumentCountsQuery(100);
 
   // Sync recipients live from customerRepository (Firestore SSOT with safe fallback)
   useEffect(() => {

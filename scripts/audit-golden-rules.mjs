@@ -209,6 +209,14 @@ const firestoreUiImports = srcFiles
   });
 console.log(`Firestore-in-UI imports  : ${firestoreUiImports.length} (ratchet <= ${MAX_FIRESTORE_UI_IMPORTS})`);
 
+// 6a. Enforced uiDataRepository Ratchet (encourage domain repositories over low-level pass-through)
+const MAX_UI_DATA_REPO_IMPORTS = 196;
+const uiDataRepoImports = srcFiles
+  .map((f) => path.relative(ROOT, f))
+  .filter((rel) => !rel.startsWith('src/repositories/') && !rel.includes('__tests__/') && !/\.test\.[jt]sx?$/.test(rel))
+  .filter((rel) => /from\s+['"]@\/repositories\/uiDataRepository['"]|from\s+['"]\.\.?\/.*uiDataRepository['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
+console.log(`uiDataRepository imports : ${uiDataRepoImports.length} (ratchet <= ${MAX_UI_DATA_REPO_IMPORTS})`);
+
 // 6b. Enforced jsPDF & react-hot-toast Migration Ratchets
 const MAX_JSPDF_IMPORTS = 0;
 const jspdfImports = srcFiles
@@ -385,6 +393,11 @@ if (missingIconImports.length > 0) {
 if (firestoreUiImports.length > MAX_FIRESTORE_UI_IMPORTS) {
   console.error(`❌ Firestore-in-UI ratchet exceeded (${firestoreUiImports.length} > ${MAX_FIRESTORE_UI_IMPORTS}):`);
   firestoreUiImports.forEach((x) => console.error('  -', x));
+  failed = true;
+}
+
+if (uiDataRepoImports.length > MAX_UI_DATA_REPO_IMPORTS) {
+  console.error(`❌ uiDataRepository ratchet exceeded (${uiDataRepoImports.length} > ${MAX_UI_DATA_REPO_IMPORTS}): use domain repositories instead.`);
   failed = true;
 }
 

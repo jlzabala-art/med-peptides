@@ -1,0 +1,365 @@
+/**
+ * src/repositories/quotationRepository.server.js
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Server-only data-access layer for B2B quotations, agency RFQs, supplier RFQs,
+ * approvals, and PO conversion (uses `adminDb`, never re-exported from index.js).
+ *
+ * Centralizes confidentiality guarantees:
+ *   - Client-facing records NEVER include `internalAudit`, `discountPct`, or `commissionPct`.
+ *   - Supplier-facing RFQs NEVER include client name, selling price, or agency margin.
+ */
+import { adminDb } from '@/lib/firebaseAdmin';
+
+/**
+ * Finds the matching `agency_rfqs` document reference for a quotation ID without hardcoded maps.
+ */
+export async function findLinkedAgencyRfqRef(db, quoteId) {
+  if (!db || !quoteId) return null;
+  const byQuoteNum = await db
+    .collection('agency_rfqs')
+    .where('quotationNumber', '==', quoteId)
+    .limit(1)
+    .get();
+  if (!byQuoteNum.empty) return byQuoteNum.docs[0].ref;
+
+  const byQuoteId = await db
+    .collection('agency_rfqs')
+    .where('quoteId', '==', quoteId)
+    .limit(1)
+    .get();
+  if (!byQuoteId.empty) return byQuoteId.docs[0].ref;
+
+  const directSnap = await db.collection('agency_rfqs').doc(quoteId).get();
+  return directSnap.exists ? directSnap.ref : null;
+}
+
+/**
+ * Reads published client-facing quotations from Firestore (bounded, sanitized — strips `internalAudit`).
+ */
+export async function listPublishedClientQuotationsServer(clientSlug, { maxLimit = 50, db = adminDb } = {}) {
+  if (!db || !clientSlug) return [];
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 50, 1), 100);
+  try {
+    const snap = await db
+      .collection('quotations')
+      .where('clientSlug', '==', String(clientSlug))
+      .limit(safeLimit)
+      .get();
+
+    return snap.docs
+      .map((d) => {
+        const data = d.data() || {};
+        // Strip internal audit block unconditionally before returning to RSC/UI
+        const { internalAudit: _omit, ...publicFields } = data;
+        return {
+          id: d.id,
+          ...publicFields,
+          recordId: publicFields.quotationNumber || d.id,
+        };
+      })
+      .sort((a, b) => String(b.publishedAt || b.date || '').localeCompare(String(a.publishedAt || a.date || '')));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Reads a single client-facing quotation from Firestore by ID (sanitized — strips `internalAudit`).
+ */
+export async function getPublishedClientQuotationByIdServer(quoteId, { db = adminDb } = {}) {
+  if (!db || !quoteId) return null;
+  try {
+    const snap = await db.collection('quotations').doc(String(quoteId)).get();
+    if (!snap.exists) return null;
+    const { internalAudit: _omit, ...publicFields } = snap.data() || {};
+    return { id: snap.id, ...publicFields };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Gets approval record for a quotation ID.
+ */
+export async function getQuoteApprovalServer(quoteId, { db = adminDb } = {}) {
+  if (!db || !quoteId) return null;
+  const snap = await db.collection('quotation_approvals').doc(String(quoteId)).get();
+  if (!snap.exists) return null;
+  const d = snap.data() || {};
+  return {
+    quoteId: d.quoteId,
+    approvedByName: d.approvedByName,
+    approvedByEmail: d.approvedByEmail,
+    approvedAt: d.approvedAt,
+    poNumber: d.poNumber || '',
+    poId: d.poId || '',
+    status: d.status || 'approved',
+  };
+}
+
+/**
+ * Idempotently approves a quotation and syncs the linked `agency_rfqs` status.
+ */
+export async function approveQuoteServer(payload, { db = adminDb } = {}) {
+  const { quoteId, clientSlug = 'magenta', approvedByName, approvedByEmail, poNumber = '', notes = '', grandTotalUSD } = payload;
+  const approvalRef = db.collection('quotation_approvals').doc(quoteId);
+  const existing = await approvalRef.get();
+
+  if (existing.exists) {
+    const d = existing.data() || {};
+    return {
+      alreadyApproved: true,
+      approval: {
+        quoteId: d.quoteId,
+        approvedByName: d.approvedByName,
+        approvedByEmail: d.approvedByEmail,
+        approvedAt: d.approvedAt,
+        poNumber: d.poNumber || '',
+        status: 'approved',
+      },
+    };
+  }
+
+  const now = new Date().toISOString();
+  await approvalRef.set({
+    id: quoteId,
+    quoteId,
+    clientSlug,
+    status: 'approved',
+    approvedByName,
+    approvedByEmail,
+    poNumber,
+    notes,
+    grandTotalUSD: typeof grandTotalUSD === 'number' ? grandTotalUSD : null,
+    approvedAt: now,
+    updatedAt: now,
+  });
+
+  const linkedRfqRef = await findLinkedAgencyRfqRef(db, quoteId);
+  if (linkedRfqRef) {
+    await linkedRfqRef.set(
+      {
+        status: 'approved',
+        approvedAt: now,
+        approvedByName,
+        approvedByEmail,
+        poNumber: poNumber || null,
+        approvalNotes: notes || null,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+  }
+
+  return {
+    alreadyApproved: false,
+    approval: { quoteId, approvedByName, approvedByEmail, approvedAt: now, poNumber, status: 'approved' },
+  };
+}
+
+/**
+ * Step 1: Creates a confidential supplier RFQ (`supplier_quotations/{sqId}`) with zero client/price/margin data.
+ */
+export async function createSupplierRfqServer(payload, { db = adminDb } = {}) {
+  const { sourceQuoteId, supplierId, supplierName, supplierSlug, notes = '', items = [] } = payload;
+  const now = new Date().toISOString();
+  const dateStamp = now.slice(0, 10).replace(/-/g, '');
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const sqId = `SQ-${supplierSlug.toUpperCase()}-${dateStamp}-${suffix}`;
+
+  const totalQuantityGrams = Number(
+    items.reduce((acc, it) => acc + Number(it.quantityGrams || 0), 0).toFixed(2)
+  );
+
+  const cleanItems = items.map((it, idx) => ({
+    lineNumber: idx + 1,
+    name: it.name,
+    quantityGrams: it.quantityGrams,
+    units: 'g',
+    casNumber: it.casNumber || null,
+    unitPriceUsd: null,
+    totalUsd: null,
+  }));
+
+  await db.collection('supplier_quotations').doc(sqId).set({
+    id: sqId,
+    quotationNumber: sqId,
+    title: `${supplierName} RFQ (${dateStamp})`,
+    sourceQuoteId,
+    supplierId,
+    supplierName,
+    supplierSlug,
+    currency: 'USD',
+    status: 'awaiting',
+    totalQuantityGrams,
+    items: cleanItems,
+    notes,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  return {
+    sqId,
+    supplierPortalUrl: `/b2b/supplier/${encodeURIComponent(supplierSlug)}?rfq=${encodeURIComponent(sqId)}`,
+    status: 'awaiting',
+    totalQuantityGrams,
+    itemCount: cleanItems.length,
+  };
+}
+
+/**
+ * Step 2: Publishes a client-facing quote from a priced supplier RFQ with isolated `internalAudit`.
+ */
+export async function publishClientQuoteFromSupplierServer(payload, { db = adminDb } = {}) {
+  const { sqId, sourceQuoteId, clientSlug = 'magenta', discountPct = 25, commissionPct = 6, notes = '' } = payload;
+  const sqRef = db.collection('supplier_quotations').doc(sqId);
+  const sqSnap = await sqRef.get();
+  if (!sqSnap.exists) {
+    return { error: `Supplier quotation "${sqId}" not found`, status: 404 };
+  }
+
+  const sq = sqSnap.data() || {};
+  const rawItems = Array.isArray(sq.items) ? sq.items : [];
+  if (rawItems.length === 0) {
+    return { error: 'Supplier quotation has no line items', status: 400 };
+  }
+
+  const hasPrices = rawItems.some((it) => Number(it.unitPriceUsd || it.pricePerGram || 0) > 0);
+  if (!hasPrices) {
+    return { error: 'Supplier quotation has no unit prices yet. Enter supplier prices before publishing.', status: 400 };
+  }
+
+  const discountFactor = 1 - discountPct / 100;
+  const commissionFactor = 1 + commissionPct / 100;
+  let listTotalUSD = 0;
+  let supplierNetTotalUSD = 0;
+  let grandTotalUSD = 0;
+  let totalQuantityGrams = 0;
+
+  const publicItems = rawItems.map((it, idx) => {
+    const qty = Number(it.quantityGrams || it.quantity || 0);
+    const listUnit = Number(it.unitPriceUsd || it.pricePerGram || 0);
+    const netUnit = Number((listUnit * discountFactor).toFixed(4));
+    const clientUnit = Number((netUnit * commissionFactor).toFixed(4));
+    const lineTotal = Number((clientUnit * qty).toFixed(2));
+    listTotalUSD += listUnit * qty;
+    supplierNetTotalUSD += netUnit * qty;
+    grandTotalUSD += lineTotal;
+    totalQuantityGrams += qty;
+    return {
+      itemNumber: idx + 1,
+      apiName: it.name || it.apiName || `Item ${idx + 1}`,
+      casNumber: it.casNumber || 'Available on CoA',
+      quantityGrams: qty,
+      unitPriceUSD: clientUnit,
+      lineTotalUSD: lineTotal,
+    };
+  });
+
+  listTotalUSD = Number(listTotalUSD.toFixed(2));
+  supplierNetTotalUSD = Number(supplierNetTotalUSD.toFixed(2));
+  grandTotalUSD = Number(grandTotalUSD.toFixed(2));
+  totalQuantityGrams = Number(totalQuantityGrams.toFixed(2));
+  const commissionTotalUSD = Number((grandTotalUSD - supplierNetTotalUSD).toFixed(2));
+
+  const now = new Date().toISOString();
+  const dateStamp = now.slice(0, 10).replace(/-/g, '');
+  const clientQuoteId = `QT-${clientSlug.slice(0, 3).toUpperCase()}-${dateStamp}`;
+
+  await db
+    .collection('quotations')
+    .doc(clientQuoteId)
+    .set(
+      {
+        id: clientQuoteId,
+        quotationNumber: clientQuoteId,
+        sourceQuoteId,
+        supplierQuotationId: sqId,
+        clientSlug,
+        supplierName: sq.supplierName || 'Lotusland Limited',
+        currency: sq.currency || 'USD',
+        status: 'published',
+        totalQuantityGrams,
+        grandTotalUSD,
+        items: publicItems,
+        notes,
+        internalAudit: { listTotalUSD, discountPct, supplierNetTotalUSD, commissionPct, commissionTotalUSD, computedAt: now },
+        publishedAt: now,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+
+  await sqRef.set({ status: 'published', publishedQuoteId: clientQuoteId, updatedAt: now }, { merge: true });
+
+  return { clientQuoteId, sqId, status: 'published', totalQuantityGrams, grandTotalUSD, itemCount: publicItems.length };
+}
+
+/**
+ * Step 3: Converts an approved client quotation into a supplier Purchase Order.
+ */
+export async function convertApprovedQuoteToPoServer(payload, { db = adminDb } = {}) {
+  const { quoteId, sqId = '', supplierId = 'OLlBbQjgrj6tY7GmM2Jo', supplierName = 'Lotusland Limited', notes = '', expectedDeliveryDate = '', items } = payload;
+
+  const approvalRef = db.collection('quotation_approvals').doc(quoteId);
+  const approvalSnap = await approvalRef.get();
+  if (!approvalSnap.exists || approvalSnap.data()?.status !== 'approved') {
+    return { error: `Quotation "${quoteId}" has not been approved yet.`, status: 400 };
+  }
+
+  const approval = approvalSnap.data() || {};
+  if (approval.poId) {
+    return { alreadyConverted: true, poId: approval.poId, poNumber: approval.poNumber || approval.poId, status: 'open' };
+  }
+
+  let lineItems = Array.isArray(items) && items.length > 0 ? items : [];
+  if (sqId && lineItems.length === 0) {
+    const sqSnap = await db.collection('supplier_quotations').doc(sqId).get();
+    if (sqSnap.exists) {
+      lineItems = (sqSnap.data()?.items || []).map((it) => ({
+        name: it.name || it.apiName || 'API Item',
+        quantityGrams: Number(it.quantityGrams || it.quantity || 0),
+        unitPriceUsd: Number(it.unitPriceUsd || it.pricePerGram || 0),
+      }));
+    }
+  }
+
+  const now = new Date().toISOString();
+  const dateStamp = now.slice(0, 10).replace(/-/g, '');
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const poNumber = `PO-${dateStamp}-${suffix}`;
+  const totalAmount = Number(
+    lineItems.reduce((acc, it) => acc + Number(it.quantityGrams || 0) * Number(it.unitPriceUsd || 0), 0).toFixed(2)
+  );
+
+  await db.collection('purchaseOrders').doc(poNumber).set({
+    id: poNumber,
+    poNumber,
+    status: 'open',
+    supplierId,
+    supplierName,
+    sourceQuoteId: quoteId,
+    supplierQuotationId: sqId || null,
+    clientPoReference: approval.poNumber || null,
+    currency: 'USD',
+    items: lineItems.map((it, idx) => ({
+      lineNumber: idx + 1,
+      productName: it.name,
+      quantity: it.quantityGrams,
+      unit: 'g',
+      unitPrice: Number(it.unitPriceUsd || 0),
+    })),
+    totalAmount,
+    expectedDeliveryDate: expectedDeliveryDate || null,
+    notes,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  await approvalRef.set(
+    { poId: poNumber, poNumber: approval.poNumber || poNumber, supplierPoNumber: poNumber, poCreatedAt: now, updatedAt: now },
+    { merge: true }
+  );
+
+  return { alreadyConverted: false, poId: poNumber, poNumber, status: 'open', totalAmount, itemCount: lineItems.length };
+}

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { payablesRepository } from '@/repositories';
 import {
   FileText,
   Clock,
@@ -113,15 +114,11 @@ export default function PayablesStatementPage() {
     setError(null);
     try {
       const emailToUse = emailOverride !== undefined ? emailOverride : (activeEmail || authUser?.email || '');
-      const qParams = new URLSearchParams();
-      if (emailToUse) qParams.set('email', emailToUse);
-      if (isQuicklinkVerified) qParams.set('quicklink', 'verified');
-      if (forceRefresh) qParams.set('refresh', 'true');
-
-      const url = `/api/payables/${token}${qParams.toString() ? `?${qParams.toString()}` : ''}`;
-      const res = await fetch(url);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Failed to load payables statement');
+      const json = await payablesRepository.fetchPayablesStatement(token, {
+        email: emailToUse,
+        isQuicklinkVerified,
+        forceRefresh,
+      });
       setData(json);
       if (forceRefresh) {
         toast.success(lang === 'es' ? 'Sincronizado con Zoho Books' : 'Synced with Zoho Books');
@@ -172,11 +169,7 @@ export default function PayablesStatementPage() {
     setIsUnlocking(true);
     try {
       if (otpStage === 'email') {
-        const res = await fetch(`/api/payables/${token}/otp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleaned })
-        });
+        const res = await payablesRepository.requestPayablesOtp(token, cleaned);
         if (res.status === 503) {
           // OTP not configured on the server: legacy email validation
           setActiveEmail(cleaned);
@@ -186,11 +179,7 @@ export default function PayablesStatementPage() {
         setOtpStage('code');
         toast.success(lang === 'es' ? 'Si el email está autorizado, hemos enviado un código' : 'If the email is authorized, we sent a code');
       } else {
-        const res = await fetch(`/api/payables/${token}/otp/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: cleaned, code: otpCode.trim() })
-        });
+        const res = await payablesRepository.verifyPayablesOtp(token, cleaned, otpCode.trim());
         if (!res.ok) {
           toast.error(lang === 'es' ? 'Código inválido o caducado' : 'Invalid or expired code');
           return;

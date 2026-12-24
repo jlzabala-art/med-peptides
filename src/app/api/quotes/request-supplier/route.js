@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { withApiHandler } from '@/lib/api/withApiHandler';
+import { createSupplierRfqServer } from '@/repositories/quotationRepository.server';
 
 const ItemSchema = z.object({
   name: z.string().trim().min(1).max(160),
@@ -17,64 +18,7 @@ const RequestSupplierQuoteSchema = z.object({
 });
 
 export const POST = withApiHandler(
-  async ({ body, db }) => {
-    const {
-      sourceQuoteId,
-      supplierId,
-      supplierName,
-      supplierSlug,
-      notes,
-      items,
-    } = body;
-
-    const now = new Date().toISOString();
-    const dateStamp = now.slice(0, 10).replace(/-/g, '');
-    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
-    const sqId = `SQ-${supplierSlug.toUpperCase()}-${dateStamp}-${suffix}`;
-
-    const totalQuantityGrams = Number(
-      items.reduce((acc, it) => acc + Number(it.quantityGrams || 0), 0).toFixed(2)
-    );
-
-    // STRICT CONFIDENTIALITY: never store client name, target sale price, or commission
-    // in the supplier-facing line items.
-    const cleanItems = items.map((it, idx) => ({
-      lineNumber: idx + 1,
-      name: it.name,
-      quantityGrams: it.quantityGrams,
-      units: 'g',
-      casNumber: it.casNumber || null,
-      unitPriceUsd: null,
-      totalUsd: null,
-    }));
-
-    await db.collection('supplier_quotations').doc(sqId).set({
-      id: sqId,
-      quotationNumber: sqId,
-      title: `${supplierName} RFQ (${dateStamp})`,
-      sourceQuoteId, // internal cross-reference only
-      supplierId,
-      supplierName,
-      supplierSlug,
-      currency: 'USD',
-      status: 'awaiting',
-      totalQuantityGrams,
-      items: cleanItems,
-      notes: notes || '',
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    const supplierPortalUrl = `/b2b/supplier/${encodeURIComponent(supplierSlug)}?rfq=${encodeURIComponent(sqId)}`;
-
-    return {
-      sqId,
-      supplierPortalUrl,
-      status: 'awaiting',
-      totalQuantityGrams,
-      itemCount: cleanItems.length,
-    };
-  },
+  async ({ body, db }) => createSupplierRfqServer(body, { db }),
   {
     auth: 'admin',
     requireDb: true,

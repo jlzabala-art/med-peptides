@@ -1,5 +1,8 @@
 import React from 'react';
-import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  getSupplierPortalBySlugServer,
+  getSanitizedSupplierRfqServer,
+} from '@/repositories/supplierRepository.server';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 import { normalizeMetaLang } from '@/utils/metadataHelper';
 import SupplierOrderPortalClient from './SupplierOrderPortalClient';
@@ -26,36 +29,10 @@ export default async function PrivateSupplierPortalPage({ params, searchParams }
   let portalData = null;
   let activeRfq = null;
   try {
-    if (adminDb && slug) {
-      const snap = await adminDb.collection('supplier_portals').doc(String(slug)).get();
-      if (snap.exists) {
-        portalData = JSON.parse(JSON.stringify(snap.data() || {}));
-      }
+    if (slug) {
+      portalData = await getSupplierPortalBySlugServer(String(slug));
       if (requestedRfqId) {
-        const rfqSnap = await adminDb.collection('supplier_quotations').doc(requestedRfqId).get();
-        if (rfqSnap.exists) {
-          const rfqData = JSON.parse(JSON.stringify(rfqSnap.data() || {}));
-          // Strict confidentiality: strip any internal cross-ref before sending to supplier UI
-          activeRfq = {
-            id: rfqSnap.id,
-            quotationNumber: rfqData.quotationNumber || rfqSnap.id,
-            title: rfqData.title || rfqSnap.id,
-            status: rfqData.status || 'awaiting',
-            currency: rfqData.currency || 'USD',
-            totalQuantityGrams: Number(rfqData.totalQuantityGrams || 0),
-            notes: rfqData.notes || '',
-            supplierNotes: rfqData.supplierNotes || '',
-            items: Array.isArray(rfqData.items)
-              ? rfqData.items.map((it, idx) => ({
-                  lineNumber: Number(it.lineNumber || idx + 1),
-                  name: it.name || it.apiName || `Item ${idx + 1}`,
-                  quantityGrams: Number(it.quantityGrams || it.quantity || 0),
-                  casNumber: it.casNumber || '',
-                  unitPriceUsd: it.unitPriceUsd ?? '',
-                }))
-              : [],
-          };
-        }
+        activeRfq = await getSanitizedSupplierRfqServer(requestedRfqId);
       }
     }
   } catch (err) {

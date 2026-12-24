@@ -23,6 +23,7 @@ export { default as ivDripsRepository } from './ivDripsRepository';
 export { default as labelsRepository } from './labelsRepository';
 export { default as orderRepository } from './orderRepository';
 export { default as patientRepository } from './patientRepository';
+export { default as payablesRepository } from './payablesRepository';
 export { default as quotationRepository } from './quotationRepository';
 export { default as recommendationRepository } from './recommendationRepository';
 export { default as userRepository } from './userRepository';

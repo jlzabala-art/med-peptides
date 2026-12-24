@@ -2,6 +2,9 @@ import React from 'react';
 import { redirect } from 'next/navigation';
 import MagentaQuotationClient from './MagentaQuotationClient';
 import { getMagentaRecordById } from './magentaQuotesData';
+import { listPublishedClientQuotationsServer } from '@/repositories/quotationRepository.server';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Lotusland Limited Quotations & Price History • Magenta | Atlas Health',
@@ -15,5 +18,6 @@ export default async function MagentaQuotesOverviewPage({ searchParams }) {
   if (legacyQuoteId && getMagentaRecordById(legacyQuoteId)) {
     redirect(`/b2b/quotes/magenta/${encodeURIComponent(legacyQuoteId)}`);
   }
-  return <MagentaQuotationClient />;
+  const firestoreQuotes = await listPublishedClientQuotationsServer('magenta', { maxLimit: 50 });
+  return <MagentaQuotationClient firestoreQuotes={firestoreQuotes} />;
 }
