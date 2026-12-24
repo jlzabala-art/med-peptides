@@ -8,6 +8,7 @@ import {
   Search,
   History,
   ArrowRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 import CopyableId from '@/components/ui/CopyableId';
@@ -16,6 +17,10 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import { Tabs } from '@/components/ui/Tabs';
 import EmptyState from '@/components/ui/EmptyState';
+import {
+  GcpMobileSheet,
+  GcpMobileSheetContent,
+} from '@/components/ui/primitives/GcpMobileSheet';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import {
@@ -34,6 +39,9 @@ export default function MagentaQuotationClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all'); // all | active_quote | historical_quote | purchased_invoice
   const [periodFilter, setPeriodFilter] = useState('all'); // all | 90d | 2026 | 2025
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+
+  const activeFilterCount = (typeFilter !== 'all' ? 1 : 0) + (periodFilter !== 'all' ? 1 : 0);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -344,86 +352,184 @@ export default function MagentaQuotationClient() {
               </div>
             </div>
 
-            {/* ── Global Search Bar First (Golden Rule #7) ── */}
+            {/* ── Google Cloud UX Compact Filter + Search Bar (Rules #7, #23, #24, #57) ── */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <GlobalSearchBar
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Search Magenta's historical prices, products (e.g. Cartalax, BPC-157, Tirzepatide) or invoice ref..."
-                resultCount={activeTab === 'history' ? filteredProducts.length : filteredRecords.length}
-                namespace="magenta-quotes-history"
-                size="lg"
-                filters={activeFilterChips}
-              />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                {[
-                  { id: 'all', label: 'All Records' },
-                  { id: 'active_quote', label: 'Active Quote' },
-                  { id: 'historical_quote', label: 'Historical Quote' },
-                  { id: 'purchased_invoice', label: 'Purchased' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setTypeFilter(opt.id)}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: '999px',
-                      fontSize: '0.74rem',
-                      fontWeight: typeFilter === opt.id ? 700 : 500,
-                      cursor: 'pointer',
-                      border: `1px solid ${typeFilter === opt.id ? '#003666' : '#dadce0'}`,
-                      backgroundColor: typeFilter === opt.id ? '#003666' : '#ffffff',
-                      color: typeFilter === opt.id ? '#ffffff' : '#3c4043',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-                <span style={{ color: '#cbd5e1', margin: '0 4px' }}>|</span>
-                {[
-                  { id: 'all', label: 'All Time' },
-                  { id: '90d', label: 'Last 90d' },
-                  { id: '2026', label: '2026' },
-                  { id: '2025', label: '2025' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setPeriodFilter(opt.id)}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: '999px',
-                      fontSize: '0.74rem',
-                      fontWeight: periodFilter === opt.id ? 700 : 500,
-                      cursor: 'pointer',
-                      border: `1px solid ${periodFilter === opt.id ? '#0d9488' : '#dadce0'}`,
-                      backgroundColor: periodFilter === opt.id ? '#f0fdfa' : '#ffffff',
-                      color: periodFilter === opt.id ? '#0f766e' : '#3c4043',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-                {hasActiveFilters && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsFilterSheetOpen(true)}
+                  aria-label="Open filters"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    height: '44px',
+                    padding: '0 14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${activeFilterCount > 0 ? '#003666' : '#dadce0'}`,
+                    backgroundColor: activeFilterCount > 0 ? '#eff6ff' : '#ffffff',
+                    color: activeFilterCount > 0 ? '#003666' : '#3c4043',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <SlidersHorizontal size={15} />
+                  <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+                </button>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <GlobalSearchBar
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Search products, quotes or ref..."
+                    resultCount={activeTab === 'history' ? filteredProducts.length : filteredRecords.length}
+                    namespace="magenta-quotes-history"
+                    size="md"
+                    filters={activeFilterChips}
+                  />
+                </div>
+              </div>
+
+              {hasActiveFilters && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
                   <button
                     type="button"
                     onClick={resetFilters}
                     style={{
-                      padding: '4px 10px',
-                      borderRadius: '999px',
+                      background: 'none',
+                      border: 'none',
+                      padding: '2px 4px',
                       fontSize: '0.74rem',
                       fontWeight: 600,
+                      color: '#5f6368',
                       cursor: 'pointer',
-                      border: '1px solid #fecaca',
-                      backgroundColor: '#fef2f2',
-                      color: '#dc2626',
+                      textDecoration: 'underline',
                     }}
                   >
-                    Reset filters
+                    Clear all filters
                   </button>
-                )}
-              </div>
+                </div>
+              )}
+
+              <GcpMobileSheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
+                <GcpMobileSheetContent
+                  title="Filter Quotations & History"
+                  description="Narrow results by record type or time period."
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '8px 0 16px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        Record Type
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
+                        {[
+                          { id: 'all', label: 'All Records' },
+                          { id: 'active_quote', label: 'Active Quote' },
+                          { id: 'historical_quote', label: 'Historical Quote' },
+                          { id: 'purchased_invoice', label: 'Purchased' },
+                        ].map((opt) => {
+                          const selected = typeFilter === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setTypeFilter(opt.id)}
+                              style={{
+                                minHeight: '44px',
+                                padding: '0 12px',
+                                borderRadius: '8px',
+                                fontSize: '0.82rem',
+                                fontWeight: selected ? 700 : 500,
+                                cursor: 'pointer',
+                                border: `1px solid ${selected ? '#003666' : '#dadce0'}`,
+                                backgroundColor: selected ? '#eff6ff' : '#ffffff',
+                                color: selected ? '#003666' : '#3c4043',
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        Time Period
+                      </label>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
+                        {[
+                          { id: 'all', label: 'All Time' },
+                          { id: '90d', label: 'Last 90 days' },
+                          { id: '2026', label: '2026' },
+                          { id: '2025', label: '2025' },
+                        ].map((opt) => {
+                          const selected = periodFilter === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setPeriodFilter(opt.id)}
+                              style={{
+                                minHeight: '44px',
+                                padding: '0 12px',
+                                borderRadius: '8px',
+                                fontSize: '0.82rem',
+                                fontWeight: selected ? 700 : 500,
+                                cursor: 'pointer',
+                                border: `1px solid ${selected ? '#003666' : '#dadce0'}`,
+                                backgroundColor: selected ? '#eff6ff' : '#ffffff',
+                                color: selected ? '#003666' : '#3c4043',
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px', paddingTop: '8px', borderTop: '1px solid #e2e8f0' }}>
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        style={{
+                          flex: 1,
+                          minHeight: '44px',
+                          borderRadius: '8px',
+                          border: '1px solid #dadce0',
+                          backgroundColor: '#ffffff',
+                          color: '#3c4043',
+                          fontSize: '0.84rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsFilterSheetOpen(false)}
+                        style={{
+                          flex: 1,
+                          minHeight: '44px',
+                          borderRadius: '8px',
+                          border: '1px solid #003666',
+                          backgroundColor: '#003666',
+                          color: '#ffffff',
+                          fontSize: '0.84rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Show Results ({activeTab === 'history' ? filteredProducts.length : filteredRecords.length})
+                      </button>
+                    </div>
+                  </div>
+                </GcpMobileSheetContent>
+              </GcpMobileSheet>
             </div>
 
             {/* ── Tabs: Quotations & Orders vs Price History by Product ── */}
