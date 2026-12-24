@@ -45,7 +45,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const [showInternalAudit, setShowInternalAudit] = useState(false);
   const [attachedDocs, setAttachedDocs] = useState([]);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-  const [approval, setApproval] = useState(null);
+  const [approvalOverride, setApprovalOverride] = useState(null);
   const [isApproveOpen, setIsApproveOpen] = useState(false);
   const [isSubmittingApproval, setIsSubmittingApproval] = useState(false);
   const [approveForm, setApproveForm] = useState({
@@ -59,15 +59,25 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const [supplierRfqNotes, setSupplierRfqNotes] = useState('');
   const [isCreatingSupplierRfq, setIsCreatingSupplierRfq] = useState(false);
   const [createdSupplierRfq, setCreatedSupplierRfq] = useState(null);
-  const [suppliersList, setSuppliersList] = useState([]);
+  const [suppliersOverride] = useState(null);
   const [selectedSupplierId, setSelectedSupplierId] = useState('OLlBbQjgrj6tY7GmM2Jo');
-  const [linkedSupplierRfqs, setLinkedSupplierRfqs] = useState([]);
-  const [customerProfile, setCustomerProfile] = useState(null);
+  const [linkedRfqsOverride, setLinkedRfqsOverride] = useState(null);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const [publishForm, setPublishForm] = useState({ sqId: '', discountPct: 25, commissionPct: 6, notes: '' });
   const [isPublishingQuote, setIsPublishingQuote] = useState(false);
   const [isConvertingPo, setIsConvertingPo] = useState(false);
   const [convertedPo, setConvertedPo] = useState(null);
+
+  const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
+  const approvalQuery = useQuoteApprovalQuery(record?.recordId);
+  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy');
+  const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
+  const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
+
+  const approval = approvalOverride ?? approvalQuery.data ?? null;
+  const customerProfile = customerProfileQuery.data ?? null;
+  const suppliersList = suppliersOverride ?? (Array.isArray(activeSuppliersQuery.data) ? activeSuppliersQuery.data : []);
+  const linkedSupplierRfqs = linkedRfqsOverride ?? (Array.isArray(linkedRfqsQuery.data) ? linkedRfqsQuery.data : []);
 
   const selectedSupplier = suppliersList.find((s) => s.id === selectedSupplierId) || null;
 
@@ -99,7 +109,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       });
       setCreatedSupplierRfq(result);
       invalidateSupplierRfqs(record.recordId);
-      setLinkedSupplierRfqs((prev) => [
+      setLinkedRfqsOverride([
         {
           id: result.sqId,
           quotationNumber: result.sqId,
@@ -107,7 +117,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
           status: result.status || 'awaiting',
           totalQuantityGrams: result.totalQuantityGrams,
         },
-        ...prev,
+        ...linkedSupplierRfqs,
       ]);
       toast.success(`Supplier RFQ ${result.sqId} created`);
     } catch (err) {
@@ -131,8 +141,8 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       });
       toast.success(`Published client quote ${res.clientQuoteId} (${fmtUsd(res.grandTotalUSD)})`);
       setIsPublishOpen(false);
-      setLinkedSupplierRfqs((prev) =>
-        prev.map((r) => (r.id === publishForm.sqId ? { ...r, status: 'published' } : r))
+      setLinkedRfqsOverride(
+        linkedSupplierRfqs.map((r) => (r.id === publishForm.sqId ? { ...r, status: 'published' } : r))
       );
     } catch (err) {
       toast.error(err?.message || 'Could not publish client quote');
@@ -184,30 +194,6 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   };
 
   const showAudit = Boolean(canSeeCostTier && showInternalAudit);
-
-  const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
-  const approvalQuery = useQuoteApprovalQuery(record?.recordId);
-  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy');
-  const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
-  const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
-
-  useEffect(() => {
-    if (approvalQuery.data) setApproval(approvalQuery.data);
-  }, [approvalQuery.data]);
-
-  useEffect(() => {
-    if (customerProfileQuery.data) setCustomerProfile(customerProfileQuery.data);
-  }, [customerProfileQuery.data]);
-
-  useEffect(() => {
-    if (Array.isArray(activeSuppliersQuery.data) && activeSuppliersQuery.data.length > 0) {
-      setSuppliersList(activeSuppliersQuery.data);
-    }
-  }, [activeSuppliersQuery.data]);
-
-  useEffect(() => {
-    if (Array.isArray(linkedRfqsQuery.data)) setLinkedSupplierRfqs(linkedRfqsQuery.data);
-  }, [linkedRfqsQuery.data]);
 
   const handleDownloadCommercialPdf = async () => {
     if (!record || isDownloadingPdf) return;
@@ -263,7 +249,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         notes: approveForm.notes.trim(),
         grandTotalUSD: Number(record.grandTotalUSD || 0),
       });
-      if (nextApproval) setApproval(nextApproval);
+      if (nextApproval) setApprovalOverride(nextApproval);
       invalidateQuoteApproval(record.recordId);
       setIsApproveOpen(false);
       toast.success(
