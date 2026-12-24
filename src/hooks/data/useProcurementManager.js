@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import * as fb from '../../firebase';
 const db = fb?.db;
-import { collection, addDoc, updateDoc, doc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, doc, serverTimestamp, getDoc } from '@/repositories/uiDataRepository';
 
 /**
  * Hook to manage the Admin <-> Supplier Procurement flow.

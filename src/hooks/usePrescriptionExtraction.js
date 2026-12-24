@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import * as fb from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import {
   extractPrescriptionFromDocument,

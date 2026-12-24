@@ -13,7 +13,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, setDoc } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 
 export const BASIC_AI_MONTHLY_LIMIT = 5;

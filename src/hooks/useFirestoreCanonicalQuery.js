@@ -8,7 +8,7 @@ import {
   getDocs,
   limit as firestoreLimit,
   query as firestoreQuery,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db } from '@/firebase';
 import { createZodFirestoreConverter } from '@/schemas/firestoreConverters';
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 
 export function usePresentations() {

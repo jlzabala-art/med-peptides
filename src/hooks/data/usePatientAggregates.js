@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchPatientKPIsAction } from '../../actions/patientsActions';
-import { collection, query, where, getCountFromServer } from 'firebase/firestore';
+import { collection, query, where, getCountFromServer } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 
 const db = fb?.db;

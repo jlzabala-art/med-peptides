@@ -5,7 +5,7 @@ const storage = fb?.storage;
 import { 
   collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, 
   query, where, orderBy, onSnapshot, serverTimestamp 
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 export const messagingService = {

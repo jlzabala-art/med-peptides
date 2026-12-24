@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { collection, query, orderBy, limit, startAfter, getDocs, where, startAt, endAt } from 'firebase/firestore';
+import { collection, query, orderBy, limit, startAfter, getDocs, where, startAt, endAt } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as fb from '../firebase';
 const db = fb?.db;
-import { doc, runTransaction, serverTimestamp, increment, setDoc } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, increment, setDoc } from '@/repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 
 /**

@@ -38,7 +38,7 @@ import { useState, useEffect } from 'react';
 import {
   doc, onSnapshot, getDoc, setDoc, serverTimestamp,
   addDoc, collection, getDocs, query, orderBy, limit, deleteDoc
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 const db = fb?.db;
 import { useAuth } from '../context/AuthContext';

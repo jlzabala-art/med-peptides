@@ -12,7 +12,7 @@
  *  - Optional automatic patient registration/linking via patientLinkService
  */
 
-import { collection, query, where, getDocs, addDoc, serverTimestamp, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, serverTimestamp, limit } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import { PRESCRIPTION_SOURCES, PRESCRIPTION_STATUSES, prescriptionSchema, prescriptionLineSchema } from '../schemas/prescriptionSchema.js';
 import { resolveIngredients } from './apiIngredientMatcher.js';

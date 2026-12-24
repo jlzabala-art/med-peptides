@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { onSnapshot } from 'firebase/firestore';
+import { onSnapshot } from '@/repositories/uiDataRepository';
 import { prescriptionRepository } from '../../repositories/prescriptionRepository';
 import logger from '../../utils/logger';
 

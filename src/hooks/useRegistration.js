@@ -4,7 +4,7 @@ const auth = fb?.auth;
 const db = fb?.db;
 const functions = fb?.functions;
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, query, where, getDocs, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, query, where, getDocs, updateDoc, arrayUnion } from '@/repositories/uiDataRepository';
 import { httpsCallable } from 'firebase/functions';
 import { getActiveTenantForResolution } from '../utils/resolvePrice';
 import { ADMIN_EMAILS, ACCOUNT_MANAGER_EMAILS } from '../context/AuthContext';

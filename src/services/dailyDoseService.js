@@ -55,7 +55,7 @@ import {
   onSnapshot,
   collection,
   serverTimestamp,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 
 // ── Collection paths ──────────────────────────────────────────────────────
 const GLOBAL_COLLECTION   = 'global_protocol_doses';

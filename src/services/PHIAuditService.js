@@ -21,7 +21,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 import { logger } from '../utils/logger';
 

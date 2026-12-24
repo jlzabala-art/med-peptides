@@ -35,7 +35,7 @@ import {
   query,
   where,
   limit,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 const db = fb?.db;
 import { logAction } from './auditLogger.js';

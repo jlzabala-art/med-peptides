@@ -11,7 +11,7 @@ import {
   orderBy,
   limit,
   serverTimestamp,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 

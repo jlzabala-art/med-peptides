@@ -9,7 +9,7 @@
  *  - isApiPlaceholder: true → visible in Admin "APIs pendientes" filter
  *  - productType: 'small_molecule' → correct for compounding APIs
  */
-import { collection, addDoc, query, where, limit, getDocs, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, query, where, limit, getDocs, serverTimestamp } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase.js';
 import { getFagronClinicalMonograph } from '../data/fagronClinicalMonographs.js';
 const db = fb?.db;

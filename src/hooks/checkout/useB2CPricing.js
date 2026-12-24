@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { doc, getDoc, collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, limit } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 import { resolveVariantPrice } from '../../utils/resolvePrice';

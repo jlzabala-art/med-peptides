@@ -1,7 +1,7 @@
 import * as fb from '../firebase.js';
 import logger from '../utils/logger.js';
 const db = fb?.db;
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit } from '@/repositories/uiDataRepository';
 import { searchAlgolia, searchAlgoliaFederated } from './algoliaSearch.js';
 import { Box, User, Package, FileText, Building2, Stethoscope } from 'lucide-react';
 

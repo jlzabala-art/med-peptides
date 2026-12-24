@@ -5,7 +5,7 @@
  * Decouples approval queue fetching and resolution actions from UI components.
  */
 
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import logger from '../utils/logger.js';
 import { resolveFinancialApprovalAction } from '../actions/adminActions';

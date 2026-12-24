@@ -1,7 +1,7 @@
  
 import * as fb from '../firebase';
 const db = fb?.db;
-import { collection, getDocs, query, where, limit } from 'firebase/firestore';
+import { collection, getDocs, query, where, limit } from '@/repositories/uiDataRepository';
 import { getActiveSupplements } from '../repositories/supplementRepository';
 import { buildProtocolIndex } from '../utils/searchEngine';
 import { useQuery } from '@tanstack/react-query';

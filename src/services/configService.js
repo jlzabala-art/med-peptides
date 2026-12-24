@@ -19,7 +19,7 @@
  *   configService.clearCache()           → void  (force re-fetch)
  */
 
-import { collection, getDocs, doc, getDoc, query, limit } from 'firebase/firestore';
+import { collection, getDocs, doc, getDoc, query, limit } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 
 // ─── Cache helpers ────────────────────────────────────────────────────────────

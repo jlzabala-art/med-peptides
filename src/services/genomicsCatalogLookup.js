@@ -13,7 +13,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase.js';
 import { getFagronClinicalMonograph } from '../data/fagronClinicalMonographs.js';
 const db = fb?.db;

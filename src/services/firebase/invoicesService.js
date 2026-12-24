@@ -1,4 +1,4 @@
-import { collection, query, orderBy, limit, onSnapshot, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot, getDocs } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 

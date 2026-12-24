@@ -11,7 +11,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 import { createRepositoryCache, invalidateCache } from '../../lib/cache';
 

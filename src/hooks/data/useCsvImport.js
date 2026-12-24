@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Papa from 'papaparse';
 import * as fb from '../../firebase';
 const db = fb?.db;
-import { writeBatch, doc, collection } from 'firebase/firestore';
+import { writeBatch, doc, collection } from '@/repositories/uiDataRepository';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
 /**

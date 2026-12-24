@@ -15,7 +15,7 @@ import {
   deleteDoc,
   onSnapshot,
   arrayUnion
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { logger } from '../utils/logger';
 
 const COLLECTION_NAME = 'prescriptions';

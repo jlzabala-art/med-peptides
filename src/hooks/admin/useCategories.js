@@ -11,7 +11,7 @@
  *   // getCategoryLabel('peptide') → 'Peptides'
  */
 import { useState, useEffect } from 'react';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 60 minutes

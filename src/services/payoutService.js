@@ -5,7 +5,7 @@
  * Centralizes Firestore reads/writes for practitioner payouts and CFO approval routing.
  */
 
-import { collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import logger from '../utils/logger.js';
 

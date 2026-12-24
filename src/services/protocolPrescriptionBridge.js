@@ -9,7 +9,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { doc, setDoc, getDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 
 /**

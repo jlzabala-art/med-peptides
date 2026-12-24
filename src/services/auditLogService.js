@@ -8,7 +8,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { doc, setDoc, collection, serverTimestamp, query, orderBy, limit as firestoreLimit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, collection, serverTimestamp, query, orderBy, limit as firestoreLimit, getDocs } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import { logger } from '../utils/logger';
 

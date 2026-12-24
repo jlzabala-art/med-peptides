@@ -8,7 +8,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 const db = fb?.db;
 

@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import * as fb from '../firebase';
 const db = fb?.db;
-import { onSnapshot, doc } from 'firebase/firestore';
+import { onSnapshot, doc } from '@/repositories/uiDataRepository';
 
 // ── Default settings (overridden by Firestore when available) ────────────────
 const DEFAULT_SETTINGS = {

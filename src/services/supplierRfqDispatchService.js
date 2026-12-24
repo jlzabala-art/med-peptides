@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { collection, getDocs, limit, query, orderBy, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, getDocs, limit, query, orderBy, doc, updateDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import app, { db, storage, auth, ref, uploadBytes } from '../firebase';
 import {
   resolveSupplierEmail,

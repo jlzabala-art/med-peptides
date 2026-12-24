@@ -8,7 +8,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { doc, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, collection, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 
 export const OUTBOX_TOPICS = Object.freeze({

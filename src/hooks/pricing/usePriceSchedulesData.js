@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { doc, setDoc, collection, query, where, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, collection, query, where, limit, getDocs } from '@/repositories/uiDataRepository';
 import { db } from '@/firebase';
 import { toProductViewModel } from '@/utils/productViewModel';
 import {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { db } from '../../firebase';
-import { collection, getCountFromServer, query, where, getAggregateFromServer, sum } from 'firebase/firestore';
+import { collection, getCountFromServer, query, where, getAggregateFromServer, sum } from '@/repositories/uiDataRepository';
 
 export function useLeadAggregates() {
   const [aggregates, setAggregates] = useState({

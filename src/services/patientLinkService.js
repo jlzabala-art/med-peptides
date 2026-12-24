@@ -23,7 +23,7 @@ import {
   where,
   addDoc,
   serverTimestamp,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import {
   createPatientAction,
@@ -170,7 +170,7 @@ export async function findLinkedUser(patient, searchCandidates = false) {
   if (!patient) return searchCandidates ? [] : null;
 
   let pData = typeof patient === 'string' ? null : patient;
-  const { getDoc } = await import('firebase/firestore');
+  const { getDoc } = await import('@/repositories/uiDataRepository');
 
   if (typeof patient === 'string') {
     try {

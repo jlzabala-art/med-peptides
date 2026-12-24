@@ -27,6 +27,14 @@ import {
   increment,
   writeBatch,
   deleteField,
+  Timestamp,
+  documentId,
+  endAt,
+  getAggregateFromServer,
+  or,
+  runTransaction,
+  startAt,
+  sum,
 } from 'firebase/firestore';
 
 export {
@@ -52,6 +60,14 @@ export {
   increment,
   writeBatch,
   deleteField,
+  Timestamp,
+  documentId,
+  endAt,
+  getAggregateFromServer,
+  or,
+  runTransaction,
+  startAt,
+  sum,
 };
 import { db } from '../firebase';
 

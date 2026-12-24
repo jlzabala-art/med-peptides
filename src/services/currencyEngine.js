@@ -8,7 +8,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import logger from '../utils/logger.js';
 

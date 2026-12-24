@@ -1,4 +1,4 @@
-import { doc, updateDoc, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, setDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 import { useToast } from './useToast';
 import { notifier } from '../services/NotificationService';

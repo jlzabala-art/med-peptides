@@ -37,7 +37,7 @@
 import { useState, useEffect } from 'react';
 import * as fb from '../firebase';
 const db = fb?.db;
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs } from '@/repositories/uiDataRepository';
 
 // ── Ranking helper ────────────────────────────────────────────────────────────
 

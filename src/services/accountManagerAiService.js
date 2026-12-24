@@ -1,4 +1,4 @@
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit } from '@/repositories/uiDataRepository';
 import { db } from './firebaseClient';
 
 export const getChurnPredictions = async (managerId) => {

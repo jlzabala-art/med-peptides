@@ -21,7 +21,7 @@
  */
 
 // Client SDK — used only in the browser fallback path
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 import logger from '../utils/logger.js';
 

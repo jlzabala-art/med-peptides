@@ -17,7 +17,7 @@ import { useState, useEffect } from 'react';
 import {
   collection, query, where, orderBy, limit,
   onSnapshot, doc, updateDoc, writeBatch
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 import { useAuth } from '../../context/AuthContext';
 

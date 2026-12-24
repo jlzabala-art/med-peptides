@@ -1,4 +1,4 @@
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 import { searchClient } from './algolia/client';
 import { algoliaConfig } from './algolia/config';

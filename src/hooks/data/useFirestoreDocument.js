@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 
 export function useFirestoreDocument(collectionName, documentId, options = {}) {

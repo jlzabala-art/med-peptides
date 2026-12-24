@@ -1,6 +1,6 @@
  
 import { db } from '../firebase.js';
-import { doc, getDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, Timestamp } from '@/repositories/uiDataRepository';
 import logger from '../utils/logger.js';
 
 const API_BASE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';

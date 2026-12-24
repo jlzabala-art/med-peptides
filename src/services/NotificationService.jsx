@@ -8,7 +8,7 @@ import AlertTriangle from "lucide-react/dist/esm/icons/alert-triangle";
 import React from 'react';
 import { toast } from 'sonner';
 import { createRoot } from 'react-dom/client';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, getDoc } from '@/repositories/uiDataRepository';
 import { db } from '../../firebase';
 
 export function useProductBySlug(slug, { initialData = null, enabled = true } = {}) {

@@ -1,5 +1,5 @@
  
-import { collection, addDoc, getDocs, query, limit } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, limit } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 const db = fb?.db;
 import logger from '../utils/logger.js';

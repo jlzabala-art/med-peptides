@@ -1,5 +1,5 @@
 import { db } from '@/firebase';
-import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { doc, writeBatch, serverTimestamp } from '@/repositories/uiDataRepository';
 import { canTransitionTo } from '@/schemas/transactionalStateMachine';
 import { logger } from '@/utils/logger';
 

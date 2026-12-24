@@ -16,7 +16,7 @@ import {
   writeBatch,
   startAfter,
   increment
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { logAction } from './auditLogger.js';
 import logger from '../utils/logger.js';
 

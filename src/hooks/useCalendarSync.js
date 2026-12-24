@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 const db = fb?.db;
 const auth = fb?.auth; // verify path

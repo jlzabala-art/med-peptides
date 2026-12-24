@@ -15,7 +15,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { where } from 'firebase/firestore';
+import { where } from '@/repositories/uiDataRepository';
 
 /**
  * Normalises raw role string.

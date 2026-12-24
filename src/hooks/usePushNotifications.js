@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { getToken, onMessage } from 'firebase/messaging';
 import { getMessagingInstance, db } from '../firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from '@/repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 import notifier from '../services/NotificationService';
 

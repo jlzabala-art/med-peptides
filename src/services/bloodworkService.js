@@ -5,7 +5,7 @@
  * Decouples Firestore reads/writes for doctor-patient clinical attachments.
  */
 
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import logger from '../utils/logger.js';
 

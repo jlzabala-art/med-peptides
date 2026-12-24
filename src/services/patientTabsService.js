@@ -14,7 +14,7 @@ import * as fb from '../firebase';
 import {
   collection, query, where, getDocs, addDoc, updateDoc, deleteDoc,
   doc, onSnapshot, serverTimestamp, orderBy
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import logger from '../utils/logger';
 
 const db = fb?.db;

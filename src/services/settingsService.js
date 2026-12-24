@@ -18,7 +18,7 @@ import {
   collection,
   query,
   writeBatch
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { logger } from '../utils/logger';
 
 // ─── Constants ────────────────────────────────────────────────────────────────

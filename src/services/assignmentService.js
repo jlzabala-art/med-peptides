@@ -41,7 +41,7 @@ import {
   limit,
   serverTimestamp,
   arrayUnion,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import * as fb from '../firebase';
 import { createRelationshipAction, updateRelationshipStatusAction } from '../actions/physiciansActions';
 const db = fb?.db;

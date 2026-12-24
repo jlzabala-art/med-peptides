@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { collection, query, where, onSnapshot, orderBy, limit, doc, updateDoc, writeBatch, or } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, orderBy, limit, doc, updateDoc, writeBatch, or } from '@/repositories/uiDataRepository';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { useNotificationStore } from '../stores/notificationStore';

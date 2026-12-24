@@ -37,7 +37,7 @@ import {
   onSnapshot,
   doc,
   updateDoc,
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import { useAuth } from '../context/AuthContext';
 
 // How many reminders to show per role at a time

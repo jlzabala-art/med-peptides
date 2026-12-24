@@ -14,7 +14,7 @@ import * as fb from '../firebase';
 import {
   collection, query, where, getDocs, addDoc, updateDoc, deleteDoc,
   doc, onSnapshot, serverTimestamp, orderBy, limit, increment
-} from 'firebase/firestore';
+} from '@/repositories/uiDataRepository';
 import logger from '../utils/logger';
 import { savePurchaseOrderAction, updatePurchaseOrderAction } from '../actions/ordersActions';
 

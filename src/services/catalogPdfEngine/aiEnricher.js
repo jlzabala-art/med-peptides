@@ -10,7 +10,7 @@
  */
 
 import { db } from '../../firebase.js';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from '@/repositories/uiDataRepository';
 
 const BASE_URL = (typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_FUNCTIONS_BASE_URL || process.env.VITE_FUNCTIONS_BASE_URL) : '') ||
   'https://europe-west1-med-peptides-app.cloudfunctions.net';

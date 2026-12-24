@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { collection, query, where, getCountFromServer, getAggregateFromServer, sum } from 'firebase/firestore';
+import { collection, query, where, getCountFromServer, getAggregateFromServer, sum } from '@/repositories/uiDataRepository';
 import * as fb from '../../firebase';
 
 const db = fb?.db;

@@ -7,7 +7,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-import { collection, getDocs, doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, getDocs, doc, updateDoc, writeBatch } from '@/repositories/uiDataRepository';
 import { db } from '../firebase.js';
 import { VALID_CATEGORIES } from '../schemas/firestoreProductSchema.js';
 import { TRANSACTION_TAXONOMY } from '../schemas/transactionalStateMachine.js';
