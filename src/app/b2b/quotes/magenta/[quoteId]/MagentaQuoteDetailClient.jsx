@@ -44,6 +44,48 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     notes: '',
     confirmed: false,
   });
+  const [isSupplierRfqOpen, setIsSupplierRfqOpen] = useState(false);
+  const [supplierRfqNotes, setSupplierRfqNotes] = useState('');
+  const [isCreatingSupplierRfq, setIsCreatingSupplierRfq] = useState(false);
+  const [createdSupplierRfq, setCreatedSupplierRfq] = useState(null);
+
+  const handleRequestSupplierQuote = async () => {
+    if (!record || isCreatingSupplierRfq) return;
+    setIsCreatingSupplierRfq(true);
+    try {
+      const result = await quotationRepository.requestSupplierQuote({
+        sourceQuoteId: record.recordId,
+        supplierId: 'OLlBbQjgrj6tY7GmM2Jo',
+        supplierName: record.supplierName || 'Lotusland Limited',
+        supplierSlug: 'lotusland',
+        notes: supplierRfqNotes.trim(),
+        items: (record.items || []).map((it) => ({
+          name: it.apiName,
+          quantityGrams: Number(it.quantityGrams || 0),
+          casNumber: it.casNumber && it.casNumber !== 'Available on CoA' ? it.casNumber : '',
+        })),
+      });
+      setCreatedSupplierRfq(result);
+      toast.success(`Supplier RFQ ${result.sqId} created`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not create supplier RFQ');
+    } finally {
+      setIsCreatingSupplierRfq(false);
+    }
+  };
+
+  const buildSupplierEmailDraft = () => {
+    const lines = (record?.items || [])
+      .map((it) => `- ${it.apiName}: ${it.quantityGrams} g`)
+      .join('\n');
+    const subject = `RFQ ${createdSupplierRfq?.sqId || ''} — Bulk API Pricing Request`.trim();
+    const portalLink =
+      createdSupplierRfq?.supplierPortalUrl && typeof window !== 'undefined'
+        ? `\n\nPortal link: ${window.location.origin}${createdSupplierRfq.supplierPortalUrl}`
+        : '';
+    const body = `Dear ${record?.supplierName || 'Lotusland'} team,\n\nPlease provide your best bulk pricing and lead time for the following items:\n\n${lines}${supplierRfqNotes.trim() ? `\n\nNotes: ${supplierRfqNotes.trim()}` : ''}${portalLink}\n\nBest regards,\nJose Luis Zabala`;
+    return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
 
   const showAudit = Boolean(canSeeCostTier && showInternalAudit);
 
@@ -285,6 +327,19 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 title="Admin only: toggle internal cost & commission audit"
               >
                 <span className="puh-btn-label">{showAudit ? 'Admin Audit (ON)' : 'Client View'}</span>
+              </button>
+            )}
+            {canSeeCostTier && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedSupplierRfq(null);
+                  setIsSupplierRfqOpen(true);
+                }}
+                className="puh-btn puh-btn-ghost"
+                title="Admin only: create a confidential RFQ for Lotusland (no client name or margin exposed)"
+              >
+                <span className="puh-btn-label">Request Supplier Quote</span>
               </button>
             )}
             <button
@@ -697,6 +752,86 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               </button>
             </div>
           </form>
+        </GcpDialogContent>
+      </GcpDialog>
+
+      <GcpDialog open={isSupplierRfqOpen} onOpenChange={setIsSupplierRfqOpen}>
+        <GcpDialogContent size="md">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.10rem', fontWeight: 800, color: '#003666' }}>
+                Request Supplier Quote ({record.supplierName})
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '0.80rem', color: '#64748b' }}>
+                Confidential sourcing request — client name, selling prices, and margins are NOT included.
+              </p>
+            </div>
+
+            {!createdSupplierRfq ? (
+              <>
+                <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '8px 10px', backgroundColor: '#f8fafc', fontSize: '0.80rem' }}>
+                  {(record.items || []).map((it) => (
+                    <div key={it.itemNumber} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                      <span style={{ fontWeight: 650, color: '#0f172a' }}>{it.apiName}</span>
+                      <span style={{ color: '#475569' }}>{it.quantityGrams} g</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <label style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>
+                    Notes for Supplier (optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={supplierRfqNotes}
+                    onChange={(e) => setSupplierRfqNotes(e.target.value)}
+                    placeholder="Lead time, CoA requirements, packaging..."
+                    style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem', resize: 'vertical' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsSupplierRfqOpen(false)}
+                    style={{ minHeight: '42px', padding: '0 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isCreatingSupplierRfq}
+                    onClick={handleRequestSupplierQuote}
+                    style={{ minHeight: '42px', padding: '0 16px', borderRadius: '6px', border: '1px solid #003666', background: '#003666', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    {isCreatingSupplierRfq ? 'Creating...' : 'Create Supplier RFQ'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ background: '#f0fdf4', border: '1px solid #86efac', borderRadius: '6px', padding: '10px 12px', fontSize: '0.82rem', color: '#166534' }}>
+                  <strong>Created:</strong> <CopyableId value={createdSupplierRfq.sqId} /> (status: <code>awaiting</code>)
+                </div>
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                  <a
+                    href={buildSupplierEmailDraft()}
+                    style={{ minHeight: '42px', padding: '0 16px', borderRadius: '6px', border: '1px solid #003666', background: '#003666', color: '#ffffff', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                  >
+                    Open Email Draft
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setIsSupplierRfqOpen(false)}
+                    style={{ minHeight: '42px', padding: '0 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </GcpDialogContent>
       </GcpDialog>
     </div>

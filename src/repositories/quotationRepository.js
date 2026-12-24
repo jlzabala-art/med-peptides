@@ -315,9 +315,24 @@ export async function approveQuote(payload) {
   };
 }
 
+export async function requestSupplierQuote(payload) {
+  const res = await fetch('/api/quotes/request-supplier', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to create supplier RFQ');
+  }
+  invalidateQuotationCache();
+  return json?.data || json;
+}
+
 export const quotationRepository = {
   getQuoteApproval,
   approveQuote,
+  requestSupplierQuote,
   getQuotationById,
   createQuotation,
   updateQuotation,
