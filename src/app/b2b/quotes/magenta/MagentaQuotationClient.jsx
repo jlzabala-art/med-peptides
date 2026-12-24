@@ -272,7 +272,7 @@ export default function MagentaQuotationClient() {
         ]}
       />
 
-      <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '5.5rem' }}>
+      <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '7.5rem' }}>
         <AtlasLeftRailLayout
           title="Lotusland Limited"
           status="active"
@@ -304,50 +304,50 @@ export default function MagentaQuotationClient() {
               ]}
             />
 
-            {/* ── 4 Dynamic KPIs (Golden Rule #22) ── */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
-              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
-                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                  Matching Quotes / Orders
+            {/* ── 4 Dynamic KPIs (Compact, Golden Rule #22) ── */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '10px 12px' }}>
+                <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Quotes / Orders
                 </span>
-                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#003666', marginTop: '3px' }}>
+                <div style={{ fontSize: '1.12rem', fontWeight: 850, color: '#003666', marginTop: '2px' }}>
                   {kpis.count}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
-                  {hasActiveFilters ? 'Matching active filters' : 'Entire Magenta history'}
+                <div style={{ fontSize: '0.64rem', color: '#64748b', marginTop: '1px' }}>
+                  {hasActiveFilters ? 'Filtered' : 'Full history'}
                 </div>
               </div>
-              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
-                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '10px 12px' }}>
+                <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
                   Total Value (USD)
                 </span>
-                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
+                <div style={{ fontSize: '1.12rem', fontWeight: 850, color: '#0f172a', marginTop: '2px' }}>
                   {fmtUsd(kpis.totalValue)}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#16a34a', fontWeight: 650, marginTop: '2px' }}>
-                  Supplier: Lotusland Limited
+                <div style={{ fontSize: '0.64rem', color: '#16a34a', fontWeight: 650, marginTop: '1px' }}>
+                  Lotusland Limited
                 </div>
               </div>
-              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
-                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-                  Total Mass (g)
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '10px 12px' }}>
+                <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+                  Total Mass
                 </span>
-                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a', marginTop: '3px' }}>
+                <div style={{ fontSize: '1.12rem', fontWeight: 850, color: '#0f172a', marginTop: '2px' }}>
                   {kpis.totalMass} g
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.64rem', color: '#64748b', marginTop: '1px' }}>
                   Net API Mass
                 </div>
               </div>
-              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '12px 14px' }}>
-                <span style={{ fontSize: '0.70rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
+              <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '10px 12px' }}>
+                <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
                   Unique Products
                 </span>
-                <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#003666', marginTop: '3px' }}>
+                <div style={{ fontSize: '1.12rem', fontWeight: 850, color: '#003666', marginTop: '2px' }}>
                   {kpis.uniqueProducts}
                 </div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
-                  Quoted or purchased by Magenta
+                <div style={{ fontSize: '0.64rem', color: '#64748b', marginTop: '1px' }}>
+                  Magenta history
                 </div>
               </div>
             </div>
@@ -387,6 +387,8 @@ export default function MagentaQuotationClient() {
                     resultCount={activeTab === 'history' ? filteredProducts.length : filteredRecords.length}
                     namespace="magenta-quotes-history"
                     size="md"
+                    showQr={false}
+                    disableAlgolia={true}
                     filters={activeFilterChips}
                   />
                 </div>

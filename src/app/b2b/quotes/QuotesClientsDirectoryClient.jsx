@@ -237,7 +237,9 @@ export default function QuotesClientsDirectoryClient({ clients = [] }) {
               placeholder="Search client, supplier, country, or quotation reference..."
               resultCount={filteredClients.length}
               namespace="b2b-quotes-clients"
-              size="lg"
+              size="md"
+              showQr={false}
+              disableAlgolia={true}
             />
 
             <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', overflow: 'hidden' }}>

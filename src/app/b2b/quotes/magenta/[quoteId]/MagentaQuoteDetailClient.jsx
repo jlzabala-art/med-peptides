@@ -9,12 +9,14 @@ import {
   FileText,
   Printer,
   Search,
+  Share2,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 import CopyableId from '@/components/ui/CopyableId';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import StatusBadge from '@/components/ui/StatusBadge';
 import EmptyState from '@/components/ui/EmptyState';
+import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import PublicUnifiedHeader from '@/components/shared/PublicUnifiedHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import { useSurfacePolicy } from '@/hooks/useSurfacePolicy';
@@ -46,6 +48,17 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') window.print();
+  };
+
+  const handleCopyShareLink = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/b2b/quotes/magenta/${encodeURIComponent(record?.recordId || '')}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Share link copied');
+    } catch {
+      toast.error('Could not copy link');
+    }
   };
 
   if (!record) {
@@ -188,6 +201,15 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 <span className="puh-btn-label">{showAudit ? 'Admin Audit (ON)' : 'Client View'}</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="puh-btn puh-btn-ghost"
+              title="Copy shareable quotation URL"
+            >
+              <Share2 size={14} />
+              <span className="puh-btn-label">Copy Link</span>
+            </button>
             <button
               type="button"
               onClick={handlePrint}

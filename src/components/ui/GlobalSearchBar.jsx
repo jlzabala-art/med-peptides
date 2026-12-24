@@ -232,6 +232,7 @@ export default function GlobalSearchBar({
   size = 'md',
   showShortcut = true,
   showRecent = true,
+  showQr = true,
   className = '',
   onFocus,
   onBlur,
@@ -897,30 +898,32 @@ export default function GlobalSearchBar({
           )}
 
           {/* QR / Barcode Scanner trigger button */}
-          <button
-            type="button"
-            className="atlas-search__qr-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsQrModalOpen(true);
-            }}
-            title="Scan vial or product QR barcode"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              padding: '0.3rem',
-              color: '#64748b',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '6px',
-              transition: 'all 0.15s ease',
-              flexShrink: 0
-            }}
-          >
-            <QrCode size={15} />
-          </button>
+          {showQr && (
+            <button
+              type="button"
+              className="atlas-search__qr-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsQrModalOpen(true);
+              }}
+              title="Scan vial or product QR barcode"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                padding: '0.3rem',
+                color: '#64748b',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '6px',
+                transition: 'all 0.15s ease',
+                flexShrink: 0
+              }}
+            >
+              <QrCode size={15} />
+            </button>
+          )}
 
           {/* ── Quick-filter inline pills (separated by a divider) ── */}
           {hasFilterOptions && (
