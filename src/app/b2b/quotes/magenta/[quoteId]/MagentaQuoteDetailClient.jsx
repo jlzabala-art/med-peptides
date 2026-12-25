@@ -539,6 +539,57 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               </Link>
             </div>
 
+            <style>{`
+              .mq-mobile-actions {
+                display: none;
+              }
+              @media (max-width: 900px) {
+                .mq-mobile-actions {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 8px;
+                  width: 100%;
+                }
+                .mq-mobile-actions button {
+                  flex: 1 1 auto;
+                  min-height: 44px;
+                  justify-content: center;
+                }
+              }
+            `}</style>
+            <div className="no-print mq-mobile-actions">
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="gcp-btn-secondary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 12px', fontSize: '0.82rem', fontWeight: 700 }}
+              >
+                <Share2 size={15} />
+                <span>Copy Link</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadCommercialPdf}
+                disabled={isDownloadingPdf}
+                className="gcp-btn-secondary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 12px', fontSize: '0.82rem', fontWeight: 700 }}
+              >
+                <Download size={15} />
+                <span>{isDownloadingPdf ? 'Generating...' : 'PDF'}</span>
+              </button>
+              {record.recordType === 'active_quote' && !approval && (
+                <button
+                  type="button"
+                  onClick={() => setIsApproveOpen(true)}
+                  className="gcp-btn-primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 14px', fontSize: '0.82rem', fontWeight: 700 }}
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Approve Offer</span>
+                </button>
+              )}
+            </div>
+
             {approval && (
               <div
                 style={{
