@@ -9,7 +9,6 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Printer,
   Search,
   Share2,
 } from 'lucide-react';
@@ -279,10 +278,6 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     };
   }, [record?.recordId]);
 
-  const handlePrint = () => {
-    if (typeof window !== 'undefined') window.print();
-  };
-
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
     const shareUrl = `${window.location.origin}/b2b/quotes/magenta/${encodeURIComponent(record?.recordId || '')}`;
@@ -466,15 +461,6 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               <Download size={14} />
               <span className="puh-btn-label">{isDownloadingPdf ? 'Generating...' : 'PDF'}</span>
             </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="puh-btn puh-btn-ghost"
-              title="Print full page"
-            >
-              <Printer size={14} />
-              <span className="puh-btn-label">Print</span>
-            </button>
             {record.recordType === 'active_quote' && !approval && (
               <button
                 type="button"
@@ -506,7 +492,6 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
             { label: 'Validity', value: record.validUntil || 'Historical' },
             { label: 'Total', value: fmtUsd(record.grandTotalUSD) },
           ]}
-          primaryAction={{ label: 'Print / Save PDF', icon: Printer, onClick: handlePrint }}
           links={[{ label: '← All Quotes & History', href: '/b2b/quotes/magenta' }]}
           mobileTriggerLabel="Quote Details"
         >
@@ -710,7 +695,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                   </div>
                   <div style={{ fontWeight: 750, color: '#0f172a', fontSize: '0.84rem' }}>{record.supplierName}</div>
                   <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '2px' }}>
-                    {record.commercialTerms?.incoterm || 'CIP Dubai / Express Cold-Chain Air Courier'}
+                    {record.commercialTerms?.incoterm || 'EXW (Ex-Works)'}
                   </div>
                 </div>
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px' }}>
@@ -795,7 +780,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                       {record.validUntil || record.statusLabel}
                     </div>
                     <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px' }}>
-                      {record.isOfficialQuote ? 'Express Cold-Chain' : 'Completed Supply'}
+                      {record.isOfficialQuote ? 'EXW (Ex-Works)' : 'Completed Supply'}
                     </div>
                   </div>
                 </>
@@ -812,7 +797,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                   </span>
                 </div>
                 <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                  Air courier cold-chain delivery: 5–7 business days
+                  Incoterm: EXW (Ex-Works) · Payment against PO
                 </span>
               </div>
 
@@ -916,7 +901,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 rows={2}
                 value={approveForm.notes}
                 onChange={(e) => setApproveForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder="Delivery instructions or comments..."
+                placeholder="Notes or comments..."
                 style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.86rem', resize: 'vertical' }}
               />
             </div>

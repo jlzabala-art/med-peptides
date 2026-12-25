@@ -25,7 +25,7 @@ async function resolveMagentaRecord(quoteId) {
       companyName: 'Magenta Pharma Medicine Trading LLC',
       contactName: 'Lynn Iglesia',
       contactEmail: 'liglesia@magenta-investments.com',
-      paymentTerms: '50% Allocation Deposit / 50% Prior to Dispatch',
+      paymentTerms: '100% upon PO issuance (payment against Purchase Order)',
     },
     items: Array.isArray(fsQuote.items) ? fsQuote.items : [],
   };

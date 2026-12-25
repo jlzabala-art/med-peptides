@@ -196,7 +196,7 @@ export default function GlobalPublicAtlasDrawer() {
             ? 'Cartalax (10 g, CAS 85806-95-7), Thymogen (10 g, CAS 122933-59-9), Testagen (10 g), Cardiogen (10 g, CAS 857267-11-9), Thymulin (10 g, CAS 63958-90-7), PEG-MGF (5 g), SNAP-8 (10 g) — Total: 65 g'
             : `Bulk API quotation ${qId} issued by Lotusland Limited for Magenta Pharma Medicine Trading LLC`,
           mechanisms: isCurrentQuote
-            ? 'Official commercial proposal (USD $157,847.25 total · CIP Dubai / Express Cold-Chain Air Courier · 50% Allocation Deposit / 50% Prior to Dispatch · Valid until 2027-01-07). Ask about line totals, CAS numbers, analytical CoA purity, lead time, or payment terms. Never disclose internal costs, discounts, commissions, or other clients’ pricing.'
+            ? 'Official commercial proposal (USD $157,847.25 total · Incoterm: EXW (Ex-Works) · Payment: 100% upon PO issuance · Valid until 2027-01-07). Ask about line totals, CAS numbers, analytical CoA purity, or payment terms. Never disclose internal costs, discounts, commissions, or other clients’ pricing.'
             : 'Ask about line totals, CAS numbers, analytical CoA specifications, incoterms, lead time, or payment terms for this quotation. Never disclose internal costs, discounts, commissions, or other clients’ pricing.',
         },
       };

@@ -75,18 +75,18 @@ const fmt = (n) =>
  */
 export function AtlasCommercialQuoteDocument({ record }) {
   const items = Array.isArray(record?.items) ? record.items : [];
-  const rows = items.map((it, idx) => [
-    String(it.itemNumber || idx + 1),
-    `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}`,
-    `${Number(it.quantityGrams || 0)} g`,
-    fmt(it.unitPriceUSD),
-    fmt(it.lineTotalUSD),
-  ]);
+  const rows = items.map((it, idx) => ({
+    idx: String(it.itemNumber || idx + 1),
+    product: `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}`,
+    qty: `${Number(it.quantityGrams || 0)} g`,
+    unitPrice: fmt(it.unitPriceUSD),
+    lineTotal: fmt(it.lineTotalUSD),
+  }));
 
   const terms = [
     `Supplier: ${record?.supplierName || 'Lotusland Limited'}`,
-    `Incoterm / Delivery: ${record?.commercialTerms?.incoterm || 'CIP Dubai / Express Cold-Chain Air Courier'}`,
-    `Payment Terms: ${record?.client?.paymentTerms || '50% Allocation Deposit / 50% Prior to Dispatch'}`,
+    `Incoterm: ${record?.commercialTerms?.incoterm || 'EXW (Ex-Works)'}`,
+    `Payment Terms: ${record?.commercialTerms?.paymentTerms || record?.client?.paymentTerms || '100% upon PO issuance (payment against Purchase Order)'}`,
     `Validity: ${record?.validUntil || 'Subject to stock confirmation'}`,
     'Quality: Supplied with batch Certificate of Analysis (HPLC & MS identity).',
   ];
@@ -127,11 +127,11 @@ export function AtlasCommercialQuoteDocument({ record }) {
       <AtlasPdfSection title={`Economic Proposal (${items.length} Line Items · ${record?.totalQuantityGrams || 0} g)`}>
         <AtlasPdfTable
           columns={[
-            { label: '#', width: '7%', align: 'center' },
-            { label: 'Product & CAS', width: '43%', align: 'left' },
-            { label: 'Qty (g)', width: '13%', align: 'right' },
-            { label: 'Unit Price (USD/g)', width: '18%', align: 'right' },
-            { label: 'Line Total (USD)', width: '19%', align: 'right' },
+            { key: 'idx', label: '#', flex: 0.5 },
+            { key: 'product', label: 'Product & CAS', flex: 3.4 },
+            { key: 'qty', label: 'Qty (g)', flex: 0.9 },
+            { key: 'unitPrice', label: 'Unit Price (USD/g)', flex: 1.3 },
+            { key: 'lineTotal', label: 'Line Total (USD)', flex: 1.4 },
           ]}
           rows={rows}
         />
