@@ -38,6 +38,7 @@ import {
   useInvalidateB2BQuotes,
 } from '@/hooks/useB2BQuotesData';
 import InternalSourcingPanel from './InternalSourcingPanel';
+import QuoteLineMobileCard from './QuoteLineMobileCard';
 import { fmtUsd } from '../magentaQuotesData';
 
 export default function MagentaQuoteDetailClient({ record, requestedId }) {
@@ -819,6 +820,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 data={record.items}
                 columns={lineColumns}
                 keyField="itemNumber"
+                mobileCardComponent={QuoteLineMobileCard}
                 emptyMessage="No items in this quotation."
               />
 
