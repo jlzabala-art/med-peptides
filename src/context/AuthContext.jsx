@@ -26,6 +26,7 @@ import { auth, db, functions, storage } from '../firebase';
 import { setAnalyticsUserId, setUserProperties, setAnalyticsUserRole } from '../hooks/useAnalytics';
 import { setInsightsUserToken } from '../services/algoliaInsights';
 import { getActiveTenantForResolution } from '../utils/resolvePrice';
+import { resolvePostLoginDestination } from '../utils/authRedirect';
 
 const AuthContext = createContext(null);
 
@@ -246,34 +247,12 @@ export function AuthProvider({ children, serverUser = null }) {
         }
 
         const role = (profile?.role || (isAdmin ? 'admin' : (isAccountManager ? 'account_manager' : 'pending'))).toLowerCase();
-        let destination = '';
-
-        if (isAccountManager || role === 'account_manager') {
-          destination = '/admin/prescriptions';
-        } else if (isAdmin || role === 'admin') {
-          // If admin, prioritize /admin unless storedTarget is an explicit admin route
-          destination = (storedTarget && storedTarget.startsWith('/admin')) ? storedTarget : '/admin';
-        } else if (role === 'pending') {
-          destination = '/auth?tab=register';
-        } else if (storedTarget && !storedTarget.startsWith('/auth') && !storedTarget.startsWith('/login') && storedTarget !== '/' && storedTarget !== '/customer') {
-          destination = storedTarget;
-        } else {
-          const roleMap = {
-            admin: '/admin',
-            account_manager: '/admin/prescriptions',
-            doctor: '/doctor',
-            medical_director: '/doctor',
-            fagron_doctor: '/doctor',
-            wholesaler: '/wholesaler',
-            wholeseller: '/wholesaler',
-            supplier: '/supplier',
-            clinic: '/clinic',
-            pharmacy: '/pharmacy',
-            compounding_pharmacy: '/pharmacy',
-            patient: '/patient',
-          };
-          destination = roleMap[role] || '/patient';
-        }
+        const destination = resolvePostLoginDestination({
+          role,
+          isAdmin,
+          isAccountManager,
+          storedTarget,
+        });
 
         if (typeof window !== 'undefined' && destination) {
           // Always stay on the current host to prevent cross-domain ITP session dropping

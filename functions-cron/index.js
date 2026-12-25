@@ -21,6 +21,7 @@ exports.trendingTopicsBlog = require('./src/cron/trendingTopicsBlog').trendingTo
 exports.mondayAuthorityBlog = require('./src/cron/mondayAuthorityBlog').mondayAuthorityBlog;
 exports.blogFreshnessReview = require('./src/cron/blogFreshnessReview').blogFreshnessReview;
 exports.instagramQueuePublish = require('./src/cron/instagramQueuePublish').instagramQueuePublish;
+exports.linkedinQueuePublish = require('./src/cron/linkedinQueuePublish').linkedinQueuePublish;
 
 // -- Social Token Refresh Crons --
 exports.linkedinTokenRefresh = require('./src/cron/linkedinTokenRefresh').linkedinTokenRefresh;
