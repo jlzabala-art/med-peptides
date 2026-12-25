@@ -4,7 +4,7 @@ import MagentaQuotationClient from './MagentaQuotationClient';
 import { getMagentaRecordById } from './magentaQuotesData';
 import { listPublishedClientQuotationsServer } from '@/repositories/quotationRepository.server';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export const metadata = {
   title: 'Lotusland Limited Quotations & Price History • Magenta | Atlas Health',

@@ -3,7 +3,7 @@ import MagentaQuoteDetailClient from './MagentaQuoteDetailClient';
 import { getMagentaRecordById } from '../magentaQuotesData';
 import { getPublishedClientQuotationByIdServer } from '@/repositories/quotationRepository.server';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 async function resolveMagentaRecord(quoteId) {
   const fsQuote = await getPublishedClientQuotationByIdServer(quoteId);

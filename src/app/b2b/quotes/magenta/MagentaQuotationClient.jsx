@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
   FileText,
@@ -37,6 +38,7 @@ import {
 
 export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { canSeeCostTier } = useSurfacePolicy();
   const allRecords = useMemo(() => {
     const base = buildUnifiedRecords();
@@ -117,6 +119,21 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
   const activeFilterCount = (typeFilter !== 'all' ? 1 : 0) + (periodFilter !== 'all' ? 1 : 0);
+
+  // Prefetch the 3 most recent quotations so row navigation feels instant
+  useEffect(() => {
+    allRecords.slice(0, 3).forEach((rec) => {
+      if (rec?.recordId) {
+        router.prefetch(`/b2b/quotes/magenta/${encodeURIComponent(rec.recordId)}`);
+      }
+    });
+  }, [allRecords, router]);
+
+  const navigateToQuote = (rec) => {
+    if (!rec?.recordId) return;
+    queryClient.setQueryData(['b2b', 'quoteRecord', rec.recordId], rec);
+    router.push(`/b2b/quotes/magenta/${encodeURIComponent(rec.recordId)}`);
+  };
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -742,7 +759,7 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
                     data={filteredRecords}
                     columns={overviewColumns}
                     keyField="recordId"
-                    onRowClick={(row) => router.push(`/b2b/quotes/magenta/${encodeURIComponent(row.recordId)}`)}
+                    onRowClick={(row) => navigateToQuote(row)}
                     emptyMessage="No quotations or orders available."
                   />
                 )}
