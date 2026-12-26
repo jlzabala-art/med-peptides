@@ -92,10 +92,11 @@ test.describe('Atlas Health Services — Public Smoke Suite', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const res = await page.goto('/b2b/quotes/magenta/QT-MAG-20261224');
     expect(res?.status()).toBe(200);
-    await expect(page.getByText('$157,847.25').first()).toBeVisible();
+    await expect(page.locator('text=$157,847.25 >> visible=true').first()).toBeVisible();
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toMatch(/Something went wrong|ReferenceError|Cannot access/i);
     expect(bodyText).not.toMatch(/mediluxe|25%\s*discount|6%\s*commission/i);
+    expect(bodyText).toContain('2027-03-24');
     expect(bodyText).toContain('1026993-38-3');
     expect(bodyText).toContain('108174-48-7');
 
