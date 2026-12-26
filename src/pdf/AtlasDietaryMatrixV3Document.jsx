@@ -1,11 +1,22 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
 import {
   atlasPdfStyles,
   AtlasPdfCallout,
   AtlasPdfSection,
   AtlasPdfTable,
 } from './AtlasPdfKit.jsx';
+
+// Disable ugly mid-word hyphenation ("Car-rots", "yo-ghurt", "Al-monds") globally for V3
+if (typeof Font?.registerHyphenationCallback === 'function') {
+  Font.registerHyphenationCallback((word) => [word]);
+}
+
+function formatCleanMeal(str) {
+  return String(str || '')
+    .split(', ')
+    .join(' · ');
+}
 
 const NAVY = '#003666';
 const TEAL = '#0d9488';
@@ -641,7 +652,7 @@ export function AtlasDietaryMatrixV3Document({ matrix }) {
         </View>
       </Page>
 
-      {/* ── PAGE 2: PLAN A + FIVE OPTIONAL QUESTIONS ────────────────────────── */}
+      {/* ── PAGE 2: PLAN A (OWN CLEAN PAGE, GENEROUS GUTTERS) ──────────────── */}
       <ContentPageChrome brandHeader={brandHeader} documentCode={documentCode} footerLeft={footerLeft}>
         <PageHeading
           eyebrow="Section 01  ·  Weekly Meal Foundation"
@@ -650,48 +661,80 @@ export function AtlasDietaryMatrixV3Document({ matrix }) {
         <Text style={styles.pageLead}>
           Milk (250 g) and plain yoghurt (170 g) are already counted in every day. Weigh oats dry, grains/pulses/meat/fish cooked, and eggs without shells. Offer water throughout the day.
         </Text>
-        <AtlasPdfTable
-          columns={[
-            { key: 'day', label: 'Day', flex: 0.42 },
-            { key: 'breakfast', label: 'Breakfast', flex: 1.4 },
-            { key: 'lunch', label: 'Lunch', flex: 1.45 },
-            { key: 'dinner', label: 'Dinner', flex: 1.45 },
-            { key: 'extra', label: 'Fruit + Yoghurt', flex: 1.0 },
-          ]}
-          rows={isNutritionist ? planA : activePlanRows}
-        />
-
-        <AtlasPdfSection title="Five Optional Questions That Personalise a Week (Plan B)">
-          {questions.map((q, idx) => (
-            <View key={q.id} style={styles.qCard} wrap={false}>
-              <View style={styles.qTop}>
-                <Text style={styles.qTitle}>{`${idx + 1}. ${q.decision} — ${q.prompt}`}</Text>
-                <Text style={styles.qBadge}>Optional</Text>
-              </View>
-              <Text style={styles.qBody}>{`Example answer: ${q.exampleAnswer}`}</Text>
-              <Text style={styles.qBody}>{`Effect on Plan B: ${q.planBEffect}`}</Text>
+        <View style={styles.matrixWrap}>
+          <View style={styles.matrixHead} fixed>
+            <Text style={[styles.matrixHeadCell, { flex: 0.42 }]}>Day</Text>
+            <Text style={[styles.matrixHeadCell, { flex: 1.4, paddingRight: 8 }]}>Breakfast</Text>
+            <Text style={[styles.matrixHeadCell, { flex: 1.45, paddingRight: 8 }]}>Lunch</Text>
+            <Text style={[styles.matrixHeadCell, { flex: 1.45, paddingRight: 8 }]}>Dinner</Text>
+            <Text style={[styles.matrixHeadCell, { flex: 0.95 }]}>Fruit + Yoghurt</Text>
+          </View>
+          {(isNutritionist ? planA : activePlanRows).map((r, idx) => (
+            <View
+              key={r.day}
+              style={[styles.matrixRow, { paddingVertical: 8 }, idx % 2 === 1 ? styles.matrixRowAlt : null]}
+              wrap={false}
+            >
+              <Text style={[styles.matrixTraitTitle, { flex: 0.42, color: TEAL }]}>{r.day}</Text>
+              <Text style={[styles.matrixCell, { flex: 1.4, paddingRight: 9 }]}>{formatCleanMeal(r.breakfast)}</Text>
+              <Text style={[styles.matrixCell, { flex: 1.45, paddingRight: 9 }]}>{formatCleanMeal(r.lunch)}</Text>
+              <Text style={[styles.matrixCell, { flex: 1.45, paddingRight: 9 }]}>{formatCleanMeal(r.dinner)}</Text>
+              <Text style={[styles.matrixCell, { flex: 0.95 }]}>{formatCleanMeal(r.extra)}</Text>
             </View>
           ))}
-        </AtlasPdfSection>
+        </View>
       </ContentPageChrome>
 
-      {/* ── PAGE 3 (NUTRITIONIST): PLAN B + LIVE USDA COMPARISON ────────────── */}
+      {/* ── PAGE 3: FIVE OPTIONAL QUESTIONS (NEVER ORPHANED) ────────────────── */}
+      <ContentPageChrome brandHeader={brandHeader} documentCode={documentCode} footerLeft={footerLeft}>
+        <PageHeading
+          eyebrow="Optional Personalisation  ·  Plan B"
+          title="Five Questions That Personalise a Week"
+        />
+        <Text style={styles.pageLead}>
+          With no answers, use Plan A after assessing the client. With partial answers, update only the relevant meals. Allergies, intolerances, or clinical restrictions always override preferences.
+        </Text>
+        {questions.map((q, idx) => (
+          <View key={q.id} style={[styles.qCard, { padding: 11, marginBottom: 8 }]} wrap={false}>
+            <View style={styles.qTop}>
+              <Text style={[styles.qTitle, { fontSize: 9.2 }]}>{`${idx + 1}. ${q.decision} — ${q.prompt}`}</Text>
+              <Text style={styles.qBadge}>Optional</Text>
+            </View>
+            <Text style={[styles.qBody, { fontSize: 8, marginTop: 2 }]}>{`Example answer: ${q.exampleAnswer}`}</Text>
+            <Text style={[styles.qBody, { fontSize: 8, marginTop: 2 }]}>{`Effect on Plan B: ${q.planBEffect}`}</Text>
+          </View>
+        ))}
+      </ContentPageChrome>
+
+      {/* ── PAGE 4 (NUTRITIONIST): PLAN B + LIVE USDA COMPARISON ────────────── */}
       {isNutritionist ? (
         <ContentPageChrome brandHeader={brandHeader} documentCode={documentCode} footerLeft={footerLeft}>
           <PageHeading
             eyebrow="Section 02  ·  Preference-Adapted Comparison"
             title="Plan B (Adapted) & Live Daily Nutrition Estimates (USDA)"
           />
-          <AtlasPdfTable
-            columns={[
-              { key: 'day', label: 'Day', flex: 0.42 },
-              { key: 'breakfast', label: 'Breakfast', flex: 1.4 },
-              { key: 'lunch', label: 'Lunch', flex: 1.45 },
-              { key: 'dinner', label: 'Dinner', flex: 1.45 },
-              { key: 'extra', label: 'Fruit + Yoghurt', flex: 1.0 },
-            ]}
-            rows={planB}
-          />
+          <View style={styles.matrixWrap}>
+            <View style={styles.matrixHead} fixed>
+              <Text style={[styles.matrixHeadCell, { flex: 0.42 }]}>Day</Text>
+              <Text style={[styles.matrixHeadCell, { flex: 1.4, paddingRight: 8 }]}>Breakfast</Text>
+              <Text style={[styles.matrixHeadCell, { flex: 1.45, paddingRight: 8 }]}>Lunch</Text>
+              <Text style={[styles.matrixHeadCell, { flex: 1.45, paddingRight: 8 }]}>Dinner</Text>
+              <Text style={[styles.matrixHeadCell, { flex: 0.95 }]}>Fruit + Yoghurt</Text>
+            </View>
+            {planB.map((r, idx) => (
+              <View
+                key={`b-${r.day}`}
+                style={[styles.matrixRow, { paddingVertical: 6.5 }, idx % 2 === 1 ? styles.matrixRowAlt : null]}
+                wrap={false}
+              >
+                <Text style={[styles.matrixTraitTitle, { flex: 0.42, color: TEAL }]}>{r.day}</Text>
+                <Text style={[styles.matrixCell, { flex: 1.4, paddingRight: 9 }]}>{formatCleanMeal(r.breakfast)}</Text>
+                <Text style={[styles.matrixCell, { flex: 1.45, paddingRight: 9 }]}>{formatCleanMeal(r.lunch)}</Text>
+                <Text style={[styles.matrixCell, { flex: 1.45, paddingRight: 9 }]}>{formatCleanMeal(r.dinner)}</Text>
+                <Text style={[styles.matrixCell, { flex: 0.95 }]}>{formatCleanMeal(r.extra)}</Text>
+              </View>
+            ))}
+          </View>
 
           <Text style={[styles.metaCardTitle, { marginTop: 4, marginBottom: 4 }]}>
             Weekly Daily Means (Plan A / Plan B · Computed Live)

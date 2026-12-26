@@ -158,21 +158,23 @@ export const atlasPdfStyles = StyleSheet.create({
     fontSize: 8,
     fontFamily: 'Helvetica-Bold',
     color: '#202124',
+    paddingRight: 8,
   },
   tableRow: {
     flexDirection: 'row',
     borderBottomWidth: 0.5,
     borderBottomColor: '#e2e8f0',
-    paddingVertical: 5,
+    paddingVertical: 6,
     paddingHorizontal: 8,
   },
   tableRowAlt: {
     backgroundColor: '#f8f9fa',
   },
   tableCell: {
-    fontSize: 8.5,
+    fontSize: 8,
     color: '#334155',
-    lineHeight: 1.35,
+    lineHeight: 1.38,
+    paddingRight: 8,
   },
   footer: {
     position: 'absolute',
