@@ -15,7 +15,13 @@ function normalizeReportLang(raw) {
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const sampleId = searchParams.get('sample') || '24G-QA-90421';
+    const sampleId = (searchParams.get('sample') || '').trim();
+    if (!sampleId) {
+      return NextResponse.json(
+        { error: 'sample query parameter is required' },
+        { status: 400 }
+      );
+    }
     const patientName = searchParams.get('patient') || undefined;
     const doctorName = searchParams.get('doctor') || undefined;
     const clinicName = searchParams.get('clinic') || undefined;

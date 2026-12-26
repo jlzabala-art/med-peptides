@@ -130,7 +130,7 @@ function drawRtlHeaderBanner(page, { kicker, title, patientName, sampleId, pageN
  */
 export async function generateArabicDnaPdf({
   mode = 'mealplan',
-  sampleId = '24G-QA-90421',
+  sampleId = '',
   patientName,
   doctorName,
   clinicName,

@@ -235,7 +235,7 @@ export function evaluateAncestralMetabolicCompatibility({ ancestry = {}, snps = 
   ];
 
   return {
-    sampleCode: ancestry.sampleCode || 'G000943568',
+    sampleCode: ancestry.sampleCode || '',
     macroCluster: cluster,
     primaryRegion,
     primaryPercent,

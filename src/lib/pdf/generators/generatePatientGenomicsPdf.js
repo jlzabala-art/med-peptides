@@ -2289,12 +2289,13 @@ export async function generatePatientGenomicsPdf({
         }
       }
 
-      // In production Cloud Functions / Serverless, public/ files live on the CDN
-      if (!originalBytes && (sampleId === 'G000943554' || sampleId === '24G-QA-90421')) {
+      // In production Cloud Functions / Serverless, resolve original PDF dynamically from Firestore or sample CDN
+      if (!originalBytes) {
         const candidateCdnUrls = [
-          'https://www.atlashealth-services.com/reports/24genetics/G000943554_Nutrition.pdf',
-          'https://med-peptides-app-27a3a.web.app/reports/24genetics/G000943554_Nutrition.pdf'
-        ];
+          storedReport?.nutritionPdfUrl || storedReport?.originalPdfUrl,
+          `https://www.atlashealth-services.com/reports/24genetics/${encodeURIComponent(sampleId)}_Nutrition.pdf`,
+          `https://med-peptides-app-27a3a.web.app/reports/24genetics/${encodeURIComponent(sampleId)}_Nutrition.pdf`,
+        ].filter(Boolean);
         for (const cdnUrl of candidateCdnUrls) {
           try {
             const cdnRes = await fetch(cdnUrl, { cache: 'force-cache' });
@@ -2567,18 +2568,20 @@ export async function generatePatientGenomicsPdf({
         const copiedPages = await pdfDoc.copyPages(originalPdf, originalPdf.getPageIndices());
         copiedPages.forEach((page) => pdfDoc.addPage(page));
 
-        // Append Ancestry PDF Pages if sample is Hossam (G000943554 / 24G-QA-90421)
-        if (sampleId === 'G000943554' || sampleId === '24G-QA-90421') {
+        // Append Ancestry PDF Pages dynamically when available for this sample
+        {
           let ancestryBytes = null;
-          const ancestryPdfPath = path.join(process.cwd(), 'public/reports/24genetics/G000943554_Ancestry.pdf');
+          const ancestryPdfPath = path.join(process.cwd(), `public/reports/24genetics/${sampleId}_Ancestry.pdf`);
           if (fs.existsSync(ancestryPdfPath)) {
             try { ancestryBytes = fs.readFileSync(ancestryPdfPath); } catch { /* fallback CDN */ }
           }
           if (!ancestryBytes) {
-            for (const cdnUrl of [
-              'https://www.atlashealth-services.com/reports/24genetics/G000943554_Ancestry.pdf',
-              'https://med-peptides-app-27a3a.web.app/reports/24genetics/G000943554_Ancestry.pdf',
-            ]) {
+            const candidateAncestryUrls = [
+              storedReport?.ancestryPdfUrl,
+              `https://www.atlashealth-services.com/reports/24genetics/${encodeURIComponent(sampleId)}_Ancestry.pdf`,
+              `https://med-peptides-app-27a3a.web.app/reports/24genetics/${encodeURIComponent(sampleId)}_Ancestry.pdf`,
+            ].filter(Boolean);
+            for (const cdnUrl of candidateAncestryUrls) {
               try {
                 const ancRes = await fetch(cdnUrl, { cache: 'force-cache' });
                 if (ancRes.ok) {

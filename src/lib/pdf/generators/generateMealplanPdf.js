@@ -2,10 +2,7 @@ import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
 import QRCode from 'qrcode';
-import {
-  evaluateNutrigenomicProfile,
-  DEFAULT_HOSSAM_GENOTYPES
-} from '@/data/genomics/clinicalNutrigenomicEngine';
+import { evaluateNutrigenomicProfile } from '@/data/genomics/clinicalNutrigenomicEngine';
 import {
   evaluate24gDietEffectiveness,
   evaluate24gWeightReboundRisk,
@@ -1832,8 +1829,8 @@ export async function generateMealplanPdf({
     // =========================================================================
     const dietPage = pdfDoc.addPage([595.28, 841.89]); // A4 Standard
     const { width: drW, height: drH } = dietPage.getSize();
-    const dietProfile = plan.dietEffectivenessProfile || evaluate24gDietEffectiveness(plan.genotypesEvaluated || DEFAULT_HOSSAM_GENOTYPES);
-    const reboundProfile = plan.weightReboundProfile || evaluate24gWeightReboundRisk(plan.genotypesEvaluated || DEFAULT_HOSSAM_GENOTYPES);
+    const dietProfile = plan.dietEffectivenessProfile || evaluate24gDietEffectiveness(plan.genotypesEvaluated || {});
+    const reboundProfile = plan.weightReboundProfile || evaluate24gWeightReboundRisk(plan.genotypesEvaluated || {});
 
     const resolvePdfTierColors = (tier) => {
       if (tier === 'positive' || tier === 'low') {
@@ -3563,11 +3560,13 @@ export async function generateMealplanPdf({
       if (originalPdfPath) {
         try { originalBytes = fs.readFileSync(originalPdfPath); } catch { /* fallback CDN */ }
       }
-      if (!originalBytes && (sampleId === 'G000943554' || sampleId === '24G-QA-90421')) {
-        for (const cdnUrl of [
-          'https://www.atlashealth-services.com/reports/24genetics/G000943554_Nutrition.pdf',
-          'https://med-peptides-app-27a3a.web.app/reports/24genetics/G000943554_Nutrition.pdf',
-        ]) {
+      if (!originalBytes) {
+        const candidateNutritionUrls = [
+          storedReport?.nutritionPdfUrl || storedReport?.originalPdfUrl,
+          `https://www.atlashealth-services.com/reports/24genetics/${encodeURIComponent(sampleId)}_Nutrition.pdf`,
+          `https://med-peptides-app-27a3a.web.app/reports/24genetics/${encodeURIComponent(sampleId)}_Nutrition.pdf`,
+        ].filter(Boolean);
+        for (const cdnUrl of candidateNutritionUrls) {
           try {
             const res = await fetch(cdnUrl, { cache: 'force-cache' });
             if (res.ok) {
@@ -3835,18 +3834,20 @@ export async function generateMealplanPdf({
         const copiedPages = await pdfDoc.copyPages(originalPdf, originalPdf.getPageIndices());
         copiedPages.forEach((page) => pdfDoc.addPage(page));
 
-        // Append Original 24Genetics Ancestry PDF Pages when available (e.g. Hossam G000943554 / 24G-QA-90421)
-        if (sampleId === 'G000943554' || sampleId === '24G-QA-90421') {
+        // Append Original 24Genetics Ancestry PDF Pages dynamically when available for this sample
+        {
           let ancestryBytes = null;
-          const ancestryPdfPath = path.join(process.cwd(), 'public/reports/24genetics/G000943554_Ancestry.pdf');
+          const ancestryPdfPath = path.join(process.cwd(), `public/reports/24genetics/${sampleId}_Ancestry.pdf`);
           if (fs.existsSync(ancestryPdfPath)) {
             try { ancestryBytes = fs.readFileSync(ancestryPdfPath); } catch { /* fallback CDN */ }
           }
           if (!ancestryBytes) {
-            for (const cdnUrl of [
-              'https://www.atlashealth-services.com/reports/24genetics/G000943554_Ancestry.pdf',
-              'https://med-peptides-app-27a3a.web.app/reports/24genetics/G000943554_Ancestry.pdf',
-            ]) {
+            const candidateAncestryUrls = [
+              storedReport?.ancestryPdfUrl,
+              `https://www.atlashealth-services.com/reports/24genetics/${encodeURIComponent(sampleId)}_Ancestry.pdf`,
+              `https://med-peptides-app-27a3a.web.app/reports/24genetics/${encodeURIComponent(sampleId)}_Ancestry.pdf`,
+            ].filter(Boolean);
+            for (const cdnUrl of candidateAncestryUrls) {
               try {
                 const ancRes = await fetch(cdnUrl, { cache: 'force-cache' });
                 if (ancRes.ok) {
