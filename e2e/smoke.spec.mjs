@@ -84,4 +84,25 @@ test.describe('Atlas Health Services — Public Smoke Suite', () => {
     await browseBtn.click();
     await expect(page.getByText('Quick Clinical Categories')).toBeVisible();
   });
+
+  test('B2B client quote /b2b/quotes/magenta/QT-MAG-20261224 renders cleanly on mobile without leaks', async ({ page }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const res = await page.goto('/b2b/quotes/magenta/QT-MAG-20261224');
+    expect(res?.status()).toBe(200);
+    await expect(page.getByText('$157,847.25').first()).toBeVisible();
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toMatch(/Something went wrong|ReferenceError|Cannot access/i);
+    expect(bodyText).not.toMatch(/mediluxe|25%\s*discount|6%\s*commission/i);
+    expect(bodyText).toContain('1026993-38-3');
+    expect(bodyText).toContain('108174-48-7');
+
+    const hasHorizontalOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth + 2;
+    });
+    expect(hasHorizontalOverflow).toBe(false);
+    expect(pageErrors).toEqual([]);
+  });
 });

@@ -38,11 +38,11 @@ export function useActiveSuppliersQuery(enabled = false) {
   });
 }
 
-export function useB2BCustomerProfileQuery(customerId = 'bioblend-compounding-pharmacy') {
+export function useB2BCustomerProfileQuery(customerId = 'bioblend-compounding-pharmacy', enabled = true) {
   return useQuery({
     queryKey: ['b2b', 'customerProfile', customerId],
     queryFn: () => customerRepository.getCustomerById(customerId),
-    enabled: Boolean(customerId),
+    enabled: Boolean(customerId) && Boolean(enabled),
     staleTime: TEN_MIN,
   });
 }

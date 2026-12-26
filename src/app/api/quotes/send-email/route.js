@@ -69,7 +69,10 @@ export const POST = withApiHandler(
 
     const fromAddress =
       process.env.RESEND_FROM_EMAIL || 'Atlas Health Services <orders@atlashealth-services.com>';
-    const subject = `Official Quotation ${record.recordId} — ${record.supplierName || 'Lotusland Limited'}`;
+    const itemCount = Array.isArray(record.items) ? record.items.length : 0;
+    const validUntilLabel = record.validUntil || '2027-03-24';
+    const supplierLabel = record.supplierName || 'Lotusland Limited';
+    const subject = `Quotation ${record.recordId} | ${supplierLabel} — ${itemCount} Bulk Peptide APIs (${record.totalQuantityGrams || 0} g) | Valid until ${validUntilLabel}`;
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',

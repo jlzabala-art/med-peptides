@@ -66,8 +66,9 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
   );
   const { data: docCountsByEntity = {} } = useEntityDocumentCountsQuery(100);
 
-  // Sync recipients live from customerRepository (Firestore SSOT with safe fallback)
+  // Sync recipients live from customerRepository for authorized internal staff only
   useEffect(() => {
+    if (!canSeeCostTier) return undefined;
     let active = true;
     customerRepository
       .getCustomerById('bioblend-compounding-pharmacy')
@@ -90,7 +91,7 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [canSeeCostTier]);
 
   const toggleRecipient = (id) => {
     setSelectedRecipientIds((prev) =>
@@ -98,13 +99,46 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
     );
   };
 
+  const latestQuoteId = allRecords[0]?.recordId || 'QT-MAG-20261224';
+
   const buildMailtoHref = () => {
     const selected = recipients.filter((r) => selectedRecipientIds.includes(r.id));
     const toList = selected.filter((r) => r.role === 'to').map((r) => r.email);
     const ccList = selected.filter((r) => r.role === 'cc').map((r) => r.email);
+    const latestRec = allRecords[0] || {};
+    const supplierLabel = latestRec.supplierName || 'Lotusland Limited';
+    const itemsList = Array.isArray(latestRec.items) ? latestRec.items : [];
+    const totalGrams = latestRec.totalQuantityGrams || 0;
+    const validUntilLabel = latestRec.validUntil || 'Subject to confirmation';
     const quoteUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(latestQuoteId)}`;
-    const subject = `Official Quotation ${latestQuoteId} — Lotusland Limited`;
-    const body = `Dear Lynn and team,\r\n\r\nPlease find our official quotation (${latestQuoteId}) for the requested peptides at the link below:\r\n${quoteUrl}\r\n\r\nBest regards,`;
+    const subject = `Quotation ${latestQuoteId} | ${supplierLabel} — ${itemsList.length} Bulk Peptide APIs (${totalGrams} g) | Valid until ${validUntilLabel}`;
+    const itemBullets = itemsList.map((it) => `  • ${it.apiName || it.name || 'API'} (${it.quantityGrams} g)`);
+    const body = [
+      'Dear Lynn and team,',
+      '',
+      `Thank you for your inquiry. Please find our official commercial quotation from ${supplierLabel} for your requested bulk peptide API allocation (${itemsList.length} items, ${totalGrams} g total).`,
+      '',
+      'QUOTATION SUMMARY',
+      `• Reference: ${latestQuoteId}`,
+      `• Supplier: ${supplierLabel}`,
+      `• Scope: ${itemsList.length} Bulk API Principles (${totalGrams} g net mass — ≥98.5% RP-HPLC grade)`,
+      ...itemBullets,
+      `• Total Proposal: ${fmtUsd(latestRec.grandTotalUSD || 0)} USD`,
+      `• Incoterms: ${latestRec.commercialTerms?.incoterm || 'EXW (Ex-Works)'}`,
+      `• Payment Terms: ${latestRec.commercialTerms?.paymentTerms || '100% upon PO issuance (payment against Purchase Order)'}`,
+      `• Validity: ${validUntilLabel}`,
+      '',
+      'ONLINE PROPOSAL & 1-CLICK APPROVAL',
+      '• Review full line-item pricing, verified CAS numbers, and technical references online:',
+      `  ${quoteUrl}`,
+      '• Confirm your order directly online in one click using the "Approve Offer" button.',
+      '',
+      'NEXT STEPS',
+      '• Approve the quotation directly via the link above, or reply to this email with your Purchase Order.',
+      '• Reach out anytime if you require COA documentation, batch availability, or a brief review call.',
+      '',
+      'Best regards,',
+    ].join('\r\n');
     const parts = [];
     if (ccList.length > 0) parts.push(`cc=${encodeURIComponent(ccList.join(','))}`);
     parts.push(`subject=${encodeURIComponent(subject)}`);
@@ -202,8 +236,6 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
       onRemove: () => setPeriodFilter('all'),
     });
   }
-
-  const latestQuoteId = allRecords[0]?.recordId || 'QT-MAG-20261224';
 
   const overviewColumns = [
     {

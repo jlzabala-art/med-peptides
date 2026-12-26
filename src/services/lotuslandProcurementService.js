@@ -736,7 +736,7 @@ export const MAGENTA_OFFICIAL_QUOTATION_20261224 = {
   quotationNumber: 'QT-MAG-20261224',
   date: '2026-12-24',
   issueDate: '2026-12-24',
-  validUntil: '2027-01-07',
+  validUntil: '2027-03-24',
   issuer: {
     companyName: 'Mediluxe Health Solutions FZE / Atlas Health Services',
     trn: '104906198700003',

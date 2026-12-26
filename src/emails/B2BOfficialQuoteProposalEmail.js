@@ -23,7 +23,7 @@ export function B2BOfficialQuoteProposalEmail({
   grandTotalUSD = 0,
   incoterm = 'EXW (Ex-Works)',
   paymentTerms = '100% upon PO issuance (payment against Purchase Order)',
-  validUntil = '2027-01-07',
+  validUntil = '2027-03-24',
   quoteUrl = 'https://www.atlashealth-services.com/b2b/quotes/magenta/QT-MAG-20261224',
   items = [],
   briefLinks = [],
@@ -48,7 +48,7 @@ export function B2BOfficialQuoteProposalEmail({
     h(
       Text,
       { style: { margin: '0 0 14px', fontSize: '14px', lineHeight: '1.55', color: '#334155' } },
-      `Please find below the economic summary of our official quotation (${quoteId}) prepared for ${clientName}. You may review full details and approve this offer directly online using the button below. A PDF copy (${quoteId}-commercial-proposal.pdf) is attached to this email for your records.`
+      `Thank you for your inquiry. Please find our official commercial quotation (${quoteId}) from ${supplierName}, prepared for ${clientName} (${safeItems.length} bulk peptide APIs, ${totalQuantityGrams} g total).`
     ),
     // KPI Summary Bar
     h(
@@ -78,7 +78,7 @@ export function B2BOfficialQuoteProposalEmail({
         `${totalQuantityGrams} g total · ${safeItems.length} line items · Valid until ${validUntil}`
       )
     ),
-    // 7-item economic summary table
+    // 7-item economic summary bullets
     h(
       Section,
       {
@@ -93,7 +93,7 @@ export function B2BOfficialQuoteProposalEmail({
       h(
         Text,
         { style: { margin: '0 0 8px', fontSize: '11px', fontWeight: '700', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' } },
-        `PDF Proposal Summary (${safeItems.length} Items)`
+        `PDF Proposal Summary (${safeItems.length} Items · ≥98.5% RP-HPLC)`
       ),
       ...safeItems.map((it, idx) =>
         h(
@@ -109,13 +109,14 @@ export function B2BOfficialQuoteProposalEmail({
               borderTop: idx === 0 ? 'none' : '1px solid #f1f5f9',
             },
           },
-          h('strong', null, `${it.itemNumber || idx + 1}. ${it.apiName || it.name || 'Item'}`),
+          '• ',
+          h('strong', null, `${it.apiName || it.name || 'Item'}`),
           ` (CAS: ${it.casNumber || 'On CoA'}) — ${it.quantityGrams} g × ${fmtUsd(it.unitPriceUSD)} = `,
           h('strong', { style: { color: '#003666' } }, fmtUsd(it.lineTotalUSD))
         )
       )
     ),
-    // Terms Box
+    // Commercial Terms & Validity (bulleted)
     h(
       Section,
       {
@@ -124,32 +125,80 @@ export function B2BOfficialQuoteProposalEmail({
           border: '1px solid #e2e8f0',
           borderRadius: '6px',
           padding: '10px 14px',
-          marginBottom: '16px',
+          marginBottom: '14px',
         },
       },
       h(
         Text,
+        { style: { margin: '0 0 6px', fontSize: '11px', fontWeight: '700', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' } },
+        'Commercial Terms'
+      ),
+      h(
+        Text,
         { style: { margin: '0 0 4px', fontSize: '12px', color: '#334155' } },
+        '• ',
         h('strong', null, 'Supplier: '),
         supplierName
       ),
       h(
         Text,
         { style: { margin: '0 0 4px', fontSize: '12px', color: '#334155' } },
-        h('strong', null, 'Incoterm: '),
+        '• ',
+        h('strong', null, 'Incoterms: '),
         incoterm
       ),
       h(
         Text,
         { style: { margin: '0 0 4px', fontSize: '12px', color: '#334155' } },
+        '• ',
         h('strong', null, 'Payment Terms: '),
         paymentTerms
       ),
       h(
         Text,
-        { style: { margin: 0, fontSize: '12px', color: '#003666' } },
-        h('strong', null, 'Approval: '),
-        'You can approve this quotation directly online via the button below.'
+        { style: { margin: 0, fontSize: '12px', color: '#334155' } },
+        '• ',
+        h('strong', null, 'Validity: '),
+        validUntil
+      )
+    ),
+    // Next Steps (bulleted)
+    h(
+      Section,
+      {
+        style: {
+          backgroundColor: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '6px',
+          padding: '10px 14px',
+          marginBottom: '14px',
+        },
+      },
+      h(
+        Text,
+        { style: { margin: '0 0 6px', fontSize: '11px', fontWeight: '700', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' } },
+        'Next Steps'
+      ),
+      h(
+        Text,
+        { style: { margin: '0 0 4px', fontSize: '12px', color: '#334155' } },
+        '• ',
+        h('strong', null, 'Online Approval: '),
+        'Click the button above to review verified CAS specs and confirm your order online in one click.'
+      ),
+      h(
+        Text,
+        { style: { margin: '0 0 4px', fontSize: '12px', color: '#334155' } },
+        '• ',
+        h('strong', null, 'Attached PDF: '),
+        `A clean copy (${quoteId}-commercial-proposal.pdf) is attached for your internal records and approval workflow.`
+      ),
+      h(
+        Text,
+        { style: { margin: 0, fontSize: '12px', color: '#334155' } },
+        '• ',
+        h('strong', null, 'Purchase Order & COAs: '),
+        'Reply directly with your PO, or let us know if you need COA documentation or a brief review call.'
       )
     ),
     // Related product / clinical briefs

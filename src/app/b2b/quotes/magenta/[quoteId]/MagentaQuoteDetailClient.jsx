@@ -73,7 +73,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
 
   const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
   const approvalQuery = useQuoteApprovalQuery(record?.recordId);
-  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy');
+  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy', Boolean(canSeeCostTier));
   const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
   const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
 
@@ -328,24 +328,41 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     const toList = liveRecipients.filter((r) => (r.role || 'to') === 'to').map((r) => r.email).filter(Boolean);
     const ccList = liveRecipients.filter((r) => r.role === 'cc').map((r) => r.email).filter(Boolean);
     const shareUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`;
-    const subject = `Official Quotation ${record.recordId} — ${record.supplierName || 'Lotusland Limited'}`;
+    const supplierLabel = record.supplierName || 'Lotusland Limited';
+    const itemCount = Array.isArray(record.items) ? record.items.length : 0;
+    const validUntilLabel = record.validUntil || 'Subject to confirmation';
+    const incotermLabel = record.commercialTerms?.incoterm || 'EXW (Ex-Works)';
+    const paymentLabel = record.commercialTerms?.paymentTerms || '100% upon PO issuance (payment against Purchase Order)';
+    const subject = `Quotation ${record.recordId} | ${supplierLabel} — ${itemCount} Bulk Peptide APIs (${record.totalQuantityGrams} g) | Valid until ${validUntilLabel}`;
+    const itemBullets = (Array.isArray(record.items) ? record.items : []).map(
+      (it) => `  • ${it.apiName || it.name || 'API'} (${it.quantityGrams} g)`
+    );
     const body = [
       'Dear Lynn and team,',
       '',
-      `Please find below our official quotation (${record.recordId}) from ${record.supplierName || 'Lotusland Limited'} for the requested ${record.totalQuantityGrams} g bulk API items.`,
+      `Thank you for your inquiry. Please find our official commercial quotation from ${supplierLabel} for your requested bulk peptide API allocation (${itemCount} items, ${record.totalQuantityGrams} g total).`,
       '',
-      `• Quotation Ref: ${record.recordId}`,
-      `• Supplier: ${record.supplierName || 'Lotusland Limited'}`,
-      `• Total Amount: ${fmtUsd(record.grandTotalUSD)} USD`,
-      `• Terms: ${record.commercialTerms?.incoterm || 'EXW (Ex-Works)'} | ${record.commercialTerms?.paymentTerms || '100% upon PO issuance'}`,
-      `• Valid Until: ${record.validUntil || 'Subject to confirmation'}`,
+      'QUOTATION SUMMARY',
+      `• Reference: ${record.recordId}`,
+      `• Supplier: ${supplierLabel}`,
+      `• Scope: ${itemCount} Bulk API Principles (${record.totalQuantityGrams} g net mass — ≥98.5% RP-HPLC grade)`,
+      ...itemBullets,
+      `• Total Proposal: ${fmtUsd(record.grandTotalUSD)} USD`,
+      `• Incoterms: ${incotermLabel}`,
+      `• Payment Terms: ${paymentLabel}`,
+      `• Validity: ${validUntilLabel}`,
       '',
-      'Online Quotation & Approval:',
-      shareUrl,
+      'ONLINE PROPOSAL & 1-CLICK APPROVAL',
+      '• Review full line-item pricing, verified CAS numbers, and technical references online:',
+      `  ${shareUrl}`,
+      '• Confirm your order directly online in one click using the "Approve Offer" button.',
       '',
-      `A PDF copy (${record.recordId}-commercial-proposal.pdf) is attached to this email for your records.`,
+      'ATTACHED DOCUMENTATION',
+      `• A clean PDF copy (${record.recordId}-commercial-proposal.pdf) is attached for your internal records and approval workflow.`,
       '',
-      'Please let us know if you have any questions or would like to proceed.',
+      'NEXT STEPS',
+      '• Approve the quotation directly via the link above, or reply to this email with your Purchase Order.',
+      '• Reach out anytime if you require COA documentation, batch availability, or a brief review call.',
       '',
       'Best regards,',
     ].join('\r\n');
