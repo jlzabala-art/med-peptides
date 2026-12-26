@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   Mail,
+  MessageCircle,
   Search,
   Share2,
 } from 'lucide-react';
@@ -70,6 +71,8 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const [convertedPo, setConvertedPo] = useState(null);
   const [isSendHtmlOpen, setIsSendHtmlOpen] = useState(false);
   const [isSendingHtmlEmail, setIsSendingHtmlEmail] = useState(false);
+  const [pendingSentConfirm, setPendingSentConfirm] = useState(null);
+  const [isMarkingSent, setIsMarkingSent] = useState(false);
 
   const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
   const approvalQuery = useQuoteApprovalQuery(record?.recordId);
@@ -78,6 +81,16 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
 
   const approval = approvalOverride ?? approvalQuery.data ?? null;
+  const isApproved = Boolean(approval && (approval.status === 'approved' || approval.approvedAt));
+  const isSent = !isApproved && Boolean(approval && (approval.deliveryStatus === 'sent' || approval.lastSentAt));
+  const formatChannelLabel = (ch) => {
+    if (ch === 'whatsapp') return 'WhatsApp';
+    if (ch === 'email_official') return 'Email (PDF)';
+    if (ch === 'email_mailto') return 'Email';
+    return 'Sent';
+  };
+  const effectiveStatus = isApproved ? 'approved' : isSent ? 'sent' : record?.status || 'active';
+  const effectiveStatusLabel = isApproved ? 'Approved' : isSent ? 'Sent' : record?.typeLabel || 'Active Quote';
   const customerProfile = customerProfileQuery.data ?? null;
   const suppliersList = suppliersOverride ?? (Array.isArray(activeSuppliersQuery.data) ? activeSuppliersQuery.data : []);
   const linkedSupplierRfqs = linkedRfqsOverride ?? (Array.isArray(linkedRfqsQuery.data) ? linkedRfqsQuery.data : []);
@@ -103,12 +116,16 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
             },
           }
         : record;
-      await quotationRepository.sendOfficialQuoteEmail({
+      const sendRes = await quotationRepository.sendOfficialQuoteEmail({
         to: emailToList,
         cc: emailCcList,
         recipientName: 'Lynn and team',
         record: pdfRecord,
       });
+      if (sendRes?.approval) {
+        setApprovalOverride(sendRes.approval);
+      }
+      invalidateQuoteApproval(record.recordId);
       setIsSendHtmlOpen(false);
       toast.success(`Official HTML email + PDF sent to ${emailToList.join(', ')}`);
     } catch (err) {
@@ -375,7 +392,72 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     if (typeof window !== 'undefined') {
       window.location.href = mailtoHref;
     }
+    if (canSeeCostTier) {
+      setPendingSentConfirm({
+        channel: 'email_mailto',
+        recipientSummary: [...toList, ...ccList].join(', ').slice(0, 180),
+      });
+    }
     toast.success('PDF downloaded — attach it to the opened email draft');
+  };
+
+  const handleMarkSent = async (channel, recipientSummary = '') => {
+    if (!record || isMarkingSent) return;
+    setIsMarkingSent(true);
+    try {
+      const updated = await quotationRepository.markQuoteSent({
+        quoteId: record.recordId,
+        clientSlug: record.clientSlug || 'magenta',
+        channel,
+        recipientSummary,
+      });
+      if (updated) setApprovalOverride(updated);
+      invalidateQuoteApproval(record.recordId);
+      setPendingSentConfirm(null);
+      toast.success(`Marked as Sent via ${formatChannelLabel(channel)}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not update delivery status');
+    } finally {
+      setIsMarkingSent(false);
+    }
+  };
+
+  const handleShareByWhatsApp = () => {
+    if (!record) return;
+    const primaryRecipient = liveRecipients.find((r) => (r.role || 'to') === 'to') || liveRecipients[0];
+    const cleanPhone = String(primaryRecipient?.phone || '').replace(/[^\d]/g, '');
+    const supplierLabel = record.supplierName || 'Lotusland Limited';
+    const itemCount = Array.isArray(record.items) ? record.items.length : 0;
+    const validUntilLabel = record.validUntil || '2027-03-24';
+    const shareUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`;
+    const waText = [
+      'Hello Lynn and team,',
+      '',
+      `Sharing our official quotation *${record.recordId}* from *${supplierLabel}*:`,
+      '',
+      `• Scope: ${itemCount} bulk peptide APIs (${record.totalQuantityGrams} g total)`,
+      `• Total: *${fmtUsd(record.grandTotalUSD)} USD*`,
+      `• Terms: ${record.commercialTerms?.incoterm || 'EXW (Ex-Works)'} · ${record.commercialTerms?.paymentTerms || '100% upon PO issuance'}`,
+      `• Valid until: ${validUntilLabel}`,
+      '',
+      'Review specs, CAS numbers & approve online in 1 click:',
+      shareUrl,
+      '',
+      'Please let us know if you need COAs or would like to review.',
+    ].join('\n');
+    const waUrl = cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`
+      : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+    if (typeof window !== 'undefined') {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+    if (canSeeCostTier) {
+      setPendingSentConfirm({
+        channel: 'whatsapp',
+        recipientSummary: primaryRecipient?.phone || primaryRecipient?.name || 'WhatsApp',
+      });
+    }
+    toast.success('WhatsApp message prepared');
   };
 
   const handleCopyShareLink = async () => {
@@ -583,7 +665,16 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               <Mail size={14} />
               <span className="puh-btn-label">Email</span>
             </button>
-            {record.recordType === 'active_quote' && !approval && (
+            <button
+              type="button"
+              onClick={handleShareByWhatsApp}
+              className="puh-btn puh-btn-ghost mq-btn-wa"
+              title="Open pre-filled WhatsApp message"
+            >
+              <MessageCircle size={14} />
+              <span className="puh-btn-label">WhatsApp</span>
+            </button>
+            {record.recordType === 'active_quote' && !isApproved && (
               <button
                 type="button"
                 onClick={() => setIsApproveOpen(true)}
@@ -601,8 +692,8 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       <main className="atlas-page-shell" style={{ flex: 1, width: '100%', paddingBottom: '5.5rem' }}>
         <AtlasLeftRailLayout
           title={record.supplierName}
-          status={record.status}
-          statusLabel={record.typeLabel}
+          status={effectiveStatus}
+          statusLabel={effectiveStatusLabel}
           entityId={record.recordId}
           storageKey="atlas_rail_magenta_quote_detail_v1"
           propertiesTitle="Quotation Details"
@@ -613,6 +704,9 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
             { label: 'Date', value: record.date },
             { label: 'Validity', value: record.validUntil || 'Historical' },
             { label: 'Total', value: fmtUsd(record.grandTotalUSD) },
+            ...(approval?.lastSentAt
+              ? [{ label: 'Delivery', value: `${formatChannelLabel(approval.lastSentChannel)} · ${String(approval.lastSentAt).slice(0, 10)}` }]
+              : []),
           ]}
           links={[
             { label: '← All Quotes & History', href: '/b2b/quotes/magenta' },
@@ -652,13 +746,18 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
             </div>
 
             <style>{`
+              .mq-btn-wa:hover {
+                color: #16a34a !important;
+                border-color: #86efac !important;
+                background-color: #f0fdf4 !important;
+              }
               .mq-mobile-actions {
                 display: none;
               }
               @media (max-width: 900px) {
                 .mq-mobile-actions {
                   display: grid;
-                  grid-template-columns: repeat(3, minmax(0, 1fr));
+                  grid-template-columns: repeat(2, minmax(0, 1fr));
                   gap: 8px;
                   width: 100%;
                 }
@@ -716,7 +815,16 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 <Mail size={15} />
                 <span>Email</span>
               </button>
-              {record.recordType === 'active_quote' && !approval && (
+              <button
+                type="button"
+                onClick={handleShareByWhatsApp}
+                className="gcp-btn-secondary mq-btn-wa"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 12px', fontSize: '0.82rem', fontWeight: 700 }}
+              >
+                <MessageCircle size={15} />
+                <span>WhatsApp</span>
+              </button>
+              {record.recordType === 'active_quote' && !isApproved && (
                 <button
                   type="button"
                   onClick={() => setIsApproveOpen(true)}
@@ -729,7 +837,49 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               )}
             </div>
 
-            {approval && (
+            {canSeeCostTier && pendingSentConfirm && (
+              <div
+                className="no-print"
+                style={{
+                  backgroundColor: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '8px',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                  fontSize: '0.82rem',
+                  color: '#003666',
+                }}
+              >
+                <span>
+                  Did you finish sending via <strong>{formatChannelLabel(pendingSentConfirm.channel)}</strong>? Confirm to update status to <strong>Sent</strong>.
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    disabled={isMarkingSent}
+                    onClick={() => handleMarkSent(pendingSentConfirm.channel, pendingSentConfirm.recipientSummary)}
+                    className="gcp-btn-primary"
+                    style={{ minHeight: '34px', padding: '0 12px', fontSize: '0.78rem', fontWeight: 700 }}
+                  >
+                    {isMarkingSent ? 'Updating...' : `Mark as Sent (${formatChannelLabel(pendingSentConfirm.channel)})`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingSentConfirm(null)}
+                    className="gcp-btn-secondary"
+                    style={{ minHeight: '34px', padding: '0 10px', fontSize: '0.78rem' }}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {isApproved && (
               <div
                 style={{
                   backgroundColor: '#f0fdf4',
@@ -806,7 +956,22 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                    <StatusBadge status={record.status} label={record.typeLabel} />
+                    <StatusBadge status={effectiveStatus} label={effectiveStatusLabel} />
+                    {approval?.lastSentAt && (
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 650,
+                          color: '#1d4ed8',
+                          backgroundColor: '#eff6ff',
+                          border: '1px solid #bfdbfe',
+                          borderRadius: '999px',
+                          padding: '2px 8px',
+                        }}
+                      >
+                        Sent via {formatChannelLabel(approval.lastSentChannel)} · {String(approval.lastSentAt).slice(0, 10)}
+                      </span>
+                    )}
                     <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
                       Reference: <CopyableId value={record.recordId} />
                     </span>

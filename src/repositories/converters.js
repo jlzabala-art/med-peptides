@@ -40,6 +40,20 @@ const QuotationApprovalSchema = z
     quoteId: z.string().optional(),
     clientSlug: z.string().optional(),
     status: z.string().optional(),
+    deliveryStatus: z.enum(['draft', 'sent', 'approved']).optional(),
+    lastSentAt: z.string().optional(),
+    lastSentChannel: z.enum(['email_official', 'email_mailto', 'whatsapp']).optional(),
+    lastSentTo: z.string().optional(),
+    sentHistory: z
+      .array(
+        z.object({
+          channel: z.string(),
+          sentAt: z.string(),
+          sentTo: z.string().optional(),
+          sentBy: z.string().optional(),
+        })
+      )
+      .optional(),
     approvedByName: z.string().optional(),
     approvedByEmail: z.string().optional(),
     poNumber: z.string().optional(),

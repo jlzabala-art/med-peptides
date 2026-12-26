@@ -2,6 +2,7 @@ import React from 'react';
 import { z } from 'zod';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { withApiHandler } from '@/lib/api/withApiHandler';
+import { markQuoteSentServer } from '@/repositories/quotationRepository.server';
 import { renderB2BOfficialQuoteProposalEmail } from '@/emails/renderAtlasEmail';
 import { AtlasCommercialQuoteDocument } from '@/pdf/AtlasCommercialQuoteDocument';
 
@@ -105,7 +106,29 @@ export const POST = withApiHandler(
       };
     }
 
-    return { ok: true, id: data?.id || null, to, cc, filename: `${record.recordId}-commercial-proposal.pdf` };
+    let approval = null;
+    try {
+      approval = await markQuoteSentServer(
+        {
+          quoteId: record.recordId,
+          clientSlug: record.clientSlug || 'magenta',
+          channel: 'email_official',
+          recipientSummary: [...to, ...cc].join(', ').slice(0, 180),
+        },
+        { actor: 'resend_official' }
+      );
+    } catch {
+      // Non-fatal: email was already sent successfully
+    }
+
+    return {
+      ok: true,
+      id: data?.id || null,
+      to,
+      cc,
+      filename: `${record.recordId}-commercial-proposal.pdf`,
+      approval,
+    };
   },
   {
     auth: 'admin',

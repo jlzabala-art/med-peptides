@@ -305,6 +305,22 @@ export async function getQuoteApproval(quoteId) {
   return json?.approval || json?.data?.approval || null;
 }
 
+export async function markQuoteSent(payload) {
+  const res = await fetch('/api/quotes/mark-sent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to update delivery status');
+  }
+  if (payload?.quoteId) {
+    invalidateQuotationCache(payload.quoteId);
+  }
+  return json?.approval || json?.data?.approval || null;
+}
+
 export async function approveQuote(payload) {
   const res = await fetch('/api/quotes/approve', {
     method: 'POST',
@@ -445,6 +461,7 @@ export const quotationRepository = {
   listInboundQuoteInbox,
   resolveInboundQuoteInboxItem,
   getQuoteApproval,
+  markQuoteSent,
   approveQuote,
   requestSupplierQuote,
   publishClientQuoteFromSupplier,

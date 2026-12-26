@@ -93,15 +93,79 @@ export async function getQuoteApprovalServer(quoteId, { db = adminDb } = {}) {
   const snap = await db.collection('quotation_approvals').doc(String(quoteId)).get();
   if (!snap.exists) return null;
   const d = snap.data() || {};
+  const resolvedStatus = d.status || (d.approvedAt ? 'approved' : d.lastSentAt ? 'sent' : 'active');
   return {
-    quoteId: d.quoteId,
-    approvedByName: d.approvedByName,
-    approvedByEmail: d.approvedByEmail,
-    approvedAt: d.approvedAt,
+    quoteId: d.quoteId || String(quoteId),
+    approvedByName: d.approvedByName || '',
+    approvedByEmail: d.approvedByEmail || '',
+    approvedAt: d.approvedAt || '',
     poNumber: d.poNumber || '',
     poId: d.poId || '',
-    status: d.status || 'approved',
+    status: resolvedStatus,
+    deliveryStatus: d.deliveryStatus || (d.approvedAt ? 'approved' : d.lastSentAt ? 'sent' : 'draft'),
+    lastSentAt: d.lastSentAt || '',
+    lastSentChannel: d.lastSentChannel || '',
+    lastSentTo: d.lastSentTo || '',
+    sentHistory: Array.isArray(d.sentHistory) ? d.sentHistory : [],
   };
+}
+
+/**
+ * Records that a quotation proposal was sent via Email or WhatsApp without overwriting an approved status.
+ */
+export async function markQuoteSentServer(payload, { db = adminDb, actor = 'admin' } = {}) {
+  const { quoteId, clientSlug = 'magenta', channel, recipientSummary = '' } = payload;
+  const approvalRef = db.collection('quotation_approvals').doc(String(quoteId));
+  const existing = await approvalRef.get();
+  const prev = existing.exists ? existing.data() || {} : {};
+  const isAlreadyApproved = prev.status === 'approved' || Boolean(prev.approvedAt);
+  const now = new Date().toISOString();
+  const prevHistory = Array.isArray(prev.sentHistory) ? prev.sentHistory : [];
+  const entry = {
+    channel,
+    sentAt: now,
+    sentTo: String(recipientSummary || '').slice(0, 180),
+    sentBy: String(actor || 'admin').slice(0, 120),
+  };
+  const nextHistory = [...prevHistory.slice(-19), entry];
+  const nextDeliveryStatus = isAlreadyApproved ? 'approved' : 'sent';
+  const nextStatus = isAlreadyApproved ? 'approved' : 'sent';
+
+  await approvalRef.set(
+    {
+      id: String(quoteId),
+      quoteId: String(quoteId),
+      clientSlug,
+      status: nextStatus,
+      deliveryStatus: nextDeliveryStatus,
+      lastSentAt: now,
+      lastSentChannel: channel,
+      lastSentTo: entry.sentTo,
+      sentHistory: nextHistory,
+      updatedAt: now,
+    },
+    { merge: true }
+  );
+
+  // Best-effort sync to linked agency_rfqs doc
+  try {
+    const rfqRef = await findLinkedAgencyRfqRef(db, quoteId);
+    if (rfqRef) {
+      await rfqRef.set(
+        {
+          deliveryStatus: nextDeliveryStatus,
+          lastSentAt: now,
+          lastSentChannel: channel,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+    }
+  } catch {
+    // non-fatal sync
+  }
+
+  return getQuoteApprovalServer(quoteId, { db });
 }
 
 /**
@@ -112,7 +176,7 @@ export async function approveQuoteServer(payload, { db = adminDb } = {}) {
   const approvalRef = db.collection('quotation_approvals').doc(quoteId);
   const existing = await approvalRef.get();
 
-  if (existing.exists) {
+  if (existing.exists && (existing.data()?.status === 'approved' || Boolean(existing.data()?.approvedAt))) {
     const d = existing.data() || {};
     return {
       alreadyApproved: true,
@@ -123,24 +187,33 @@ export async function approveQuoteServer(payload, { db = adminDb } = {}) {
         approvedAt: d.approvedAt,
         poNumber: d.poNumber || '',
         status: 'approved',
+        deliveryStatus: 'approved',
+        lastSentAt: d.lastSentAt || '',
+        lastSentChannel: d.lastSentChannel || '',
+        lastSentTo: d.lastSentTo || '',
+        sentHistory: Array.isArray(d.sentHistory) ? d.sentHistory : [],
       },
     };
   }
 
   const now = new Date().toISOString();
-  await approvalRef.set({
-    id: quoteId,
-    quoteId,
-    clientSlug,
-    status: 'approved',
-    approvedByName,
-    approvedByEmail,
-    poNumber,
-    notes,
-    grandTotalUSD: typeof grandTotalUSD === 'number' ? grandTotalUSD : null,
-    approvedAt: now,
-    updatedAt: now,
-  });
+  await approvalRef.set(
+    {
+      id: quoteId,
+      quoteId,
+      clientSlug,
+      status: 'approved',
+      deliveryStatus: 'approved',
+      approvedByName,
+      approvedByEmail,
+      poNumber,
+      notes,
+      grandTotalUSD: typeof grandTotalUSD === 'number' ? grandTotalUSD : null,
+      approvedAt: now,
+      updatedAt: now,
+    },
+    { merge: true }
+  );
 
   const linkedRfqRef = await findLinkedAgencyRfqRef(db, quoteId);
   if (linkedRfqRef) {
