@@ -453,6 +453,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         loginRedirect={`/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`}
         hideCurrencySelector={true}
         hideAccountManager={true}
+        hideCopyButton={true}
         breadcrumb={[
           { label: 'Magenta Quotes', href: '/b2b/quotes/magenta' },
           { label: record.recordId },
@@ -542,7 +543,11 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
             { label: 'Validity', value: record.validUntil || 'Historical' },
             { label: 'Total', value: fmtUsd(record.grandTotalUSD) },
           ]}
-          links={[{ label: '← All Quotes & History', href: '/b2b/quotes/magenta' }]}
+          links={[
+            { label: '← All Quotes & History', href: '/b2b/quotes/magenta' },
+            { label: 'Brief: Short Peptide Bioregulators', href: '/blog/khavinson-short-peptide-bioregulators-cartalax-thymogen-testagen-cardiogen' },
+            { label: 'Brief: Thymic Peptides (Thymulin)', href: '/blog/thymic-peptides-immunity' },
+          ]}
           mobileTriggerLabel="Quote Details"
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
