@@ -71,6 +71,17 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const [isSendHtmlOpen, setIsSendHtmlOpen] = useState(false);
   const [isSendingHtmlEmail, setIsSendingHtmlEmail] = useState(false);
 
+  const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
+  const approvalQuery = useQuoteApprovalQuery(record?.recordId);
+  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy');
+  const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
+  const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
+
+  const approval = approvalOverride ?? approvalQuery.data ?? null;
+  const customerProfile = customerProfileQuery.data ?? null;
+  const suppliersList = suppliersOverride ?? (Array.isArray(activeSuppliersQuery.data) ? activeSuppliersQuery.data : []);
+  const linkedSupplierRfqs = linkedRfqsOverride ?? (Array.isArray(linkedRfqsQuery.data) ? linkedRfqsQuery.data : []);
+
   const liveRecipients = Array.isArray(customerProfile?.recipients) && customerProfile.recipients.length > 0
     ? customerProfile.recipients
     : MAGENTA_RECIPIENTS;
@@ -106,17 +117,6 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       setIsSendingHtmlEmail(false);
     }
   };
-
-  const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
-  const approvalQuery = useQuoteApprovalQuery(record?.recordId);
-  const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy');
-  const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
-  const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
-
-  const approval = approvalOverride ?? approvalQuery.data ?? null;
-  const customerProfile = customerProfileQuery.data ?? null;
-  const suppliersList = suppliersOverride ?? (Array.isArray(activeSuppliersQuery.data) ? activeSuppliersQuery.data : []);
-  const linkedSupplierRfqs = linkedRfqsOverride ?? (Array.isArray(linkedRfqsQuery.data) ? linkedRfqsQuery.data : []);
 
   const selectedSupplier = suppliersList.find((s) => s.id === selectedSupplierId) || null;
 
