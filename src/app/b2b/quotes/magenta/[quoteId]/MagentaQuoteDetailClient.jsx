@@ -591,15 +591,32 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               }
               @media (max-width: 900px) {
                 .mq-mobile-actions {
-                  display: flex;
-                  flex-wrap: wrap;
+                  display: grid;
+                  grid-template-columns: repeat(3, minmax(0, 1fr));
                   gap: 8px;
                   width: 100%;
                 }
+                .mq-mobile-actions .mq-btn-primary {
+                  grid-column: 1 / -1;
+                  order: -1;
+                }
                 .mq-mobile-actions button {
-                  flex: 1 1 auto;
                   min-height: 44px;
+                  padding: 0 8px !important;
                   justify-content: center;
+                  font-size: 0.80rem !important;
+                  white-space: nowrap;
+                }
+                .mq-header-date {
+                  text-align: left !important;
+                  width: 100%;
+                  padding-top: 6px;
+                  border-top: 1px solid #f1f5f9;
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  flex-wrap: wrap;
+                  gap: 6px;
                 }
               }
             `}</style>
@@ -637,7 +654,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 <button
                   type="button"
                   onClick={() => setIsApproveOpen(true)}
-                  className="gcp-btn-primary"
+                  className="gcp-btn-primary mq-btn-primary"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 14px', fontSize: '0.82rem', fontWeight: 700 }}
                 >
                   <CheckCircle2 size={15} />
@@ -736,7 +753,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                   </p>
                 </div>
 
-                <div style={{ textAlign: 'right' }}>
+                <div className="mq-header-date" style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '0.70rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>
                     Date
                   </div>

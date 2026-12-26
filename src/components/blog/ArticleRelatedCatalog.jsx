@@ -367,16 +367,20 @@ function ArcGroup({ icon, label, allHref, allLabel, items, cta, accent, tintBg, 
             >
               <div
                 className="arc-media"
-                style={{ background: tintBg, padding: isPeptideCard ? 0 : undefined }}
+                style={
+                  isPeptideCard
+                    ? {
+                        backgroundImage: `url(${GENERIC_PEPTIDE_EDITORIAL_HERO})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        padding: 0,
+                      }
+                    : { background: tintBg }
+                }
+                role={isPeptideCard ? 'img' : undefined}
+                aria-label={isPeptideCard ? 'Generic peptide laboratory illustration' : undefined}
               >
-                {isPeptideCard ? (
-                  <img
-                    src={GENERIC_PEPTIDE_EDITORIAL_HERO}
-                    alt={it.title || 'Peptide science'}
-                    loading="lazy"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                  />
-                ) : (
+                {!isPeptideCard && (
                   <span className="arc-media-ph" style={{ color: accent }} aria-hidden="true">
                     {it.iconNode || icon}
                   </span>
