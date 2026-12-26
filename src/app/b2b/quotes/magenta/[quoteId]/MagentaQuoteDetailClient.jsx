@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Mail,
   Search,
   Share2,
 } from 'lucide-react';
@@ -38,7 +39,7 @@ import {
 } from '@/hooks/useB2BQuotesData';
 import InternalSourcingPanel from './InternalSourcingPanel';
 import QuoteLineMobileCard from './QuoteLineMobileCard';
-import { fmtUsd } from '../magentaQuotesData';
+import { fmtUsd, MAGENTA_RECIPIENTS } from '../magentaQuotesData';
 
 export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const { canSeeCostTier } = useSurfacePolicy();
@@ -278,6 +279,45 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     };
   }, [record?.recordId]);
 
+  const handleShareByEmail = async () => {
+    if (!record) return;
+    // 1. Download the economic proposal PDF so the user can attach it cleanly
+    await handleDownloadCommercialPdf();
+    // 2. Build pre-filled email draft using live customerProfile.recipients or fallback
+    const liveRecipients = Array.isArray(customerProfile?.recipients) && customerProfile.recipients.length > 0
+      ? customerProfile.recipients
+      : MAGENTA_RECIPIENTS;
+    const toList = liveRecipients.filter((r) => (r.role || 'to') === 'to').map((r) => r.email).filter(Boolean);
+    const ccList = liveRecipients.filter((r) => r.role === 'cc').map((r) => r.email).filter(Boolean);
+    const shareUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`;
+    const subject = `Official Quotation ${record.recordId} — ${record.supplierName || 'Lotusland Limited'}`;
+    const body = [
+      'Dear Lynn and team,',
+      '',
+      `Please find our official quotation (${record.recordId}) from ${record.supplierName || 'Lotusland Limited'} for the requested ${record.totalQuantityGrams} g bulk API items.`,
+      '',
+      `Total Proposal: ${fmtUsd(record.grandTotalUSD)} USD`,
+      `Terms: ${record.commercialTerms?.incoterm || 'EXW (Ex-Works)'} · ${record.commercialTerms?.paymentTerms || '100% upon PO issuance'}`,
+      `Valid until: ${record.validUntil || 'Subject to confirmation'}`,
+      '',
+      `Online quotation & approval link:\n${shareUrl}`,
+      '',
+      `A PDF copy (${record.recordId}-commercial-proposal.pdf) is attached to this email.`,
+      '',
+      'Best regards,',
+      'Jose Luis Zabala',
+    ].join('\n');
+    const qs = new URLSearchParams();
+    if (ccList.length > 0) qs.set('cc', ccList.join(','));
+    qs.set('subject', subject);
+    qs.set('body', body);
+    const mailtoHref = `mailto:${toList.join(',')}?${qs.toString()}`;
+    if (typeof window !== 'undefined') {
+      window.location.href = mailtoHref;
+    }
+    toast.success('PDF downloaded — attach it to the opened email draft');
+  };
+
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
     const shareUrl = `${window.location.origin}/b2b/quotes/magenta/${encodeURIComponent(record?.recordId || '')}`;
@@ -461,6 +501,16 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               <Download size={14} />
               <span className="puh-btn-label">{isDownloadingPdf ? 'Generating...' : 'PDF'}</span>
             </button>
+            <button
+              type="button"
+              onClick={handleShareByEmail}
+              disabled={isDownloadingPdf}
+              className="puh-btn puh-btn-ghost"
+              title="Download PDF & open pre-filled email draft"
+            >
+              <Mail size={14} />
+              <span className="puh-btn-label">Email</span>
+            </button>
             {record.recordType === 'active_quote' && !approval && (
               <button
                 type="button"
@@ -562,6 +612,16 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               >
                 <Download size={15} />
                 <span>{isDownloadingPdf ? 'Generating...' : 'PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleShareByEmail}
+                disabled={isDownloadingPdf}
+                className="gcp-btn-secondary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '0 12px', fontSize: '0.82rem', fontWeight: 700 }}
+              >
+                <Mail size={15} />
+                <span>Email</span>
               </button>
               {record.recordType === 'active_quote' && !approval && (
                 <button
