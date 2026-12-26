@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   customerRepository,
   documentsRepository,
@@ -10,6 +10,7 @@ import {
 
 const TEN_MIN = 10 * 60 * 1000;
 const TWO_MIN = 2 * 60 * 1000;
+const ONE_MIN = 60 * 1000;
 
 export function useQuoteApprovalQuery(quoteId) {
   return useQuery({
@@ -17,6 +18,50 @@ export function useQuoteApprovalQuery(quoteId) {
     queryFn: () => quotationRepository.getQuoteApproval(quoteId),
     enabled: Boolean(quoteId),
     staleTime: TWO_MIN,
+  });
+}
+
+export function useMarkQuoteSentMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => quotationRepository.markQuoteSent(payload),
+    onSuccess: (updated, vars) => {
+      if (vars?.quoteId && updated) {
+        qc.setQueryData(['b2b', 'quoteApproval', vars.quoteId], updated);
+      }
+      if (vars?.quoteId) {
+        qc.invalidateQueries({ queryKey: ['b2b', 'quoteApproval', vars.quoteId] });
+      }
+    },
+  });
+}
+
+export function useInboundQuoteInboxQuery(enabled = true) {
+  return useQuery({
+    queryKey: ['b2b', 'inboundQuoteInbox'],
+    queryFn: () => quotationRepository.listInboundQuoteInbox(),
+    enabled: Boolean(enabled),
+    staleTime: ONE_MIN,
+  });
+}
+
+export function useSubmitInboundQuoteEmailMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => quotationRepository.submitInboundQuoteEmail(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['b2b', 'inboundQuoteInbox'] });
+    },
+  });
+}
+
+export function useResolveInboundQuoteInboxMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload) => quotationRepository.resolveInboundQuoteInboxItem(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['b2b', 'inboundQuoteInbox'] });
+    },
   });
 }
 

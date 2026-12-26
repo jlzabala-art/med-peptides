@@ -111,6 +111,40 @@ export async function getQuoteApprovalServer(quoteId, { db = adminDb } = {}) {
 }
 
 /**
+ * Lists all approval & delivery-tracking records for a client slug in a single bounded query (zero N+1).
+ */
+export async function listQuoteApprovalsByClientServer(clientSlug = 'magenta', { maxLimit = 50, db = adminDb } = {}) {
+  if (!db || !clientSlug) return {};
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 50, 1), 100);
+  try {
+    const snap = await db
+      .collection('quotation_approvals')
+      .where('clientSlug', '==', String(clientSlug))
+      .limit(safeLimit)
+      .get();
+    const map = {};
+    snap.docs.forEach((docSnap) => {
+      const d = docSnap.data() || {};
+      const key = d.quoteId || docSnap.id;
+      const resolvedStatus = d.status || (d.approvedAt ? 'approved' : d.lastSentAt ? 'sent' : 'active');
+      map[key] = {
+        quoteId: key,
+        status: resolvedStatus,
+        deliveryStatus: d.deliveryStatus || (d.approvedAt ? 'approved' : d.lastSentAt ? 'sent' : 'draft'),
+        lastSentAt: d.lastSentAt || '',
+        lastSentChannel: d.lastSentChannel || '',
+        lastSentTo: d.lastSentTo || '',
+        approvedAt: d.approvedAt || '',
+        approvedByName: d.approvedByName || '',
+      };
+    });
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Records that a quotation proposal was sent via Email or WhatsApp without overwriting an approved status.
  */
 export async function markQuoteSentServer(payload, { db = adminDb, actor = 'admin' } = {}) {

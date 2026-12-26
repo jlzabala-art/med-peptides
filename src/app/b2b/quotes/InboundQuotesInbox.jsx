@@ -1,28 +1,28 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DataTable from '@/components/ui/DataTable';
 import CopyableId from '@/components/ui/CopyableId';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
-import { quotationRepository } from '@/repositories';
+import {
+  useInboundQuoteInboxQuery,
+  useResolveInboundQuoteInboxMutation,
+  useSubmitInboundQuoteEmailMutation,
+} from '@/hooks/useB2BQuotesData';
 
 const INBOUND_FORWARD_EMAIL = 'jose+quotes@mediluxeme.com';
 
 export default function InboundQuotesInbox() {
-  const qc = useQueryClient();
   const [from, setFrom] = useState('');
   const [subject, setSubject] = useState('');
   const [text, setText] = useState('');
   const [forceDirection, setForceDirection] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const inboxQuery = useQuery({
-    queryKey: ['b2b', 'inboundQuoteInbox'],
-    queryFn: () => quotationRepository.listInboundQuoteInbox(),
-    staleTime: 60 * 1000,
-  });
+  const inboxQuery = useInboundQuoteInboxQuery(true);
+  const submitMutation = useSubmitInboundQuoteEmailMutation();
+  const resolveMutation = useResolveInboundQuoteInboxMutation();
 
   const rows = Array.isArray(inboxQuery.data) ? inboxQuery.data : [];
 
@@ -31,7 +31,7 @@ export default function InboundQuotesInbox() {
     if (!text.trim() || submitting) return;
     setSubmitting(true);
     try {
-      const res = await quotationRepository.submitInboundQuoteEmail({
+      const res = await submitMutation.mutateAsync({
         from: from.trim(),
         to: INBOUND_FORWARD_EMAIL,
         subject: subject.trim(),
@@ -47,7 +47,6 @@ export default function InboundQuotesInbox() {
       );
       setText('');
       setSubject('');
-      qc.invalidateQueries({ queryKey: ['b2b', 'inboundQuoteInbox'] });
     } catch (err) {
       toast.error(err?.message || 'Could not process forwarded email');
     } finally {
@@ -57,9 +56,8 @@ export default function InboundQuotesInbox() {
 
   const handleResolve = async (inboxId, action) => {
     try {
-      await quotationRepository.resolveInboundQuoteInboxItem({ inboxId, action });
+      await resolveMutation.mutateAsync({ inboxId, action });
       toast.success(`Item marked as ${action}`);
-      qc.invalidateQueries({ queryKey: ['b2b', 'inboundQuoteInbox'] });
     } catch (err) {
       toast.error(err?.message || 'Could not update item');
     }

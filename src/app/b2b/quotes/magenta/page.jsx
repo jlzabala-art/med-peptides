@@ -2,7 +2,10 @@ import React from 'react';
 import { redirect } from 'next/navigation';
 import MagentaQuotationClient from './MagentaQuotationClient';
 import { getMagentaRecordById } from './magentaQuotesData';
-import { listPublishedClientQuotationsServer } from '@/repositories/quotationRepository.server';
+import {
+  listPublishedClientQuotationsServer,
+  listQuoteApprovalsByClientServer,
+} from '@/repositories/quotationRepository.server';
 
 export const revalidate = 300;
 
@@ -18,6 +21,14 @@ export default async function MagentaQuotesOverviewPage({ searchParams }) {
   if (legacyQuoteId && getMagentaRecordById(legacyQuoteId)) {
     redirect(`/b2b/quotes/magenta/${encodeURIComponent(legacyQuoteId)}`);
   }
-  const firestoreQuotes = await listPublishedClientQuotationsServer('magenta', { maxLimit: 50 });
-  return <MagentaQuotationClient firestoreQuotes={firestoreQuotes} />;
+  const [firestoreQuotes, approvalsByQuoteId] = await Promise.all([
+    listPublishedClientQuotationsServer('magenta', { maxLimit: 50 }),
+    listQuoteApprovalsByClientServer('magenta', { maxLimit: 50 }),
+  ]);
+  return (
+    <MagentaQuotationClient
+      firestoreQuotes={firestoreQuotes}
+      approvalsByQuoteId={approvalsByQuoteId}
+    />
+  );
 }

@@ -36,15 +36,14 @@ import {
   fmtUsd,
 } from './magentaQuotesData';
 
-export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
+export default function MagentaQuotationClient({ firestoreQuotes = [], approvalsByQuoteId = {} }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { canSeeCostTier } = useSurfacePolicy();
   const allRecords = useMemo(() => {
     const base = buildUnifiedRecords();
-    if (!Array.isArray(firestoreQuotes) || firestoreQuotes.length === 0) return base;
     const seen = new Set(base.map((r) => r.recordId));
-    const extras = firestoreQuotes
+    const extras = (Array.isArray(firestoreQuotes) ? firestoreQuotes : [])
       .filter((fq) => fq.recordId && !seen.has(fq.recordId))
       .map((fq) => ({
         recordId: fq.recordId,
@@ -57,8 +56,36 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
         grandTotalUSD: Number(fq.grandTotalUSD || 0),
         items: Array.isArray(fq.items) ? fq.items : [],
       }));
-    return [...extras, ...base].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-  }, [firestoreQuotes]);
+    const merged = [...extras, ...base].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    return merged.map((rec) => {
+      const appr = approvalsByQuoteId?.[rec.recordId];
+      if (!appr) return rec;
+      const isAppr = appr.status === 'approved' || Boolean(appr.approvedAt);
+      const isSent = !isAppr && (appr.deliveryStatus === 'sent' || Boolean(appr.lastSentAt));
+      const chLabel =
+        appr.lastSentChannel === 'whatsapp'
+          ? 'WhatsApp'
+          : appr.lastSentChannel === 'email_official'
+            ? 'Email (PDF)'
+            : appr.lastSentChannel === 'email_mailto'
+              ? 'Email'
+              : '';
+      return {
+        ...rec,
+        deliveryStatus: isAppr ? 'approved' : isSent ? 'sent' : rec.deliveryStatus || 'draft',
+        lastSentAt: appr.lastSentAt || '',
+        lastSentChannel: appr.lastSentChannel || '',
+        status: isAppr ? 'approved' : isSent ? 'sent' : rec.status,
+        typeLabel: isAppr
+          ? 'Approved'
+          : isSent
+            ? chLabel
+              ? `Sent · ${chLabel}`
+              : 'Sent'
+            : rec.typeLabel,
+      };
+    });
+  }, [firestoreQuotes, approvalsByQuoteId]);
   const allProductHistory = useMemo(() => buildProductPriceHistory(allRecords), [allRecords]);
   const [recipients, setRecipients] = useState(MAGENTA_RECIPIENTS);
   const [selectedRecipientIds, setSelectedRecipientIds] = useState(() =>
@@ -178,7 +205,9 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allRecords.filter((rec) => {
-      if (typeFilter !== 'all' && rec.recordType !== typeFilter) return false;
+      if (typeFilter === 'sent' && rec.deliveryStatus !== 'sent') return false;
+      else if (typeFilter === 'approved' && rec.deliveryStatus !== 'approved') return false;
+      else if (typeFilter !== 'all' && typeFilter !== 'sent' && typeFilter !== 'approved' && rec.recordType !== typeFilter) return false;
       if (periodFilter === '90d' && rec.date < '2026-09-25') return false;
       if (periodFilter === '2026' && !rec.date.startsWith('2026')) return false;
       if (periodFilter === '2025' && !rec.date.startsWith('2025')) return false;
@@ -663,6 +692,8 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
                           { id: 'active_quote', label: 'Active Quote' },
                           { id: 'historical_quote', label: 'Historical Quote' },
                           { id: 'purchased_invoice', label: 'Purchased' },
+                          { id: 'sent', label: 'Sent' },
+                          { id: 'approved', label: 'Approved' },
                         ].map((opt) => {
                           const selected = typeFilter === opt.id;
                           return (

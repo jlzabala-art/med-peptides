@@ -35,6 +35,7 @@ import {
   useActiveSuppliersQuery,
   useB2BCustomerProfileQuery,
   useLinkedSupplierRfqsQuery,
+  useMarkQuoteSentMutation,
   useQuoteApprovalQuery,
   useInvalidateB2BQuotes,
 } from '@/hooks/useB2BQuotesData';
@@ -76,6 +77,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
 
   const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
   const approvalQuery = useQuoteApprovalQuery(record?.recordId);
+  const markSentMutation = useMarkQuoteSentMutation();
   const customerProfileQuery = useB2BCustomerProfileQuery('bioblend-compounding-pharmacy', Boolean(canSeeCostTier));
   const activeSuppliersQuery = useActiveSuppliersQuery(Boolean(canSeeCostTier));
   const linkedRfqsQuery = useLinkedSupplierRfqsQuery(record?.recordId, Boolean(canSeeCostTier));
@@ -405,14 +407,13 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     if (!record || isMarkingSent) return;
     setIsMarkingSent(true);
     try {
-      const updated = await quotationRepository.markQuoteSent({
+      const updated = await markSentMutation.mutateAsync({
         quoteId: record.recordId,
         clientSlug: record.clientSlug || 'magenta',
         channel,
         recipientSummary,
       });
       if (updated) setApprovalOverride(updated);
-      invalidateQuoteApproval(record.recordId);
       setPendingSentConfirm(null);
       toast.success(`Marked as Sent via ${formatChannelLabel(channel)}`);
     } catch (err) {
