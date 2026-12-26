@@ -68,6 +68,44 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
   const [isPublishingQuote, setIsPublishingQuote] = useState(false);
   const [isConvertingPo, setIsConvertingPo] = useState(false);
   const [convertedPo, setConvertedPo] = useState(null);
+  const [isSendHtmlOpen, setIsSendHtmlOpen] = useState(false);
+  const [isSendingHtmlEmail, setIsSendingHtmlEmail] = useState(false);
+
+  const liveRecipients = Array.isArray(customerProfile?.recipients) && customerProfile.recipients.length > 0
+    ? customerProfile.recipients
+    : MAGENTA_RECIPIENTS;
+  const emailToList = liveRecipients.filter((r) => (r.role || 'to') === 'to').map((r) => r.email).filter(Boolean);
+  const emailCcList = liveRecipients.filter((r) => r.role === 'cc').map((r) => r.email).filter(Boolean);
+
+  const handleSendOfficialHtmlEmail = async () => {
+    if (!record || isSendingHtmlEmail) return;
+    setIsSendingHtmlEmail(true);
+    try {
+      const pdfRecord = customerProfile
+        ? {
+            ...record,
+            client: {
+              ...record.client,
+              companyName: customerProfile.companyName || customerProfile.name || record.client?.companyName,
+              trn: customerProfile.trn || record.client?.trn,
+              paymentTerms: record.commercialTerms?.paymentTerms || record.client?.paymentTerms,
+            },
+          }
+        : record;
+      await quotationRepository.sendOfficialQuoteEmail({
+        to: emailToList,
+        cc: emailCcList,
+        recipientName: 'Lynn and team',
+        record: pdfRecord,
+      });
+      setIsSendHtmlOpen(false);
+      toast.success(`Official HTML email + PDF sent to ${emailToList.join(', ')}`);
+    } catch (err) {
+      toast.error(err?.message || 'Could not send official email');
+    } finally {
+      setIsSendingHtmlEmail(false);
+    }
+  };
 
   const { invalidateQuoteApproval, invalidateSupplierRfqs } = useInvalidateB2BQuotes();
   const approvalQuery = useQuoteApprovalQuery(record?.recordId);
@@ -486,6 +524,17 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 title="Admin only: create a confidential RFQ for Lotusland (no client name or margin exposed)"
               >
                 <span className="puh-btn-label">Request Supplier Quote</span>
+              </button>
+            )}
+            {canSeeCostTier && (
+              <button
+                type="button"
+                onClick={() => setIsSendHtmlOpen(true)}
+                className="puh-btn puh-btn-ghost"
+                title="Admin only: send official HTML email with PDF attached via Resend"
+              >
+                <Mail size={14} />
+                <span className="puh-btn-label">Send Official</span>
               </button>
             )}
             <button
@@ -1185,6 +1234,44 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 style={{ minHeight: '42px', padding: '0 16px', borderRadius: '6px', border: '1px solid #003666', background: '#003666', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
               >
                 {isPublishingQuote ? 'Publishing...' : 'Publish Quote'}
+              </button>
+            </div>
+          </div>
+        </GcpDialogContent>
+      </GcpDialog>
+
+      <GcpDialog open={isSendHtmlOpen} onOpenChange={setIsSendHtmlOpen}>
+        <GcpDialogContent size="sm">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#003666' }}>
+                Send Official HTML Email + PDF
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '0.80rem', color: '#64748b' }}>
+                Sends the executive React Email summary (7 items, EXW, payment against PO, online approval button &amp; clinical briefs) with the PDF automatically attached.
+              </p>
+            </div>
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px 12px', fontSize: '0.78rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div><strong>TO:</strong> {emailToList.join(', ')}</div>
+              {emailCcList.length > 0 && <div><strong>CC:</strong> {emailCcList.join(', ')}</div>}
+              <div><strong>Attachment:</strong> {record.recordId}-commercial-proposal.pdf</div>
+              <div><strong>Reply-To:</strong> jose@mediluxeme.com</div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setIsSendHtmlOpen(false)}
+                style={{ minHeight: '40px', padding: '0 14px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSendingHtmlEmail}
+                onClick={handleSendOfficialHtmlEmail}
+                style={{ minHeight: '40px', padding: '0 16px', borderRadius: '6px', border: '1px solid #003666', background: '#003666', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}
+              >
+                {isSendingHtmlEmail ? 'Sending...' : 'Send Email + PDF'}
               </button>
             </div>
           </div>

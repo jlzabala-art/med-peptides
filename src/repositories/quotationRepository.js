@@ -426,7 +426,21 @@ export async function resolveInboundQuoteInboxItem(payload) {
   return json?.data || json;
 }
 
+export async function sendOfficialQuoteEmail(payload) {
+  const res = await fetch('/api/quotes/send-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json?.error || json?.message || 'Failed to send official quote email');
+  }
+  return json?.data || json;
+}
+
 export const quotationRepository = {
+  sendOfficialQuoteEmail,
   submitInboundQuoteEmail,
   listInboundQuoteInbox,
   resolveInboundQuoteInboxItem,
