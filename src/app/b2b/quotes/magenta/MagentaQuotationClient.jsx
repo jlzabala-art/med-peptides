@@ -104,12 +104,12 @@ export default function MagentaQuotationClient({ firestoreQuotes = [] }) {
     const ccList = selected.filter((r) => r.role === 'cc').map((r) => r.email);
     const quoteUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(latestQuoteId)}`;
     const subject = `Official Quotation ${latestQuoteId} — Lotusland Limited`;
-    const body = `Dear Lynn and team,\n\nPlease find our official quotation (${latestQuoteId}) for the requested peptides at the link below:\n${quoteUrl}\n\nBest regards,\nJose Luis Zabala`;
-    const qs = new URLSearchParams();
-    if (ccList.length > 0) qs.set('cc', ccList.join(','));
-    qs.set('subject', subject);
-    qs.set('body', body);
-    return `mailto:${toList.join(',')}?${qs.toString()}`;
+    const body = `Dear Lynn and team,\r\n\r\nPlease find our official quotation (${latestQuoteId}) for the requested peptides at the link below:\r\n${quoteUrl}\r\n\r\nBest regards,`;
+    const parts = [];
+    if (ccList.length > 0) parts.push(`cc=${encodeURIComponent(ccList.join(','))}`);
+    parts.push(`subject=${encodeURIComponent(subject)}`);
+    parts.push(`body=${encodeURIComponent(body)}`);
+    return `mailto:${toList.join(',')}?${parts.join('&')}`;
   };
 
   const [activeTab, setActiveTab] = useState('records');

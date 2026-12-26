@@ -294,24 +294,29 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     const body = [
       'Dear Lynn and team,',
       '',
-      `Please find our official quotation (${record.recordId}) from ${record.supplierName || 'Lotusland Limited'} for the requested ${record.totalQuantityGrams} g bulk API items.`,
+      `Please find below our official quotation (${record.recordId}) from ${record.supplierName || 'Lotusland Limited'} for the requested ${record.totalQuantityGrams} g bulk API items.`,
       '',
-      `Total Proposal: ${fmtUsd(record.grandTotalUSD)} USD`,
-      `Terms: ${record.commercialTerms?.incoterm || 'EXW (Ex-Works)'} · ${record.commercialTerms?.paymentTerms || '100% upon PO issuance'}`,
-      `Valid until: ${record.validUntil || 'Subject to confirmation'}`,
+      `• Quotation Ref: ${record.recordId}`,
+      `• Supplier: ${record.supplierName || 'Lotusland Limited'}`,
+      `• Total Amount: ${fmtUsd(record.grandTotalUSD)} USD`,
+      `• Terms: ${record.commercialTerms?.incoterm || 'EXW (Ex-Works)'} | ${record.commercialTerms?.paymentTerms || '100% upon PO issuance'}`,
+      `• Valid Until: ${record.validUntil || 'Subject to confirmation'}`,
       '',
-      `Online quotation & approval link:\n${shareUrl}`,
+      'Online Quotation & Approval:',
+      shareUrl,
       '',
-      `A PDF copy (${record.recordId}-commercial-proposal.pdf) is attached to this email.`,
+      `A PDF copy (${record.recordId}-commercial-proposal.pdf) is attached to this email for your records.`,
+      '',
+      'Please let us know if you have any questions or would like to proceed.',
       '',
       'Best regards,',
-      'Jose Luis Zabala',
-    ].join('\n');
-    const qs = new URLSearchParams();
-    if (ccList.length > 0) qs.set('cc', ccList.join(','));
-    qs.set('subject', subject);
-    qs.set('body', body);
-    const mailtoHref = `mailto:${toList.join(',')}?${qs.toString()}`;
+    ].join('\r\n');
+    // Use encodeURIComponent (%20) instead of URLSearchParams (+) so Apple Mail never renders literal "+"
+    const queryParts = [];
+    if (ccList.length > 0) queryParts.push(`cc=${encodeURIComponent(ccList.join(','))}`);
+    queryParts.push(`subject=${encodeURIComponent(subject)}`);
+    queryParts.push(`body=${encodeURIComponent(body)}`);
+    const mailtoHref = `mailto:${toList.join(',')}?${queryParts.join('&')}`;
     if (typeof window !== 'undefined') {
       window.location.href = mailtoHref;
     }
