@@ -29,8 +29,13 @@ export async function GET(request) {
         { status: 400 }
       );
     }
-    const rawVer = (searchParams.get('version') || 'v1').trim().toLowerCase();
-    const version = rawVer === 'v3' ? 'v3' : rawVer === 'v2' ? 'v2' : 'v1';
+    const rawVer = (searchParams.get('version') || 'v3').trim().toLowerCase();
+    const version =
+      rawVer === 'v1' || rawVer === 'v1.0'
+        ? 'v1'
+        : rawVer === 'v2' || rawVer === 'v2.0'
+          ? 'v2'
+          : 'v3';
     const planParam = (searchParams.get('plan') || '').trim().toUpperCase();
     const preferences = {
       breakfast: searchParams.get('breakfast') || (planParam === 'B' ? 'Overnight oats' : ''),
@@ -92,8 +97,8 @@ export async function GET(request) {
       );
       const filePrefix =
         audience === 'nutritionist'
-          ? `Atlas-Nutritionist-DietaryMatrix-V3${langSuffix}`
-          : `Atlas-Patient-DietaryMatrix-V3${langSuffix}`;
+          ? `Atlas-Nutritionist-Suite-V3${langSuffix}`
+          : `Atlas-Patient-Suite-V3${langSuffix}`;
       return new NextResponse(pdfBytes, {
         status: 200,
         headers: {
@@ -101,6 +106,9 @@ export async function GET(request) {
           'Content-Disposition': `inline; filename="${filePrefix}-${sampleId}.pdf"`,
           'Content-Length': pdfBytes.length.toString(),
           'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+          'X-Atlas-Report-Version': 'v3.0',
+          'X-Atlas-Report-Audience': audience,
+          'X-Atlas-Report-Engine': 'dynamic-usda-v3',
         },
       });
     }
@@ -121,8 +129,8 @@ export async function GET(request) {
       );
       const filePrefix =
         audience === 'nutritionist'
-          ? `Atlas-Nutritionist-MealPlan-V2${langSuffix}`
-          : `Atlas-Patient-MealPlan-V2${langSuffix}`;
+          ? `Atlas-Nutritionist-Audit-V2${langSuffix}`
+          : `Atlas-Patient-Audit-V2${langSuffix}`;
       return new NextResponse(pdfBytes, {
         status: 200,
         headers: {
@@ -130,6 +138,9 @@ export async function GET(request) {
           'Content-Disposition': `inline; filename="${filePrefix}-${sampleId}.pdf"`,
           'Content-Length': pdfBytes.length.toString(),
           'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+          'X-Atlas-Report-Version': 'v2.0',
+          'X-Atlas-Report-Audience': audience,
+          'X-Atlas-Report-Engine': 'audit-5pt-v2',
         },
       });
     }
@@ -163,8 +174,8 @@ export async function GET(request) {
 
     const filePrefix =
       audience === 'nutritionist'
-        ? `Atlas-Nutritionist-MealPlan-V1${langSuffix}`
-        : `Atlas-Patient-MealPlan-V1${langSuffix}`;
+        ? `Atlas-Nutritionist-MealPlan-V1-LEGACY${langSuffix}`
+        : `Atlas-Patient-MealPlan-V1-LEGACY${langSuffix}`;
 
     return new NextResponse(pdfBytes, {
       status: 200,
@@ -173,6 +184,10 @@ export async function GET(request) {
         'Content-Disposition': `inline; filename="${filePrefix}-${sampleId}.pdf"`,
         'Content-Length': pdfBytes.length.toString(),
         'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+        'X-Atlas-Report-Version': 'v1.0-legacy',
+        'X-Atlas-Report-Audience': audience,
+        'X-Atlas-Report-Engine': 'legacy-v1',
+        'X-Atlas-Report-Warning': 'legacy-not-for-client-use',
       },
     });
   } catch (error) {

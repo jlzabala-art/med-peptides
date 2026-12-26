@@ -529,9 +529,9 @@ export function AtlasDietaryMatrixV3Document({ matrix }) {
     !safety.lactoseFree && !safety.glutenFree && !safety.nutFree ? 'Standard Tolerance (No Auto-Bans)' : null,
   ].filter(Boolean);
 
-  const brandHeader = 'ATLAS HEALTH SERVICES  ·  DIETARY COMPATIBILITY MATRIX (V3)';
-  const documentCode = `Sample ${meta.sampleId || 'N/A'}  ·  Plan ${meta.selectedPlan || 'A'}  ·  ${isNutritionist ? 'Nutritionist' : 'Patient'}`;
-  const footerLeft = 'https://www.atlashealth-services.com  ·  USDA SR Legacy Dynamic Engine (V3)';
+  const brandHeader = 'ATLAS HEALTH SERVICES  ·  DIETARY & GENOMICS SUITE (v3.0)';
+  const documentCode = `v3.0  ·  Sample ${meta.sampleId || 'N/A'}  ·  Plan ${meta.selectedPlan || 'A'}  ·  ${isNutritionist ? 'Nutritionist' : 'Patient'}`;
+  const footerLeft = 'https://www.atlashealth-services.com  ·  Atlas Engine v3.0 (Dynamic USDA · 5-Point Scale)';
 
   const tocItems = isNutritionist
     ? [
@@ -856,9 +856,24 @@ export function AtlasDietaryMatrixV3Document({ matrix }) {
                   </Text>
                 </View>
                 {isNutritionist ? (
-                  <Text style={[styles.matrixCell, { flex: 0.85, color: r.color, fontFamily: 'Helvetica-Bold' }]}>
-                    {r.scaleLabel}
-                  </Text>
+                  <View style={{ flex: 0.85, paddingRight: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: 2 }}>
+                      {[1, 2, 3, 4, 5].map((pos) => (
+                        <View
+                          key={String(pos)}
+                          style={{
+                            width: 5.5,
+                            height: 5.5,
+                            borderRadius: 3,
+                            backgroundColor: r.category5 === pos ? r.color : '#e2e8f0',
+                          }}
+                        />
+                      ))}
+                    </View>
+                    <Text style={[styles.matrixSub, { color: r.color, fontFamily: 'Helvetica-Bold' }]}>
+                      {r.scaleLabel}
+                    </Text>
+                  </View>
                 ) : null}
                 <Text style={[styles.matrixCell, { flex: 1.5 }]}>{r.askIfRelevant}</Text>
                 {isNutritionist ? (
