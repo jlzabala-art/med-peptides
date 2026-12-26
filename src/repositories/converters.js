@@ -64,6 +64,35 @@ const QuotationApprovalSchema = z
   })
   .passthrough();
 
+export const GenomicTraitAuditSchema = z.object({
+  traitId: z.string().optional(),
+  outcomeName: z.string().optional(),
+  sourcePage: z.number().int().positive().nullable().optional(),
+  category5: z.number().int().min(1).max(5).nullable().optional(),
+  sourceText: z.string().optional(),
+  genes: z.array(z.string()).optional(),
+  rsIdVerified: z.boolean().optional(),
+  assessed: z.boolean().optional(),
+});
+
+const GenomicReportSchema = z
+  .object({
+    id: z.string().optional(),
+    sampleId: z.string().optional(),
+    sampleCode: z.string().optional(),
+    patientName: z.string().optional(),
+    doctor: z.string().optional(),
+    clinic: z.string().optional(),
+    nutritionPdfUrl: z.string().optional(),
+    ancestryPdfUrl: z.string().optional(),
+    originalPdfUrl: z.string().optional(),
+    nativeTraits: z.record(z.string(), z.any()).optional(),
+    snps: z.record(z.string(), z.any()).optional(),
+  })
+  .passthrough();
+
+export const genomicReportConverter = createZodFirestoreConverter(GenomicReportSchema);
+
 export const productConverter = createZodFirestoreConverter(ProductSchema);
 export const patientConverter = createZodFirestoreConverter(PatientSchema);
 export const prescriptionConverter = createZodFirestoreConverter(PrescriptionSchema);
@@ -84,6 +113,7 @@ export const converters = {
   customerConverter,
   supplierQuotationConverter,
   quotationApprovalConverter,
+  genomicReportConverter,
 };
 
 export default converters;

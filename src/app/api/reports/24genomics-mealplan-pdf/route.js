@@ -1,7 +1,12 @@
+import React from 'react';
 import { NextResponse } from 'next/server';
+import { renderToBuffer } from '@react-pdf/renderer';
 import { generateMealplanPdf } from '@/lib/pdf/generators/generateMealplanPdf';
 import { generateArabicDnaPdf } from '@/lib/pdf/generators/generateArabicDnaPdf';
 import { computeNutritionistToken } from '@/utils/genomics/nutritionistAccess';
+import { getGenomicReport } from '@/services/genomicsRepository';
+import { buildDnaReportViewModel } from '@/lib/genomics/buildDnaReportViewModel';
+import { AtlasGenomicsAuditV2Document } from '@/pdf/AtlasGenomicsAuditV2Document';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +27,7 @@ export async function GET(request) {
         { status: 400 }
       );
     }
+    const version = (searchParams.get('version') || 'v1').trim().toLowerCase() === 'v2' ? 'v2' : 'v1';
     const patientName = searchParams.get('patient') || undefined;
     const doctorName = searchParams.get('doctor') || undefined;
     const clinicName = searchParams.get('clinic') || undefined;
@@ -52,6 +58,38 @@ export async function GET(request) {
       searchParams.get('includeOriginal') !== 'false';
     const nutritionistToken = audience === 'nutritionist' ? computeNutritionistToken(sampleId) : null;
 
+    const langSuffix = lang === 'ar' ? '-AR' : lang === 'es' ? '-ES' : '';
+
+    // V2: Scientific Audit (5-point categorical scale, zero synthetic %, shared ViewModel)
+    if (version === 'v2') {
+      const storedReport = await getGenomicReport(sampleId);
+      const mergedReport = {
+        ...(storedReport || {}),
+        sampleId,
+        patientName: storedReport?.patientName || patientName || 'Patient',
+        doctor: storedReport?.doctor || doctorName || '',
+        clinic: storedReport?.clinic || clinicName || '',
+      };
+      const viewModel = buildDnaReportViewModel(mergedReport, { version: 'v2', audience, lang });
+      const pdfBytes = await renderToBuffer(
+        React.createElement(AtlasGenomicsAuditV2Document, { viewModel })
+      );
+      const filePrefix =
+        audience === 'nutritionist'
+          ? `Atlas-Nutritionist-MealPlan-V2${langSuffix}`
+          : `Atlas-Patient-MealPlan-V2${langSuffix}`;
+      return new NextResponse(pdfBytes, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${filePrefix}-${sampleId}.pdf"`,
+          'Content-Length': pdfBytes.length.toString(),
+          'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+        },
+      });
+    }
+
+    // V1 (Legacy): preserved untouched for side-by-side comparison
     const pdfBytes =
       lang === 'ar'
         ? await generateArabicDnaPdf({
@@ -78,11 +116,10 @@ export async function GET(request) {
             anthropometricsOverride,
           });
 
-    const langSuffix = lang === 'ar' ? '-AR' : lang === 'es' ? '-ES' : '';
     const filePrefix =
       audience === 'nutritionist'
-        ? `Atlas-Nutritionist-MealPlan${langSuffix}`
-        : `Atlas-Patient-MealPlan${langSuffix}`;
+        ? `Atlas-Nutritionist-MealPlan-V1${langSuffix}`
+        : `Atlas-Patient-MealPlan-V1${langSuffix}`;
 
     return new NextResponse(pdfBytes, {
       status: 200,
