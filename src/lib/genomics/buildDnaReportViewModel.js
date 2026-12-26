@@ -98,18 +98,28 @@ function makeTraitCard({
   // or a plain string/number category from `nativeTraits`.
   const obj = rawTrait && typeof rawTrait === 'object' ? rawTrait : null;
   const isAssessed = obj && typeof obj.assessed === 'boolean' ? obj.assessed : assessed;
+  // Support 24Genetics native scale: level (-2..+2) -> category5 (1..5)
+  const levelToCat5 =
+    obj && typeof obj.level === 'number' && [-2, -1, 0, 1, 2].includes(obj.level)
+      ? obj.level + 3
+      : null;
   const catCandidate = isAssessed
-    ? (obj?.category5 ?? obj?.category ?? obj?.scoreCategory ?? (typeof rawTrait === 'string' || typeof rawTrait === 'number' ? rawTrait : null) ?? fallbackCategory)
+    ? (obj?.category5 ?? levelToCat5 ?? obj?.category ?? obj?.scoreCategory ?? (typeof rawTrait === 'string' || typeof rawTrait === 'number' ? rawTrait : null) ?? fallbackCategory)
     : null;
   const category5 = isAssessed ? normalizeToCategory5(catCandidate) : null;
   const scale = getScaleMeta(category5, lang);
   const sourceText =
     obj?.writtenFinding ||
+    obj?.verdict ||
     obj?.sourceText ||
     obj?.label ||
     (isAssessed && typeof rawTrait === 'string' && rawTrait.length > 18 ? rawTrait : '') ||
     fallbackText ||
     (isAssessed ? scale.label : 'Outcome was not assessed in this report.');
+  const markerGenes =
+    Array.isArray(obj?.markers) && obj.markers.length > 0
+      ? [...new Set(obj.markers.map((m) => m?.gene).filter(Boolean))]
+      : [];
 
   return {
     id,
@@ -124,7 +134,7 @@ function makeTraitCard({
     bg: scale.bg,
     border: scale.border,
     sourceText,
-    genes: Array.isArray(obj?.genes) && obj.genes.length > 0 ? obj.genes : genes,
+    genes: Array.isArray(obj?.genes) && obj.genes.length > 0 ? obj.genes : (markerGenes.length > 0 ? markerGenes : genes),
     rsIdVerified: Boolean(obj?.rsIdVerified ?? rsIdVerified),
     printedRowCount: obj?.printedRowCount ?? printedRowCount,
     note,
@@ -152,7 +162,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       title: 'Mediterranean Diet',
       sourcePage: 28,
       rawTrait: pickNativeTrait(native, ['diet_mediterranean', 'mediterranean_diet', 'mediterranean']),
-      fallbackCategory: hasNative ? 3 : null,
+      fallbackCategory: null,
       fallbackText: 'Average tendency to maintain weight on a Mediterranean diet.',
       genes: ['GCKR', 'FTO', 'LPL', 'TCF7L2'],
       lang,
@@ -163,7 +173,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       title: 'High-Protein Diet',
       sourcePage: 31,
       rawTrait: pickNativeTrait(native, ['diet_high_protein', 'high_protein_diet', 'high_protein']),
-      fallbackCategory: hasNative ? 3 : null,
+      fallbackCategory: null,
       fallbackText: 'Average response to a protein-rich diet.',
       genes: ['FTO'],
       lang,
@@ -174,7 +184,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       title: 'Low-Carb Diet',
       sourcePage: 29,
       rawTrait: pickNativeTrait(native, ['diet_low_carb', 'low_carb_diet', 'low_carb']),
-      fallbackCategory: hasNative ? 3 : null,
+      fallbackCategory: null,
       fallbackText: 'No special tendency to lose weight on a low-carb diet.',
       genes: ['FTO'],
       lang,
@@ -185,7 +195,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       title: 'Low-Fat Diet',
       sourcePage: 30,
       rawTrait: pickNativeTrait(native, ['diet_low_fat', 'low_fat_diet', 'low_fat']),
-      fallbackCategory: hasNative ? 3 : null,
+      fallbackCategory: null,
       fallbackText: 'Average tendency to lose weight on a low-fat diet.',
       genes: ['IRS1'],
       lang,
@@ -245,7 +255,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Weight & Metabolism',
       title: 'Weight-Loss Tendency',
       sourcePage: 34,
-      rawTrait: pickNativeTrait(native, ['weight_loss', 'weight_loss_tendency']),
+      rawTrait: pickNativeTrait(native, ['weight_loss', 'weight_loss_tendency', 'ease_of_weight_loss']),
       fallbackText: 'Average genetic weight-loss tendency.',
       genes: [],
       lang,
@@ -277,7 +287,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Vitamins & Methylation',
       title: 'Vitamin E Response',
       sourcePage: 57,
-      rawTrait: pickNativeTrait(native, ['vitamin_e', 'vitaminE', 'vitamin_e_levels']),
+      rawTrait: pickNativeTrait(native, ['vitamin_e', 'vitaminE', 'vitamin_e_levels', 'vitamin_e_supplementation']),
       fallbackText: 'No source result provided for vitamin E response.',
       genes: ['ZPR1', 'CYP4F2', 'NKAIN3'],
       note: 'Relates to atypical levels after supplementation — not clearance rate.',
@@ -289,7 +299,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Caffeine Response',
       title: 'Caffeine Consumption',
       sourcePage: 70,
-      rawTrait: pickNativeTrait(native, ['caffeine_consumption', 'caffeineConsumption']),
+      rawTrait: pickNativeTrait(native, ['caffeine_consumption', 'caffeineConsumption', 'caffeine_addiction']),
       fallbackText: 'No source result provided for caffeine consumption.',
       genes: ['GCKR', 'ABCG2'],
       note: 'Does not establish caffeine half-life or a fixed cutoff time.',
@@ -354,7 +364,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Dietary Fats',
       title: 'Omega-6 Levels',
       sourcePage: 68,
-      rawTrait: pickNativeTrait(native, ['omega_6', 'omega6']),
+      rawTrait: pickNativeTrait(native, ['omega_6', 'omega6', 'omega6_levels']),
       fallbackText: 'Average tendency to normal omega-6 levels. Omega-3 is not predicted.',
       genes: [],
       lang,
@@ -393,7 +403,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Blood Lipids',
       title: 'Triglycerides on Mediterranean Diet',
       sourcePage: 67,
-      rawTrait: pickNativeTrait(native, ['med_diet_triglycerides', 'triglycerides_mediterranean']),
+      rawTrait: pickNativeTrait(native, ['med_diet_triglycerides', 'triglycerides_mediterranean', 'triglycerides_med_diet']),
       fallbackText: 'Separate finding regarding abnormal triglycerides on a Mediterranean diet.',
       genes: ['LPL'],
       lang,
@@ -404,7 +414,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Glucose & Thyroid',
       title: 'Type 2 Diabetes Predisposition',
       sourcePage: 46,
-      rawTrait: pickNativeTrait(native, ['type_2_diabetes', 't2d', 'diabetes_type_2']),
+      rawTrait: pickNativeTrait(native, ['type_2_diabetes', 't2d', 'diabetes_type_2', 'type2_diabetes']),
       fallbackText: 'Genetic predisposition to type 2 diabetes. No glucose or insulin values are given.',
       genes: ['TCF7L2'],
       printedRowCount: 31,
@@ -425,7 +435,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Vitamins & Minerals',
       title: 'Low Iron Tendency',
       sourcePage: 59,
-      rawTrait: pickNativeTrait(native, ['iron', 'low_iron']),
+      rawTrait: pickNativeTrait(native, ['iron', 'low_iron', 'iron_levels']),
       fallbackText: 'Reported separately from iron deficiency anemia.',
       lang,
     }),
@@ -434,7 +444,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Vitamins & Minerals',
       title: 'Iron Deficiency Anemia',
       sourcePage: 60,
-      rawTrait: pickNativeTrait(native, ['anemia', 'iron_deficiency_anemia']),
+      rawTrait: pickNativeTrait(native, ['anemia', 'iron_deficiency_anemia', 'iron_deficiency_anaemia']),
       fallbackText: 'Reported separately from low iron tendency.',
       lang,
     }),
@@ -444,7 +454,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Food Tolerances & Sensitivities',
       title: 'Celiac Disease',
       sourcePage: 43,
-      rawTrait: pickNativeTrait(native, ['celiac', 'celiac_disease']),
+      rawTrait: pickNativeTrait(native, ['celiac', 'celiac_disease', 'coeliac_disease']),
       fallbackText: 'Average genetic tendency. Testing does not diagnose or rule out disease.',
       lang,
     }),
@@ -453,7 +463,7 @@ export function buildV2ViewModel(report = {}, { audience = 'patient', lang = 'en
       domain: 'Food Tolerances & Sensitivities',
       title: 'DAO Activity',
       sourcePage: 44,
-      rawTrait: pickNativeTrait(native, ['dao', 'dao_activity']),
+      rawTrait: pickNativeTrait(native, ['dao', 'dao_activity', 'dao_deficiency']),
       fallbackText: 'Average genetic tendency for reduced DAO activity.',
       lang,
     }),
