@@ -8,14 +8,14 @@
  *   - Client-facing records NEVER include `internalAudit`, `discountPct`, or `commissionPct`.
  *   - Supplier-facing RFQs NEVER include client name, selling price, or agency margin.
  */
-import { adminDb } from '@/lib/firebaseAdmin';
+import { adminDb } from '../lib/firebaseAdmin.js';
 import {
   computeInboundMessageIdHash,
   computeSemanticFingerprint,
   computeItemOverlapScore,
   classifyInboundDecision,
   normalizeEntityKey,
-} from '@/lib/quotes/inboundQuoteDedupe';
+} from '../lib/quotes/inboundQuoteDedupe.js';
 
 /**
  * Finds the matching `agency_rfqs` document reference for a quotation ID without hardcoded maps.

@@ -1,0 +1,178 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  markQuoteSentServer,
+  approveQuoteServer,
+  getQuoteApprovalServer,
+  listQuoteApprovalsByClientServer,
+  listPublishedClientQuotationsServer,
+} from '../src/repositories/quotationRepository.server.js';
+
+/** Minimal in-memory Firestore mock matching the subset used by quotationRepository.server.js */
+function createMockDb(initial = {}) {
+  const store = new Map();
+  for (const [col, docs] of Object.entries(initial)) {
+    const colMap = new Map();
+    for (const [id, data] of Object.entries(docs)) {
+      colMap.set(id, structuredClone(data));
+    }
+    store.set(col, colMap);
+  }
+
+  function getCol(name) {
+    if (!store.has(name)) store.set(name, new Map());
+    return store.get(name);
+  }
+
+  function makeDocRef(colName, docId) {
+    return {
+      id: docId,
+      async get() {
+        const data = getCol(colName).get(docId);
+        return {
+          exists: Boolean(data),
+          id: docId,
+          ref: makeDocRef(colName, docId),
+          data: () => (data ? structuredClone(data) : undefined),
+        };
+      },
+      async set(payload, opts) {
+        const col = getCol(colName);
+        if (opts?.merge && col.has(docId)) {
+          col.set(docId, { ...col.get(docId), ...structuredClone(payload) });
+        } else {
+          col.set(docId, structuredClone(payload));
+        }
+      },
+    };
+  }
+
+  return {
+    collection(colName) {
+      return {
+        doc: (docId) => makeDocRef(colName, String(docId)),
+        where(field, op, val) {
+          let max = Infinity;
+          const chain = {
+            limit(n) {
+              max = n;
+              return chain;
+            },
+            async get() {
+              const matches = [];
+              for (const [id, data] of getCol(colName).entries()) {
+                if (op === '==' && data?.[field] === val) {
+                  matches.push({
+                    id,
+                    ref: makeDocRef(colName, id),
+                    data: () => structuredClone(data),
+                  });
+                }
+                if (matches.length >= max) break;
+              }
+              return { empty: matches.length === 0, docs: matches };
+            },
+          };
+          return chain;
+        },
+      };
+    },
+  };
+}
+
+test('draft -> sent (whatsapp) -> sent (email_official) -> approved preserves full sentHistory', async () => {
+  const db = createMockDb();
+
+  // 1. Mark sent via WhatsApp
+  const s1 = await markQuoteSentServer(
+    { quoteId: 'QT-MAG-TEST', clientSlug: 'magenta', channel: 'whatsapp', recipientSummary: '+971 50 521 4903' },
+    { db, actor: 'jose@mediluxeme.com' }
+  );
+  assert.equal(s1.status, 'sent');
+  assert.equal(s1.deliveryStatus, 'sent');
+  assert.equal(s1.lastSentChannel, 'whatsapp');
+  assert.equal(s1.sentHistory.length, 1);
+
+  // 2. Mark sent via Email (PDF) — appends history
+  const s2 = await markQuoteSentServer(
+    { quoteId: 'QT-MAG-TEST', clientSlug: 'magenta', channel: 'email_official', recipientSummary: 'lynn@magenta.ae' },
+    { db, actor: 'resend_official' }
+  );
+  assert.equal(s2.status, 'sent');
+  assert.equal(s2.lastSentChannel, 'email_official');
+  assert.equal(s2.sentHistory.length, 2);
+
+  // 3. Sending does NOT block client approval
+  const a1 = await approveQuoteServer(
+    {
+      quoteId: 'QT-MAG-TEST',
+      clientSlug: 'magenta',
+      approvedByName: 'Lynn Iglesia',
+      approvedByEmail: 'liglesia@magenta-investments.com',
+      poNumber: 'PO-9001',
+      grandTotalUSD: 157847.25,
+    },
+    { db }
+  );
+  assert.equal(a1.alreadyApproved, false);
+  assert.equal(a1.approval.status, 'approved');
+
+  const persisted = await getQuoteApprovalServer('QT-MAG-TEST', { db });
+  assert.equal(persisted.status, 'approved');
+  assert.equal(persisted.deliveryStatus, 'approved');
+  assert.equal(persisted.poNumber, 'PO-9001');
+  assert.equal(persisted.sentHistory.length, 2);
+
+  // 4. Subsequent markQuoteSent MUST NOT overwrite approved status
+  const s3 = await markQuoteSentServer(
+    { quoteId: 'QT-MAG-TEST', clientSlug: 'magenta', channel: 'whatsapp', recipientSummary: 'follow-up' },
+    { db, actor: 'jose@mediluxeme.com' }
+  );
+  assert.equal(s3.status, 'approved');
+  assert.equal(s3.deliveryStatus, 'approved');
+  assert.equal(s3.sentHistory.length, 3);
+  assert.equal(s3.lastSentChannel, 'whatsapp');
+
+  // 5. Second approval is idempotent
+  const a2 = await approveQuoteServer(
+    {
+      quoteId: 'QT-MAG-TEST',
+      clientSlug: 'magenta',
+      approvedByName: 'Other User',
+      approvedByEmail: 'other@magenta.ae',
+    },
+    { db }
+  );
+  assert.equal(a2.alreadyApproved, true);
+});
+
+test('listQuoteApprovalsByClientServer returns map scoped to clientSlug', async () => {
+  const db = createMockDb({
+    quotation_approvals: {
+      'QT-1': { quoteId: 'QT-1', clientSlug: 'magenta', status: 'sent', deliveryStatus: 'sent', lastSentAt: '2026-12-26T10:00:00Z', lastSentChannel: 'whatsapp' },
+      'QT-2': { quoteId: 'QT-2', clientSlug: 'other-client', status: 'approved', deliveryStatus: 'approved', approvedAt: '2026-12-26T11:00:00Z' },
+    },
+  });
+  const map = await listQuoteApprovalsByClientServer('magenta', { db });
+  assert.ok(map['QT-1']);
+  assert.equal(map['QT-1'].lastSentChannel, 'whatsapp');
+  assert.equal(map['QT-2'], undefined);
+});
+
+test('listPublishedClientQuotationsServer strips internalAudit unconditionally', async () => {
+  const db = createMockDb({
+    quotations: {
+      'QT-MAG-20261224': {
+        quotationNumber: 'QT-MAG-20261224',
+        clientSlug: 'magenta',
+        date: '2026-12-24',
+        grandTotalUSD: 157847.25,
+        internalAudit: { lotuslandNetCostUSD: 148912.5, mediluxeGrossMarginUSD: 8934.75 },
+      },
+    },
+  });
+  const rows = await listPublishedClientQuotationsServer('magenta', { db });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].internalAudit, undefined);
+  assert.equal(rows[0].grandTotalUSD, 157847.25);
+});

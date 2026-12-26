@@ -41,22 +41,29 @@ export default function MagentaQuotationClient({ firestoreQuotes = [], approvals
   const queryClient = useQueryClient();
   const { canSeeCostTier } = useSurfacePolicy();
   const allRecords = useMemo(() => {
-    const base = buildUnifiedRecords();
-    const seen = new Set(base.map((r) => r.recordId));
-    const extras = (Array.isArray(firestoreQuotes) ? firestoreQuotes : [])
-      .filter((fq) => fq.recordId && !seen.has(fq.recordId))
+    const fsList = Array.isArray(firestoreQuotes) ? firestoreQuotes : [];
+    const normalizedFs = fsList
+      .filter((fq) => fq.recordId || fq.quotationNumber || fq.id)
       .map((fq) => ({
-        recordId: fq.recordId,
-        recordType: 'active_quote',
-        typeLabel: 'Active Quote',
+        ...fq,
+        recordId: fq.recordId || fq.quotationNumber || fq.id,
+        recordType: fq.recordType || 'active_quote',
+        typeLabel: fq.typeLabel || 'Active Quote',
         status: fq.status || 'published',
-        date: String(fq.publishedAt || fq.updatedAt || '').slice(0, 10),
+        date: String(fq.date || fq.publishedAt || fq.updatedAt || '').slice(0, 10),
         supplierName: fq.supplierName || 'Lotusland Limited',
         totalQuantityGrams: Number(fq.totalQuantityGrams || 0),
         grandTotalUSD: Number(fq.grandTotalUSD || 0),
         items: Array.isArray(fq.items) ? fq.items : [],
       }));
-    const merged = [...extras, ...base].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    // Firestore is SSOT (Golden Rule #2); static baseline is emergency fallback only
+    const fsIds = new Set(normalizedFs.map((r) => r.recordId));
+    const fallbackOnly = normalizedFs.length === 0
+      ? buildUnifiedRecords()
+      : buildUnifiedRecords().filter((r) => !fsIds.has(r.recordId));
+    const merged = [...normalizedFs, ...fallbackOnly].sort((a, b) =>
+      String(b.date || '').localeCompare(String(a.date || ''))
+    );
     return merged.map((rec) => {
       const appr = approvalsByQuoteId?.[rec.recordId];
       if (!appr) return rec;
