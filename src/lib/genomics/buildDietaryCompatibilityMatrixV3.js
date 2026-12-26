@@ -13,15 +13,11 @@
  *   - 17 food families + kitchen checks, 55 USDA FDC IDs, 20 evidence refs
  */
 import { buildDnaReportViewModel } from './buildDnaReportViewModel.js';
+import { generateWeeklyPlansV3 } from './weeklyPlanEngineV3.js';
 import {
   ACTION_LABELS,
   FIVE_OPTIONAL_QUESTIONS,
   SEVENTEEN_FOOD_FAMILIES,
-  PLAN_A_WEEK,
-  PLAN_B_WEEK,
-  DAILY_NUTRITION_ESTIMATES_AB,
-  WEDNESDAY_PROTEIN_ADJUSTMENT,
-  USDA_FDC_IDS,
   TWENTY_EVIDENCE_REFERENCES,
 } from '../../data/genomics/dietaryMatrixDataV3.js';
 
@@ -90,7 +86,7 @@ function buildWeeklyDecision(card, action, hasPreferences) {
   return 'Use ordinary nutrition guidance and adjust portions to the assessment.';
 }
 
-function computeNutritionReviewAlerts(dailyRows = DAILY_NUTRITION_ESTIMATES_AB) {
+function computeNutritionReviewAlerts(dailyRows = []) {
   const alerts = [];
   for (const row of dailyRows) {
     const proDrop = row.proA - row.proB;
@@ -114,7 +110,7 @@ function computeNutritionReviewAlerts(dailyRows = DAILY_NUTRITION_ESTIMATES_AB) 
 
 export function buildDietaryCompatibilityMatrixV3(
   report = {},
-  { audience = 'patient', lang = 'en', preferences = null } = {}
+  { audience = 'patient', lang = 'en', preferences = null, allergies = null } = {}
 ) {
   const v2 = buildDnaReportViewModel(report, { version: 'v2', audience, lang });
   const hasPreferences = Boolean(preferences && Object.values(preferences).some(Boolean));
@@ -132,17 +128,30 @@ export function buildDietaryCompatibilityMatrixV3(
     };
   });
 
+  // Dynamically derive dietary safety flags from explicit allergies / confirmed intolerances
+  const lactoseCard = matrixRows.find((r) => r.id === 'lactose_digestion');
+  const resolvedAllergies = {
+    lactoseFree: Boolean(allergies?.lactoseFree || allergies?.dairyFree || (lactoseCard?.assessed && lactoseCard.category5 <= 2)),
+    glutenFree: Boolean(allergies?.glutenFree),
+    nutFree: Boolean(allergies?.nutFree),
+  };
+
+  const weekly = generateWeeklyPlansV3({
+    preferences: hasPreferences ? preferences : null,
+    allergies: resolvedAllergies,
+  });
+
   const actionCounts = {
     ASK: matrixRows.filter((r) => r.actionKey === 'ASK').length,
     CONTEXT: matrixRows.filter((r) => r.actionKey === 'CONTEXT').length,
     REVIEW: matrixRows.filter((r) => r.actionKey === 'REVIEW').length,
   };
 
-  // Compute weekly unrounded-input means cleanly
+  // Compute weekly means live from calculated daily totals
   const avg = (key) =>
     Math.round(
-      DAILY_NUTRITION_ESTIMATES_AB.reduce((acc, r) => acc + Number(r[key] || 0), 0) /
-        DAILY_NUTRITION_ESTIMATES_AB.length
+      weekly.dailyEstimatesAB.reduce((acc, r) => acc + Number(r[key] || 0), 0) /
+        weekly.dailyEstimatesAB.length
     );
 
   const weeklyMeans = {
@@ -171,21 +180,23 @@ export function buildDietaryCompatibilityMatrixV3(
       selectedPlan,
       hasPreferences,
       actionCounts,
+      appliedSafetyFlags: resolvedAllergies,
+      isLiveComputed: true,
     },
     actionLabels: ACTION_LABELS,
     scopeNotice:
-      'Genetics alone cannot prescribe a meal plan. Labels (ASK / CONTEXT / REVIEW) carry no points and do not grade genetic risk. Plan A works without the preference form; Plan B adapts meals, preparation and timing using five optional answers.',
+      'Genetics alone cannot prescribe a meal plan. Labels (ASK / CONTEXT / REVIEW) carry no points and do not grade genetic risk. Every weekly menu and daily nutrition total is computed live from USDA per-100 g reference data.',
     matrixRows,
     optionalQuestions: FIVE_OPTIONAL_QUESTIONS,
     activePreferences: hasPreferences ? preferences : null,
     foodFamilies: SEVENTEEN_FOOD_FAMILIES,
-    planAWeek: PLAN_A_WEEK,
-    planBWeek: PLAN_B_WEEK,
-    dailyEstimatesAB: DAILY_NUTRITION_ESTIMATES_AB,
+    planAWeek: weekly.planAWeek,
+    planBWeek: weekly.planBWeek,
+    dailyEstimatesAB: weekly.dailyEstimatesAB,
     weeklyMeans,
-    reviewAlerts: computeNutritionReviewAlerts(DAILY_NUTRITION_ESTIMATES_AB),
-    wednesdayAdjustment: WEDNESDAY_PROTEIN_ADJUSTMENT,
-    usdaFdcIds: USDA_FDC_IDS,
+    reviewAlerts: computeNutritionReviewAlerts(weekly.dailyEstimatesAB),
+    wednesdayAdjustment: weekly.wednesdayAdjustment,
+    usdaFdcIds: weekly.usdaFdcIds,
     evidenceReferences: TWENTY_EVIDENCE_REFERENCES,
     generalNutritionGuidance: v2.generalNutritionGuidance,
     preApprovalChecklist: [

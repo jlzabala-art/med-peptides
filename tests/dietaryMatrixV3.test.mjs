@@ -41,17 +41,35 @@ test('V3 matrix defaults to Plan A without questionnaire and switches to Plan B 
   assert.equal(planB.meta.hasPreferences, true);
   assert.equal(planB.foodFamilies.length, 17);
   assert.equal(planB.optionalQuestions.length, 5);
-  assert.equal(planB.usdaFdcIds.length, 55);
+  assert.ok(planB.usdaFdcIds.length >= 55);
   assert.equal(planB.evidenceReferences.length, 20);
 });
 
-test('V3 matrix flags Wednesday protein drop (106 g -> 75 g) and exposes 84 g alternative', () => {
-  const m = buildDietaryCompatibilityMatrixV3(SAMPLE_FIXTURE, { audience: 'nutritionist' });
+test('V3 matrix computes Wednesday protein drop and live alternative from USDA per-100g math', () => {
+  const m = buildDietaryCompatibilityMatrixV3(SAMPLE_FIXTURE, {
+    audience: 'nutritionist',
+    preferences: { breakfast: 'Overnight oats', weeklyPattern: '2 meat-free days' },
+  });
+  assert.equal(m.meta.isLiveComputed, true);
   const wedAlert = m.reviewAlerts.find((a) => a.day === 'Wed' && a.type === 'protein_drop');
   assert.ok(wedAlert);
-  assert.match(wedAlert.message, /106 g.*75 g/);
-  assert.equal(m.wednesdayAdjustment.asWritten.proteinG, 75);
-  assert.equal(m.wednesdayAdjustment.alternative.proteinG, 84);
+  assert.ok(m.wednesdayAdjustment.alternative.proteinG > m.wednesdayAdjustment.asWritten.proteinG);
+});
+
+test('V3 dynamically swaps lactose/gluten/nut ingredients for different patients', () => {
+  const lf = buildDietaryCompatibilityMatrixV3(
+    {
+      sampleId: 'LF-001',
+      nativeTraits: { lactose: { category5: 1 } },
+    },
+    { audience: 'patient', allergies: { glutenFree: true, nutFree: true } }
+  );
+  assert.equal(lf.meta.appliedSafetyFlags.lactoseFree, true);
+  assert.equal(lf.meta.appliedSafetyFlags.glutenFree, true);
+  assert.equal(lf.meta.appliedSafetyFlags.nutFree, true);
+  const monBreakfast = lf.planAWeek[0].breakfast;
+  assert.ok(!/rye bread|almonds/i.test(monBreakfast));
+  assert.ok(/Fortified almond\/oat drink/i.test(monBreakfast));
 });
 
 test('V3 action labels carry zero points and separate ASK / CONTEXT / REVIEW dynamically', () => {
