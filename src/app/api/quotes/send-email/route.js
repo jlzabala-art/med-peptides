@@ -1,6 +1,6 @@
 import React from 'react';
 import { z } from 'zod';
-import { renderToBuffer } from '@react-pdf/renderer';
+import { renderReactPdfBuffer } from '@/pdf/index.js';
 import { withApiHandler } from '@/lib/api/withApiHandler';
 import { markQuoteSentServer } from '@/repositories/quotationRepository.server';
 import { renderB2BOfficialQuoteProposalEmail } from '@/emails/renderAtlasEmail';
@@ -65,7 +65,7 @@ export const POST = withApiHandler(
         items: record.items,
         briefLinks,
       }),
-      renderToBuffer(React.createElement(AtlasCommercialQuoteDocument, { record })),
+      renderReactPdfBuffer(React.createElement(AtlasCommercialQuoteDocument, { record })),
     ]);
 
     const fromAddress =

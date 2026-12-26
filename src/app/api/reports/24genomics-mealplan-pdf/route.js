@@ -1,6 +1,6 @@
 import React from 'react';
 import { NextResponse } from 'next/server';
-import { renderToBuffer } from '@react-pdf/renderer';
+import { renderReactPdfBuffer } from '@/pdf/index.js';
 import { generateMealplanPdf } from '@/lib/pdf/generators/generateMealplanPdf';
 import { generateArabicDnaPdf } from '@/lib/pdf/generators/generateArabicDnaPdf';
 import { computeNutritionistToken } from '@/utils/genomics/nutritionistAccess';
@@ -87,7 +87,7 @@ export async function GET(request) {
         lang,
         preferences: hasPrefs ? preferences : null,
       });
-      const pdfBytes = await renderToBuffer(
+      const pdfBytes = await renderReactPdfBuffer(
         React.createElement(AtlasDietaryMatrixV3Document, { matrix })
       );
       const filePrefix =
@@ -116,7 +116,7 @@ export async function GET(request) {
         clinic: storedReport?.clinic || clinicName || '',
       };
       const viewModel = buildDnaReportViewModel(mergedReport, { version: 'v2', audience, lang });
-      const pdfBytes = await renderToBuffer(
+      const pdfBytes = await renderReactPdfBuffer(
         React.createElement(AtlasGenomicsAuditV2Document, { viewModel })
       );
       const filePrefix =
