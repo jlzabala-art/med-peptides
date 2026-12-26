@@ -338,6 +338,9 @@ export default function ArticleRelatedCatalog({ post, isEs = false, embedded = f
   );
 }
 
+const GENERIC_PEPTIDE_EDITORIAL_HERO =
+  'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/khavinson-short-peptide-bioregulators-cartalax-thymogen-testagen-cardiogen.jpg';
+
 function ArcGroup({ icon, label, allHref, allLabel, items, cta, accent, tintBg, onItemClick }) {
   return (
     <div className="arc-group">
@@ -351,35 +354,50 @@ function ArcGroup({ icon, label, allHref, allLabel, items, cta, accent, tintBg, 
         </Link>
       </div>
       <div className="arc-track" role="list">
-        {items.map((it) => (
-          <Link
-            key={it.key}
-            href={it.href}
-            scroll={true}
-            className="arc-card"
-            role="listitem"
-            onClick={() => onItemClick?.(it)}
-          >
-            <div className="arc-media" style={{ background: tintBg }}>
-              <span className="arc-media-ph" style={{ color: accent }} aria-hidden="true">
-                {it.iconNode || icon}
-              </span>
-              <span className="arc-kind-pill" style={{ color: accent }}>
-                {it.kind}
-              </span>
-              {it.meta && <span className="arc-meta-pill">{it.meta}</span>}
-            </div>
-            <div className="arc-card-body">
-              <div className="arc-name">{it.title}</div>
-              {it.desc && <p className="arc-desc">{it.desc}</p>}
-              <div className="arc-foot">
-                <span className="arc-cta" style={{ color: accent }}>
-                  {cta} <ArrowRight size={13} />
+        {items.map((it) => {
+          const isPeptideCard = /peptide/i.test(String(it.kind || ''));
+          return (
+            <Link
+              key={it.key}
+              href={it.href}
+              scroll={true}
+              className="arc-card"
+              role="listitem"
+              onClick={() => onItemClick?.(it)}
+            >
+              <div
+                className="arc-media"
+                style={{ background: tintBg, padding: isPeptideCard ? 0 : undefined }}
+              >
+                {isPeptideCard ? (
+                  <img
+                    src={GENERIC_PEPTIDE_EDITORIAL_HERO}
+                    alt={it.title || 'Peptide science'}
+                    loading="lazy"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                ) : (
+                  <span className="arc-media-ph" style={{ color: accent }} aria-hidden="true">
+                    {it.iconNode || icon}
+                  </span>
+                )}
+                <span className="arc-kind-pill" style={{ color: accent }}>
+                  {it.kind}
                 </span>
+                {it.meta && <span className="arc-meta-pill">{it.meta}</span>}
               </div>
-            </div>
-          </Link>
-        ))}
+              <div className="arc-card-body">
+                <div className="arc-name">{it.title}</div>
+                {it.desc && <p className="arc-desc">{it.desc}</p>}
+                <div className="arc-foot">
+                  <span className="arc-cta" style={{ color: accent }}>
+                    {cta} <ArrowRight size={13} />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

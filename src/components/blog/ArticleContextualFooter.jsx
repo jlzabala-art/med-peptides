@@ -67,27 +67,37 @@ export default function ArticleContextualFooter({
     };
   }, [post?.slug, post?.category, post?.title]);
 
-  // Unified symmetric 3-column Related Reading list (blog articles ONLY, zero product/collection leaks)
+  // Unified symmetric 3-column Related Reading list (blog articles ONLY, zero duplicate titles or blank cards)
   const relatedCards = useMemo(() => {
-    const seen = new Set([post?.slug]);
-    const out = [];
     const cleanTitle = (t) => String(t || '').replace(/\s*\|\s*Atlas.*$/i, '').trim();
+    const normTitle = (t) => cleanTitle(t).toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const seen = new Set([post?.slug]);
+    const seenTitles = new Set([normTitle(post?.title)]);
+    const out = [];
 
     for (const item of recommended) {
       const slug = item.slug || item.objectID;
+      const rawTitle = cleanTitle(item.title || item.name || slug);
+      const tKey = normTitle(rawTitle);
       const href = item.url || `/blog/${slug}`;
       const isBlogUrl = href.startsWith('/blog/') || (!item.url && !/collection|drip|vial|pellet/i.test(String(item.title || '')));
-      if (!slug || seen.has(slug) || !isBlogUrl) continue;
+      if (!slug || seen.has(slug) || (tKey && seenTitles.has(tKey)) || !isBlogUrl) continue;
+      const matched =
+        (allPosts || []).find((p) => p?.slug === slug) ||
+        (allPosts || []).find((p) => tKey && normTitle(p?.title) === tKey);
+      const image = matched?.heroImageUrl || matched?.imageUrl || item.heroImageUrl || item.imageUrl || '';
+      if (!image) continue; // skip orphan recommend hits with no hero image so Firestore cards fill the slot cleanly
       seen.add(slug);
-      const matched = (allPosts || []).find((p) => p?.slug === slug);
+      if (matched?.slug) seen.add(matched.slug);
+      if (tKey) seenTitles.add(tKey);
       const c = normalizeBlogCategory(matched?.category || item.category || post?.category);
       out.push({
-        key: slug,
-        href,
-        title: cleanTitle(matched?.title || item.title || item.name || slug),
+        key: matched?.slug || slug,
+        href: matched?.slug ? `/blog/${matched.slug}${isEs ? '?lang=es' : ''}` : href,
+        title: cleanTitle(matched?.title || rawTitle),
         category: isEs && c.shortLabelEs ? c.shortLabelEs : c.shortLabel,
         readTime: matched?.readTime || 6,
-        image: matched?.heroImageUrl || matched?.imageUrl || item.heroImageUrl || item.imageUrl || '',
+        image,
       });
       if (out.length >= 3) return out;
     }
@@ -118,8 +128,10 @@ export default function ArticleContextualFooter({
       .map((x) => x.p);
 
     for (const p of scored) {
-      if (seen.has(p.slug)) continue;
+      const tKey = normTitle(p.title);
+      if (seen.has(p.slug) || (tKey && seenTitles.has(tKey))) continue;
       seen.add(p.slug);
+      if (tKey) seenTitles.add(tKey);
       const c = normalizeBlogCategory(p.category);
       out.push({
         key: p.slug,
