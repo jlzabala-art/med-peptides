@@ -239,9 +239,10 @@ export function AtlasGenomicsAuditV2Document({ viewModel }) {
         </View>
       </View>
 
-      <AtlasPdfCallout title="Scope & Scientific Integrity Notice">
-        <Text style={styles.cardBody}>{vm.scopeNotice}</Text>
-      </AtlasPdfCallout>
+      <AtlasPdfCallout
+        title="Scope & Scientific Integrity Notice"
+        items={[String(vm.scopeNotice || '')].filter(Boolean)}
+      />
 
       <AtlasPdfSection title="5-Point Source Category Scale (24Genetics Key · p. 25)">
         <View style={styles.legendRow}>
@@ -285,9 +286,10 @@ export function AtlasGenomicsAuditV2Document({ viewModel }) {
 
       {isNutritionist && audit ? (
         <AtlasPdfSection title="4. Nutritionist Scientific Audit & Traceability">
-          <AtlasPdfCallout title="Shared-Gene Methodology Warning">
-            <Text style={styles.cardBody}>{audit.methodologyNote}</Text>
-          </AtlasPdfCallout>
+          <AtlasPdfCallout
+            title="Shared-Gene Methodology Warning"
+            items={[String(audit.methodologyNote || '')].filter(Boolean)}
+          />
           <View style={{ marginTop: 6, marginBottom: 8 }}>
             <Text style={[styles.cardTitle, { marginBottom: 4 }]}>Synthetic Claims Removed vs. V1</Text>
             {(audit.unverifiedClaimsRemoved || []).map((line, i) => (

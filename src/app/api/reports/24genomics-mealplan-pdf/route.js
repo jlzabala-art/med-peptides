@@ -6,7 +6,9 @@ import { generateArabicDnaPdf } from '@/lib/pdf/generators/generateArabicDnaPdf'
 import { computeNutritionistToken } from '@/utils/genomics/nutritionistAccess';
 import { getGenomicReport } from '@/services/genomicsRepository';
 import { buildDnaReportViewModel } from '@/lib/genomics/buildDnaReportViewModel';
+import { buildDietaryCompatibilityMatrixV3 } from '@/lib/genomics/buildDietaryCompatibilityMatrixV3';
 import { AtlasGenomicsAuditV2Document } from '@/pdf/AtlasGenomicsAuditV2Document';
+import { AtlasDietaryMatrixV3Document } from '@/pdf/AtlasDietaryMatrixV3Document';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +29,16 @@ export async function GET(request) {
         { status: 400 }
       );
     }
-    const version = (searchParams.get('version') || 'v1').trim().toLowerCase() === 'v2' ? 'v2' : 'v1';
+    const rawVer = (searchParams.get('version') || 'v1').trim().toLowerCase();
+    const version = rawVer === 'v3' ? 'v3' : rawVer === 'v2' ? 'v2' : 'v1';
+    const planParam = (searchParams.get('plan') || '').trim().toUpperCase();
+    const preferences = {
+      breakfast: searchParams.get('breakfast') || (planParam === 'B' ? 'Overnight oats' : ''),
+      lunch: searchParams.get('lunch') || (planParam === 'B' ? 'Packed cold lunch' : ''),
+      weeklyPattern: searchParams.get('weeklyPattern') || (planParam === 'B' ? '2 meat/fish-free days' : ''),
+      snack: searchParams.get('snack') || (planParam === 'B' ? 'Sweet afternoon snack (moved once)' : ''),
+      drinks: searchParams.get('drinks') || (planParam === 'B' ? 'Plain rooibos (caffeine-free)' : ''),
+    };
     const patientName = searchParams.get('patient') || undefined;
     const doctorName = searchParams.get('doctor') || undefined;
     const clinicName = searchParams.get('clinic') || undefined;
@@ -59,6 +70,40 @@ export async function GET(request) {
     const nutritionistToken = audience === 'nutritionist' ? computeNutritionistToken(sampleId) : null;
 
     const langSuffix = lang === 'ar' ? '-AR' : lang === 'es' ? '-ES' : '';
+
+    // V3: Dietary Compatibility Matrix (ASK/CONTEXT/REVIEW + Plan A/B + 5 questions + USDA estimates)
+    if (version === 'v3') {
+      const storedReport = await getGenomicReport(sampleId);
+      const mergedReport = {
+        ...(storedReport || {}),
+        sampleId,
+        patientName: storedReport?.patientName || patientName || 'Patient',
+        doctor: storedReport?.doctor || doctorName || '',
+        clinic: storedReport?.clinic || clinicName || '',
+      };
+      const hasPrefs = Object.values(preferences).some(Boolean);
+      const matrix = buildDietaryCompatibilityMatrixV3(mergedReport, {
+        audience,
+        lang,
+        preferences: hasPrefs ? preferences : null,
+      });
+      const pdfBytes = await renderToBuffer(
+        React.createElement(AtlasDietaryMatrixV3Document, { matrix })
+      );
+      const filePrefix =
+        audience === 'nutritionist'
+          ? `Atlas-Nutritionist-DietaryMatrix-V3${langSuffix}`
+          : `Atlas-Patient-DietaryMatrix-V3${langSuffix}`;
+      return new NextResponse(pdfBytes, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${filePrefix}-${sampleId}.pdf"`,
+          'Content-Length': pdfBytes.length.toString(),
+          'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+        },
+      });
+    }
 
     // V2: Scientific Audit (5-point categorical scale, zero synthetic %, shared ViewModel)
     if (version === 'v2') {
