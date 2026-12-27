@@ -489,7 +489,14 @@ export default function BrandCollectionPage({
 
   const activeSectionContext = useMemo(() => {
     if (brandSlug === 'teletest') {
+      const panelSummaries = filteredProducts.map((p) => {
+        const name = p.name || p.title || p.id;
+        const sample = p.sampleMatrix || p.sampleType || 'Clinical specimen';
+        const tat = p.turnaround || '5–7 business days';
+        return `${name} (Sample: ${sample}; Turnaround: ${tat})`;
+      });
       return {
+        brandSlug: 'teletest',
         sectionId: selectedCategory,
         sectionTitle: selectedCategory === 'toxicology'
           ? 'ICP-MS/MS Hair Tissue Mineral & Heavy Metals Toxicology'
@@ -500,9 +507,20 @@ export default function BrandCollectionPage({
           : selectedCategory === 'detox'
           ? 'Phase I/II Cytochrome P450 Hepatic Detoxification & Pharmacogenetics'
           : 'TeleTest Analytika® ISO 17025 Clinical Diagnostic Panels',
-        products: filteredProducts.map(p => p.name || p.title),
+        products: panelSummaries,
         keyActives: 'Accreditation: Generalitat de Catalunya E08750211 · ISO 17025 European Reference Laboratory (Barcelona, EU). FNMT Digitally Signed Certified Reports.',
         mechanisms: 'Quantitative clinical laboratory determinations utilizing tandem mass spectrometry (ICP-MS/MS), capillary gas chromatography (GC-FID), and high-resolution multiplex real-time PCR.',
+        suggestedQuestions: isEs
+          ? [
+              'Compara HLA Autoinmunidad vs Panel Genético de Celiaquía',
+              '¿Qué prueba evalúa metales pesados y ratios minerales?',
+              'Tipo de muestra y plazo de entrega de cada panel',
+            ]
+          : [
+              'Compare HLA Autoimmunity vs Celiac Disease Genetic Panel',
+              'Which panel screens heavy metals and mineral ratios?',
+              'Sample type and turnaround time for each panel',
+            ],
       };
     }
 
@@ -1607,16 +1625,18 @@ export default function BrandCollectionPage({
               }}>
                 {/* Google Cloud UX Table Header (when in table mode) */}
                 {viewMode === 'table' && (
-                  <div className="gcp-collection-table-header">
+                  <div className={`gcp-collection-table-header${user ? '' : ' gcp-collection-table-header--no-price'}`}>
                     <div>
                       <span>{brandSlug === 'peptides' ? 'Compound / Specification' : 'Resource & Specification'}</span>
                     </div>
                     <div>
-                      <span>{isEs ? 'Posología & Dosificación' : 'Dosage & Posology'}</span>
+                      <span>{brandSlug === 'teletest' ? (isEs ? 'Muestra y Plazo' : 'Sample & Turnaround') : (isEs ? 'Posología & Dosificación' : 'Dosage & Posology')}</span>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <span>{isEs ? 'Tarifa B2B (EXW)' : 'Wholesale Tier'}</span>
-                    </div>
+                    {user && (
+                      <div style={{ textAlign: 'right' }}>
+                        <span>{isEs ? 'Tarifa B2B (EXW)' : 'Wholesale Tier'}</span>
+                      </div>
+                    )}
                     <div style={{ textAlign: 'right' }}>
                       <span>{isEs ? 'Acciones' : 'Actions'}</span>
                     </div>
@@ -1731,7 +1751,7 @@ export default function BrandCollectionPage({
                           boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                         }}
                       >
-                        <div className="gcp-collection-table-row">
+                        <div className={`gcp-collection-table-row${user ? '' : ' gcp-collection-table-row--no-price'}`}>
                           {/* Col 1: Thumbnail, Commercial Name & Description */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
                             <div
@@ -1941,19 +1961,21 @@ export default function BrandCollectionPage({
                             );
                           })()}
 
-                          {/* Col 3: Wholesale Tier Price */}
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
-                            <TieredPriceShield
-                              product={product}
-                              currency={activeCurrency}
-                              compact={true}
-                              isEs={isEs}
-                              capsCount={currentCaps}
-                              onUnlockRequest={() => setIsUnlockModalOpen(true)}
-                              adminSimulationTier={adminSimulationTier}
-                              onSelectAdminSimulationTier={setAdminSimulationTier}
-                            />
-                          </div>
+                          {/* Col 3: Wholesale Tier Price (hidden for unauthenticated visitors) */}
+                          {user && (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                              <TieredPriceShield
+                                product={product}
+                                currency={activeCurrency}
+                                compact={true}
+                                isEs={isEs}
+                                capsCount={currentCaps}
+                                onUnlockRequest={() => setIsUnlockModalOpen(true)}
+                                adminSimulationTier={adminSimulationTier}
+                                onSelectAdminSimulationTier={setAdminSimulationTier}
+                              />
+                            </div>
+                          )}
 
                           {/* Col 4: Procurement Actions (Unified Primary Order + Secondary Ficha Toggle) */}
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '6px', flexWrap: 'wrap' }}>

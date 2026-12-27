@@ -461,7 +461,7 @@ export function getTeletestProductBySlug(slug) {
     }
   }
 
-  // Fallback alias resolution
+  // Fallback alias resolution (check specific celiac/gluten BEFORE generic hla!)
   if (clean.includes('htma') || clean.includes('mineralograma') || clean.includes('cabello')) {
     return TELETEST_PRODUCTS['teletest-mineralograma-cabello-htma'];
   }
@@ -471,11 +471,11 @@ export function getTeletestProductBySlug(slug) {
   if (clean.includes('metabolizer') || (clean.includes('detox') && clean.includes('teletest'))) {
     return TELETEST_PRODUCTS['teletest-saliva-metabolizer-detox'];
   }
+  if ((clean.includes('celiac') || clean.includes('celiaca') || clean.includes('celiaquia') || clean.includes('gluten')) && clean.includes('teletest')) {
+    return TELETEST_PRODUCTS['teletest-estudio-genetico-celiaca'];
+  }
   if (clean.includes('hla') && clean.includes('teletest')) {
     return TELETEST_PRODUCTS['teletest-gnt-hla-autoinmunidad'];
-  }
-  if ((clean.includes('celiac') || clean.includes('celiaca')) && clean.includes('teletest')) {
-    return TELETEST_PRODUCTS['teletest-estudio-genetico-celiaca'];
   }
 
   return null;

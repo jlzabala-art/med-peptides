@@ -35,6 +35,7 @@ import CopyableId from '@/components/ui/CopyableId';
 import { getTeletestProductBySlug } from '@/data/teletestRegistry';
 import { useHidePricing } from '@/context/PricingVisibilityContext';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
+import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import './TeletestDiagnosticDetail.css';
 
 export default function TeletestDiagnosticDetail({
@@ -107,6 +108,43 @@ export default function TeletestDiagnosticDetail({
     ? `€${Number(testData.price).toFixed(2)}`
     : (isEs ? 'Precio bajo consulta' : 'Price on request');
   const testCode = testData.id || slug;
+
+  useRegisterAtlasContext(
+    {
+      contextAnchor: {
+        type: 'diagnostic_test',
+        category: 'Diagnostic Kits',
+        name: testData.name,
+        slug: testCode,
+        sectionTitle: testData.name,
+        keyActives: `Sample: ${testData.sampleMatrix} · Turnaround: ${testData.turnaround} · ${testData.accreditation}`,
+        mechanisms: testData.methodology,
+        products: [testData.name],
+        suggestedQuestions: isEs
+          ? [
+              `¿Qué detecta ${testData.name} y cuándo se indica?`,
+              'Instrucciones de toma de muestra y plazo de resultados',
+              '¿Cómo interpretar el informe clínico?',
+            ]
+          : [
+              `What does ${testData.name} evaluate and when is it indicated?`,
+              'Sample collection steps and turnaround time',
+              'How should a clinician interpret the results?',
+            ],
+      },
+      bottomBar: {
+        summaryTitle: testData.name,
+        summarySubtitle: `${testData.sampleType || testData.sampleMatrix} · ${testData.turnaround}`,
+        badge: 'ISO 17025 Lab',
+        atlasAiLabel: 'Ask Atlas AI',
+        primaryAction: {
+          label: isEs ? 'Solicitar Kit / Cotización' : 'Inquire Test Kit',
+          onClick: () => setIsInquiryDrawerOpen(true),
+        },
+      },
+    },
+    [testData.name, testData.sampleMatrix, testData.sampleType, testData.turnaround, testData.accreditation, testData.methodology, testCode, isEs]
+  );
 
   return (
     <div className="tlt-page-wrapper">

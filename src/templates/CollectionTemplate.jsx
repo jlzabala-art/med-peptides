@@ -94,7 +94,7 @@ export default function CollectionTemplate({
     : `${resolvedCategoryName} Reference Catalog`;
 
   useRegisterAtlasContext(
-    (s === 'peptides' || s === 'protocols' || s === 'protocol')
+    (s === 'peptides' || s === 'protocols' || s === 'protocol' || s === 'teletest')
       ? null
       : {
           contextAnchor: {

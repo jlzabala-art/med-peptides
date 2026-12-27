@@ -931,7 +931,15 @@ export default function PublicAtlasAIDrawer({
   const CATALOG_TOPICS = ATLAS_CATALOG_TOPICS;
 
   const getDynamicSuggestions = (activeBotText = '') => {
-    if ((contextType === 'blog' || contextAnchor?.type === 'blog_article' || contextAnchor?.type === 'home') && Array.isArray(contextAnchor?.suggestedQuestions) && contextAnchor.suggestedQuestions.length > 0) {
+    if (
+      (contextType === 'blog' ||
+        contextType === 'brand_collection' ||
+        contextType === 'diagnostic_test' ||
+        contextAnchor?.type === 'blog_article' ||
+        contextAnchor?.type === 'home') &&
+      Array.isArray(contextAnchor?.suggestedQuestions) &&
+      contextAnchor.suggestedQuestions.length > 0
+    ) {
       return contextAnchor.suggestedQuestions.slice(0, 3).map((q) => ({ label: q, query: q }));
     }
     return getContextualAndPopularSuggestions({
