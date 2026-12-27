@@ -77,42 +77,10 @@ function resolveStaticRegistryFallback(target) {
 
   const teletestProduct = getTeletestProductBySlug(target);
   if (teletestProduct) {
-    // Firestore SSOT first (Golden Rule #2) — preserve live pricing/variants/status while enriching English clinical specs
-    let dbDoc = null;
-    if (adminDb) {
-      try {
-        const directSnap = await adminDb.collection('products').doc(teletestProduct.id).get();
-        if (directSnap.exists) dbDoc = { id: directSnap.id, ...directSnap.data() };
-        else if (target !== teletestProduct.id) {
-          const altSnap = await adminDb.collection('products').doc(target).get();
-          if (altSnap.exists) dbDoc = { id: altSnap.id, ...altSnap.data() };
-        }
-      } catch {
-        dbDoc = null;
-      }
-    }
-    const mergedTeletest = dbDoc
-      ? {
-          ...dbDoc,
-          ...teletestProduct,
-          // Keep live Firestore commercial & lifecycle fields
-          price: dbDoc.price ?? teletestProduct.price,
-          status: dbDoc.status || teletestProduct.status,
-          inStock: dbDoc.inStock ?? teletestProduct.inStock,
-          variants: Array.isArray(dbDoc.variants) && dbDoc.variants.length > 0 ? dbDoc.variants : teletestProduct.variants,
-          // Preserve Spanish Firestore copy under .es for ES toggle without polluting EN default
-          es: {
-            ...(teletestProduct.es || {}),
-            ...(dbDoc.name ? { name: dbDoc.name, title: dbDoc.title || dbDoc.name } : {}),
-            ...(dbDoc.shortDescription ? { shortDescription: dbDoc.shortDescription } : {}),
-            ...(dbDoc.description ? { description: dbDoc.description } : {}),
-          },
-        }
-      : teletestProduct;
-    const sanitized = sanitizePublicProduct(mergedTeletest, mergedTeletest.variants || []);
-    const processedHierarchy = processProductVariants(sanitized.variants || mergedTeletest.variants || []);
+    const sanitized = sanitizePublicProduct(teletestProduct, teletestProduct.variants || []);
+    const processedHierarchy = processProductVariants(sanitized.variants || teletestProduct.variants || []);
     return {
-      ...mergedTeletest,
+      ...teletestProduct,
       ...sanitized,
       isSingleSupplierLocked: true,
       availableSuppliers: [{ id: 'supplier-teletest', name: 'TeleTest Analytika', isPen: false, isSpray: false }],
