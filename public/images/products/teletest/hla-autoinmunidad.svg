@@ -54,19 +54,19 @@
   </g>
 
   <!-- Test Name on Kit -->
-  <text x="300" y="375" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="900" fill="#0f172a" letter-spacing="-0.02em">GNT. HLA &amp; AUTOINMUNIDAD</text>
-  <text x="300" y="400" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#0284c7">Tipificación HLA Clase I &amp; II · Susceptibilidad Celíaca</text>
-  <text x="300" y="425" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#64748b">Report 18267615 · Muestra: Sangre Periférica / qPCR</text>
+  <text x="300" y="375" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="900" fill="#0f172a" letter-spacing="-0.02em">HLA &amp; AUTOIMMUNITY PANEL</text>
+  <text x="300" y="400" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#0284c7">HLA Class I &amp; II Typing · Autoimmune Risk</text>
+  <text x="300" y="425" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#64748b">Report 18267615 · Buccal Swab or Blood / PCR-SSO</text>
 
   <!-- Feature Pills -->
   <g transform="translate(130, 455)">
     <rect x="0" y="0" width="105" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
-    <text x="52" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="700" fill="#334155">HLA-DQ8 / DQ2</text>
+    <text x="52" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="700" fill="#334155">B27 / B51 / DRB1</text>
     
     <rect x="115" y="0" width="115" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
-    <text x="172" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="700" fill="#334155">13 Genes Tipificados</text>
+    <text x="172" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="700" fill="#334155">HLA Class I &amp; II</text>
 
     <rect x="240" y="0" width="95" height="26" rx="6" fill="#ecfdf5" stroke="#a7f3d0"/>
-    <text x="287" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="800" fill="#047857">Validez 100%</text>
+    <text x="287" y="17" text-anchor="middle" font-family="-apple-system, sans-serif" font-size="10" font-weight="800" fill="#047857">ISO 17025</text>
   </g>
 </svg>
