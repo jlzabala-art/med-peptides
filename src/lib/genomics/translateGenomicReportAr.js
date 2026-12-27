@@ -1,4 +1,8 @@
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  getGenomicArabicTranslationCacheServer,
+  saveGenomicArabicTranslationCacheServer,
+} from '@/repositories/genomicsRepository.server';
 import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
 import {
   translateDietTitleAr,
@@ -78,11 +82,10 @@ export function buildDeterministicArabicFallback(clinicalProfile) {
 export async function getOrTranslateArabicReport({ sampleCode, clinicalProfile, forceRefresh = false } = {}) {
   if (!clinicalProfile) return { data: null, cached: false };
 
-  // 1. Check Firestore cache
+  // 1. Check Firestore cache via canonical repository
   if (!forceRefresh && adminDb && sampleCode) {
     try {
-      const snap = await adminDb.collection('genomic_reports').doc(sampleCode).get();
-      const cachedAr = snap.exists ? snap.data()?.translations?.ar : null;
+      const cachedAr = await getGenomicArabicTranslationCacheServer(sampleCode);
       if (cachedAr?.version === AR_SCHEMA_VERSION && cachedAr?.data) {
         return { data: cachedAr.data, cached: true };
       }
@@ -223,21 +226,11 @@ ${JSON.stringify(payloadToTranslate)}`;
 
       if (adminDb && sampleCode) {
         try {
-          await adminDb
-            .collection('genomic_reports')
-            .doc(sampleCode)
-            .set(
-              {
-                translations: {
-                  ar: {
-                    version: AR_SCHEMA_VERSION,
-                    updatedAt: new Date().toISOString(),
-                    data: merged,
-                  },
-                },
-              },
-              { merge: true }
-            );
+          await saveGenomicArabicTranslationCacheServer(sampleCode, {
+            version: AR_SCHEMA_VERSION,
+            updatedAt: new Date().toISOString(),
+            data: merged,
+          });
         } catch (writeErr) {
           console.warn('[translateGenomicReportAr] Firestore cache write warning:', writeErr?.message || writeErr);
         }

@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  getGenomicPortalStateServer,
+  saveGenomicPortalStateServer,
+} from '@/repositories/genomicsRepository.server';
 
 const SAFE_SAMPLE_PATTERN = /^[a-zA-Z0-9_-]{3,64}$/;
 
@@ -32,14 +36,7 @@ export async function GET(request) {
   }
 
   try {
-    const docSnap = await adminDb
-      .collection('genomic_reports')
-      .doc(sampleCode)
-      .collection('portal_state')
-      .doc('profile')
-      .get();
-
-    const data = docSnap.exists ? docSnap.data() : {};
+    const data = (await getGenomicPortalStateServer(sampleCode)) || {};
     return NextResponse.json({
       ok: true,
       source: 'firestore',
@@ -189,25 +186,15 @@ export async function POST(request) {
     }
 
     if (adminDb) {
-      await adminDb
-        .collection('genomic_reports')
-        .doc(sampleCode)
-        .collection('portal_state')
-        .doc('profile')
-        .set(updatePayload, { merge: true });
-      if (updatePayload.anthropometrics || updatePayload.rawGsa24Snps || updatePayload.bloodLabs) {
-        await adminDb
-          .collection('genomic_reports')
-          .doc(sampleCode)
-          .set(
-            {
+      const mirrorRootFields =
+        updatePayload.anthropometrics || updatePayload.rawGsa24Snps || updatePayload.bloodLabs
+          ? {
               ...(updatePayload.anthropometrics ? { anthropometrics: updatePayload.anthropometrics } : {}),
               ...(updatePayload.rawGsa24Snps ? { rawGsa24Snps: updatePayload.rawGsa24Snps } : {}),
               ...(updatePayload.bloodLabs ? { bloodLabs: updatePayload.bloodLabs } : {}),
-            },
-            { merge: true }
-          );
-      }
+            }
+          : null;
+      await saveGenomicPortalStateServer(sampleCode, updatePayload, { mirrorRootFields });
     }
 
     return NextResponse.json({ ok: true });

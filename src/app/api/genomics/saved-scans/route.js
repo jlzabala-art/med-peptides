@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  listGenomicFoodScansServer,
+  saveGenomicFoodScanServer,
+  deleteGenomicFoodScanServer,
+} from '@/repositories/genomicsRepository.server';
 
 const SAFE_SAMPLE_PATTERN = /^[a-zA-Z0-9_-]{3,64}$/;
 const SAFE_SCAN_ID_PATTERN = /^[a-zA-Z0-9_-]{3,80}$/;
@@ -26,24 +31,15 @@ export async function GET(request) {
   }
 
   try {
-    const snap = await adminDb
-      .collection('genomic_reports')
-      .doc(sampleCode)
-      .collection('food_scans')
-      .orderBy('scannedAtTs', 'desc')
-      .limit(40)
-      .get();
+    const docs = await listGenomicFoodScansServer(sampleCode, { maxLimit: 40 });
 
-    const scans = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        scannedAt: data.scannedAt || new Date(data.scannedAtTs || Date.now()).toISOString(),
-        verdict: data.verdict || null,
-        chefShareText: data.chefShareText || null,
-        source: data.source || 'scanner',
-      };
-    });
+    const scans = docs.map((data) => ({
+      id: data.id,
+      scannedAt: data.scannedAt || new Date(data.scannedAtTs || Date.now()).toISOString(),
+      verdict: data.verdict || null,
+      chefShareText: data.chefShareText || null,
+      source: data.source || 'scanner',
+    }));
 
     return NextResponse.json({ ok: true, scans, source: 'firestore' });
   } catch (err) {
@@ -92,12 +88,7 @@ export async function POST(request) {
     };
 
     if (adminDb) {
-      await adminDb
-        .collection('genomic_reports')
-        .doc(sampleCode)
-        .collection('food_scans')
-        .doc(scanId)
-        .set(record, { merge: true });
+      await saveGenomicFoodScanServer(sampleCode, scanId, record);
     }
 
     return NextResponse.json({ ok: true, scan: record });
@@ -121,17 +112,13 @@ export async function DELETE(request) {
   }
 
   try {
-    const colRef = adminDb.collection('genomic_reports').doc(sampleCode).collection('food_scans');
     if (clearAll) {
-      const snap = await colRef.limit(50).get();
-      const batch = adminDb.batch();
-      snap.docs.forEach((d) => batch.delete(d.ref));
-      await batch.commit();
-      return NextResponse.json({ ok: true, deleted: snap.size });
+      const deleted = await deleteGenomicFoodScanServer(sampleCode, { clearAll: true });
+      return NextResponse.json({ ok: true, deleted });
     }
     if (scanId && SAFE_SCAN_ID_PATTERN.test(scanId)) {
-      await colRef.doc(scanId).delete();
-      return NextResponse.json({ ok: true, deleted: 1 });
+      const deleted = await deleteGenomicFoodScanServer(sampleCode, { scanId });
+      return NextResponse.json({ ok: true, deleted });
     }
     return NextResponse.json({ ok: false, error: 'Missing scanId or clearAll=true' }, { status: 400 });
   } catch (err) {
