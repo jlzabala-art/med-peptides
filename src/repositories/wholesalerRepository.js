@@ -289,6 +289,18 @@ export async function getWholesalers(limitCount = 50) {
   }
 }
 
+/**
+ * Lists raw records from the legacy `wholesellers` collection (Admin parity).
+ * @param {number} [limitCount=300]
+ * @returns {Promise<Array<object>>}
+ */
+export async function listLegacyWholesellers(limitCount = 300) {
+  const safeLimit = Math.min(Math.max(Number(limitCount) || 300, 1), 500);
+  const q = query(collection(db, 'wholesellers'), limit(safeLimit));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
 import { setDoc } from 'firebase/firestore';
 import { logger } from '../utils/logger';
 

@@ -14,6 +14,7 @@ import WarehouseComparisonTable from './WarehouseComparisonTable';
 import LotuslandProcurementLedger from './LotuslandProcurementLedger';
 import SupplierOrderHistoryLedger from './SupplierOrderHistoryLedger';
 import { exportLotuslandProcurementXlsx } from '../../../utils/exportLotuslandProcurementXlsx';
+import { listSupplierDocuments, addSupplierDocument } from '@/repositories/supplierRepository';
 
 function SupplierDocumentsTab({ supplierName, supplierId }) {
   const [docsList, setDocsList] = useState([]);
@@ -30,10 +31,8 @@ function SupplierDocumentsTab({ supplierName, supplierId }) {
     async function loadDocs() {
       setLoadingDocs(true);
       try {
-        const q = query(collection(db, 'suppliers', String(supplierId), 'documents'), limit(50));
-        const snap = await getDocs(q);
+        const list = await listSupplierDocuments(supplierId, { limitCount: 50 });
         if (isMounted) {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           // If empty, supply seed documents for testing
           if (list.length === 0) {
             setDocsList([
@@ -85,11 +84,10 @@ function SupplierDocumentsTab({ supplierName, supplierId }) {
         createdAt: new Date().toISOString()
       };
 
-      // Try saving to subcollection
+      // Try saving to subcollection via canonical repository
       try {
-        const docRef = doc(collection(db, 'suppliers', String(supplierId), 'documents'));
-        await setDoc(docRef, docData);
-        docData.id = docRef.id;
+        const saved = await addSupplierDocument(supplierId, docData);
+        docData.id = saved.id;
       } catch (dbErr) {
         docData.id = `doc_${Date.now()}`;
       }

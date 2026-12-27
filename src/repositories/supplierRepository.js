@@ -15,6 +15,7 @@ import {
   collection,
   doc,
   addDoc,
+  setDoc,
   getDoc,
   getDocs,
   query,
@@ -23,6 +24,7 @@ import {
   limit,
   startAfter,
   updateDoc,
+  writeBatch,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -341,11 +343,65 @@ export async function submitSupplierQuoteResponse(slug, payload = {}) {
   return json?.data || json;
 }
 
+/**
+ * Lists all suppliers (bounded) for Admin directory screens (Golden Rule #1).
+ * @param {{ limitCount?: number }} opts
+ * @returns {Promise<object[]>}
+ */
+export async function listAllSuppliers({ limitCount = 200 } = {}) {
+  const safeLimit = Math.min(Math.max(Number(limitCount) || 200, 1), 500);
+  const snap = await getDocs(query(suppliersCol(), limit(safeLimit)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Lists regulatory/compliance documents for a supplier (`suppliers/{id}/documents`).
+ */
+export async function listSupplierDocuments(supplierId, { limitCount = 50 } = {}) {
+  if (!supplierId) return [];
+  const safeLimit = Math.min(Math.max(Number(limitCount) || 50, 1), 100);
+  const snap = await getDocs(
+    query(collection(db, 'suppliers', String(supplierId), 'documents'), limit(safeLimit))
+  );
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Adds a document record to `suppliers/{id}/documents`.
+ */
+export async function addSupplierDocument(supplierId, docData = {}) {
+  if (!supplierId) throw new Error('supplierId is required');
+  const docRef = doc(collection(db, 'suppliers', String(supplierId), 'documents'));
+  await setDoc(docRef, docData);
+  return { id: docRef.id, ...docData };
+}
+
+/**
+ * Atomically activates B2C for one supplier while deactivating all others.
+ */
+export async function activateSupplierB2CExclusive(supplierId, patch = {}) {
+  if (!supplierId) throw new Error('supplierId is required');
+  const batch = writeBatch(db);
+  const snap = await getDocs(query(suppliersCol(), where('statusB2C', '==', 'active')));
+  snap.forEach((docSnap) => {
+    if (docSnap.id !== supplierId) {
+      batch.update(docSnap.ref, { statusB2C: 'inactive' });
+    }
+  });
+  batch.update(doc(db, 'suppliers', supplierId), { ...patch, statusB2C: 'active' });
+  await batch.commit();
+  invalidateSupplierCache(supplierId);
+}
+
 export const supplierRepository = {
   getSupplierProfile,
   getSupplierById,
   getSuppliersByIds,
   listActiveSuppliers,
+  listAllSuppliers,
+  listSupplierDocuments,
+  addSupplierDocument,
+  activateSupplierB2CExclusive,
   updateSupplierPortalChecklist,
   submitSupplierQuoteResponse,
   getProductsBySupplier,

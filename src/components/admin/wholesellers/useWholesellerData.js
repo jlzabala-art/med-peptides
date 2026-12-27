@@ -20,6 +20,7 @@ import {
 } from '@/repositories/uiDataRepository';
 import { db } from '../../../firebase';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import { listLegacyWholesellers } from '@/repositories/wholesalerRepository';
 
 // ── Module-level cache (RAM, TTL 5 min) ─────────────────────────────────────
 const _cache = { data: null, ts: 0, TTL: 5 * 60 * 1000 };
@@ -81,12 +82,10 @@ export function useWholesellerData({ initialData = null } = {}) {
       }
     }
 
-    // Layer 3: Firestore
+    // Layer 3: Firestore via canonical wholesalerRepository
     setLoading(true);
     try {
-      const q = query(collection(db, 'wholesellers'), limit(300));
-      const snap = await getDocs(q);
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const data = await listLegacyWholesellers(300);
       _cache.data = data;
       _cache.ts = Date.now();
       saveToLocalStorage(data);

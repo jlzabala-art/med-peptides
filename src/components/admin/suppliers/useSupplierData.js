@@ -5,6 +5,7 @@ import { collection, getDocs, getDoc, updateDoc, doc, setDoc, query, limit, wher
 import { db } from '../../../firebase';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { syncSupplierToAlgolia } from '../../../services/algoliaSyncService';
+import { listAllSuppliers, activateSupplierB2CExclusive } from '@/repositories/supplierRepository';
 
 // ── In-memory cache (Layer 1) ─────────────────────────────────────────────────
 // Survives tab switches and component remounts. TTL: 5 minutes.
@@ -133,15 +134,14 @@ export function useSupplierData({ initialData } = {}) {
 
     setLoading(true);
     try {
-      // ── Layer 3: Firestore `suppliers` collection (Direct Firebase Connection) ──
-      const q = query(collection(db, 'suppliers'), limit(200));
-      const snap = await getDocs(q);
-      let list = snap.docs.map(d => {
-        const data = d.data();
+      // ── Layer 3: Firestore `suppliers` collection via supplierRepository ──
+      const rawSuppliers = await listAllSuppliers({ limitCount: 200 });
+      let list = rawSuppliers.map(docItem => {
+        const { id: docId, ...data } = docItem;
         const rawName = data.name || data.companyName || data.displayName || data.legalName;
-        const resolvedName = rawName || (d.id.startsWith('supplier-') ? d.id.replace(/^supplier-/, '').replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : '');
+        const resolvedName = rawName || (docId.startsWith('supplier-') ? docId.replace(/^supplier-/, '').replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : '');
         return {
-          id: d.id,
+          id: docId,
           ...data,
           name: resolvedName,
           companyName: resolvedName,
@@ -294,16 +294,7 @@ export function useSupplierData({ initialData } = {}) {
       // ── Non-name update path ──────────────────────────────────────────────
       // If activating B2C, enforce single-active-B2C rule across all suppliers
       if (data.statusB2C === 'active') {
-        const batch = writeBatch(db);
-        const activeB2CQuery = query(collection(db, 'suppliers'), where('statusB2C', '==', 'active'));
-        const snap = await getDocs(activeB2CQuery);
-
-        snap.forEach(docSnap => {
-          if (docSnap.id !== id) batch.update(docSnap.ref, { statusB2C: 'inactive' });
-        });
-
-        batch.update(doc(db, 'suppliers', id), data);
-        await batch.commit();
+        await activateSupplierB2CExclusive(id, data);
 
         // Invalidate cache so name changes propagate everywhere
         _supplierCache.data = null;
