@@ -9,8 +9,18 @@ exports.linkedinAutoPost = onDocumentWritten("blogPosts/{docId}", async (event) 
   if (!afterData) return null;
 
   const justPublished = afterData.publishToLinkedIn === true && (!beforeData || beforeData.publishToLinkedIn !== true);
-  
-  if (justPublished && !afterData.linkedInShared) {
+  const handledByAppPublisher =
+    afterData.linkedInShared === true ||
+    Boolean(afterData.linkedInPostId) ||
+    afterData.linkedInPublishStatus === 'publishing' ||
+    afterData.linkedInPublishStatus === 'published';
+
+  if (justPublished && !handledByAppPublisher) {
+    const heroImage = afterData.heroImageUrl || afterData.imageUrl || afterData.image || '';
+    if (!heroImage) {
+      console.warn("Skipping LinkedIn auto-post (missing heroImageUrl/imageUrl):", afterData.title);
+      return null;
+    }
     console.log("Triggering LinkedIn auto-post for blog:", afterData.title);
     
     const db = getFirestore();

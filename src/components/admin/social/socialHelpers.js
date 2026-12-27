@@ -27,6 +27,13 @@ export function linkedInStatusOf(post, { publishingId } = {}) {
   if (publishingId === post.id || post.linkedInPublishStatus === 'publishing') return { status: 'processing', label: 'Publishing' };
   if (post.linkedInShared) return { status: 'active', label: 'Shared' };
   if (post.linkedInPublishStatus === 'failed') return { status: 'failed', label: 'Failed' };
+  if (post.linkedInScheduledAt) {
+    const d = new Date(post.linkedInScheduledAt);
+    const label = Number.isNaN(d.getTime())
+      ? 'Scheduled'
+      : `Scheduled ${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`;
+    return { status: 'pending', label };
+  }
   return { status: 'pending', label: 'Queued' };
 }
 
