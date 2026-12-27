@@ -24,6 +24,10 @@ const STATIC_PUBLIC_ROUTES = [
   { path: '/guides/peptide-protocols-comparison', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/calculator', changeFrequency: 'monthly', priority: 0.9 },
   { path: '/import-partner', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/collection/teletest', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/collection/bloodo', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/collection/eterna', changeFrequency: 'weekly', priority: 0.85 },
 ];
 
 const BLOCKED_SLUG_RE = /(lotusland|pharmapolis|nplab|dnlab|bulgaria)/i;
@@ -71,6 +75,35 @@ export default async function sitemap() {
         priority: 0.8,
       });
     });
+  } catch {
+    // Non-blocking fallback
+  }
+
+  try {
+    if (adminDb) {
+      const blogSnap = await adminDb
+        .collection('blogPosts')
+        .where('status', '==', 'published')
+        .limit(200)
+        .get()
+        .catch(() => null);
+      if (blogSnap && !blogSnap.empty) {
+        blogSnap.docs.forEach((doc) => {
+          const post = doc.data() || {};
+          const slug = String(post.slug || doc.id || '').trim();
+          if (!slug || BLOCKED_SLUG_RE.test(slug)) return;
+          const rawDate = post.updatedAt || post.publishedAt || post.createdAt;
+          const parsed = rawDate?.toDate ? rawDate.toDate() : (rawDate ? new Date(rawDate) : now);
+          const lastModified = Number.isNaN(parsed.getTime()) ? now : parsed;
+          entries.push({
+            url: `${BASE_URL}/blog/${encodeURIComponent(slug)}`,
+            lastModified,
+            changeFrequency: 'weekly',
+            priority: 0.85,
+          });
+        });
+      }
+    }
   } catch {
     // Non-blocking fallback
   }

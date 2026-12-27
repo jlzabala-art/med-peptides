@@ -1,0 +1,46 @@
+# Atlas Health Services
+
+> Clinical Longevity, Bioidentical Hormone Replacement Therapy (BHRT), Sterile Peptide Formularies, Capillary Blood Diagnostics, and Precision Genomics B2B Catalogs.
+
+Atlas Health Services provides licensed clinics, physicians, and medical distributors across Europe, the US, and the UAE/GCC with cGMP / EU-GMP compounded therapies, sterile lyophilized peptides, pre-filled multi-dose pens, CE-IVDR dried blood spot diagnostics, CE-marked aesthetic injectables, and clinical genomics panels. Multi-currency schedules are available in `EUR`, `USD`, and `AED` in English and Spanish.
+
+## Public B2B Pricing & Clinical Schedules
+
+- [Bioidentical Hormone Pellets Schedule](https://www.atlashealth-services.com/pricing/pellets): Sterile subcutaneous testosterone and estradiol fused crystalline pellets (12.5 mg to 200 mg) plus stainless-steel disposable trocar implantation kits, target serum windows, and 3.5–6 month release profiles.
+- [Clinical Lyophilized Peptides Schedule](https://www.atlashealth-services.com/pricing/peptides): Sterile 10R lyophilized bioactive peptide vials (≥99.0% HPLC purity, cGMP) with Pack ×10 volume pricing across metabolic, regenerative, neuro-cognitive, and longevity protocols.
+- [Clinical Peptide Vials & Specialty Formularies](https://www.atlashealth-services.com/vials): Specialty-filtered clinical peptide formularies for Gynecology, Dermatology & Trichology, Longevity, Metabolic Endocrinology, and Urology.
+- [Pre-filled Multi-Dose Peptide Pens](https://www.atlashealth-services.com/pricing/pens): Ready-to-use 3 mL multi-dose peptide pens (≥99.2% HPLC purity) with click-dial dosing tables and cold-chain handling standards.
+- [EU GMP Bioidentical HRT (BHRT)](https://www.atlashealth-services.com/pricing/bhrt): Topi-CLICK transdermal creams, oral micronized capsules, vaginal preparations, and bioidentical hormone formulations.
+- [Compounded Hormones (TRT & BHRT)](https://www.atlashealth-services.com/pricing/hormones): Compounded testosterone replacement therapy (TRT injectables, creams) and endocrine formulations.
+- [Bloodo™ Capillary Blood Diagnostics](https://www.atlashealth-services.com/pricing/bloodo): CE-IVDR Dried Blood Spot (DBS) LC-MS/MS home & clinic diagnostic kits for Intracellular NAD+/NADH, Testosterone+, Diurnal Cortisol, HbA1c, Omega-3/6 Ratio, and Vitamin D3 (48–72h turnaround).
+- [24Genetics Precision Genomics Panels](https://www.atlashealth-services.com/pricing/24genetics): Clinical DNA panels covering Longevity, Nutrigenetics, Pharmacogenetics, Sports, Skin, Ancestral, and Whole Exome / WGS pathways.
+- [Dermal Fillers & Skin Boosters](https://www.atlashealth-services.com/pricing/fillers): 40 CE-marked original aesthetic injectables across Juvéderm, Restylane, Belotero, Profhilo, Sculptra, Radiesse, PhilArt, and Aqualyx with Dubai & EU logistics.
+
+## Clinical Protocols & Guides
+
+- [Clinical Protocols Directory](https://www.atlashealth-services.com/proto): Evidence-indexed peptide, longevity, and hormone clinical protocols with reconstitution and dosing references.
+- [Protocol Finder](https://www.atlashealth-services.com/protocol-finder): Interactive clinical protocol explorer by indication, pathway, and biomarker target.
+- [Hormone Pellets Implantation Guide](https://www.atlashealth-services.com/guides/hormone-pellets-implantation): Clinical implantation technique, trocar selection (3.2 mm / 4.5 mm), and follow-up serum lab timing.
+- [UAE Import & Medical Warehouse Partner Dossier](https://www.atlashealth-services.com/import-partner): Official supplier onboarding dossier for Atlas Health Services and designated UAE licensed medical warehouse partner (EDE #60779 · RAK DED #58057).
+
+## ISO 17025 Clinical Diagnostics (TeleTest Analytika®)
+
+- [TeleTest Analytika® Collection](https://www.atlashealth-services.com/collection/teletest): Five ISO 17025 accredited laboratory panels (Generalitat de Catalunya E08750211, Barcelona, EU) with FNMT-signed physician reports and sample PDFs.
+- [Celiac Disease Genetic Panel (HLA-DQ2 & HLA-DQ8)](https://www.atlashealth-services.com/p/teletest-celiac-gluten-hla): Diet-independent HLA-DQ2.5, DQ2.2, and DQ8 typing with >99% Negative Predictive Value (buccal swab DNA, 5–7 business days).
+- [HLA Autoimmunity Genetic Panel](https://www.atlashealth-services.com/p/teletest-gnt-hla-autoinmunidad): High-resolution HLA Class I (B27, B51) and Class II (DRB1, DQB1, DQA1) immunogenetic risk stratification.
+- [Hair Tissue Mineral Analysis (HTMA)](https://www.atlashealth-services.com/p/teletest-mineralograma-cabello-htma): Retrospective 90-day ICP-MS/MS intracellular profile covering 15 nutritional minerals, 21 toxic heavy metals, and 4 core ratios (Ca/Mg, Na/K, Zn/Cu, Fe/Cu).
+- [Omega-3 Index & Fatty Acids Profile](https://www.atlashealth-services.com/p/teletest-test-omega): Erythrocyte membrane HS-Omega-3 Index® (target >8.0%), AA:EPA silent inflammation ratio (1.5–3.0), and 26 fatty acids via GC-FID (DBS card).
+- [Saliva Metabolizer & Hepatic Detox Pharmacogenetics](https://www.atlashealth-services.com/p/teletest-saliva-metabolizer-detox): Phase I CYP450 (CYP1A2, 2C9, 2C19, 2D6, 3A4/5), Phase II conjugation (GSTM1, GSTT1, GSTP1, NAT2, COMT), and SOD2 CPIC-aligned pharmacogenetics.
+
+## Atlas Clinical Journal (Recent Briefs)
+
+- [Atlas Clinical Journal](https://www.atlashealth-services.com/blog): Evidence-based clinical reviews authored by the Atlas Editorial Board.
+- [Celiac Disease Genetic Testing (HLA-DQ2 & HLA-DQ8)](https://www.atlashealth-services.com/blog/celiac-hla-dq2-dq8-genetic-testing): Why diet-independent rule-out (>99% NPV) catches what serology misses on gluten-free patients.
+- [Serum vs. Hair: 90-Day HTMA Mineral & Heavy-Metal Profiles](https://www.atlashealth-services.com/blog/htma-serum-vs-hair-mineral-heavy-metals): Why tandem mass spectrometry hair analysis complements tightly buffered blood serum panels.
+- [Erythrocyte HS-Omega-3 Index® & Silent Inflammation](https://www.atlashealth-services.com/blog/erythrocyte-omega-3-index-silent-inflammation): Using 120-day red blood cell membrane EPA+DHA and AA:EPA ratios before dosing.
+- [Phase I/II Pharmacogenetics (CYP450 & Glutathione)](https://www.atlashealth-services.com/blog/phase-1-2-pharmacogenetics-cyp450-detox): Moving beyond trial-and-error prescribing with buccal-swab metabolic phenotyping.
+
+## Machine-Readable Discovery
+
+- [XML Sitemap](https://www.atlashealth-services.com/sitemap.xml)
+- [Robots Policy](https://www.atlashealth-services.com/robots.txt)
