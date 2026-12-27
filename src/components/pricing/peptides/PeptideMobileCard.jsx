@@ -376,18 +376,20 @@ export default function PeptideMobileCard({
               <span style={{ fontSize: '0.64rem', color: '#166534', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
                 {isEs ? 'Pack de 10' : 'Pack of 10'}
               </span>
-              <span style={{
-                fontSize: '0.58rem',
-                fontWeight: 800,
-                color: '#15803d',
-                background: '#dcfce7',
-                border: '1px solid #86efac',
-                padding: '1px 4px',
-                borderRadius: '3px',
-                whiteSpace: 'nowrap'
-              }}>
-                -{discountPct}%
-              </span>
+              {canViewPrices && (
+                <span style={{
+                  fontSize: '0.58rem',
+                  fontWeight: 800,
+                  color: '#15803d',
+                  background: '#dcfce7',
+                  border: '1px solid #86efac',
+                  padding: '1px 4px',
+                  borderRadius: '3px',
+                  whiteSpace: 'nowrap'
+                }}>
+                  -{discountPct}%
+                </span>
+              )}
             </div>
             <div style={{ fontSize: '1.02rem', fontWeight: 800, color: '#15803d', fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums', marginTop: '2px', whiteSpace: 'nowrap' }}>
               {canViewPrices

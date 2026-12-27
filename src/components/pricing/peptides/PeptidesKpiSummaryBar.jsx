@@ -32,12 +32,13 @@ export default function PeptidesKpiSummaryBar({
   setSelectedFdaStatus,
   setSearchQuery,
   setIsOrderDrawerOpen,
+  canViewPrices = false,
   isEs = false
 }) {
   const currentProducts = scopeMode === 'filtered' ? filteredProducts : processedProducts;
-  const approvedCount = currentProducts.filter(
-    p => p.fdaBucket === 'fda_503a' || p.fdaBucket === 'fda_approved'
-  ).length;
+  const hhs503aCount = currentProducts.filter(p => p.fdaBucket === 'fda_503a').length;
+  const ndaApprovedCount = currentProducts.filter(p => p.fdaBucket === 'fda_approved').length;
+  const approvedCount = hhs503aCount + ndaApprovedCount;
   const hasActiveFilter = filteredProducts.length !== processedProducts.length;
   const showMobileScopeRow = hasActiveFilter || isMobileKpiExpanded;
 
@@ -275,19 +276,23 @@ export default function PeptidesKpiSummaryBar({
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '0.72rem', fontWeight: 650, color: totalCartCount > 0 ? '#15803d' : '#5f6368', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {totalCartCount > 0 ? (isEs ? 'Proforma' : 'Proforma') : (isEs ? 'Ahorro Pack ×10' : 'Pack ×10 Savings')}
+              {totalCartCount > 0 ? (isEs ? 'Proforma' : 'Proforma') : (canViewPrices ? (isEs ? 'Ahorro Pack ×10' : 'Pack ×10 Savings') : (isEs ? 'Formato Pack ×10' : 'Pack ×10 Tier'))}
             </span>
             <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {totalCartCount > 0 ? <ShoppingCart size={15} style={{ color: '#16a34a' }} /> : <TrendingDown size={15} style={{ color: '#16a34a' }} />}
             </div>
           </div>
           <div>
-            <div className="peptides-kpi-val" style={{ fontSize: 'clamp(1.02rem, 4vw, 1.50rem)', fontWeight: 700, color: '#15803d', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              {totalCartCount > 0 ? `${totalCartCount} ${isEs ? 'Viales' : 'Vials'}` : (isEs ? '-15% a -52%' : '-15% to -52%')}
+            <div className="peptides-kpi-val" style={{ fontSize: 'clamp(1.02rem, 4vw, 1.50rem)', fontWeight: 700, color: canViewPrices || totalCartCount > 0 ? '#15803d' : '#475569', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+              {totalCartCount > 0
+                ? `${totalCartCount} ${isEs ? 'Viales' : 'Vials'}`
+                : canViewPrices
+                  ? (isEs ? '-15% a -52%' : '-15% to -52%')
+                  : (isEs ? 'Acceso B2B' : 'Verified Only')}
             </div>
             <div style={{ fontSize: '0.70rem', color: '#5f6368', marginTop: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>{totalCartCount > 0 ? `${formatPrice(totalCartValueUsd)} Subtotal` : (isEs ? 'Nivel Pack 10' : 'Pack ×10 Tier')}</span>
-              <span style={{ color: '#16a34a', fontWeight: 600 }}>{totalCartCount > 0 ? (isEs ? 'Revisar →' : 'Review →') : (isEs ? 'Explorar →' : 'Explore →')}</span>
+              <span>{totalCartCount > 0 ? `${formatPrice(totalCartValueUsd)} Subtotal` : (canViewPrices ? (isEs ? 'Nivel Pack 10' : 'Pack ×10 Tier') : (isEs ? 'Inicia sesión para tarifa' : 'Sign in for discounts'))}</span>
+              <span style={{ color: canViewPrices || totalCartCount > 0 ? '#16a34a' : '#1a73e8', fontWeight: 600 }}>{totalCartCount > 0 ? (isEs ? 'Revisar →' : 'Review →') : (canViewPrices ? (isEs ? 'Explorar →' : 'Explore →') : (isEs ? 'Acceder →' : 'Sign in →'))}</span>
             </div>
           </div>
         </div>
@@ -324,7 +329,7 @@ export default function PeptidesKpiSummaryBar({
               {approvedCount}
             </div>
             <div style={{ fontSize: '0.70rem', color: '#5f6368', marginTop: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>20 HHS · 15 NDA</span>
+              <span>{hhs503aCount} HHS · {ndaApprovedCount} NDA</span>
               <span style={{ color: '#0284c7', fontWeight: 600 }}>{isEs ? 'Ver →' : 'View →'}</span>
             </div>
           </div>

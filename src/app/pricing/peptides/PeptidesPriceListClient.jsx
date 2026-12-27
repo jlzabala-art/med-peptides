@@ -946,7 +946,7 @@ export default function PeptidesPriceListClient({
               setGroupByCategory={setGroupByCategory}
               currency={currency}
               isDistributor={isDistributor}
-              onOpenAtlasAi={() => setIsAtlasAiOpen(true)}
+              canViewPrices={canViewPrices}
               onOpenBulkQuote={() => {
                 setInquiryProductContext({
                   productName: isEs ? 'Cotización Volumen 50+ Viales' : 'Custom Bulk Quote (50+ / 100+ Vials)',
@@ -956,7 +956,7 @@ export default function PeptidesPriceListClient({
                 });
                 setIsInquiryDrawerOpen(true);
               }}
-              onExportCsv={() => {
+              onExportCsv={canViewPrices ? () => {
                 try {
                   const headers = ['Peptide', 'Strength', 'Category', 'FDA Status', `Unit (${currency})`, `Pack x10 (${currency})`, 'Savings %'];
                   const rows = filteredProducts.map((p) => {
@@ -985,7 +985,7 @@ export default function PeptidesPriceListClient({
                 } catch {
                   toast.error(isEs ? 'Error al exportar CSV' : 'Could not export CSV');
                 }
-              }}
+              } : undefined}
             />
 
             {/* Price Drift Notice */}
@@ -1019,6 +1019,7 @@ export default function PeptidesPriceListClient({
               setSelectedFdaStatus={setSelectedFdaStatus}
               setSearchQuery={setSearchQuery}
               setIsOrderDrawerOpen={setIsOrderDrawerOpen}
+              canViewPrices={canViewPrices}
               isEs={isEs}
             />
 

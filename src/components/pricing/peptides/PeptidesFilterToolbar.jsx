@@ -43,6 +43,7 @@ export default function PeptidesFilterToolbar({
   onExportCsv,
   onOpenBulkQuote,
   onOpenAtlasAi,
+  canViewPrices = false,
   currency = 'USD',
   isDistributor = false,
 }) {
@@ -191,24 +192,15 @@ export default function PeptidesFilterToolbar({
             </span>
           </span>
           <span style={{ color: '#cbd5e1' }}>|</span>
-          <span style={{ color: '#15803d', fontWeight: 700 }}>
-            ✓ {isDistributor ? (isEs ? 'Tier Distribuidor' : 'Distributor Tier') : (isEs ? 'Tarifa Mayorista Autorizada' : 'Authorized Wholesale Tier')} ({currency}) · RP-HPLC ≥99.0% CoA
+          <span style={{ color: canViewPrices ? '#15803d' : '#64748b', fontWeight: 700 }}>
+            {canViewPrices
+              ? `✓ ${isDistributor ? (isEs ? 'Tier Distribuidor' : 'Distributor Tier') : (isEs ? 'Tarifa Mayorista Autorizada' : 'Authorized Wholesale Tier')} (${currency}) · RP-HPLC ≥99.0% CoA`
+              : (isEs ? 'Tarifa B2B protegida · Inicia sesión para precios · RP-HPLC ≥99.0% CoA' : 'B2B Pricing Locked · Sign in to view wholesale tiers · RP-HPLC ≥99.0% CoA')}
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {onOpenAtlasAi && (
-            <button
-              type="button"
-              onClick={onOpenAtlasAi}
-              className="gcp-btn-secondary"
-              style={{ padding: '4px 10px', fontSize: '0.72rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-              title={isEs ? 'Consultar a Atlas AI sobre esta tarifa' : 'Ask Atlas AI about this schedule'}
-            >
-              <span>✦ Atlas AI</span>
-            </button>
-          )}
-          {onExportCsv && (
+          {canViewPrices && onExportCsv && (
             <button
               type="button"
               onClick={onExportCsv}
