@@ -346,34 +346,14 @@ async function fetchTargetedBrandProducts(brandSlug) {
   }
 
   // TeleTest: bounded Firestore query via productRepositoryServer (no full-collection scan)
-  // enriched with canonical English metadata so Spanish Firestore fields never leak into EN mode.
+  // enriched with canonical English metadata via enrichTeletestProduct.
   if (targetBrand === 'teletest') {
-    const { getTeletestCatalog, getTeletestProductBySlug } = await import('../../../data/teletestRegistry');
-    const { productRepositoryServer } = await import('@/repositories/productRepository.server');
+    const { getTeletestCatalog } = await import('../../../data/teletestRegistry');
+    const { productRepositoryServer, enrichTeletestProduct } = await import('@/repositories/productRepository.server');
     try {
       const dbList = await productRepositoryServer.listProductsBySupplierServer('supplier-teletest', { limitCount: 50 });
       if (dbList.length > 0) {
-        return dbList.map((data) => {
-          const reg = getTeletestProductBySlug(data.id) || getTeletestProductBySlug(data.slug) || {};
-          return {
-            ...data,
-            ...reg,
-            // Preserve live Firestore commercial & lifecycle fields
-            id: data.id,
-            slug: reg.slug || data.slug || data.id,
-            price: data.price ?? reg.price,
-            status: data.status || reg.status,
-            inStock: data.inStock ?? reg.inStock,
-            variants: Array.isArray(data.variants) && data.variants.length > 0 ? data.variants : reg.variants,
-            // Keep Spanish Firestore copy under .es for ES toggle without polluting EN default
-            es: {
-              ...(reg.es || {}),
-              ...(data.name ? { name: data.name, title: data.title || data.name } : {}),
-              ...(data.shortDescription ? { shortDescription: data.shortDescription } : {}),
-              ...(data.description ? { description: data.description } : {}),
-            },
-          };
-        });
+        return dbList.map((data) => enrichTeletestProduct(data, data.id));
       }
     } catch (e) {
       console.warn('[fetchTargetedBrandProducts] TeleTest Firestore error, falling back to registry:', e.message);

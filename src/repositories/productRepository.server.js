@@ -60,6 +60,33 @@ function matchVariantSupplier(v, targetFilter) {
   );
 }
 
+/**
+ * Pure helper to merge a live Firestore TeleTest document with canonical English
+ * clinical specs from `teletestRegistry.js` while keeping live commercial fields
+ * (`price`, `status`, `inStock`, `variants`) and stashing Firestore Spanish copy under `.es`.
+ */
+export function enrichTeletestProduct(dbDoc, fallbackSlug = '') {
+  if (!dbDoc) return null;
+  const reg = getTeletestProductBySlug(dbDoc.id) || getTeletestProductBySlug(dbDoc.slug) || getTeletestProductBySlug(fallbackSlug);
+  if (!reg) return dbDoc;
+  return {
+    ...dbDoc,
+    ...reg,
+    id: dbDoc.id || reg.id,
+    slug: dbDoc.slug || fallbackSlug || reg.slug || dbDoc.id,
+    price: dbDoc.price ?? reg.price,
+    status: dbDoc.status || reg.status,
+    inStock: dbDoc.inStock ?? reg.inStock,
+    variants: Array.isArray(dbDoc.variants) && dbDoc.variants.length > 0 ? dbDoc.variants : reg.variants,
+    es: {
+      ...(reg.es || {}),
+      ...(dbDoc.name ? { name: dbDoc.name, title: dbDoc.title || dbDoc.name } : {}),
+      ...(dbDoc.shortDescription ? { shortDescription: dbDoc.shortDescription } : {}),
+      ...(dbDoc.description ? { description: dbDoc.description } : {}),
+    },
+  };
+}
+
 function resolveStaticRegistryFallback(target) {
   const pelletProduct = getPharmapolisPelletBySlug(target);
   if (pelletProduct) {
@@ -260,6 +287,15 @@ export const productRepositoryServer = {
 
     let raw = { id: doc.id, ...doc.data() };
     raw.slug = raw.slug || doc.id || slug;
+
+    // Enrich TeleTest products from canonical English registry (fixes SSR <title>/OG metadata too)
+    if (
+      String(raw.id || '').startsWith('teletest-') ||
+      String(target || '').startsWith('teletest-') ||
+      raw.supplierId === 'supplier-teletest'
+    ) {
+      raw = enrichTeletestProduct(raw, target);
+    }
 
     if (raw.status === 'hidden' || raw.status === 'archived') {
       const fallbackTarget = raw.redirectSlug || raw.canonicalKey;

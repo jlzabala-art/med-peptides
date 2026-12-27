@@ -167,39 +167,14 @@ export default function TeletestDiagnosticDetail({
               <span>ISO 17025 Accredited</span>
             </span>
           </div>
-
-          <div className="tlt-lang-toggle">
-            <button
-              type="button"
-              className={`tlt-lang-btn ${lang === 'en' ? 'active' : ''}`}
-              onClick={() => setLang('en')}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              className={`tlt-lang-btn ${lang === 'es' ? 'active' : ''}`}
-              onClick={() => setLang('es')}
-            >
-              ES
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* ── Standard Site Navigation Header ── */}
+      {/* ── Standard Site Navigation Header (hosts single EN/ES toggle + breadcrumb) ── */}
       <PublicUnifiedHeader currentBrand="teletest" />
 
       {/* ── Main Layout Container ── */}
       <main className="tlt-container">
-        {/* Breadcrumb Navigation */}
-        <nav className="tlt-breadcrumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <ChevronRight size={14} />
-          <Link href="/collection/teletest">TeleTest Analytika®</Link>
-          <ChevronRight size={14} />
-          <span className="active">{testData.name}</span>
-        </nav>
 
         {/* ── Hero Presentation Card ── */}
         <section className="tlt-hero-card">
@@ -252,7 +227,7 @@ export default function TeletestDiagnosticDetail({
                   <span>Generalitat E08750211</span>
                 </span>
                 <StatusBadge status="active" />
-                <CopyableId value={testCode} />
+                <CopyableId value={testCode} displayValue={testCode} />
               </div>
 
               <h1 className="tlt-product-title">{testData.name}</h1>
@@ -342,6 +317,14 @@ export default function TeletestDiagnosticDetail({
                     <span>{isEs ? "Ver Informe Muestra" : "Sample Report (PDF)"}</span>
                   </button>
                 )}
+
+                <Link
+                  href="/collection/teletest"
+                  className="tlt-btn-secondary"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <span>{isEs ? "← Todos los paneles TeleTest" : "← All TeleTest Panels"}</span>
+                </Link>
 
                 <button
                   type="button"
