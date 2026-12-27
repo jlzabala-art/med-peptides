@@ -32,3 +32,16 @@ test('all TeleTest catalog entries have existing sampleReportUrl PDFs and Englis
     assert.equal(spanishTokens.test(svgText), false, `Spanish text detected in ${item.image}`);
   }
 });
+
+test('all diagnostic collection OG images exist as lightweight JPGs (< 300 KB)', () => {
+  for (const rel of [
+    'public/images/products/teletest/og-teletest.jpg',
+    'public/images/products/eterna/og-eterna.jpg',
+    'public/images/products/bloodo/og-bloodo.jpg',
+  ]) {
+    const abs = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(abs), `Missing OG image: ${rel}`);
+    const stat = fs.statSync(abs);
+    assert.ok(stat.size > 5_000 && stat.size < 300_000, `Unexpected size for ${rel}: ${stat.size} bytes`);
+  }
+});

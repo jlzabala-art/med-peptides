@@ -43,7 +43,7 @@ const BRAND_METADATA = {
     titleEs: 'Bloodo™ Diagnóstico Capilar en Sangre | Kits CE-IVDR | Colección Atlas',
     description: 'Discover Bloodo™ precision Dried Blood Spot (DBS) tests: NAD+ Intracellular, Testosterone+, HbA1c 90-Day, Diurnal Cortisol CAR, Omega-3/6 Ratio & Vitamin D3. ISO 15189 accredited lab analysis.',
     descriptionEs: 'Descubre los tests capilares DBS de precisión Bloodo™: NAD+ Intracelular, Testosterona+, HbA1c 90 Días, Cortisol Diurno CAR, Ratio Omega-3/6 y Vitamina D3. Análisis acreditado ISO 15189.',
-    image: `${BASE_URL}/images/products/bloodo/nad.jpg`,
+    image: `${BASE_URL}/images/products/bloodo/og-bloodo.jpg`,
     section: 'Capillary Blood Diagnostics & CE-IVDR Kits',
     sectionEs: 'Diagnóstico Capilar en Sangre y Kits CE-IVDR',
     keywords: ['Bloodo', 'NAD+ Test', 'DBS Test', 'Capillary Blood Test', 'Cortisol Test', 'Testosterone Test', 'HbA1c', 'Omega Ratio']
@@ -57,16 +57,22 @@ const BRAND_METADATA = {
   },
   eterna: {
     title: 'ETERNA® Multi-Omics Diagnostics & Organ Proteomics | Atlas Collection',
+    titleEs: 'ETERNA® Diagnóstico Multi-Ómico y Proteómica de Órganos | Colección Atlas',
     description: 'Clinical multi-omics integrating high-throughput genomics (+700,000 SNPs), organ-specific biological age proteomics, and longitudinal telemetry for precision longevity medicine.',
-    image: `${BASE_URL}/images/products/eterna/eterna-kit-box.png`,
+    descriptionEs: 'Multi-ómica clínica que integra genómica de alta resolución (+700.000 SNPs), proteómica de edad biológica por órgano y seguimiento longitudinal para medicina de longevidad.',
+    image: `${BASE_URL}/images/products/eterna/og-eterna.jpg`,
     section: 'Multi-Omics Genomics & Organ Proteomics',
+    sectionEs: 'Genómica Multi-Ómica y Proteómica de Órganos',
     keywords: ['ETERNA DX', 'Organ Proteomics', 'Epigenetic Age Test', 'Eurofins Longevity', 'Multi-Omics']
   },
   teletest: {
     title: 'TeleTest Analytika® Clinical Genomics & Laboratory Diagnostics | Atlas Collection',
+    titleEs: 'TeleTest Analytika® Genómica Clínica y Diagnóstico de Laboratorio | Colección Atlas',
     description: 'Explore TeleTest Analytika® accredited clinical diagnostics: High-resolution HLA Immunogenetics & Celiac Predisposition, plus ICP-MS/MS Hair Tissue Mineral & Heavy Metal Toxicology (HTMA). Generalitat de Catalunya E08750211 & ISO 17025 accredited.',
-    image: `${BASE_URL}/images/products/teletest/og-teletest.png`,
+    descriptionEs: 'Explora los paneles acreditados de TeleTest Analytika®: inmunogenética HLA y celiaquía, toxicología de metales pesados y mineralograma capilar (HTMA) por ICP-MS/MS. Autorizado Generalitat E08750211 e ISO 17025.',
+    image: `${BASE_URL}/images/products/teletest/og-teletest.jpg`,
     section: 'Clinical Laboratory Diagnostics & Pharmacogenomics',
+    sectionEs: 'Diagnóstico Clínico de Laboratorio y Farmacogenómica',
     keywords: ['TeleTest Analytika', 'Hair Tissue Mineral Analysis', 'HTMA', 'Heavy Metal Toxicology', 'HLA Autoimmunity', 'Celiac Disease Genetics', 'Omega-3 Index', 'ISO 17025 European Reference Laboratory']
   },
   peptides: {

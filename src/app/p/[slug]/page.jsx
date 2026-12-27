@@ -115,7 +115,7 @@ export async function generateMetadata({ params, searchParams }) {
       ? 'ETERNA® Test de ADN y Longevidad Epigenética | ETERNA DX'
       : 'ETERNA® DNA & Epigenetic Longevity Test | ETERNA DX · Fagron Genomics')
     : (resolvedSocial.title || `${name}${formatSuffix}${doseSuffix} — ${typeSuffix}`);
-  const pageDesc = viewMode === 'patient'
+  const rawPageDesc = viewMode === 'patient'
     ? (isEs
       ? `Guía clara para el paciente sobre ${name}: qué es, pasos de reconstitución, conservación y preguntas frecuentes.`
       : `Clear patient guide for ${name}: overview, step-by-step reconstitution instructions, storage, and safety FAQ.`)
@@ -130,20 +130,25 @@ export async function generateMetadata({ params, searchParams }) {
     : isTeletest
     ? (isEs
       ? (product.es?.shortDescription || 'Diagnóstico clínico acreditado TeleTest Analytika® (ISO 17025): inmunogenética HLA, toxicología de metales pesados y ácidos grasos.')
-      : (product.shortDescription || product.description || 'TeleTest Analytika® accredited clinical diagnostics: High-resolution HLA immunogenetics, heavy metal toxicology, and cellular fatty acid profiling. Generalitat de Catalunya E08750211 & ISO 17025 accredited.'))
+      : (product.shortDescription || product.description || 'TeleTest Analytika® ISO 17025 clinical diagnostic panel from Barcelona, EU. Certified physician report with FNMT digital signature.'))
     : isEterna
     ? (isEs
       ? 'Prueba genética y epigenética de alta resolución a partir de saliva (+700.000 SNPs). Mide edad biológica, 5 pilares de salud y sincronización con wearables (Apple, Garmin, Oura).'
       : 'High-resolution genetic & epigenetic longevity test from saliva (+700,000 SNPs). Measures biological age, 5 health pillars, and wearable sync (Apple, Garmin, Oura).')
     : resolvedSocial.description;
+  const pageDesc = (() => {
+    const s = String(rawPageDesc || '').replace(/\s+/g, ' ').trim();
+    if (s.length <= 165) return s;
+    return `${s.slice(0, 162).replace(/\s+\S*$/, '')}…`;
+  })();
   const rawExplicitImage = product.image || product.image_url || product.imageUrl || product.photo_url || null;
   const explicitProductImage = rawExplicitImage && !String(rawExplicitImage).toLowerCase().includes('.svg')
     ? (rawExplicitImage.startsWith('http') ? rawExplicitImage : `${BASE_URL}${rawExplicitImage.startsWith('/') ? '' : '/'}${rawExplicitImage}`)
     : null;
   const rawResolvedImage = isTeletest
-    ? (explicitProductImage || `${BASE_URL}/api/og?topic=genomics&lang=${lang}`)
+    ? (explicitProductImage || `${BASE_URL}/images/products/teletest/og-teletest.jpg`)
     : isEterna
-    ? `${BASE_URL}/images/products/eterna/eterna-kit-box.png`
+    ? `${BASE_URL}/images/products/eterna/og-eterna.jpg`
     : ((isCosmetic && explicitProductImage)
       ? explicitProductImage
       : resolveSocialImage(product, formatParam, lang));
