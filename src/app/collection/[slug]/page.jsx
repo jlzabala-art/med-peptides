@@ -65,7 +65,7 @@ const BRAND_METADATA = {
   teletest: {
     title: 'TeleTest Analytika® Clinical Genomics & Laboratory Diagnostics | Atlas Collection',
     description: 'Explore TeleTest Analytika® accredited clinical diagnostics: High-resolution HLA Immunogenetics & Celiac Predisposition, plus ICP-MS/MS Hair Tissue Mineral & Heavy Metal Toxicology (HTMA). Generalitat de Catalunya E08750211 & ISO 17025 accredited.',
-    image: `${BASE_URL}/images/products/teletest/hla-autoinmunidad.svg`,
+    image: `${BASE_URL}/images/products/teletest/og-teletest.png`,
     section: 'Clinical Laboratory Diagnostics & Pharmacogenomics',
     keywords: ['TeleTest Analytika', 'Hair Tissue Mineral Analysis', 'HTMA', 'Heavy Metal Toxicology', 'HLA Autoimmunity', 'Celiac Disease Genetics', 'Omega-3 Index', 'ISO 17025 European Reference Laboratory']
   },

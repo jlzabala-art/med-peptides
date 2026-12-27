@@ -2,7 +2,8 @@
 
 import React, { useMemo } from 'react';
 import SidebarBlogLink from '@/components/blog/SidebarBlogLink';
-import { Lock, Mail } from '@/lib/icons';
+import { Lock, Mail, FileText } from '@/lib/icons';
+import { getTeletestCatalog } from '@/data/teletestRegistry';
 import GcpFilterRail from '@/components/ui/GcpFilterRail';
 
 export default function GenericCollectionSidebar({
@@ -132,9 +133,46 @@ export default function GenericCollectionSidebar({
           </div>
         )}
       </GcpFilterRail>
-      <div className="gcp-sb-card" style={{ padding: '0.25rem 0.75rem 0.75rem', marginTop: '0.75rem' }}>
-        <SidebarBlogLink />
-      </div>
+      {brandSlug === 'teletest' ? (
+        <div className="gcp-sb-card" style={{ padding: '0.75rem', marginTop: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '0.5rem', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#475569' }}>
+            <FileText size={13} color="#0284c7" />
+            <span>Sample Lab Reports (PDF)</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            {getTeletestCatalog().map((panel) => (
+              <a
+                key={panel.id}
+                href={panel.sampleReportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  fontSize: '0.74rem',
+                  color: '#0f172a',
+                  textDecoration: 'none',
+                  padding: '5px 7px',
+                  borderRadius: '6px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '6px',
+                }}
+              >
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {panel.name.replace(/^TeleTest™\s*/i, '')}
+                </span>
+                <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0284c7', flexShrink: 0 }}>PDF ↗</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="gcp-sb-card" style={{ padding: '0.25rem 0.75rem 0.75rem', marginTop: '0.75rem' }}>
+          <SidebarBlogLink />
+        </div>
+      )}
     </aside>
   );
 }

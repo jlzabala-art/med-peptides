@@ -2015,6 +2015,32 @@ export default function BrandCollectionPage({
                               onUnlockRequest={() => setIsUnlockModalOpen(true)}
                             />
 
+                            {brandSlug === 'teletest' && product.sampleReportUrl && (
+                              <a
+                                href={product.sampleReportUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  padding: '5px 9px',
+                                  height: '28px',
+                                  borderRadius: '6px',
+                                  border: '1px solid #cbd5e1',
+                                  background: '#ffffff',
+                                  color: '#0f172a',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                }}
+                                title={isEs ? 'Abrir informe PDF de ejemplo' : 'Open sample laboratory report PDF'}
+                              >
+                                <FileText size={12} color="#0284c7" />
+                                <span>{isEs ? 'PDF Muestra' : 'Sample PDF'}</span>
+                              </a>
+                            )}
+
                             <button
                               type="button"
                               onClick={(e) => handleToggleSpecs(product, e)}
