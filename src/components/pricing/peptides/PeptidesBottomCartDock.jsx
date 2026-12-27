@@ -11,6 +11,7 @@ export default function PeptidesBottomCartDock({
   totalCartCount = 0,
   totalCartValueUsd = 0,
   formatPrice = val => `$${val}`,
+  canViewPrices = false,
   currencySymbol = '$',
   shippingCostCurrentCurrency = 0,
   activeShippingCorridor,
@@ -99,12 +100,12 @@ export default function PeptidesBottomCartDock({
                 fontSize: '1.05rem',
                 fontWeight: 800,
                 color: '#202124',
-                fontFamily: 'monospace',
+                fontFamily: canViewPrices ? 'monospace' : 'inherit',
                 lineHeight: 1.1,
                 whiteSpace: 'nowrap'
               }}
             >
-              {formatPrice(totalCartValueUsd)}
+              {canViewPrices ? formatPrice(totalCartValueUsd) : (isEs ? 'Por cotizar' : 'Pending quote')}
             </div>
             {activeShippingCorridor && (
               <div className="mobile-hide" style={{ fontSize: '0.68rem', color: '#5f6368', whiteSpace: 'nowrap' }}>

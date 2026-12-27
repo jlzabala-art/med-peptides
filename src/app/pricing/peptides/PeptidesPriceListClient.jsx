@@ -712,6 +712,7 @@ export default function PeptidesPriceListClient({
             isOrderDrawerOpen={isOrderDrawerOpen}
             setIsOrderDrawerOpen={setIsOrderDrawerOpen}
             cartItems={cartItems}
+            canViewPrices={canViewPrices}
             setCartItems={setCartItems}
             updateItemQuantity={updateItemQuantity}
             hasRestoredCart={hasRestoredCart}
@@ -747,6 +748,7 @@ export default function PeptidesPriceListClient({
             totalCartCount={totalCartCount}
             totalCartValueUsd={totalCartValueUsd}
             formatPrice={formatPrice}
+            canViewPrices={canViewPrices}
             currencySymbol={currencySymbol}
             shippingCostCurrentCurrency={shippingCostCurrentCurrency}
             activeShippingCorridor={activeShippingCorridor}

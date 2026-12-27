@@ -30,6 +30,7 @@ export default function PeptidesOrderDrawer({
   hasRestoredCart = false,
   setHasRestoredCart,
   formatPrice = val => `$${val}`,
+  canViewPrices = false,
   isEs = false,
   referralCode = 'CAT-RX-7482',
   submittedOrderData = null,
@@ -409,7 +410,7 @@ export default function PeptidesOrderDrawer({
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f172a', fontSize: '0.85rem' }}>
-                                    {formatPrice(lineTotal)}
+                                    {canViewPrices ? formatPrice(lineTotal) : (isEs ? 'Por cotizar' : 'On quote')}
                                   </span>
                                   <button
                                     type="button"
@@ -527,13 +528,17 @@ export default function PeptidesOrderDrawer({
                                     }}
                                   >
                                     <span>
-                                      {extraCost <= 0
+                                      {!canViewPrices
                                         ? (isEs
-                                            ? `💡 Un Pack ×10 sale más barato que ${item.quantity1x} viales sueltos (-${savingsPct}%/vial)`
-                                            : `💡 A Pack ×10 costs less than ${item.quantity1x} single vials (-${savingsPct}%/vial)`)
-                                        : (isEs
-                                            ? `💡 Por +${formatPrice(extraCost)} llévate Pack ×10 (-${savingsPct}%/vial)`
-                                            : `💡 Upgrade to Pack ×10 for +${formatPrice(extraCost)} (-${savingsPct}%/vial)`)}
+                                            ? '💡 Disponible en Pack ×10 (inicia sesión para tarifa)'
+                                            : '💡 Pack ×10 tier available (sign in for pricing)')
+                                        : extraCost <= 0
+                                          ? (isEs
+                                              ? `💡 Un Pack ×10 sale más barato que ${item.quantity1x} viales sueltos (-${savingsPct}%/vial)`
+                                              : `💡 A Pack ×10 costs less than ${item.quantity1x} single vials (-${savingsPct}%/vial)`)
+                                          : (isEs
+                                              ? `💡 Por +${formatPrice(extraCost)} llévate Pack ×10 (-${savingsPct}%/vial)`
+                                              : `💡 Upgrade to Pack ×10 for +${formatPrice(extraCost)} (-${savingsPct}%/vial)`)}
                                     </span>
                                     <button
                                       type="button"
@@ -588,7 +593,7 @@ export default function PeptidesOrderDrawer({
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.80rem', color: '#475569' }}>
                             <span>{isEs ? `Subtotal Formulaciones (${totalCartCount} viales):` : `Subtotal Formulations (${totalCartCount} vials):`}</span>
                             <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>
-                              {formatPrice(totalCartValueUsd)}
+                              {canViewPrices ? formatPrice(totalCartValueUsd) : (isEs ? 'Inicia sesión para tarifa' : 'Sign in for pricing')}
                             </span>
                           </div>
                           {activeShippingCorridor && (
@@ -651,7 +656,7 @@ export default function PeptidesOrderDrawer({
                               {isEs ? 'Total Estimado:' : 'Estimated Total:'}
                             </span>
                             <span style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: '1.10rem', color: '#0284c7' }}>
-                              {formatPrice(grandTotalCartValueUsd)}
+                              {canViewPrices ? formatPrice(grandTotalCartValueUsd) : (isEs ? 'Pendiente de cotización' : 'Pending quote')}
                             </span>
                           </div>
                         </div>
@@ -1174,14 +1179,20 @@ export default function PeptidesOrderDrawer({
                   </td>
                   <td style={{ padding: '8px 10px' }}>
                     {item.quantity1x > 0 && <div>{item.quantity1x}x {isEs ? 'Vial Individual' : 'Single Vial'}</div>}
-                    {item.quantity10x > 0 && <div style={{ color: '#047857', fontWeight: 600 }}>{item.quantity10x}x Pack ×10 (-{discPct}% Vol.)</div>}
+                    {item.quantity10x > 0 && <div style={{ color: '#047857', fontWeight: 600 }}>{item.quantity10x}x Pack ×10{canViewPrices ? ` (-${discPct}% Vol.)` : ''}</div>}
                   </td>
                   <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'monospace' }}>
-                    {item.quantity1x > 0 && <div>{formatPrice(p.unitPrice)}</div>}
-                    {item.quantity10x > 0 && <div style={{ color: '#047857' }}>{formatPrice(pack10Cost)}</div>}
+                    {canViewPrices ? (
+                      <>
+                        {item.quantity1x > 0 && <div>{formatPrice(p.unitPrice)}</div>}
+                        {item.quantity10x > 0 && <div style={{ color: '#047857' }}>{formatPrice(pack10Cost)}</div>}
+                      </>
+                    ) : (
+                      <span>{isEs ? 'Por cotizar' : 'On quote'}</span>
+                    )}
                   </td>
                   <td style={{ padding: '8px 10px', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>
-                    {formatPrice(lineTotal)}
+                    {canViewPrices ? formatPrice(lineTotal) : (isEs ? 'Por cotizar' : 'On quote')}
                   </td>
                 </tr>
               );
@@ -1193,7 +1204,7 @@ export default function PeptidesOrderDrawer({
                 SUBTOTAL FORMULATIONS:
               </td>
               <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 700, fontSize: '9.5pt', color: '#0f172a', fontFamily: 'monospace' }}>
-                {formatPrice(totalCartValueUsd)}
+                {canViewPrices ? formatPrice(totalCartValueUsd) : (isEs ? 'Por cotizar' : 'On quote')}
               </td>
             </tr>
             {activeShippingCorridor && (
@@ -1211,7 +1222,7 @@ export default function PeptidesOrderDrawer({
                 ESTIMATED PROFORMA TOTAL:
               </td>
               <td style={{ padding: '10px', textAlign: 'right', fontWeight: 900, fontSize: '11pt', color: '#0284c7', fontFamily: 'monospace' }}>
-                {formatPrice(grandTotalCartValueUsd)}
+                {canViewPrices ? formatPrice(grandTotalCartValueUsd) : (isEs ? 'Por cotizar' : 'Pending quote')}
               </td>
             </tr>
           </tfoot>
