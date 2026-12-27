@@ -345,27 +345,40 @@ async function fetchTargetedBrandProducts(brandSlug) {
     return Object.values(CLINICAL_SUPPLEMENTS).filter(p => p.id?.startsWith('ultraperson-') || p.slug?.startsWith('ultraperson-'));
   }
 
-  // TeleTest fallback: if Firestore is empty or unreachable, return official clinical registry items
+  // TeleTest: bounded Firestore query via productRepositoryServer (no full-collection scan)
+  // enriched with canonical English metadata so Spanish Firestore fields never leak into EN mode.
   if (targetBrand === 'teletest') {
+    const { getTeletestCatalog, getTeletestProductBySlug } = await import('../../../data/teletestRegistry');
+    const { productRepositoryServer } = await import('@/repositories/productRepository.server');
     try {
-      if (adminDb) {
-        const snap = await adminDb.collection('products').get();
-        const list = [];
-        snap.forEach(d => {
-          const data = d.data();
-          if (data.status === 'archived' || data.status === 'hidden' || data.isActive === false) return;
-          const str = (d.id + ' ' + (data.name || '') + ' ' + (data.title || '') + ' ' + (data.supplier || '') + ' ' + (data.brand || '') + ' ' + (data.category || '') + ' ' + JSON.stringify(data.keywords || [])).toLowerCase();
-          if (str.includes('teletest') || d.id.startsWith('teletest-') || data.supplierId === 'supplier-teletest') {
-            list.push({ id: d.id, ...data });
-          }
+      const dbList = await productRepositoryServer.listProductsBySupplierServer('supplier-teletest', { limitCount: 50 });
+      if (dbList.length > 0) {
+        return dbList.map((data) => {
+          const reg = getTeletestProductBySlug(data.id) || getTeletestProductBySlug(data.slug) || {};
+          return {
+            ...data,
+            ...reg,
+            // Preserve live Firestore commercial & lifecycle fields
+            id: data.id,
+            slug: reg.slug || data.slug || data.id,
+            price: data.price ?? reg.price,
+            status: data.status || reg.status,
+            inStock: data.inStock ?? reg.inStock,
+            variants: Array.isArray(data.variants) && data.variants.length > 0 ? data.variants : reg.variants,
+            // Keep Spanish Firestore copy under .es for ES toggle without polluting EN default
+            es: {
+              ...(reg.es || {}),
+              ...(data.name ? { name: data.name, title: data.title || data.name } : {}),
+              ...(data.shortDescription ? { shortDescription: data.shortDescription } : {}),
+              ...(data.description ? { description: data.description } : {}),
+            },
+          };
         });
-        if (list.length > 0) return list;
       }
     } catch (e) {
       console.warn('[fetchTargetedBrandProducts] TeleTest Firestore error, falling back to registry:', e.message);
     }
 
-    const { getTeletestCatalog } = await import('../../../data/teletestRegistry');
     return getTeletestCatalog();
   }
 

@@ -245,13 +245,19 @@ export function resolveProductClinicalPosology(product, brandSlug = 'peptides', 
     };
   }
 
-  // 4. Diagnostic tests
+  // 4. Diagnostic tests (respect actual sampleMatrix & turnaround when provided)
   if (id.includes('bloodo') || id.includes('teletest') || id.includes('eterna') || id.includes('kit')) {
+    const sampleSpec = product.sampleMatrix || product.sampleType || '';
+    const turnaroundSpec = product.turnaround || '';
     return {
       dosageBadge: '1 Patient Kit',
-      posologyText: isEs ? 'Pauta: Muestra única de saliva / sangre capilar' : 'Posology: Single saliva / capillary blood sample',
-      routeText: 'Diagnostic Testing Kit',
-      durationText: isEs ? 'Informe en 3–4 semanas (CE-IVD)' : 'Results in 3–4 weeks (CE-IVD)'
+      posologyText: sampleSpec
+        ? (isEs ? `Muestra: ${sampleSpec}` : `Sample: ${sampleSpec}`)
+        : (isEs ? 'Pauta: Muestra única de saliva / sangre capilar' : 'Posology: Single saliva / capillary blood sample'),
+      routeText: product.methodology ? 'ISO 17025 Clinical Assay' : 'Diagnostic Testing Kit',
+      durationText: turnaroundSpec
+        ? (isEs ? `Resultados: ${turnaroundSpec}` : `Turnaround: ${turnaroundSpec}`)
+        : (isEs ? 'Informe en 3–4 semanas (CE-IVD)' : 'Results in 3–4 weeks (CE-IVD)')
     };
   }
 

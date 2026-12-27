@@ -81,7 +81,17 @@ export default function CollectionTemplate({
   };
 
   const s = (slug || '').toLowerCase();
-  const resolvedCategoryName = SLUG_TO_CATEGORY[slug] || (s === 'supplements' ? 'Clinical Supplements & Longevity Formulations' : `${slug} Reference Catalog`);
+  const isTeletest = s === 'teletest';
+  const resolvedCategoryName =
+    SLUG_TO_CATEGORY[slug] ||
+    (s === 'supplements'
+      ? 'Clinical Supplements & Longevity Formulations'
+      : isTeletest
+        ? 'TeleTest Analytika® Clinical Panels'
+        : `${slug} Reference Catalog`);
+  const summaryTitleText = /reference catalog$/i.test(resolvedCategoryName)
+    ? resolvedCategoryName
+    : `${resolvedCategoryName} Reference Catalog`;
 
   useRegisterAtlasContext(
     (s === 'peptides' || s === 'protocols' || s === 'protocol')
@@ -103,18 +113,29 @@ export default function CollectionTemplate({
                   onClick: () => { if (typeof window !== 'undefined') window.location.href = '/contact'; },
                 },
               }
-            : {
-                summaryTitle: `${resolvedCategoryName} Reference Catalog`,
-                summarySubtitle: 'Verified Clinical Monograph Standards • HPLC ≥99.0%',
-                badge: 'Peptide Portfolio',
-                atlasAiLabel: 'Ask Atlas AI',
-                primaryAction: {
-                  label: 'Inquire Catalog',
-                  onClick: () => { if (typeof window !== 'undefined') window.location.href = '/contact'; },
+            : isTeletest
+              ? {
+                  summaryTitle: 'TeleTest Analytika® Clinical Panels',
+                  summarySubtitle: 'HLA Immunogenetics · Celiac Risk · ICP-MS/MS Toxicology',
+                  badge: 'ISO 17025 Lab',
+                  atlasAiLabel: 'Ask Atlas AI',
+                  primaryAction: {
+                    label: 'Inquire Catalog',
+                    onClick: () => { if (typeof window !== 'undefined') window.location.href = '/contact'; },
+                  },
+                }
+              : {
+                  summaryTitle: summaryTitleText,
+                  summarySubtitle: 'Verified Clinical Monograph Standards • HPLC ≥99.0%',
+                  badge: 'Peptide Portfolio',
+                  atlasAiLabel: 'Ask Atlas AI',
+                  primaryAction: {
+                    label: 'Inquire Catalog',
+                    onClick: () => { if (typeof window !== 'undefined') window.location.href = '/contact'; },
+                  },
                 },
-              },
         },
-    [s, slug, resolvedCategoryName]
+    [s, slug, resolvedCategoryName, isTeletest, summaryTitleText]
   );
 
   // /collection/peptides → Google Cloud UX BrandCollectionPage (Clinical Peptides Collection)

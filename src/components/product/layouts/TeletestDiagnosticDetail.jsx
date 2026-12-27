@@ -34,6 +34,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import CopyableId from '@/components/ui/CopyableId';
 import { getTeletestProductBySlug } from '@/data/teletestRegistry';
 import { useHidePricing } from '@/context/PricingVisibilityContext';
+import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 import './TeletestDiagnosticDetail.css';
 
 export default function TeletestDiagnosticDetail({
@@ -41,8 +42,7 @@ export default function TeletestDiagnosticDetail({
   slug = 'teletest-mineralograma-cabello-htma',
   baseUrl = 'https://www.atlashealth-services.com'
 }) {
-  // English by default as strictly requested
-  const [lang, setLang] = useState('en');
+  const { lang, setLang } = useSyncedLanguage();
   const [activeTab, setActiveTab] = useState('overview');
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
   const [isShareDrawerOpen, setIsShareDrawerOpen] = useState(false);
@@ -58,12 +58,19 @@ export default function TeletestDiagnosticDetail({
   }, [slug, product]);
 
   const testData = useMemo(() => {
+    const esOverrides = isEs ? (product?.es || registryData?.es || {}) : {};
     return {
       ...registryData,
       ...product,
-      // Priority to official registry fields to prevent contaminated DB overrides
-      name: registryData.name || product.name || 'TeleTest™ Clinical Diagnostic Panel',
-      canonicalName: registryData.canonicalName || product.canonicalName || registryData.name || product.name,
+      // Single-language clinical fields: English SSOT by default, Spanish only when lang === 'es'
+      name: (isEs && esOverrides.name) || registryData.name || product.name || 'TeleTest™ Clinical Diagnostic Panel',
+      canonicalName: (isEs && esOverrides.name) || registryData.canonicalName || product.canonicalName || registryData.name || product.name,
+      shortDescription: (isEs && esOverrides.shortDescription) || registryData.shortDescription || product.shortDescription || '',
+      description: (isEs && esOverrides.description) || registryData.description || product.description || '',
+      // Live Firestore commercial & lifecycle fields always win
+      price: product.price ?? registryData.price ?? null,
+      status: product.status || registryData.status || 'active',
+      variants: Array.isArray(product.variants) && product.variants.length > 0 ? product.variants : (registryData.variants || []),
       sampleMatrix: registryData.sampleMatrix || product.sampleMatrix || 'Clinical Specimen Collection',
       methodology: registryData.methodology || product.methodology || 'High-Resolution Clinical Laboratory Assay',
       accreditation: registryData.accreditation || 'Generalitat de Catalunya E08750211 · ISO 17025 Accredited',
@@ -94,9 +101,11 @@ export default function TeletestDiagnosticDetail({
         { step: 4, title: 'Prepaid Return', desc: 'Dispatch to the Barcelona Central Laboratory using the included prepaid courier mailer.' }
       ]
     };
-  }, [registryData, product]);
+  }, [registryData, product, isEs]);
 
-  const cleanPrice = testData.price ? `€${Number(testData.price).toFixed(2)}` : '€145.00';
+  const cleanPrice = testData.price != null && Number.isFinite(Number(testData.price))
+    ? `€${Number(testData.price).toFixed(2)}`
+    : (isEs ? 'Precio bajo consulta' : 'Price on request');
   const testCode = testData.id || slug;
 
   return (
