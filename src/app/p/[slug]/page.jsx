@@ -13,8 +13,7 @@ import PublicDatasheetView from '../../../components/product/PublicDatasheetView
 import AestheticInjectableDetail from '../../../components/product/layouts/AestheticInjectableDetail';
 import CosmeticsDetail from '../../../components/product/layouts/CosmeticsDetail';
 import EternaGenomicsDetail from '../../../components/product/layouts/EternaGenomicsDetail';
-import EternaUnifiedProductDetail from '../../../components/product/layouts/EternaUnifiedProductDetail';
-import { resolveEternaProduct } from '../../../data/eternaRegistry';
+import { resolveEternaHubTarget } from '../../../data/eternaRegistry';
 import TeletestDiagnosticDetail from '../../../components/product/layouts/TeletestDiagnosticDetail';
 import NormaPharmaceuticalDetail from '../../../components/product/layouts/NormaPharmaceuticalDetail';
 import HormonePelletDetail from '../../../components/product/layouts/HormonePelletDetail';
@@ -422,7 +421,10 @@ async function PublicProductRouteInner({ params, searchParams }) {
     );
   }
   if (isEterna) {
-    const unifiedEntry = resolveEternaProduct(slug);
+    const hubTarget = resolveEternaHubTarget(slug);
+    if (hubTarget) {
+      redirect(hubTarget.href);
+    }
     return (
       <>
         {jsonLd && (
@@ -437,11 +439,7 @@ async function PublicProductRouteInner({ params, searchParams }) {
             dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
           />
         )}
-        {unifiedEntry ? (
-          <EternaUnifiedProductDetail product={safeProduct} slug={slug} />
-        ) : (
-          <EternaGenomicsDetail product={safeProduct} slug={slug} baseUrl={BASE_URL} />
-        )}
+        <EternaGenomicsDetail product={safeProduct} slug={slug} baseUrl={BASE_URL} />
       </>
     );
   }

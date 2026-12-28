@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import {
   ETERNA_CATALOG,
   ETERNA_AGESCAN_BIOMARKERS,
+  ETERNA_HUB_MODULES,
   ETERNA_LEGAL_ENTITY,
   resolveEternaProduct,
+  resolveEternaHubTarget,
   listEternaCategories,
 } from '../src/data/eternaRegistry.js';
 
@@ -54,4 +56,17 @@ test('No CAP/CLIA references or hardcoded client PII in Eterna registry/sidebar/
   assert.ok(!/CAP\s*[/&]\s*CLIA/i.test(brandReg), 'brandCollectionRegistry must not claim CAP/CLIA for Eterna');
   assert.ok(!/CAP\s*[/&]\s*CLIA/i.test(sidebar), 'EternaCollectionSidebar must not claim CAP/CLIA');
   assert.ok(!/mylondonskinclinic\.com|ydl-me\.com|drozonedubai\.com|trnscnd\.health/i.test(cohort), 'EternaProAgeProGenSection must not bundle hardcoded client emails');
+});
+
+test('resolveEternaHubTarget maps all 10 slugs to unified /eterna hub URLs', () => {
+  assert.equal(ETERNA_HUB_MODULES.length, 7);
+  assert.equal(resolveEternaHubTarget('eterna-gen-age-dna-test')?.href, '/eterna?module=dna&variant=gen-age');
+  assert.equal(resolveEternaHubTarget('eterna-whole-exome-b2b')?.href, '/eterna?module=dna&variant=exome');
+  assert.equal(resolveEternaHubTarget('eterna-agescan-blood-panel')?.href, '/eterna?module=agescan&variant=35');
+  assert.equal(resolveEternaHubTarget('eterna-agescan-advanced-panel')?.href, '/eterna?module=agescan&variant=48');
+  assert.equal(resolveEternaHubTarget('eterna-gut-microbiota-test')?.href, '/eterna?module=microbiota');
+  assert.equal(resolveEternaHubTarget('eterna-ring-eternai')?.href, '/eterna?module=rings&variant=mic');
+  assert.equal(resolveEternaHubTarget('eterna-ring-health')?.href, '/eterna?module=rings&variant=health');
+  assert.equal(resolveEternaHubTarget('eterna-eternai-360-program')?.href, '/eterna?module=360');
+  assert.equal(resolveEternaHubTarget('eterna-b2b-platform')?.href, '/eterna?module=b2b');
 });

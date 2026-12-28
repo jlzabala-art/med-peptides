@@ -372,3 +372,105 @@ export function listEternaCategories(lang = 'en') {
     { id: 'platform', label: isEs ? 'Plataforma B2B' : 'B2B Platform' },
   ];
 }
+
+/**
+ * Unified Product Hub tabs (1 single URL: `/eterna?module=...&variant=...`).
+ * Groups all 10 normalized catalog items into 7 intuitive, linked modalities.
+ */
+export const ETERNA_HUB_MODULES = Object.freeze([
+  {
+    id: 'dna',
+    group: 'tests',
+    labelEn: 'DNA (GEN age)',
+    labelEs: 'ADN (GEN age)',
+    defaultSlug: 'eterna-gen-age-dna-test',
+    variants: [
+      { id: 'gen-age', slug: 'eterna-gen-age-dna-test', labelEn: 'GEN age (~700k)', labelEs: 'GEN age (~700k)' },
+      { id: 'exome', slug: 'eterna-whole-exome-b2b', labelEn: 'Whole Exome (B2B)', labelEs: 'Exoma (B2B)' },
+    ],
+  },
+  {
+    id: 'proage',
+    group: 'tests',
+    labelEn: 'Bio Age (ProAge™)',
+    labelEs: 'Edad Biol. (ProAge™)',
+    defaultSlug: 'eterna-proage-biological-age',
+    variants: [],
+  },
+  {
+    id: 'agescan',
+    group: 'tests',
+    labelEn: 'Blood (AgeScan)',
+    labelEs: 'Sangre (AgeScan)',
+    defaultSlug: 'eterna-agescan-advanced-panel',
+    variants: [
+      { id: '35', slug: 'eterna-agescan-blood-panel', labelEn: 'Standard (35)', labelEs: 'Estándar (35)' },
+      { id: '48', slug: 'eterna-agescan-advanced-panel', labelEn: 'Advanced (48)', labelEs: 'Avanzado (48)' },
+    ],
+  },
+  {
+    id: 'microbiota',
+    group: 'tests',
+    labelEn: 'Microbiota',
+    labelEs: 'Microbiota',
+    defaultSlug: 'eterna-gut-microbiota-test',
+    variants: [],
+  },
+  {
+    id: 'rings',
+    group: 'wearables',
+    labelEn: 'Smart Rings',
+    labelEs: 'Anillos',
+    defaultSlug: 'eterna-ring-eternai',
+    variants: [
+      { id: 'mic', slug: 'eterna-ring-eternai', labelEn: 'ETERNAi (w/ Mic)', labelEs: 'ETERNAi (c/Mic)' },
+      { id: 'health', slug: 'eterna-ring-health', labelEn: 'Health (No Mic)', labelEs: 'Salud (s/Mic)' },
+    ],
+  },
+  {
+    id: '360',
+    group: 'program',
+    labelEn: 'ETERNAi 360',
+    labelEs: 'ETERNAi 360',
+    defaultSlug: 'eterna-eternai-360-program',
+    variants: [],
+  },
+  {
+    id: 'b2b',
+    group: 'b2b',
+    labelEn: 'B2B Platform',
+    labelEs: 'Plataforma B2B',
+    defaultSlug: 'eterna-b2b-platform',
+    variants: [],
+  },
+]);
+
+/**
+ * Maps any ETERNA product slug or legacy alias to its canonical unified Hub URL.
+ */
+export function resolveEternaHubTarget(slugOrAlias = '') {
+  const entry = resolveEternaProduct(slugOrAlias);
+  if (!entry) return null;
+  for (const mod of ETERNA_HUB_MODULES) {
+    if (Array.isArray(mod.variants) && mod.variants.length > 0) {
+      const v = mod.variants.find((item) => item.slug === entry.slug);
+      if (v) {
+        return {
+          module: mod.id,
+          variant: v.id,
+          slug: entry.slug,
+          href: `/eterna?module=${mod.id}&variant=${v.id}`,
+        };
+      }
+    }
+    if (mod.defaultSlug === entry.slug) {
+      return {
+        module: mod.id,
+        variant: null,
+        slug: entry.slug,
+        href: `/eterna?module=${mod.id}`,
+      };
+    }
+  }
+  return { module: 'dna', variant: 'gen-age', slug: entry.slug, href: '/eterna?module=dna' };
+}
