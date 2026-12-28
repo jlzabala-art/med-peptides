@@ -176,3 +176,22 @@ test('listPublishedClientQuotationsServer strips internalAudit unconditionally',
   assert.equal(rows[0].internalAudit, undefined);
   assert.equal(rows[0].grandTotalUSD, 157847.25);
 });
+
+test('resolveQuoteCoaUrl & getQuoteCoaCoverage match all 7 Magenta peptides by name/CAS', async () => {
+  const { resolveQuoteCoaUrl, getQuoteCoaCoverage, getCoaBadgeMeta } = await import('../src/lib/quotations/resolveQuoteCoaUrl.js');
+  const items = [
+    { apiName: 'Cartalax', casNumber: '85806-95-7' },
+    { apiName: 'Thymogen', casNumber: '122933-59-9' },
+    { apiName: 'Testagen', casNumber: '1026993-38-3' },
+    { apiName: 'Cardiogen', casNumber: '857267-11-9' },
+    { apiName: 'Thymulin', casNumber: '63958-90-7' },
+    { apiName: 'PEG-MGF', casNumber: '108174-48-7' },
+    { apiName: 'SNAP-8', casNumber: '868844-74-0' },
+  ];
+  const coverage = getQuoteCoaCoverage(items);
+  assert.equal(coverage.total, 7);
+  assert.equal(coverage.available, 7);
+  assert.equal(coverage.allReady, true);
+  assert.match(resolveQuoteCoaUrl(items[0]), /cartalax-coa\.pdf$/);
+  assert.equal(getCoaBadgeMeta({ ...items[0], purityPct: 99.4 }).label, 'CoA · 99.4% HPLC ↗');
+});

@@ -40,7 +40,7 @@ import {
   useInvalidateB2BQuotes,
 } from '@/hooks/useB2BQuotesData';
 import InternalSourcingPanel from './InternalSourcingPanel';
-import { resolveQuoteCoaUrl } from '@/lib/quotations/resolveQuoteCoaUrl';
+import { resolveQuoteCoaUrl, getQuoteCoaCoverage } from '@/lib/quotations/resolveQuoteCoaUrl';
 import QuoteLineMobileCard from './QuoteLineMobileCard';
 import { fmtUsd, MAGENTA_RECIPIENTS } from '../magentaQuotesData';
 
@@ -432,6 +432,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     const itemCount = Array.isArray(record.items) ? record.items.length : 0;
     const validUntilLabel = record.validUntil || '2027-03-24';
     const shareUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`;
+    const coaCoverage = getQuoteCoaCoverage(record.items);
     const waText = [
       'Hello Lynn and team,',
       '',
@@ -439,13 +440,14 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       '',
       `• Scope: ${itemCount} bulk peptide APIs (${record.totalQuantityGrams} g total)`,
       `• Total: *${fmtUsd(record.grandTotalUSD)} USD*`,
+      ...(coaCoverage.available > 0 ? [`• Quality Pack: ${coaCoverage.available}/${coaCoverage.total} batch CoAs available online & in PDF`] : []),
       `• Terms: ${record.commercialTerms?.incoterm || 'EXW (Ex-Works)'} · ${record.commercialTerms?.paymentTerms || '100% upon PO issuance'}`,
       `• Valid until: ${validUntilLabel}`,
       '',
       'Review specs, CAS numbers & approve online in 1 click:',
       shareUrl,
       '',
-      'Please let us know if you need COAs or would like to review.',
+      'Please let us know if you need updated lot-specific CoAs or would like to proceed.',
     ].join('\n');
     const waUrl = cleanPhone
       ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`

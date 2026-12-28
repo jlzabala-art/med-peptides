@@ -29,3 +29,35 @@ export function resolveQuoteCoaUrl(item) {
   const hit = CANONICAL_QUOTE_COAS.find((entry) => entry.terms.some((t) => hay.includes(t)));
   return hit ? hit.url : null;
 }
+
+/**
+ * Computes CoA documentation coverage across a quotation's line items.
+ */
+export function getQuoteCoaCoverage(items = []) {
+  const list = Array.isArray(items) ? items : [];
+  const total = list.length;
+  const itemsWithCoa = list
+    .map((it) => ({ item: it, coaUrl: resolveQuoteCoaUrl(it) }))
+    .filter((entry) => Boolean(entry.coaUrl));
+  const available = itemsWithCoa.length;
+  const missing = Math.max(0, total - available);
+  const percent = total > 0 ? Math.round((available / total) * 100) : 0;
+  return { total, available, missing, percent, allReady: total > 0 && missing === 0, itemsWithCoa };
+}
+
+/**
+ * Returns display metadata for a quotation line item's CoA badge.
+ */
+export function getCoaBadgeMeta(item) {
+  const url = resolveQuoteCoaUrl(item);
+  if (!url) return null;
+  const status = String(item?.coaStatus || '').toLowerCase();
+  const purity = item?.coaPurityPct || item?.purityPct || null;
+  const lot = item?.coaBatch || item?.batchNumber || null;
+  const label = purity
+    ? `CoA · ${purity}% HPLC ↗`
+    : status === 'review_pending'
+      ? 'CoA (Ref.) ↗'
+      : 'CoA PDF ↗';
+  return { url, label, lot, purity, isReference: status === 'review_pending' };
+}

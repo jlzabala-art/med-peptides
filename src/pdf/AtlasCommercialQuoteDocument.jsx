@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolveQuoteCoaUrl } from '../lib/quotations/resolveQuoteCoaUrl.js';
+import { resolveQuoteCoaUrl, getQuoteCoaCoverage } from '../lib/quotations/resolveQuoteCoaUrl.js';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import {
   AtlasPdfDocument,
@@ -87,12 +87,15 @@ export function AtlasCommercialQuoteDocument({ record }) {
     };
   });
 
+  const coaCoverage = getQuoteCoaCoverage(items);
   const terms = [
     `Supplier: ${record?.supplierName || 'Lotusland Limited'}`,
     `Incoterm: ${record?.commercialTerms?.incoterm || 'EXW (Ex-Works)'}`,
     `Payment Terms: ${record?.commercialTerms?.paymentTerms || record?.client?.paymentTerms || '100% upon PO issuance (payment against Purchase Order)'}`,
     `Validity: ${record?.validUntil || 'Subject to stock confirmation'}`,
-    'Quality: Supplied with batch Certificate of Analysis (HPLC & MS identity).',
+    coaCoverage.available > 0
+      ? `Quality Pack: ${coaCoverage.available}/${coaCoverage.total} batch CoAs linked in line items (HPLC & MS identity).`
+      : 'Quality: Supplied with batch Certificate of Analysis (HPLC & MS identity).',
   ];
 
   return (
