@@ -1,6 +1,7 @@
 "use server";
 
 import { adminDb } from '../lib/firebaseAdmin.js';
+import { getQuotationsKpiSnapshotServer, getQuotationDetailsBundleServer } from '../repositories/quotationRepository.server.js';
 import { validateOrderWrite } from '../repositories/orderWriteGuard.js';
 import { serializeDoc, serializeFirestoreData } from '../lib/serializeFirestore.js';
 import logger from '../utils/logger.js';
@@ -33,16 +34,24 @@ export async function fetchQuotationsKPIsAction(forceRefresh = false) {
       };
     }
 
-    const quotesRef = adminDb.collection('quotations');
-    
-    // Concurrently fetch counts and recent snapshot for financial pipeline totals
-    const [totalSnap, pendingSnap, approvedSnap, convertedSnap, recentQuotesSnap] = await Promise.all([
-      quotesRef.count().get().catch(() => ({ data: () => ({ count: 0 }) })),
-      quotesRef.where('status', 'in', ['pending', 'Pending', 'sent', 'Sent', 'draft', 'Draft']).count().get().catch(() => ({ data: () => ({ count: 0 }) })),
-      quotesRef.where('status', 'in', ['approved', 'Approved', 'accepted', 'Accepted']).count().get().catch(() => ({ data: () => ({ count: 0 }) })),
-      quotesRef.where('status', 'in', ['converted', 'Converted']).count().get().catch(() => ({ data: () => ({ count: 0 }) })),
-      quotesRef.orderBy('createdAt', 'desc').limit(100).get().catch(() => ({ docs: [] }))
-    ]);
+    const snapshot = await getQuotationsKpiSnapshotServer();
+    if (!snapshot) {
+      return {
+        totalQuotes: 0,
+        pendingQuotes: 0,
+        approvedQuotes: 0,
+        convertedQuotes: 0,
+        pipelineValue: 0,
+        totalRevenueWon: 0,
+        avgMarginPercent: 40.0
+      };
+    }
+    const { totalCount, pendingCount, approvedCount, convertedCount, recentDocs } = snapshot;
+    const totalSnap = { data: () => ({ count: totalCount }) };
+    const pendingSnap = { data: () => ({ count: pendingCount }) };
+    const approvedSnap = { data: () => ({ count: approvedCount }) };
+    const convertedSnap = { data: () => ({ count: convertedCount }) };
+    const recentQuotesSnap = { docs: recentDocs };
 
     let pipelineValue = 0;
     let totalRevenueWon = 0;
@@ -102,17 +111,11 @@ export async function fetchQuotationDetailsBundleAction(quotationId) {
   if (!adminDb || !quotationId) return null;
 
   try {
-    const docSnap = await adminDb.collection('quotations').doc(quotationId).get();
-    if (!docSnap.exists) return null;
+    const bundle = await getQuotationDetailsBundleServer(quotationId);
+    if (!bundle) return null;
 
-    const quotation = serializeDoc(docSnap);
-
-    // Fetch related patient or doctor context if IDs present
-    let patient = null;
-    if (quotation.patientId) {
-      const pSnap = await adminDb.collection('patients').doc(quotation.patientId).get();
-      if (pSnap.exists) patient = serializeDoc(pSnap);
-    }
+    const quotation = serializeDoc(bundle.quoteSnap);
+    const patient = bundle.patientSnap ? serializeDoc(bundle.patientSnap) : null;
 
     return {
       quotation,

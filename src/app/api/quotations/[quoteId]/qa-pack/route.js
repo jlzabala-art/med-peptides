@@ -3,8 +3,9 @@ import { NextResponse } from 'next/server';
 import JSZip from 'jszip';
 import { renderReactPdfBuffer } from '@/pdf/index.js';
 import { AtlasCoaQaIndexDocument } from '@/pdf/AtlasCoaQaIndexDocument';
-import { SAMPLE_QUOTE_ID, SAMPLE_QUOTE_RECORD } from '@/lib/quotations/sampleQuoteRecord';
-import { getPublishedClientQuotationByIdServer } from '@/repositories/quotationRepository.server';
+import { SAMPLE_QUOTE_RECORD } from '@/lib/quotations/sampleQuoteRecord';
+import { resolveQuoteRecordServer } from '@/repositories/quotationRepository.server';
+import { listCoaRecordsServer } from '@/repositories/coaRepository.server';
 import { getMagentaRecordById } from '@/app/b2b/quotes/magenta/magentaQuotesData';
 import { ALLOWED_COA_HOSTS, getQuoteCoaCoverage } from '@/lib/quotations/resolveQuoteCoaUrl';
 
@@ -27,23 +28,10 @@ function isAllowedCoaUrl(urlStr) {
 }
 
 async function resolveQuoteRecord(quoteId) {
-  if (quoteId === SAMPLE_QUOTE_ID) return SAMPLE_QUOTE_RECORD;
-  const fsQuote = await getPublishedClientQuotationByIdServer(quoteId).catch(() => null);
-  const fallback = getMagentaRecordById(quoteId);
-  if (!fsQuote) return fallback;
-  if (fallback) {
-    return {
-      ...fallback,
-      status: fsQuote.status || fallback.status,
-      items: Array.isArray(fsQuote.items) && fsQuote.items.length > 0 ? fsQuote.items : fallback.items,
-    };
-  }
-  return {
-    recordId: fsQuote.quotationNumber || fsQuote.id || quoteId,
-    supplierName: fsQuote.supplierName || 'Lotusland Limited',
-    date: String(fsQuote.publishedAt || fsQuote.updatedAt || '').slice(0, 10),
-    items: Array.isArray(fsQuote.items) ? fsQuote.items : [],
-  };
+  return resolveQuoteRecordServer(quoteId, {
+    fallbackRecord: getMagentaRecordById(quoteId),
+    sampleRecord: SAMPLE_QUOTE_RECORD,
+  });
 }
 
 export async function GET(req, context) {
@@ -54,15 +42,37 @@ export async function GET(req, context) {
       return NextResponse.json({ error: 'Missing quoteId' }, { status: 400 });
     }
 
-    const record = await resolveQuoteRecord(quoteId);
+    const [record, coaRecords] = await Promise.all([
+      resolveQuoteRecord(quoteId),
+      listCoaRecordsServer().catch(() => []),
+    ]);
     if (!record) {
       return NextResponse.json({ error: 'Quotation not found' }, { status: 404 });
     }
+    const enrichedItems = (Array.isArray(record.items) ? record.items : []).map((it) => {
+      if (it?.coaUrl && it?.coaBatch) return it;
+      const hay = `${it?.apiName || ''} ${it?.name || ''} ${it?.casNumber || ''}`.toLowerCase();
+      const match = coaRecords.find((c) => Array.isArray(c.terms) && c.terms.some((t) => hay.includes(t)));
+      if (!match) return it;
+      return {
+        ...it,
+        coaUrl: it.coaUrl || match.url,
+        coaBatch: it.coaBatch || match.batchNumber,
+        coaMfgDate: it.coaMfgDate || match.mfgDate,
+        coaAnalysisDate: it.coaAnalysisDate || match.analysisDate,
+        coaRetestDate: it.coaRetestDate || match.retestDate,
+        coaPurityPct: it.coaPurityPct ?? match.purityPct,
+        coaSequence: it.coaSequence || match.sequence,
+        coaStatus: it.coaStatus || match.qaStatus,
+        coaQaNote: it.coaQaNote || match.qaNote,
+      };
+    });
+    const hydratedRecord = { ...record, items: enrichedItems };
 
     const url = new URL(req.url);
     const format = url.searchParams.get('format') || 'zip';
     const indexPdfBuffer = await renderReactPdfBuffer(
-      <AtlasCoaQaIndexDocument record={record} />
+      <AtlasCoaQaIndexDocument record={hydratedRecord} />
     );
 
     if (format === 'index' || format === 'pdf') {

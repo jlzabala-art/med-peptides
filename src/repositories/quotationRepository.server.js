@@ -86,6 +86,85 @@ export async function getPublishedClientQuotationByIdServer(quoteId, { db = admi
 }
 
 /**
+ * Unified server resolver for public/B2B quotation records (shared by RSC pages and QA Pack API).
+ * Combines sanitized Firestore data with optional static fallback records, never exposing `internalAudit`.
+ */
+export async function resolveQuoteRecordServer(quoteId, { fallbackRecord = null, sampleRecord = null, db = adminDb } = {}) {
+  if (!quoteId) return null;
+  if (sampleRecord && String(quoteId) === String(sampleRecord.recordId)) {
+    return sampleRecord;
+  }
+  const fsQuote = await getPublishedClientQuotationByIdServer(quoteId, { db });
+  if (!fsQuote) return fallbackRecord;
+  if (fallbackRecord) {
+    return {
+      ...fallbackRecord,
+      status: fsQuote.status || fallbackRecord.status,
+      grandTotalUSD: fsQuote.grandTotalUSD ?? fallbackRecord.grandTotalUSD,
+      items: Array.isArray(fsQuote.items) && fsQuote.items.length > 0 ? fsQuote.items : fallbackRecord.items,
+      updatedAt: fsQuote.updatedAt || fallbackRecord.updatedAt || '',
+    };
+  }
+  return {
+    recordId: fsQuote.quotationNumber || fsQuote.id || String(quoteId),
+    recordType: 'active_quote',
+    typeLabel: 'Active Quote',
+    status: fsQuote.status || 'published',
+    date: String(fsQuote.publishedAt || fsQuote.updatedAt || '').slice(0, 10),
+    updatedAt: fsQuote.updatedAt || '',
+    supplierName: fsQuote.supplierName || 'Lotusland Limited',
+    totalQuantityGrams: Number(fsQuote.totalQuantityGrams || 0),
+    grandTotalUSD: Number(fsQuote.grandTotalUSD || 0),
+    client: {
+      companyName: 'Magenta Pharma Medicine Trading LLC',
+      contactName: 'Lynn Iglesia',
+      contactEmail: 'liglesia@magenta-investments.com',
+      paymentTerms: '100% upon PO issuance (payment against Purchase Order)',
+    },
+    items: Array.isArray(fsQuote.items) ? fsQuote.items : [],
+  };
+}
+
+/**
+ * Fetches server-side quotation KPI counts and recent pipeline snapshot (bounded to 100 docs).
+ */
+export async function getQuotationsKpiSnapshotServer({ db = adminDb } = {}) {
+  if (!db) return null;
+  const quotesRef = db.collection('quotations');
+  const [totalSnap, pendingSnap, approvedSnap, convertedSnap, recentQuotesSnap] = await Promise.all([
+    quotesRef.count().get().catch(() => ({ data: () => ({ count: 0 }) })),
+    quotesRef.where('status', 'in', ['pending', 'Pending', 'sent', 'Sent', 'draft', 'Draft']).count().get().catch(() => ({ data: () => ({ count: 0 }) })),
+    quotesRef.where('status', 'in', ['approved', 'Approved', 'accepted', 'Accepted']).count().get().catch(() => ({ data: () => ({ count: 0 }) })),
+    quotesRef.where('status', 'in', ['converted', 'Converted']).count().get().catch(() => ({ data: () => ({ count: 0 }) })),
+    quotesRef.orderBy('createdAt', 'desc').limit(100).get().catch(() => ({ docs: [] })),
+  ]);
+  return {
+    totalCount: totalSnap.data().count || recentQuotesSnap.docs.length,
+    pendingCount: pendingSnap.data().count || 0,
+    approvedCount: approvedSnap.data().count || 0,
+    convertedCount: convertedSnap.data().count || 0,
+    recentDocs: recentQuotesSnap.docs,
+  };
+}
+
+/**
+ * Fetches a single quotation document + optional linked patient document for Admin detail bundles.
+ */
+export async function getQuotationDetailsBundleServer(quotationId, { db = adminDb } = {}) {
+  if (!db || !quotationId) return null;
+  const docSnap = await db.collection('quotations').doc(String(quotationId)).get();
+  if (!docSnap.exists) return null;
+  const patientId = docSnap.data()?.patientId || null;
+  const patientSnap = patientId
+    ? await db.collection('patients').doc(String(patientId)).get()
+    : null;
+  return {
+    quoteSnap: docSnap,
+    patientSnap: patientSnap && patientSnap.exists ? patientSnap : null,
+  };
+}
+
+/**
  * Gets approval record for a quotation ID.
  */
 export async function getQuoteApprovalServer(quoteId, { db = adminDb } = {}) {

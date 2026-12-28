@@ -217,6 +217,21 @@ const uiDataRepoImports = srcFiles
   .filter((rel) => /from\s+['"]@\/repositories\/uiDataRepository['"]|from\s+['"]\.\.?\/.*uiDataRepository['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 console.log(`uiDataRepository imports : ${uiDataRepoImports.length} (ratchet <= ${MAX_UI_DATA_REPO_IMPORTS})`);
 
+// 6a-2. Enforced direct collection(db,) & adminDb.collection( Ratchets outside src/repositories/
+const MAX_DIRECT_CLIENT_COLLECTIONS = 320;
+const MAX_DIRECT_ADMIN_COLLECTIONS = 737;
+let directClientCollectionCalls = 0;
+let directAdminCollectionCalls = 0;
+for (const f of srcFiles) {
+  const rel = path.relative(ROOT, f);
+  if (rel.startsWith('src/repositories/') || rel.includes('__tests__/') || /\.test\.[jt]sx?$/.test(rel)) continue;
+  const text = fs.readFileSync(f, 'utf8');
+  directClientCollectionCalls += (text.match(/collection\s*\(\s*db\s*,/g) || []).length;
+  directAdminCollectionCalls += (text.match(/adminDb\.collection\s*\(/g) || []).length;
+}
+console.log(`Direct collection(db,)   : ${directClientCollectionCalls} (ratchet <= ${MAX_DIRECT_CLIENT_COLLECTIONS})`);
+console.log(`Direct adminDb.collect.  : ${directAdminCollectionCalls} (ratchet <= ${MAX_DIRECT_ADMIN_COLLECTIONS})`);
+
 // 6b. Enforced jsPDF & react-hot-toast Migration Ratchets
 const MAX_JSPDF_IMPORTS = 0;
 const jspdfImports = srcFiles
@@ -398,6 +413,16 @@ if (firestoreUiImports.length > MAX_FIRESTORE_UI_IMPORTS) {
 
 if (uiDataRepoImports.length > MAX_UI_DATA_REPO_IMPORTS) {
   console.error(`❌ uiDataRepository ratchet exceeded (${uiDataRepoImports.length} > ${MAX_UI_DATA_REPO_IMPORTS}): use domain repositories instead.`);
+  failed = true;
+}
+
+if (directClientCollectionCalls > MAX_DIRECT_CLIENT_COLLECTIONS) {
+  console.error(`❌ Direct collection(db,) ratchet exceeded (${directClientCollectionCalls} > ${MAX_DIRECT_CLIENT_COLLECTIONS}): add methods to src/repositories/.`);
+  failed = true;
+}
+
+if (directAdminCollectionCalls > MAX_DIRECT_ADMIN_COLLECTIONS) {
+  console.error(`❌ Direct adminDb.collection( ratchet exceeded (${directAdminCollectionCalls} > ${MAX_DIRECT_ADMIN_COLLECTIONS}): add methods to src/repositories/*.server.js.`);
   failed = true;
 }
 
