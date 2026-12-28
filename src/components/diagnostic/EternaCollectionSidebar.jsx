@@ -12,41 +12,41 @@ export default function EternaCollectionSidebar({ lang = 'en', onOpenInquiry = n
   const credentials = [
     {
       icon: ShieldCheck,
-      label: 'ISO 15189:2012',
-      detail: isEs ? 'Acreditación clínica europea' : 'European clinical laboratory accreditation',
+      label: 'GDPR / LOPDGDD',
+      detail: isEs ? 'Muestras seudonimizadas (18+ bienestar)' : 'Pseudonymized sample processing (18+ wellness)',
     },
     {
       icon: Award,
-      label: 'CAP & CLIA',
-      detail: isEs ? 'Estándares internacionales de calidad' : 'Certified multi-omics quality standards',
+      label: 'ENISA Startup (ES)',
+      detail: isEs ? 'Startquake, S.L. · Gijón, España' : 'Startquake, S.L. · Gijón, Spain',
     },
     {
       icon: Activity,
-      label: 'Illumina HTP Infinium',
-      detail: isEs ? '+700.000 marcadores SNPs' : '+700,000 SNPs microarray resolution',
+      label: 'Eurofins / Unilabs',
+      detail: isEs ? 'ADN ~700k, AgeScan 35/48 y microbiota' : 'DNA ~700k, AgeScan 35/48 & gut microbiota',
     },
   ];
 
   const steps = [
     {
       num: '01',
-      title: isEs ? 'Recepción de Kit Estéril' : 'Sterile Kit Delivery',
-      desc: isEs ? 'Tubo estabilizador + tarjeta DBS con código.' : 'Saliva stabilization tube + barcoded DBS card.',
+      title: isEs ? 'Elige tu modalidad' : 'Choose Your Modality',
+      desc: isEs ? 'ADN, AgeScan, microbiota o anillo inteligente.' : 'DNA, AgeScan blood, microbiota, or smart ring.',
     },
     {
       num: '02',
-      title: isEs ? 'Toma Rápida No Invasiva' : 'Non-Invasive Sampling',
-      desc: isEs ? 'Saliva y 4 gotas capilares sin extracción venosa.' : 'Saliva & 4 capillary drops, no venipuncture.',
+      title: isEs ? 'Toma con código anónimo' : 'Pseudonymized Sampling',
+      desc: isEs ? 'En casa (saliva/heces) o extracción en lab.' : 'At-home saliva/stool or partner lab blood draw.',
     },
     {
       num: '03',
-      title: isEs ? 'Envío DHL Express Directo' : 'Prepaid DHL Express Return',
-      desc: isEs ? 'Courier directo al laboratorio genómico en Múnich.' : 'Express courier to Munich genomics center.',
+      title: isEs ? 'Análisis en labs europeos' : 'EU Partner Lab Analysis',
+      desc: isEs ? 'Eurofins/IBIAN, Unilabs o Lab Dra. Marín.' : 'Eurofins/IBIAN, Unilabs, or Lab Dra. Marín.',
     },
     {
       num: '04',
-      title: isEs ? 'Dossier Genómico 700k SNPs' : '700k SNPs Genomic Dossier',
-      desc: isEs ? 'Edad biológica por órganos y pautas personalizadas.' : 'Organ biological age & clinical protocols.',
+      title: isEs ? 'Seguimiento en la app' : 'Continuous App Insights',
+      desc: isEs ? 'Panel unificado con wearables y alertas.' : 'Unified dashboard with wearables & alerts.',
     },
   ];
 
@@ -57,7 +57,7 @@ export default function EternaCollectionSidebar({ lang = 'en', onOpenInquiry = n
     ...(onOpenInquiry
       ? {
           primaryCta: {
-            label: isEs ? 'Solicitar Protocolo ETERNA' : 'Request ETERNA Partner Pack',
+            label: isEs ? 'Solicitar Pack ETERNA' : 'Request ETERNA Partner Pack',
             onClick: onOpenInquiry,
             icon: Award,
           },
@@ -75,11 +75,11 @@ export default function EternaCollectionSidebar({ lang = 'en', onOpenInquiry = n
     <aside style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', position: 'sticky', top: '84px' }}>
       <GcpFilterRail
         asRailContainer={false}
-        title="Eurofins Genomics EU"
-        subtitle="Ebersberg (Munich) · Germany"
-        badge="700k SNPs"
+        title="Eterna Diagnostics®"
+        subtitle="Startquake, S.L. · Gijón, Spain"
+        badge="EU · GDPR"
         credentials={credentials}
-        stepsTitle={isEs ? 'Protocolo ETERNA en 4 Pasos' : '4-Step ETERNA Protocol'}
+        stepsTitle={isEs ? 'Flujo ETERNA en 4 Pasos' : '4-Step ETERNA Workflow'}
         steps={steps}
         actions={actions}
       />

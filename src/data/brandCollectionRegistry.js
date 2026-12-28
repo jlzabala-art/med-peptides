@@ -103,25 +103,28 @@ export const BRAND_CONFIGS = {
     ]
   },
   eterna: {
-    name: 'ETERNA® Longevity DX',
-    title: 'ETERNA® Multi-Omics Diagnostics • ProAge™ (Biological Age) & ProGen™ (+700k SNPs)',
-    tagline: '1. ETERNA ProAge™ (5-Organ Biological Age Clock · 6 Active Clients) • 2. ETERNA ProGen™ (+700,000 SNPs Saliva DNA · 0 Clients)',
-    badge: 'High-Throughput Multi-Omics Platform',
+    name: 'ETERNA® Diagnostics',
+    title: 'ETERNA® Longevity Ecosystem • DNA, Biological Age, Blood Panels, Microbiota & Smart Rings',
+    tagline: 'Informational wellness & longevity multi-omics (18+ · GDPR pseudonymized · Startquake, S.L., Spain)',
+    badge: 'EU Wellness Multi-Omics Platform',
     badgeColor: '#0284c7',
-    subtitle: 'Integrated longevity platform combining two distinct clinical modalities processed by Eurofins Genomics: ETERNA ProAge™ (dynamic biological age & 5-organ serum proteomics with 6 active clients) and ETERNA ProGen™ (fixed lifetime +700,000 SNPs genomic predisposition microarray).',
+    subtitle: 'Integrated longevity ecosystem developed by Startquake, S.L. (Spain): saliva DNA genotyping (GEN age, ~700k variants), blood proteomics biological age (ProAge™), AgeScan 35/48 blood panels (Unilabs / Lab Dra. Marín), species-level gut microbiota, smart rings, and a white-label B2B dashboard.',
     heroImage: '/images/products/eterna/eterna-kit-box.png',
     accentColor: '#0284c7',
     kpis: [
-      { label: 'ETERNA ProAge™', value: '6 Active Clients', sub: '5-Organ Biological Age Clock (Blood)', icon: Droplets, color: '#0284c7' },
-      { label: 'ETERNA ProGen™', value: '0 Clients (Ready)', sub: '+700,000 SNPs Saliva DNA Array', icon: Dna, color: '#7c3aed' },
-      { label: 'Laboratory Partner', value: 'Eurofins Genomics', sub: 'ISO 17025 Clinical NGS Processing', icon: Award, color: '#16a34a' },
-      { label: 'Zoho Bigin CRM', value: '100% Synced', sub: 'Dubai & Abu Dhabi Partner Clinics', icon: HeartPulse, color: '#e11d48' }
+      { label: 'DNA Genotyping', value: '~700k Variants', sub: 'GEN age Saliva · .TXT Raw Export', icon: Dna, color: '#7c3aed' },
+      { label: 'Blood & Microbiota', value: '35 / 48 Markers', sub: 'AgeScan + Gut Species Sequencing', icon: Droplets, color: '#0284c7' },
+      { label: 'Lab Partners (EU)', value: 'Eurofins / Unilabs', sub: 'Spain · Pseudonymized GDPR Flow', icon: Award, color: '#16a34a' },
+      { label: 'B2B Platform Beta', value: 'Free till Jan 2027', sub: 'White-label App & Morning Alerts', icon: HeartPulse, color: '#e11d48' }
     ],
     categories: [
-      { id: 'all', label: 'All ETERNA Tests & Services' },
-      { id: 'proteomics', label: '1. ETERNA ProAge™ (Biological Age & Organ Proteomics)' },
-      { id: 'genomics', label: '2. ETERNA ProGen™ (+700k SNPs Saliva DNA)' },
-      { id: 'platform', label: 'Digital Platform & Pro' }
+      { id: 'all', label: 'All ETERNA Products' },
+      { id: 'genomics', label: 'DNA & Exome (GEN age)' },
+      { id: 'proteomics', label: 'Biological Age (Proteomics)' },
+      { id: 'blood', label: 'Blood Panels (AgeScan 35 / 48)' },
+      { id: 'microbiota', label: 'Gut Microbiota' },
+      { id: 'wearable', label: 'Smart Rings' },
+      { id: 'platform', label: 'B2B Platform & 360' }
     ]
   },
   teletest: {
@@ -542,7 +545,7 @@ export function resolveProductRegulatoryBadges(product, brandSlug) {
       ];
     }
     const badgeLabel = brandSlug === 'eterna'
-      ? 'CAP / CLIA'
+      ? 'EU · GDPR'
       : (brandSlug === 'ultraperson' || brandSlug === 'ultraman')
       ? 'EU GMP'
       : 'CE-IVDR';
