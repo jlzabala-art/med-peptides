@@ -11,8 +11,10 @@ import {
   Clock,
   Dna,
   Droplets,
+  FileDown,
   FlaskConical,
   HelpCircle,
+  Home,
   LayoutDashboard,
   Layers,
   Menu,
@@ -100,6 +102,28 @@ const BEST_FOR = {
     en: 'Best for clinics & coaches managing clients in one white-label dashboard.',
     es: 'Ideal para clínicas y coaches que siguen a clientes en un panel marca blanca.',
   },
+};
+
+const WHERE_BADGE = {
+  dna: { type: 'home', en: '100% At Home', es: '100% en Casa' },
+  microbiota: { type: 'home', en: '100% At Home', es: '100% en Casa' },
+  rings: { type: 'home', en: '100% At Home', es: '100% en Casa' },
+  proage: { type: 'lab', en: 'EU Partner Lab · 10 min', es: 'Lab UE · 10 min' },
+  agescan: { type: 'lab', en: 'EU Partner Lab · 10 min', es: 'Lab UE · 10 min' },
+  '360': { type: 'hybrid', en: 'Home Kits + 2 Lab Draws', es: 'Casa + 2 Analíticas UE' },
+  b2b: { type: 'digital', en: 'Web Dashboard · Cloud', es: 'Panel Web · Nube' },
+};
+
+const SIMPLE_GLOSSARY = {
+  FADS1: { en: 'Plant Omega-3 efficiency', es: 'Conversión Omega-3 vegetal' },
+  ACTN3: { en: 'Power vs. endurance muscle', es: 'Fuerza vs. resistencia' },
+  COL5A1: { en: 'Tendon & ligament resilience', es: 'Elasticidad de tendones' },
+  FOXO3: { en: 'Longevity repair pathway', es: 'Ruta genética de longevidad' },
+  CETP: { en: 'Healthy cholesterol balance', es: 'Equilibrio del colesterol' },
+  COMT: { en: 'Stress & focus clearance', es: 'Gestión natural del estrés' },
+  OXTR: { en: 'Social bonding & calm', es: 'Empatía y vínculo social' },
+  ApoB: { en: 'Artery particle load', es: 'Salud arterial' },
+  HbA1c: { en: '3-month average sugar', es: 'Media de azúcar (3 meses)' },
 };
 
 const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'module', 'faq']);
@@ -355,6 +379,30 @@ export default function EternaEcosystemHub({
         <div style={{ fontWeight: 800, marginBottom: '2px' }}>18+ Wellness Only</div>
         <div>{isEs ? 'Datos seudonimizados bajo GDPR (UE). No diagnóstico.' : 'Pseudonymized GDPR (EU) flow. Not a medical diagnosis.'}</div>
       </div>
+
+      <a
+        href={`/api/pdf/eterna-summary?lang=${isEs ? 'es' : 'en'}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '7px',
+          minHeight: '38px',
+          padding: '0 10px',
+          borderRadius: '8px',
+          border: '1px solid #cbd5e1',
+          backgroundColor: '#f8fafc',
+          color: '#003666',
+          fontSize: '0.78rem',
+          fontWeight: 750,
+          textDecoration: 'none',
+        }}
+      >
+        <FileDown size={14} />
+        <span>{isEs ? 'Resumen PDF (1 pág. + QR)' : '1-Page PDF + QR'}</span>
+      </a>
     </div>
   );
 
@@ -641,14 +689,15 @@ export default function EternaEcosystemHub({
             </section>
           )}
 
-          {/* VIEW: OVERVIEW (Hero + 4 KPIs + 3-Step Flow + Goal Starters + 4-Layer Map + Seals) */}
+          {/* VIEW: OVERVIEW (Hero + 4 KPIs + Before/After + 3-Step Flow + 3 Profiles + 4-Layer Map + Seals) */}
           {activeView === 'overview' && (
             <>
               <EternaEcosystemInfographics lang={lang} section="stats" />
+              <EternaEcosystemInfographics lang={lang} section="beforeAfter" />
               <EternaEcosystemInfographics lang={lang} section="flow" />
-              <EternaFriendlySections
+              <EternaEcosystemInfographics
                 lang={lang}
-                section="goals"
+                section="profiles"
                 onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
               />
               <EternaEcosystemInfographics
@@ -721,6 +770,29 @@ export default function EternaEcosystemHub({
                 {/* Top utility row: Copyable ID + Contextual CTA + Variant Toggle (no duplicate category badge) */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {(() => {
+                      const wb = WHERE_BADGE[activeModule.id] || WHERE_BADGE.dna;
+                      const isHome = wb.type === 'home';
+                      return (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '0.70rem',
+                            fontWeight: 800,
+                            color: isHome ? '#0f766e' : '#0369a1',
+                            backgroundColor: isHome ? '#f0fdfa' : '#f0f9ff',
+                            border: `1px solid ${isHome ? '#99f6e4' : '#bae6fd'}`,
+                            borderRadius: '999px',
+                            padding: '3px 9px',
+                          }}
+                        >
+                          {isHome ? <Home size={12} /> : <Building2 size={12} />}
+                          <span>{isEs ? wb.es : wb.en}</span>
+                        </span>
+                      );
+                    })()}
                     <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       <CopyableId value={view.slug} />
                     </span>
@@ -806,13 +878,19 @@ export default function EternaEcosystemHub({
                     {isEs ? 'Qué mide / incluye' : 'What It Measures / Includes'}
                   </h2>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                    {view.featuredMarkers.map((m) => (
-                      <div key={m.name} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
-                        <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>{m.domain}</div>
-                        <div style={{ fontSize: '0.88rem', fontWeight: 750, color: '#0f172a', marginTop: '2px' }}>{m.name}</div>
-                        <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '2px' }}>{m.note}</div>
-                      </div>
-                    ))}
+                    {view.featuredMarkers.map((m) => {
+                      const plainKey = Object.keys(SIMPLE_GLOSSARY).find((k) => m.name.includes(k));
+                      const plainNote = plainKey ? (isEs ? SIMPLE_GLOSSARY[plainKey].es : SIMPLE_GLOSSARY[plainKey].en) : null;
+                      return (
+                        <div key={m.name} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
+                          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>{m.domain}</div>
+                          <div style={{ fontSize: '0.88rem', fontWeight: 750, color: '#0f172a', marginTop: '2px' }}>{m.name}</div>
+                          <div style={{ fontSize: '0.76rem', color: plainNote ? '#0f766e' : '#475569', fontWeight: plainNote ? 650 : 400, marginTop: '2px' }}>
+                            {plainNote || m.note}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
 

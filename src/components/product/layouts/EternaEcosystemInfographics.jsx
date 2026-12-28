@@ -39,6 +39,8 @@ export default function EternaEcosystemInfographics({
   const isEs = lang === 'es';
   const showStats = section === 'all' || section === 'stats';
   const showFlow = section === 'all' || section === 'flow';
+  const showBeforeAfter = section === 'all' || section === 'beforeAfter';
+  const showProfiles = section === 'all' || section === 'profiles';
   const showMap = section === 'all' || section === 'map';
   const showCompare = section === 'all' || section === 'compare';
   const showTimeline = section === 'all' || section === 'timeline';
@@ -290,11 +292,26 @@ export default function EternaEcosystemInfographics({
           gap: 8px;
           align-items: center;
         }
+        .eterna-ba-grid {
+          display: grid;
+          grid-template-columns: 1fr auto 1fr;
+          gap: 12px;
+          align-items: stretch;
+        }
+        .eterna-profiles-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+        }
         @media (max-width: 780px) {
           .eterna-kpi-strip {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
-          .eterna-flow-strip {
+          .eterna-flow-strip,
+          .eterna-ba-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .eterna-profiles-grid {
             grid-template-columns: minmax(0, 1fr);
           }
           .eterna-flow-arrow {
@@ -395,6 +412,138 @@ export default function EternaEcosystemInfographics({
                   <ArrowRight className="eterna-flow-arrow" size={16} color="#94a3b8" />
                 )}
               </React.Fragment>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 0C. Visual "Before vs. With ETERNA®" Graphic */}
+      {showBeforeAfter && (
+        <section
+          style={{
+            backgroundColor: '#ffffff',
+            border: '1px solid #dadce0',
+            borderRadius: '10px',
+            padding: '14px 16px',
+          }}
+        >
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
+            {isEs ? 'Por qué existe ETERNA®' : 'Why ETERNA® Exists'}
+          </div>
+          <div className="eterna-ba-grid">
+            <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', padding: '12px' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#b91c1c', marginBottom: '8px', textTransform: 'uppercase' }}>
+                {isEs ? 'Antes (4 islas sueltas)' : 'Before (4 disconnected apps)'}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                {[
+                  isEs ? 'PDF sangre en email' : 'Lab PDF in email',
+                  isEs ? 'App del reloj aparte' : 'Separate watch app',
+                  isEs ? 'ADN olvidado' : 'Forgotten DNA file',
+                  isEs ? 'Microbiota suelta' : 'Standalone gut PDF',
+                ].map((label) => (
+                  <div key={label} style={{ backgroundColor: '#ffffff', border: '1px dashed #fca5a5', borderRadius: '6px', padding: '7px 8px', fontSize: '0.72rem', color: '#7f1d1d', fontWeight: 600, textAlign: 'center' }}>
+                    {label}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowRight className="eterna-flow-arrow" size={20} color="#0284c7" />
+            </div>
+
+            <div style={{ backgroundColor: '#f0fdfa', border: '1.5px solid #5eead4', borderRadius: '9px', padding: '12px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '6px' }}>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0f766e', textTransform: 'uppercase' }}>
+                {isEs ? 'Con ETERNA® (1 panel vivo)' : 'With ETERNA® (1 live hub)'}
+              </div>
+              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#003666', lineHeight: 1.25 }}>
+                {isEs ? 'Todo conectado + resumen diario claro' : 'Everything connected + 1 daily summary'}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '2px' }}>
+                {['DNA', 'AgeScan', 'ProAge™', 'Microbiota', 'Wearables'].map((tag) => (
+                  <span key={tag} style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0f766e', backgroundColor: '#ccfbf1', borderRadius: '999px', padding: '2px 8px' }}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 0D. Visual 3-Profile Selector ("Where Are You Today?") */}
+      {showProfiles && (
+        <section
+          style={{
+            backgroundColor: '#ffffff',
+            border: '1px solid #dadce0',
+            borderRadius: '10px',
+            padding: '14px 16px',
+          }}
+        >
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
+            {isEs ? '¿En qué momento estás? (Elige tu perfil)' : 'Pick Your Profile'}
+          </div>
+          <div className="eterna-profiles-grid">
+            {[
+              {
+                id: 'dna',
+                varId: 'gen-age',
+                color: '#7c3aed',
+                bg: '#f5f3ff',
+                badge: isEs ? 'EMPEZAR SUAVE' : 'START LIGHT',
+                title: isEs ? 'Solo curiosidad' : 'Curious Baseline',
+                chips: isEs ? ['Tu reloj actual', 'GEN age'] : ['Current watch', 'GEN age'],
+              },
+              {
+                id: 'agescan',
+                varId: '48',
+                color: '#0284c7',
+                bg: '#f0f9ff',
+                badge: isEs ? 'MÁS POPULAR' : 'MOST POPULAR',
+                title: isEs ? 'Optimizar hábitos' : 'Optimize Habits',
+                chips: isEs ? ['AgeScan 48', 'Anillo + App'] : ['AgeScan 48', 'Ring + App'],
+              },
+              {
+                id: '360',
+                varId: null,
+                color: '#003666',
+                bg: '#eff6ff',
+                badge: isEs ? 'COMPLETO / B2B' : 'FULL YEAR / B2B',
+                title: isEs ? 'Año guiado 360' : 'Guided Full Year',
+                chips: isEs ? ['Todo incluido', '4 revisiones'] : ['All-in-one', '4 reviews'],
+              },
+            ].map((prof) => (
+              <button
+                key={prof.title}
+                type="button"
+                onClick={() => pick(prof.id, prof.varId)}
+                style={{
+                  textAlign: 'left',
+                  backgroundColor: prof.bg,
+                  border: `1px solid ${prof.color}35`,
+                  borderTop: `3px solid ${prof.color}`,
+                  borderRadius: '9px',
+                  padding: '12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <span style={{ fontSize: '0.64rem', fontWeight: 800, color: prof.color, letterSpacing: '0.05em' }}>
+                  {prof.badge}
+                </span>
+                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>{prof.title}</span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
+                  {prof.chips.map((c) => (
+                    <span key={c} style={{ fontSize: '0.68rem', fontWeight: 650, color: '#334155', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '2px 8px' }}>
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </button>
             ))}
           </div>
         </section>

@@ -2,15 +2,19 @@
 
 import React from 'react';
 import {
+  Activity,
   ArrowRight,
+  Calendar,
   Check,
   Compass,
   HeartPulse,
+  Mic,
   Minus,
   Moon,
   RefreshCw,
   Smartphone,
   Sparkles,
+  Sun,
   Users,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
@@ -213,6 +217,29 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
               </figcaption>
             </figure>
           ))}
+        </div>
+
+        {/* Visual "A Day With ETERNA®" Rhythm Strip */}
+        <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
+            {isEs ? 'Un día normal con ETERNA®' : 'A Typical Day With ETERNA®'}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+            {[
+              { icon: Sun, color: '#d97706', bg: '#fffbeb', time: isEs ? 'Mañana' : 'Morning', label: isEs ? 'Sueño y energía' : 'Sleep & readiness' },
+              { icon: Mic, color: '#7c3aed', bg: '#f5f3ff', time: isEs ? 'Mediodía' : 'Midday', label: isEs ? 'Nota de voz rápida' : 'Quick voice note' },
+              { icon: Activity, color: '#0d9488', bg: '#f0fdfa', time: isEs ? 'Tarde' : 'Afternoon', label: isEs ? 'Entreno sincronizado' : 'Auto-synced workout' },
+              { icon: Calendar, color: '#0284c7', bg: '#f0f9ff', time: isEs ? 'Cada 6m' : 'Every 6m', label: isEs ? 'Nueva foto sangre' : 'Fresh blood snapshot' },
+            ].map((m) => (
+              <div key={m.time} style={{ backgroundColor: m.bg, border: `1px solid ${m.color}30`, borderRadius: '8px', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <m.icon size={16} color={m.color} style={{ flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: m.color, textTransform: 'uppercase' }}>{m.time}</div>
+                  <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0f172a' }}>{m.label}</div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
       )}
