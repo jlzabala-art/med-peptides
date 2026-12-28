@@ -10,7 +10,7 @@
  * QA Index PDFs, ZIP packs, and commercial quotations without a redeploy.
  */
 
-import { adminDb, adminStorage } from '../lib/firebaseAdmin.js';
+import { admin, adminDb } from '../lib/firebaseAdmin.js';
 import { CANONICAL_QUOTE_COAS } from '../lib/quotations/resolveQuoteCoaUrl.js';
 
 const COLLECTION = 'coa_records';
@@ -107,7 +107,7 @@ export async function archiveAndPublishCoaRecordServer({
   validation = null,
   actor = 'admin',
   db = adminDb,
-  storage = adminStorage,
+  storage = admin?.storage ? admin.storage() : null,
 } = {}) {
   if (!db || !key) throw new Error('db and key are required');
   const normalized = String(key).trim().toLowerCase();
