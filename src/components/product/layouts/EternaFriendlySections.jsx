@@ -232,6 +232,31 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
             />
           </div>
         </div>
+
+        {/* Extra Authentic Original Portal Screenshots (Spanish only until EN counterparts are added) */}
+        {isEs && (
+          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
+              Vistas originales del módulo Genética (Portal Web + App)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: '12px', alignItems: 'start' }}>
+              <figure style={{ margin: 0, borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a' }}>
+                <img
+                  src="/images/products/eterna/eterna-portal-genetics_es.jpg"
+                  alt="Portal Web ETERNA — Módulo Genética y Deporte"
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </figure>
+              <figure style={{ margin: 0, borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a', maxWidth: '240px', justifySelf: 'center', width: '100%' }}>
+                <img
+                  src="/images/products/eterna/eterna-mobile-genetics_es.jpg"
+                  alt="App Móvil ETERNA — Indicadores de deporte"
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </figure>
+            </div>
+          </div>
+        )}
       </section>
       )}
 
