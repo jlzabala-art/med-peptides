@@ -177,8 +177,8 @@ test('listPublishedClientQuotationsServer strips internalAudit unconditionally',
   assert.equal(rows[0].grandTotalUSD, 157847.25);
 });
 
-test('resolveQuoteCoaUrl & getQuoteCoaCoverage match all 7 Magenta peptides by name/CAS', async () => {
-  const { resolveQuoteCoaUrl, getQuoteCoaCoverage, getCoaBadgeMeta } = await import('../src/lib/quotations/resolveQuoteCoaUrl.js');
+test('resolveQuoteCoaUrl & getQuoteCoaCoverage match all 7 Magenta peptides with QA status', async () => {
+  const { resolveQuoteCoaUrl, getQuoteCoaCoverage, getCoaBadgeMeta, validateCoaMetadata } = await import('../src/lib/quotations/resolveQuoteCoaUrl.js');
   const items = [
     { apiName: 'Cartalax', casNumber: '85806-95-7' },
     { apiName: 'Thymogen', casNumber: '122933-59-9' },
@@ -188,10 +188,34 @@ test('resolveQuoteCoaUrl & getQuoteCoaCoverage match all 7 Magenta peptides by n
     { apiName: 'PEG-MGF', casNumber: '108174-48-7' },
     { apiName: 'SNAP-8', casNumber: '868844-74-0' },
   ];
-  const coverage = getQuoteCoaCoverage(items);
+  const refDate = new Date('2026-12-28T00:00:00Z');
+  const coverage = getQuoteCoaCoverage(items, { referenceDate: refDate });
   assert.equal(coverage.total, 7);
   assert.equal(coverage.available, 7);
   assert.equal(coverage.allReady, true);
+  assert.equal(coverage.verifiedCount, 5);
+  assert.equal(coverage.pendingCount, 2);
+  assert.equal(coverage.flaggedItems.length, 2);
   assert.match(resolveQuoteCoaUrl(items[0]), /cartalax-coa\.pdf$/);
-  assert.equal(getCoaBadgeMeta({ ...items[0], purityPct: 99.4 }).label, 'CoA · 99.4% HPLC ↗');
+  assert.equal(getCoaBadgeMeta({ ...items[0], purityPct: 99.4 }, { referenceDate: refDate }).label, 'CoA · 99.4% HPLC ↗');
+
+  // Thymulin must trigger pending_reissue with both retest_before_mfg and sequence_mismatch
+  const thymulinMeta = getCoaBadgeMeta(items[4], { referenceDate: refDate });
+  assert.equal(thymulinMeta.qaStatus, 'pending_reissue');
+  const thymulinCodes = thymulinMeta.validation.issues.map((i) => i.code);
+  assert.ok(thymulinCodes.includes('retest_before_mfg'));
+  assert.ok(thymulinCodes.includes('sequence_mismatch'));
+
+  // Cardiogen must trigger pending_confirmation for 99-day analysis gap
+  const cardiogenMeta = getCoaBadgeMeta(items[3], { referenceDate: refDate });
+  assert.equal(cardiogenMeta.qaStatus, 'pending_confirmation');
+  assert.ok(cardiogenMeta.validation.issues.some((i) => i.code === 'analysis_gap_gt_30d'));
+
+  // Expiring soon (<90d) detection
+  const expiring = validateCoaMetadata(
+    { mfgDate: '2025-02-01', analysisDate: '2025-02-05', retestDate: '2027-02-01', purityPct: 99.2 },
+    { referenceDate: refDate }
+  );
+  assert.equal(expiring.status, 'expiring_soon');
+  assert.ok(expiring.issues.some((i) => i.code === 'retest_expiring_soon'));
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolveQuoteCoaUrl, getQuoteCoaCoverage } from '../lib/quotations/resolveQuoteCoaUrl.js';
+import { getCoaBadgeMeta, getQuoteCoaCoverage } from '../lib/quotations/resolveQuoteCoaUrl.js';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import {
   AtlasPdfDocument,
@@ -77,10 +77,10 @@ const fmt = (n) =>
 export function AtlasCommercialQuoteDocument({ record }) {
   const items = Array.isArray(record?.items) ? record.items : [];
   const rows = items.map((it, idx) => {
-    const coaUrl = resolveQuoteCoaUrl(it);
+    const coa = getCoaBadgeMeta(it);
     return {
       idx: String(it.itemNumber || idx + 1),
-      product: `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}${coaUrl ? `\nCoA: ${coaUrl}` : ''}`,
+      product: `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}${coa ? `\nCoA (${coa.shortStatus}): ${coa.url}` : ''}`,
       qty: `${Number(it.quantityGrams || 0)} g`,
       unitPrice: fmt(it.unitPriceUSD),
       lineTotal: fmt(it.lineTotalUSD),
@@ -88,13 +88,14 @@ export function AtlasCommercialQuoteDocument({ record }) {
   });
 
   const coaCoverage = getQuoteCoaCoverage(items);
+  const qaPendingTotal = coaCoverage.pendingCount + coaCoverage.expiringCount + coaCoverage.expiredCount;
   const terms = [
     `Supplier: ${record?.supplierName || 'Lotusland Limited'}`,
     `Incoterm: ${record?.commercialTerms?.incoterm || 'EXW (Ex-Works)'}`,
     `Payment Terms: ${record?.commercialTerms?.paymentTerms || record?.client?.paymentTerms || '100% upon PO issuance (payment against Purchase Order)'}`,
     `Validity: ${record?.validUntil || 'Subject to stock confirmation'}`,
     coaCoverage.available > 0
-      ? `Quality Pack: ${coaCoverage.available}/${coaCoverage.total} batch CoAs linked in line items (HPLC & MS identity).`
+      ? `Quality Pack: ${coaCoverage.available}/${coaCoverage.total} batch CoAs linked (${coaCoverage.verifiedCount} verified${qaPendingTotal > 0 ? `, ${qaPendingTotal} pending manufacturer confirmation/re-issue` : ''}).`
       : 'Quality: Supplied with batch Certificate of Analysis (HPLC & MS identity).',
   ];
 

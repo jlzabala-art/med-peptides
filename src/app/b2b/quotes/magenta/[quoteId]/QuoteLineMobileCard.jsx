@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { resolveQuoteCoaUrl } from '@/lib/quotations/resolveQuoteCoaUrl';
+import { getCoaBadgeMeta } from '@/lib/quotations/resolveQuoteCoaUrl';
 import { fmtUsd } from '../magentaQuotesData';
 
 /**
@@ -45,26 +45,31 @@ export default function QuoteLineMobileCard({ row }) {
           <span style={{ fontSize: '0.70rem', color: '#64748b', lineHeight: 1.25 }}>
             CAS: {row.casNumber || 'Available on CoA'} · {row.grade || 'Bulk API'}
           </span>
-          {resolveQuoteCoaUrl(row) && (
-            <a
-              href={resolveQuoteCoaUrl(row)}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                color: '#0d9488',
-                fontWeight: 700,
-                textDecoration: 'none',
-                border: '1px solid #99f6e4',
-                backgroundColor: '#f0fdfa',
-                borderRadius: '4px',
-                padding: '1px 6px',
-                fontSize: '0.66rem',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              CoA PDF ↗
-            </a>
-          )}
+          {(() => {
+            const coa = getCoaBadgeMeta(row);
+            if (!coa) return null;
+            return (
+              <a
+                href={coa.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={coa.qaNote || `Batch ${coa.batchNumber || '—'} · Retest ${coa.retestDate || '—'}`}
+                style={{
+                  color: coa.tone.color,
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  border: `1px solid ${coa.tone.border}`,
+                  backgroundColor: coa.tone.bg,
+                  borderRadius: '4px',
+                  padding: '1px 6px',
+                  fontSize: '0.66rem',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {coa.label}
+              </a>
+            );
+          })()}
         </div>
         {row.therapeuticClass ? (
           <span
