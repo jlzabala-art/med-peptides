@@ -379,3 +379,22 @@ export function getQuoteCoaCoverage(items = [], { referenceDate = new Date() } =
     itemsWithCoa,
   };
 }
+
+/**
+ * Builds a shareable quotation URL with a deterministic `?v=` cache-busting tag
+ * so WhatsApp / Meta scrapers always fetch fresh OpenGraph metadata whenever a
+ * quotation or its CoA QA Pack is updated.
+ */
+export function buildQuoteShareUrl(record, { baseUrl = 'https://www.atlashealth-services.com', defaultVersion = '2' } = {}) {
+  const origin = String(baseUrl || 'https://www.atlashealth-services.com').replace(/\/+$/, '');
+  const slug = encodeURIComponent(record?.clientSlug || 'magenta');
+  const quoteId = encodeURIComponent(record?.recordId || '');
+  if (record?.clientSlug === 'sample') {
+    return `${origin}/b2b/quotes/sample?v=${defaultVersion}`;
+  }
+  const rawVer = String(record?.ogVersion || record?.coaUpdatedAt || record?.updatedAt || defaultVersion)
+    .slice(0, 10)
+    .replace(/[^a-zA-Z0-9]/g, '');
+  const ver = rawVer || defaultVersion;
+  return `${origin}/b2b/quotes/${slug}/${quoteId}?v=${ver}`;
+}

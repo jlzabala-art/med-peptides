@@ -40,7 +40,7 @@ import {
   useInvalidateB2BQuotes,
 } from '@/hooks/useB2BQuotesData';
 import InternalSourcingPanel from './InternalSourcingPanel';
-import { getCoaBadgeMeta, getQuoteCoaCoverage } from '@/lib/quotations/resolveQuoteCoaUrl';
+import { getCoaBadgeMeta, getQuoteCoaCoverage, buildQuoteShareUrl } from '@/lib/quotations/resolveQuoteCoaUrl';
 import QuoteLineMobileCard from './QuoteLineMobileCard';
 import { fmtUsd, MAGENTA_RECIPIENTS } from '../magentaQuotesData';
 
@@ -347,7 +347,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       : MAGENTA_RECIPIENTS;
     const toList = liveRecipients.filter((r) => (r.role || 'to') === 'to').map((r) => r.email).filter(Boolean);
     const ccList = liveRecipients.filter((r) => r.role === 'cc').map((r) => r.email).filter(Boolean);
-    const shareUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`;
+    const shareUrl = buildQuoteShareUrl(record);
     const supplierLabel = record.supplierName || 'Lotusland Limited';
     const itemCount = Array.isArray(record.items) ? record.items.length : 0;
     const validUntilLabel = record.validUntil || 'Subject to confirmation';
@@ -431,7 +431,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     const supplierLabel = record.supplierName || 'Lotusland Limited';
     const itemCount = Array.isArray(record.items) ? record.items.length : 0;
     const validUntilLabel = record.validUntil || '2027-03-24';
-    const shareUrl = `https://www.atlashealth-services.com/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`;
+    const shareUrl = buildQuoteShareUrl(record);
     const coaCoverage = getQuoteCoaCoverage(record.items);
     const waText = [
       'Hello Lynn and team,',
@@ -466,7 +466,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
 
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
-    const shareUrl = `${window.location.origin}/b2b/quotes/magenta/${encodeURIComponent(record?.recordId || '')}`;
+    const shareUrl = buildQuoteShareUrl(record, { baseUrl: window.location.origin });
     try {
       await navigator.clipboard.writeText(shareUrl);
       toast.success('Share link copied');

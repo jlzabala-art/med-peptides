@@ -219,3 +219,19 @@ test('resolveQuoteCoaUrl & getQuoteCoaCoverage match all 7 Magenta peptides with
   assert.equal(expiring.status, 'expiring_soon');
   assert.ok(expiring.issues.some((i) => i.code === 'retest_expiring_soon'));
 });
+
+test('buildQuoteShareUrl appends deterministic WhatsApp cache-busting tag', async () => {
+  const { buildQuoteShareUrl } = await import('../src/lib/quotations/resolveQuoteCoaUrl.js');
+  assert.equal(
+    buildQuoteShareUrl({ recordId: 'QT-MAG-20261224', clientSlug: 'magenta' }),
+    'https://www.atlashealth-services.com/b2b/quotes/magenta/QT-MAG-20261224?v=2'
+  );
+  assert.equal(
+    buildQuoteShareUrl({ recordId: 'QT-MAG-20261224', clientSlug: 'magenta', updatedAt: '2026-12-28T10:00:00Z' }),
+    'https://www.atlashealth-services.com/b2b/quotes/magenta/QT-MAG-20261224?v=20261228'
+  );
+  assert.equal(
+    buildQuoteShareUrl({ recordId: 'QT-SAMPLE-202701', clientSlug: 'sample' }),
+    'https://www.atlashealth-services.com/b2b/quotes/sample?v=2'
+  );
+});
