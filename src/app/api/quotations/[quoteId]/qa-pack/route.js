@@ -1,8 +1,9 @@
 import React from 'react';
 import { NextResponse } from 'next/server';
 import JSZip from 'jszip';
-import { renderToBuffer } from '@react-pdf/renderer';
+import { renderReactPdfBuffer } from '@/pdf/index.js';
 import { AtlasCoaQaIndexDocument } from '@/pdf/AtlasCoaQaIndexDocument';
+import { SAMPLE_QUOTE_ID, SAMPLE_QUOTE_RECORD } from '@/lib/quotations/sampleQuoteRecord';
 import { getPublishedClientQuotationByIdServer } from '@/repositories/quotationRepository.server';
 import { getMagentaRecordById } from '@/app/b2b/quotes/magenta/magentaQuotesData';
 import { ALLOWED_COA_HOSTS, getQuoteCoaCoverage } from '@/lib/quotations/resolveQuoteCoaUrl';
@@ -26,6 +27,7 @@ function isAllowedCoaUrl(urlStr) {
 }
 
 async function resolveQuoteRecord(quoteId) {
+  if (quoteId === SAMPLE_QUOTE_ID) return SAMPLE_QUOTE_RECORD;
   const fsQuote = await getPublishedClientQuotationByIdServer(quoteId).catch(() => null);
   const fallback = getMagentaRecordById(quoteId);
   if (!fsQuote) return fallback;
@@ -59,7 +61,7 @@ export async function GET(req, context) {
 
     const url = new URL(req.url);
     const format = url.searchParams.get('format') || 'zip';
-    const indexPdfBuffer = await renderToBuffer(
+    const indexPdfBuffer = await renderReactPdfBuffer(
       <AtlasCoaQaIndexDocument record={record} />
     );
 

@@ -624,10 +624,14 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
         hideCurrencySelector={true}
         hideAccountManager={true}
         hideCopyButton={true}
-        breadcrumb={[
-          { label: 'Magenta Quotes', href: '/b2b/quotes/magenta' },
-          { label: record.recordId },
-        ]}
+        breadcrumb={
+          record.clientSlug === 'sample'
+            ? [{ label: 'B2B Proposals' }, { label: record.recordId }]
+            : [
+                { label: 'Magenta Quotes', href: '/b2b/quotes/magenta' },
+                { label: record.recordId },
+              ]
+        }
         extraActions={
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             {canSeeCostTier && (
@@ -727,7 +731,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
           propertiesTitle="Quotation Details"
           properties={[
             { label: 'Supplier', value: record.supplierName },
-            { label: 'Client', value: 'Magenta Pharma' },
+            { label: 'Client', value: record.clientSlug === 'sample' ? 'Sample Partner (Demo)' : 'Magenta Pharma' },
             { label: 'Reference', value: record.recordId, copyable: true },
             { label: 'Date', value: record.date },
             { label: 'Validity', value: record.validUntil || 'Historical' },
@@ -746,31 +750,37 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
               <Breadcrumb
-                items={[
-                  { label: 'B2B Quotations' },
-                  { label: 'Magenta Quotations & History', href: '/b2b/quotes/magenta' },
-                  { label: record.recordId },
-                ]}
+                items={
+                  record.clientSlug === 'sample'
+                    ? [{ label: 'B2B Proposals' }, { label: 'Sample Preview' }, { label: record.recordId }]
+                    : [
+                        { label: 'B2B Quotations' },
+                        { label: 'Magenta Quotations & History', href: '/b2b/quotes/magenta' },
+                        { label: record.recordId },
+                      ]
+                }
               />
-              <Link
-                href="/b2b/quotes/magenta"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  fontSize: '0.80rem',
-                  fontWeight: 700,
-                  color: '#003666',
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #dadce0',
-                  borderRadius: '6px',
-                  padding: '6px 12px',
-                  textDecoration: 'none',
-                }}
-              >
-                <ArrowLeft size={14} />
-                <span>All Quotes &amp; History</span>
-              </Link>
+              {record.clientSlug !== 'sample' && (
+                <Link
+                  href="/b2b/quotes/magenta"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    fontSize: '0.80rem',
+                    fontWeight: 700,
+                    color: '#003666',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #dadce0',
+                    borderRadius: '6px',
+                    padding: '6px 12px',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <ArrowLeft size={14} />
+                  <span>All Quotes &amp; History</span>
+                </Link>
+              )}
             </div>
 
             <style>{`
@@ -1005,7 +1015,9 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                     </span>
                   </div>
                   <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#003666' }}>
-                    {record.supplierName} · Official Quotation for Magenta
+                    {record.clientSlug === 'sample'
+                      ? `${record.supplierName} · Sample Commercial Proposal (Demo)`
+                      : `${record.supplierName} · Official Quotation for Magenta`}
                   </h1>
                   <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: '#64748b' }}>
                     Bulk API supply documentation for {record.client.companyName}.

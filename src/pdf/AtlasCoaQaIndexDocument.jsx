@@ -84,7 +84,7 @@ export function AtlasCoaQaIndexDocument({ record, generatedDate }) {
       author="Atlas Health Services · Quality Assurance"
     >
       <AtlasPdfHeader
-        kicker="QUALITY ASSURANCE DOCUMENTATION INDEX"
+        eyebrow="QUALITY ASSURANCE DOCUMENTATION INDEX"
         title={`QA Pack · ${record?.recordId || ''}`}
         subtitle={`Prepared ${dateLabel} · Supplier: ${record?.supplierName || 'Lotusland Limited'} · Unaltered Manufacturer CoAs Included`}
       />
