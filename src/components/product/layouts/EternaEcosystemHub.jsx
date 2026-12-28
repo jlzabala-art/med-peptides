@@ -322,10 +322,10 @@ export default function EternaEcosystemHub({
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {[
-            { id: 'overview', icon: Layers, label: isEs ? 'Inicio y Mapa' : 'Overview & Map' },
+            { id: 'overview', icon: Layers, label: isEs ? 'Inicio (Simple)' : 'Start Here' },
             { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Panel Web' : 'App & Dashboard' },
             { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables (8)' },
-            { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Plan' : 'Compare & Plan' },
+            { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Mapa' : 'Compare & Map' },
             { id: 'faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
           ].map((nav) => {
             const isActive = activeView === nav.id;
@@ -763,24 +763,69 @@ export default function EternaEcosystemHub({
                 </div>
                 <h1 style={{ margin: 0, fontSize: 'clamp(1.35rem, 2.8vw, 1.95rem)', fontWeight: 850, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
                   {activeView === 'overview'
-                    ? (isEs ? 'Tu mapa visual de longevidad, en un solo lugar.' : 'Your complete longevity map, in one clean ecosystem.')
+                    ? (isEs ? 'Entiende tu salud a largo plazo, en una sola app.' : 'Understand your long-term health, in one simple app.')
                     : view.canonicalName}
                 </h1>
                 <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'rgba(255,255,255,0.92)', lineHeight: 1.45 }}>
                   {activeView === 'overview'
                     ? (isEs
-                        ? 'ADN, sangre, microbiota y wearables en un solo panel. Bienestar informativo (18+).'
-                        : 'DNA, blood labs, gut & wearables in one clear hub. Informational wellness (18+).')
+                        ? 'Junta tu reloj actual, pruebas sencillas en casa y analíticas para ver tendencias claras de bienestar (18+).'
+                        : 'Bring your smartwatch, simple home kits, and blood labs together into clear wellness trends (18+).')
                     : view.summary}
                 </p>
+                {activeView === 'overview' && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+                    <button
+                      type="button"
+                      onClick={() => switchView('app')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        minHeight: '36px',
+                        padding: '0 14px',
+                        borderRadius: '999px',
+                        border: '1px solid #38bdf8',
+                        backgroundColor: '#0284c7',
+                        color: '#ffffff',
+                        fontSize: '0.78rem',
+                        fontWeight: 750,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>{isEs ? 'Ver cómo es la App' : 'See the App'}</span>
+                      <ArrowRight size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsAiOpen(true)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        minHeight: '36px',
+                        padding: '0 14px',
+                        borderRadius: '999px',
+                        border: '1px solid rgba(255,255,255,0.38)',
+                        backgroundColor: 'rgba(255,255,255,0.14)',
+                        color: '#ffffff',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Sparkles size={13} />
+                      <span>{isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </section>
           )}
 
-          {/* VIEW: OVERVIEW (Hero + 4 KPIs + Before/After + 3-Step Flow + 3 Profiles + 4-Layer Map + Seals) */}
+          {/* VIEW: OVERVIEW (4 clean blocks for first-time visitors: Hero + Before/After + 3 Steps + 3 Profiles & Seals) */}
           {activeView === 'overview' && (
             <>
-              <EternaEcosystemInfographics lang={lang} section="stats" />
               <EternaEcosystemInfographics lang={lang} section="beforeAfter" />
               <EternaEcosystemInfographics lang={lang} section="flow" />
               <EternaEcosystemInfographics
@@ -788,13 +833,70 @@ export default function EternaEcosystemHub({
                 section="profiles"
                 onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
               />
+              <EternaFriendlySections
+                lang={lang}
+                section="trust"
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+              {renderNextStep(isEs ? 'Siguiente: Ver cómo es la App' : 'Next: See the App', () => switchView('app'))}
+            </>
+          )}
+
+          {/* VIEW: APP & DASHBOARD (real bilingual EN/ES screenshots) */}
+          {activeView === 'app' && (
+            <>
+              <EternaFriendlySections
+                lang={lang}
+                section="app"
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+              {renderNextStep(isEs ? 'Siguiente: Wearables (8)' : 'Next: Compatible Wearables', () => switchView('wearables'))}
+            </>
+          )}
+
+          {/* VIEW: WEARABLES (2 native rings + 8 official logos) */}
+          {activeView === 'wearables' && (
+            <>
+              <EternaFriendlySections
+                lang={lang}
+                section="wearables"
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+              {renderNextStep(isEs ? 'Siguiente: Comparar y Mapa' : 'Next: Compare & Map', () => switchView('compare'))}
+            </>
+          )}
+
+          {/* VIEW: COMPARE & MAP (4 KPIs + 4-Layer Map + Home vs Lab + Unified Matrix + ETA + Privacy) */}
+          {activeView === 'compare' && (
+            <>
+              <EternaEcosystemInfographics lang={lang} section="stats" />
               <EternaEcosystemInfographics
                 lang={lang}
                 section="map"
                 activeModuleId={activeModule.id}
                 onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
               />
-              {/* Privacy in 3 Icons (Apple Health / Oura style) */}
+              <section
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '10px',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={isEs ? '/images/products/eterna/eterna-home-vs-lab_es.jpg' : '/images/products/eterna/eterna-home-vs-lab_en.jpg'}
+                  alt={isEs ? '100% en casa vs Laboratorio UE 10 min' : '100% At Home vs EU Lab 10 min'}
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </section>
+              <EternaEcosystemInfographics
+                lang={lang}
+                section="compare"
+                activeModuleId={activeModule.id}
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+              {/* Privacy in 3 Icons */}
               <section
                 style={{
                   backgroundColor: '#f0fdfa',
@@ -820,62 +922,6 @@ export default function EternaEcosystemHub({
                   </div>
                 ))}
               </section>
-              <EternaFriendlySections
-                lang={lang}
-                section="trust"
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
-              {renderNextStep(isEs ? 'Siguiente: App y Panel Web' : 'Next: App & Dashboard', () => switchView('app'))}
-            </>
-          )}
-
-          {/* VIEW: APP & DASHBOARD (real bilingual EN/ES screenshots) */}
-          {activeView === 'app' && (
-            <>
-              <EternaFriendlySections
-                lang={lang}
-                section="app"
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
-              {renderNextStep(isEs ? 'Siguiente: Wearables (8)' : 'Next: Compatible Wearables', () => switchView('wearables'))}
-            </>
-          )}
-
-          {/* VIEW: WEARABLES (2 native rings + 8 official logos) */}
-          {activeView === 'wearables' && (
-            <>
-              <EternaFriendlySections
-                lang={lang}
-                section="wearables"
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
-              {renderNextStep(isEs ? 'Siguiente: Comparativa Rápida' : 'Next: Compare Options', () => switchView('compare'))}
-            </>
-          )}
-
-          {/* VIEW: COMPARE (Bilingual Home vs Lab visual + single unified matrix) */}
-          {activeView === 'compare' && (
-            <>
-              <section
-                style={{
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #dadce0',
-                  borderRadius: '10px',
-                  overflow: 'hidden',
-                }}
-              >
-                <img
-                  src={isEs ? '/images/products/eterna/eterna-home-vs-lab_es.jpg' : '/images/products/eterna/eterna-home-vs-lab_en.jpg'}
-                  alt={isEs ? '100% en casa vs Laboratorio UE 10 min' : '100% At Home vs EU Lab 10 min'}
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
-              </section>
-              <EternaEcosystemInfographics
-                lang={lang}
-                section="compare"
-                activeModuleId={activeModule.id}
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
               {/* "When Do I Get Results?" Expectations Bar */}
               <section
                 style={{
