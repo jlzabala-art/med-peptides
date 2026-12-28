@@ -417,68 +417,21 @@ export default function EternaEcosystemInfographics({
         </section>
       )}
 
-      {/* 0C. Visual "Before vs. With ETERNA®" Graphic */}
+      {/* 0C. Visual "Before vs. With ETERNA®" Photorealistic Split */}
       {showBeforeAfter && (
         <section
           style={{
             backgroundColor: '#ffffff',
             border: '1px solid #dadce0',
-            borderRadius: '10px',
-            padding: '14px 16px',
+            borderRadius: '12px',
+            overflow: 'hidden',
           }}
         >
-          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
-            {isEs ? 'Por qué existe ETERNA®' : 'Why ETERNA® Exists'}
-          </div>
-          {!isEs ? (
-            <div style={{ borderRadius: '9px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-              <img
-                src="/images/products/eterna/eterna-before-after_en.jpg"
-                alt="Before vs With ETERNA Wellness Hub"
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              />
-            </div>
-          ) : (
-            <div className="eterna-ba-grid">
-            <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', padding: '12px' }}>
-              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#b91c1c', marginBottom: '8px', textTransform: 'uppercase' }}>
-                {isEs ? 'Antes (4 islas sueltas)' : 'Before (4 disconnected apps)'}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                {[
-                  isEs ? 'PDF sangre en email' : 'Lab PDF in email',
-                  isEs ? 'App del reloj aparte' : 'Separate watch app',
-                  isEs ? 'ADN olvidado' : 'Forgotten DNA file',
-                  isEs ? 'Microbiota suelta' : 'Standalone gut PDF',
-                ].map((label) => (
-                  <div key={label} style={{ backgroundColor: '#ffffff', border: '1px dashed #fca5a5', borderRadius: '6px', padding: '7px 8px', fontSize: '0.72rem', color: '#7f1d1d', fontWeight: 600, textAlign: 'center' }}>
-                    {label}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <ArrowRight className="eterna-flow-arrow" size={20} color="#0284c7" />
-            </div>
-
-            <div style={{ backgroundColor: '#f0fdfa', border: '1.5px solid #5eead4', borderRadius: '9px', padding: '12px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '6px' }}>
-              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0f766e', textTransform: 'uppercase' }}>
-                {isEs ? 'Con ETERNA® (1 panel vivo)' : 'With ETERNA® (1 live hub)'}
-              </div>
-              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#003666', lineHeight: 1.25 }}>
-                {isEs ? 'Todo conectado + resumen diario claro' : 'Everything connected + 1 daily summary'}
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '2px' }}>
-                {['DNA', 'AgeScan', 'ProAge™', 'Microbiota', 'Wearables'].map((tag) => (
-                  <span key={tag} style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0f766e', backgroundColor: '#ccfbf1', borderRadius: '999px', padding: '2px 8px' }}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-            </div>
-          )}
+          <img
+            src={isEs ? '/images/products/eterna/eterna-before-after_es.jpg' : '/images/products/eterna/eterna-before-after_en.jpg'}
+            alt={isEs ? 'Antes vs Con ETERNA — 1 panel conectado' : 'Before vs With ETERNA — 1 connected wellness hub'}
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+          />
         </section>
       )}
 
