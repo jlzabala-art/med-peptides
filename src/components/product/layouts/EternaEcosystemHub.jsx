@@ -23,6 +23,7 @@ import {
   ETERNA_HUB_MODULES,
   ETERNA_LEGAL_ENTITY,
 } from '@/data/eternaRegistry';
+import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 
 /**
  * EternaEcosystemHub
@@ -380,6 +381,27 @@ export default function EternaEcosystemHub({
               </div>
             </div>
           </section>
+
+          {/* Atlas-Style Interactive Infographics (4-Layer Map, Comparison Matrix, 12-Month Timeline) */}
+          <EternaEcosystemInfographics
+            lang={lang}
+            activeModuleId={activeModule.id}
+            onSelectModule={(modId, varId = null) => {
+              const target = ETERNA_HUB_MODULES.find((m) => m.id === modId);
+              if (!target) return;
+              setActiveModuleId(target.id);
+              const resolvedVar = varId && target.variants.some((v) => v.id === varId)
+                ? varId
+                : (target.variants.length > 0 ? (selectedVariants[target.id] || target.variants[0].id) : null);
+              if (resolvedVar) {
+                setSelectedVariants((prev) => ({ ...prev, [target.id]: resolvedVar }));
+              }
+              syncUrl(target.id, resolvedVar);
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+          />
 
           {/* How Everything Connects (Quick Overview Strip) */}
           <section style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '0.82rem', color: '#003666' }}>
