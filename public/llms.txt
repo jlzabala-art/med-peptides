@@ -40,6 +40,14 @@ Atlas Health Services provides licensed clinics, physicians, and medical distrib
 - [Erythrocyte HS-Omega-3 Index® & Silent Inflammation](https://www.atlashealth-services.com/blog/erythrocyte-omega-3-index-silent-inflammation): Using 120-day red blood cell membrane EPA+DHA and AA:EPA ratios before dosing.
 - [Phase I/II Pharmacogenetics (CYP450 & Glutathione)](https://www.atlashealth-services.com/blog/phase-1-2-pharmacogenetics-cyp450-detox): Moving beyond trial-and-error prescribing with buccal-swab metabolic phenotyping.
 
+## ETERNA® Wellness & Longevity Ecosystem (18+ · Non-Diagnostic)
+
+- [ETERNA® Unified Wellness Hub](https://www.atlashealth-services.com/eterna): Informational preventive wellness ecosystem (not a medical device or diagnosis) connecting lifetime DNA, AgeScan blood panels, ProAge™ biological age, gut microbiota, smart rings & 8 wearable streams under pseudonymized EU GDPR standards (Startquake, S.L., Gijón, Spain).
+- [ETERNA® App & Web Dashboard Preview](https://www.atlashealth-services.com/eterna?view=app): Real EN/ES mobile & web app screenshots and daily rhythm preview.
+- [ETERNA® Compatible Wearables (8+)](https://www.atlashealth-services.com/eterna?view=wearables): Native ETERNAi Ring (mic) & Health Ring (slim 7 mm) plus Apple Health, Health Connect, Garmin Connect, Oura Ring, Fitbit, Polar, Withings, and Dexcom CGM (open beta).
+- [ETERNA® Comparison Matrix](https://www.atlashealth-services.com/eterna?view=compare): At-a-glance comparison of GEN age (~700k DNA variants), Whole Exome (B2B), ProAge™ (5 proteomic organ clocks), AgeScan 35 & 48 blood biomarkers, Gut Microbiota (species-level), Smart Rings, ETERNAi 360 (1-year plan), and white-label B2B Clinic Platform (free Beta until 31 Jan 2027).
+- [ETERNA® 1-Page Executive Summary PDF (EN)](https://www.atlashealth-services.com/api/pdf/eterna-summary?lang=en) · [Resumen 1 página PDF (ES)](https://www.atlashealth-services.com/api/pdf/eterna-summary?lang=es)
+
 ## Machine-Readable Discovery
 
 - [XML Sitemap](https://www.atlashealth-services.com/sitemap.xml)

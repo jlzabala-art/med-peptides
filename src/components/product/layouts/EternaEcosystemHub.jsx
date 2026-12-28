@@ -42,6 +42,7 @@ import {
 } from '@/data/eternaRegistry';
 import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
+import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
 
 const HERO_IMAGES = {
   ecosystem: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
@@ -141,6 +142,7 @@ export default function EternaEcosystemHub({
   const [lang, setLang] = useSyncedLanguage();
   const isEs = lang === 'es';
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
 
@@ -396,6 +398,32 @@ export default function EternaEcosystemHub({
         <div>{isEs ? 'Datos seudonimizados bajo GDPR (UE). No diagnóstico.' : 'Pseudonymized GDPR (EU) flow. Not a medical diagnosis.'}</div>
       </div>
 
+      <button
+        type="button"
+        onClick={() => {
+          setIsMobileMenuOpen(false);
+          setIsAiOpen(true);
+        }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '7px',
+          minHeight: '38px',
+          padding: '0 10px',
+          borderRadius: '8px',
+          border: '1px solid #c4b5fd',
+          backgroundColor: '#f5f3ff',
+          color: '#5b21b6',
+          fontSize: '0.78rem',
+          fontWeight: 750,
+          cursor: 'pointer',
+        }}
+      >
+        <Sparkles size={14} />
+        <span>{isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI'}</span>
+      </button>
+
       <a
         href={`/api/pdf/eterna-summary?lang=${isEs ? 'es' : 'en'}`}
         target="_blank"
@@ -574,6 +602,28 @@ export default function EternaEcosystemHub({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setIsAiOpen(true)}
+              aria-label="Atlas AI"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                minHeight: '34px',
+                padding: '0 9px',
+                borderRadius: '6px',
+                border: '1px solid rgba(196,181,253,0.45)',
+                backgroundColor: 'rgba(124,58,237,0.22)',
+                color: '#ffffff',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Sparkles size={13} />
+              <span className="eterna-hide-xs">Atlas AI</span>
+            </button>
             <button
               type="button"
               onClick={handleWhatsAppShare}
@@ -1193,6 +1243,13 @@ export default function EternaEcosystemHub({
         isOpen={isInquiryOpen}
         onClose={() => setIsInquiryOpen(false)}
         initialProduct={{ name: view.canonicalName, slug: view.slug }}
+      />
+
+      <EternaAtlasAiDrawer
+        isOpen={isAiOpen}
+        onClose={() => setIsAiOpen(false)}
+        lang={lang}
+        activeModule={activeView === 'module' ? activeModule.id : activeView}
       />
     </div>
   );

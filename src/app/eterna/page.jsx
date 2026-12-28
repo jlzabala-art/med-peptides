@@ -1,20 +1,100 @@
 import React, { Suspense } from 'react';
 import EternaEcosystemHub from '@/components/product/layouts/EternaEcosystemHub';
+import { ETERNA_HUB_MODULES, ETERNA_LEGAL_ENTITY } from '@/data/eternaRegistry';
 import { productRepositoryServer } from '@/repositories/productRepository.server';
 import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
 
-export const metadata = buildAtlasSocialMetadata({
-  title: 'ETERNA® — Wellness & Longevity Ecosystem (18+)',
-  description:
-    'Informational wellness & longevity insights: GEN age DNA (~700k variants), ProAge™ biological age, AgeScan 35/48 panels, gut microbiota & smart rings. Not for medical diagnosis.',
-  canonicalPath: '/eterna',
-  type: 'website',
-  imageUrl: 'https://www.atlashealth-services.com/images/products/eterna/og-eterna.jpg',
-  imageAlt: 'ETERNA® Wellness & Longevity Ecosystem',
-  alternateLanguages: false,
-});
+export const metadata = {
+  ...buildAtlasSocialMetadata({
+    title: 'ETERNA® — Wellness & Longevity Ecosystem (18+)',
+    description:
+      'Informational wellness & longevity insights: GEN age DNA (~700k variants), ProAge™ biological age, AgeScan 35/48 panels, gut microbiota & smart rings. Not for medical diagnosis.',
+    canonicalPath: '/eterna',
+    type: 'website',
+    imageUrl: 'https://www.atlashealth-services.com/images/products/eterna/og-eterna.jpg',
+    imageAlt: 'ETERNA® Wellness & Longevity Ecosystem',
+    alternateLanguages: false,
+  }),
+  keywords: [
+    'ETERNA wellness',
+    'ETERNA longevity ecosystem',
+    'GEN age DNA test',
+    'ProAge biological age',
+    'AgeScan 48 biomarkers',
+    'gut microbiota test Spain',
+    'ETERNAi smart ring',
+    'Garmin Oura Apple Health longevity sync',
+    'EU GDPR anonymous wellness testing',
+  ],
+  robots: { index: true, follow: true },
+};
+
+const ETERNA_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      '@id': 'https://www.atlashealth-services.com/eterna#webpage',
+      url: 'https://www.atlashealth-services.com/eterna',
+      name: 'ETERNA® — Wellness & Longevity Ecosystem (18+)',
+      description:
+        'Informational preventive wellness ecosystem connecting lifetime DNA (GEN age), ProAge™ biological age, AgeScan 35/48 blood panels, gut microbiota, smart rings, and 8+ compatible wearables under EU GDPR pseudonymized standards. Not a medical device or diagnosis.',
+      inLanguage: ['en', 'es'],
+      isPartOf: { '@type': 'WebSite', url: 'https://www.atlashealth-services.com' },
+    },
+    {
+      '@type': 'Organization',
+      name: ETERNA_LEGAL_ENTITY.legalName,
+      taxID: ETERNA_LEGAL_ENTITY.taxId,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Gijón',
+        addressCountry: 'ES',
+      },
+    },
+    {
+      '@type': 'ItemList',
+      name: 'ETERNA® Wellness Modalities',
+      itemListElement: ETERNA_HUB_MODULES.map((mod, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: mod.labelEn,
+        url: `https://www.atlashealth-services.com/eterna?module=${encodeURIComponent(mod.id)}`,
+      })),
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'Is ETERNA a medical diagnostic test?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'No. ETERNA provides informational wellness, prevention, and self-knowledge insights for adults (18+). It does not diagnose conditions or replace medical care.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Which wearables are compatible with ETERNA?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'ETERNA syncs with Apple Health, Health Connect, Garmin Connect, Oura Ring, Fitbit, Polar, Withings, and Dexcom CGM (open beta), alongside its native ETERNAi and Health smart rings.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How is personal data protected in ETERNA?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Samples travel with an anonymous pseudonymized code without personal names to EU partner labs (Eurofins/IBIAN, Unilabs Barcelona, Lab Dra. Teresa Marín) under EU GDPR / LOPDGDD standards.',
+          },
+        },
+      ],
+    },
+  ],
+};
 
 export default async function EternaOverviewPage({ searchParams }) {
   const sp = (await searchParams) || {};
@@ -45,13 +125,19 @@ export default async function EternaOverviewPage({ searchParams }) {
   }));
 
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }} />}>
-      <EternaEcosystemHub
-        initialView={initialView}
-        initialModule={initialModule}
-        initialVariant={initialVariant}
-        liveProducts={liveProducts}
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(ETERNA_JSON_LD) }}
       />
-    </Suspense>
+      <Suspense fallback={<div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }} />}>
+        <EternaEcosystemHub
+          initialView={initialView}
+          initialModule={initialModule}
+          initialVariant={initialVariant}
+          liveProducts={liveProducts}
+        />
+      </Suspense>
+    </>
   );
 }

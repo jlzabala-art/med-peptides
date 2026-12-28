@@ -30,6 +30,8 @@ Atlas Health Services provides licensed clinics, physicians, and medical distrib
 - [Public Peptides JSON API](https://www.atlashealth-services.com/api/public/peptides-directory)
 - [OpenAPI 3.1 Spec for ChatGPT GPT Actions](https://www.atlashealth-services.com/openapi-atlas-peptides.json)
 - [XML Sitemap](https://www.atlashealth-services.com/sitemap.xml)
+- [ETERNA® Wellness & Longevity Hub (18+)](https://www.atlashealth-services.com/eterna)
+- [ETERNA® 1-Page Summary PDF (EN)](https://www.atlashealth-services.com/api/pdf/eterna-summary?lang=en)
 `;
 
 export async function GET() {

@@ -27,6 +27,7 @@ const STATIC_PUBLIC_ROUTES = [
   { path: '/blog', changeFrequency: 'daily', priority: 0.9 },
   { path: '/collection/teletest', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/collection/bloodo', changeFrequency: 'weekly', priority: 0.9 },
+  { path: '/eterna', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/collection/eterna', changeFrequency: 'weekly', priority: 0.85 },
 ];
 

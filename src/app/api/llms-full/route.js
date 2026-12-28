@@ -68,6 +68,23 @@ ${peptideLines.join('\n')}
 - Peptide Calculator API: https://www.atlashealth-services.com/api/public/peptide-calculator
 - Protocols Directory API: https://www.atlashealth-services.com/api/public/protocols-directory
 - UAE Import Partner Dossier: https://www.atlashealth-services.com/import-partner
+
+## 7. ETERNA® Wellness & Longevity Ecosystem (18+ · Informational Only, Non-Diagnostic)
+- **Legal Operator**: Startquake, S.L. (CIF B16802118 · Gijón, Spain). EU Partner Labs: Eurofins / IBIAN, Unilabs Barcelona, Lab Dra. Teresa Marín Valencia.
+- **Privacy**: Pseudonymized sample flow under EU GDPR / LOPDGDD (the lab never receives personal names). Not a medical device or diagnosis.
+- **10 Verified Products across 7 Modalities**:
+  - **GEN age (DNA)**: One-time saliva test (~700k variants, raw .TXT export, up to 3 months).
+  - **Whole Exome (B2B)**: Coding DNA regions for clinics and practitioners.
+  - **ProAge™**: Biological age across 5 proteomic organ clocks (blood, every 6–12 months).
+  - **AgeScan 35 & AgeScan 48**: Blood biomarker panels (35 core + 13 advanced markers = 48 total).
+  - **Gut Microbiota**: Species-level stool analysis (anonymous code, 6–8 weeks).
+  - **ETERNAi Ring (with mic) & ETERNA Health Ring (slim 7 mm, no mic)**: 24/7 wellness wearables.
+  - **Compatible Wearables (8+)**: Apple Health, Health Connect, Garmin Connect, Oura Ring, Fitbit, Polar, Withings, and Dexcom CGM (beta).
+  - **ETERNAi 360 (1-Year Program)**: Full baseline + AgeScan Adv #2 (6m) + Microbiota #2 (12m) + Ring + 4 guided reviews.
+  - **B2B Clinic Platform**: White-label dashboard with morning alerts (free Beta until 31 Jan 2027).
+- **Hub URL**: https://www.atlashealth-services.com/eterna
+- **1-Page PDF Summary (EN)**: https://www.atlashealth-services.com/api/pdf/eterna-summary?lang=en
+- **1-Page PDF Summary (ES)**: https://www.atlashealth-services.com/api/pdf/eterna-summary?lang=es
 `;
 
   return new NextResponse(md, {
