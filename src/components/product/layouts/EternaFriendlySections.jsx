@@ -2,103 +2,44 @@
 
 import React from 'react';
 import {
-  Activity,
-  Award,
   Check,
   Compass,
   HeartPulse,
   Minus,
   Moon,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Users,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 
-function WearableMark({ brand }) {
-  const base = { width: 28, height: 28, viewBox: '0 0 28 28', fill: 'none', xmlns: 'http://www.w3.org/2000/svg' };
-  switch (brand) {
-    case 'apple':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#fff1f2" />
-          <path d="M14 20.5c-2.8-1.9-5.8-4.2-5.8-7.2a3.3 3.3 0 0 1 5.8-2.1 3.3 3.3 0 0 1 5.8 2.1c0 3-3 5.3-5.8 7.2Z" fill="#e11d48" />
-        </svg>
-      );
-    case 'android':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#ecfdf5" />
-          <path d="M8.5 14a5.5 5.5 0 0 1 11 0v2.5h-11V14Z" fill="#10b981" />
-          <circle cx="11.8" cy="12.2" r="0.9" fill="#ffffff" />
-          <circle cx="16.2" cy="12.2" r="0.9" fill="#ffffff" />
-        </svg>
-      );
-    case 'garmin':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#eff6ff" />
-          <path d="M14 7.5 21 19.5H7L14 7.5Z" fill="#007cc3" />
-        </svg>
-      );
-    case 'oura':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#f1f5f9" />
-          <circle cx="14" cy="15" r="5.5" stroke="#0f172a" strokeWidth="2.4" />
-          <rect x="11" y="6.8" width="6" height="1.8" rx="0.9" fill="#0f172a" />
-        </svg>
-      );
-    case 'fitbit':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#ecfeff" />
-          <circle cx="10" cy="14" r="1.4" fill="#00b0b9" />
-          <circle cx="14" cy="10.5" r="1.6" fill="#00b0b9" />
-          <circle cx="14" cy="14" r="1.7" fill="#00b0b9" />
-          <circle cx="14" cy="17.5" r="1.6" fill="#00b0b9" />
-          <circle cx="18" cy="14" r="1.9" fill="#00b0b9" />
-        </svg>
-      );
-    case 'polar':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#fef2f2" />
-          <circle cx="14" cy="14" r="6" stroke="#d32f2f" strokeWidth="2.3" />
-          <circle cx="14" cy="14" r="2.2" fill="#d32f2f" />
-        </svg>
-      );
-    case 'withings':
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#f5f3ff" />
-          <path d="M8.5 14c1.2-3 2.5-3 3.7 0s2.5 3 3.7 0 2.5-3 3.6 0" stroke="#6366f1" strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-      );
-    case 'dexcom':
-    default:
-      return (
-        <svg {...base}>
-          <rect width="28" height="28" rx="7" fill="#f0fdf4" />
-          <circle cx="14" cy="14" r="5.8" stroke="#16a34a" strokeWidth="2.2" />
-          <path d="M10.5 14.2h2.2l1.2-2.6 1.5 4.8 1-2.2h1.3" stroke="#16a34a" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-  }
+const WEARABLE_LOGOS = [
+  { name: 'Apple Health', note: 'iOS · Activity & Sleep', logo: '/images/products/eterna/apple_health_logo.jpg' },
+  { name: 'Health Connect', note: 'Android Sync', logo: '/images/products/eterna/health_connect_logo.png' },
+  { name: 'Garmin Connect', note: 'HRV, Sleep & Training', logo: '/images/products/eterna/garmin_logo.png' },
+  { name: 'Oura Ring', note: 'Readiness & Recovery', logo: '/images/products/eterna/oura_logo.png' },
+  { name: 'Fitbit', note: 'Steps, Pulse & Sleep', logo: '/images/products/eterna/fitbit_logo.png' },
+  { name: 'Polar', note: 'Workouts & HR Zones', logo: '/images/products/eterna/polar_logo.png' },
+  { name: 'Withings', note: 'Body Comp & Vitals', logo: '/images/products/eterna/withings_logo.png' },
+  { name: 'Dexcom CGM', noteEn: 'Glucose · Open Beta', noteEs: 'Glucosa · Beta abierta', logo: null },
+];
+
+function DexcomBadge() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
+      <rect width="28" height="28" rx="7" fill="#f0fdf4" />
+      <circle cx="14" cy="14" r="5.8" stroke="#16a34a" strokeWidth="2.2" />
+      <path d="M10.5 14.2h2.2l1.2-2.6 1.5 4.8 1-2.2h1.3" stroke="#16a34a" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
 /**
  * EternaFriendlySections
  * ─────────────────────────────────────────────────────────────────────────────
- * Consumer-friendly sections benchmarked against Oura, Function Health,
- * InsideTracker, and Tally Health:
- *   1. "Find Your Starting Point" 3-click goal selector
- *   2. "Works With Your Favorite Wearables" (2 native rings + 8 synced streams)
- *   3. "What You Actually See" illustrative sample preview cards
- *   4. 3 real-life use cases
- *   5. "What's Included" visual matrix (DataTable, Rule #3)
- *   6. Trust credentials strip (EU / GDPR / Startquake, S.L.)
+ * High-trust visual sections powered by real bilingual (EN/ES) ETERNA app &
+ * dashboard screenshots, real official wearable logos, and institutional seals
+ * stored locally in `public/images/products/eterna/`.
  */
 export default function EternaFriendlySections({ lang = 'en', onSelectModule = null }) {
   const isEs = lang === 'es';
@@ -117,15 +58,27 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
     { id: 'b2b', varId: null, label: isEs ? 'Soy clínica, entrenador o profesional' : 'I am a clinic or wellness coach', target: 'B2B Platform' },
   ];
 
-  const wearables = [
-    { brand: 'apple', name: 'Apple Health', note: 'iOS · Activity & Sleep' },
-    { brand: 'android', name: 'Health Connect', note: 'Android Sync' },
-    { brand: 'garmin', name: 'Garmin Connect', note: 'HRV, Sleep & Training' },
-    { brand: 'oura', name: 'Oura Ring', note: 'Readiness & Recovery' },
-    { brand: 'fitbit', name: 'Fitbit', note: 'Steps, Pulse & Sleep' },
-    { brand: 'polar', name: 'Polar', note: 'Workouts & HR Zones' },
-    { brand: 'withings', name: 'Withings', note: 'Body Comp & Vitals' },
-    { brand: 'dexcom', name: 'Dexcom CGM', note: isEs ? 'Glucosa · Beta abierta' : 'Glucose · Open Beta' },
+  // Real localized app & dashboard screenshots from `public/images/products/eterna/`
+  const dashboardScreenshot = isEs
+    ? '/images/products/eterna/img_hero_eterna2.png'
+    : '/images/products/eterna/img_hero_eterna2_en.png';
+
+  const mobileScreenshots = [
+    {
+      src: isEs ? '/images/products/eterna/biometrica1.jpeg' : '/images/products/eterna/biometrica1_en.jpg',
+      title: isEs ? 'Pulso semanal (1S)' : 'Weekly Heart Rate (1W)',
+      sub: isEs ? 'Rango óptimo y tendencia' : 'Optimal band & trend',
+    },
+    {
+      src: isEs ? '/images/products/eterna/biometrica2.jpeg' : '/images/products/eterna/biometrica2_en.jpg',
+      title: isEs ? 'Evolución mensual (1M)' : 'Monthly Trends (1M)',
+      sub: isEs ? 'Histórico mínimo / máximo' : 'Min / max baseline',
+    },
+    {
+      src: isEs ? '/images/products/eterna/biometrica5.jpeg' : '/images/products/eterna/biometrica5_en.jpg',
+      title: isEs ? 'Hábitos y Progreso' : 'Habits & Progress',
+      sub: isEs ? 'Seguimiento diario en la app' : 'Daily streak & insights',
+    },
   ];
 
   const useCases = [
@@ -181,41 +134,51 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-      {/* 1. Find Your Starting Point (3-click goal chooser) */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.25rem 1.4rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-          <Compass size={16} color="#0284c7" />
-          <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
-            {isEs ? '¿Por dónde empiezo? (Elige tu objetivo)' : 'Find Your Starting Point'}
-          </h2>
+      {/* 1. Real Bilingual App & Dashboard Screenshots */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Sparkles size={16} color="#7c3aed" />
+            <h2 style={{ margin: 0, fontSize: '1.04rem', fontWeight: 800, color: '#003666' }}>
+              {isEs ? 'Capturas reales de la App y Panel Web' : 'Inside the Real App & Web Dashboard'}
+            </h2>
+          </div>
+          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0d9488', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 9px' }}>
+            {isEs ? 'Vista previa en Español · Datos de ejemplo' : 'English Preview · Sample Data'}
+          </span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
-          {goals.map((g) => (
-            <button
-              key={g.label}
-              type="button"
-              onClick={() => pick(g.id, g.varId)}
-              style={{
-                textAlign: 'left',
-                backgroundColor: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                padding: '10px 12px',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-              }}
-            >
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.35 }}>{g.label}</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0284c7' }}>→ {g.target}</span>
-            </button>
+
+        {/* Full-width bilingual dashboard screenshot */}
+        <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#0f172a', marginBottom: '14px' }}>
+          <img
+            src={dashboardScreenshot}
+            alt={isEs ? 'Panel web ETERNA en español' : 'ETERNA Web Dashboard in English'}
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+          />
+        </div>
+
+        {/* 3 Real bilingual mobile app screenshots */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+          {mobileScreenshots.map((shot) => (
+            <figure key={shot.src} style={{ margin: 0, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a' }}>
+                <img
+                  src={shot.src}
+                  alt={shot.title}
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </div>
+              <figcaption style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a' }}>{shot.title}</div>
+                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{shot.sub}</div>
+              </figcaption>
+            </figure>
           ))}
         </div>
       </section>
 
-      {/* 2. Works With Your Favorite Wearables */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.25rem 1.4rem' }}>
+      {/* 2. Works With Your Favorite Wearables (REAL official logos) */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
         <div style={{ marginBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Smartphone size={16} color="#0d9488" />
@@ -240,14 +203,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
               key={r.varId}
               type="button"
               onClick={() => pick('rings', r.varId)}
-              style={{
-                textAlign: 'left',
-                backgroundColor: '#f0fdfa',
-                border: '1px solid #99f6e4',
-                borderRadius: '8px',
-                padding: '10px 12px',
-                cursor: 'pointer',
-              }}
+              style={{ textAlign: 'left', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px 12px', cursor: 'pointer' }}
             >
               <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f766e' }}>{r.name}</div>
               <div style={{ fontSize: '0.74rem', color: '#115e59', marginTop: '2px' }}>{r.sub}</div>
@@ -255,97 +211,55 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           ))}
         </div>
 
-        {/* 8 compatible platforms */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
-          {wearables.map((w) => (
-            <div
-              key={w.brand}
-              style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                padding: '9px 10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '9px',
-              }}
-            >
-              <WearableMark brand={w.brand} />
+        {/* 8 compatible platforms with REAL local logos */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
+          {WEARABLE_LOGOS.map((w) => (
+            <div key={w.name} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '9px 10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              {w.logo ? (
+                <img
+                  src={w.logo}
+                  alt={w.name}
+                  style={{ width: '30px', height: '30px', objectFit: 'contain', borderRadius: '6px', backgroundColor: '#ffffff', padding: '2px', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                />
+              ) : (
+                <DexcomBadge />
+              )}
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a', lineHeight: 1.2 }}>{w.name}</div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px', lineHeight: 1.25 }}>{w.note}</div>
+                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px', lineHeight: 1.25 }}>
+                  {w.note || (isEs ? w.noteEs : w.noteEn)}
+                </div>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* 3. What You Actually See (Illustrative Sample Preview) */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.25rem 1.4rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={16} color="#7c3aed" />
-            <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
-              {isEs ? 'Qué verás en la práctica' : 'What You Actually See'}
-            </h2>
-          </div>
-          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '2px 8px' }}>
-            {isEs ? 'Ejemplo ilustrativo · Solo bienestar' : 'Sample Preview · Illustrative Data'}
-          </span>
+      {/* 3. Find Your Starting Point */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+          <Compass size={16} color="#0284c7" />
+          <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
+            {isEs ? '¿Por dónde empiezo? (Elige tu objetivo)' : 'Find Your Starting Point'}
+          </h2>
         </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-            <div style={{ fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              {isEs ? 'Ritmo de Edad Biológica' : 'Biological Age Pace'}
-            </div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f766e', marginTop: '4px' }}>-2.1 yrs</div>
-            <div style={{ height: '7px', backgroundColor: '#e2e8f0', borderRadius: '99px', marginTop: '8px', overflow: 'hidden' }}>
-              <div style={{ width: '74%', height: '100%', backgroundColor: '#0d9488' }} />
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#475569', marginTop: '6px' }}>
-              {isEs ? 'Tendencia frente a edad cronológica' : 'Trend vs. chronological baseline'}
-            </div>
-          </div>
-
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              {isEs ? 'Bandas de Biomarcadores' : 'Biomarker Bands'}
-            </div>
-            {[
-              { name: 'ApoB', val: '74 mg/dL', color: '#16a34a' },
-              { name: 'HbA1c', val: '5.1%', color: '#16a34a' },
-              { name: '25-OH Vit D', val: '29 ng/mL', color: '#d97706' },
-            ].map((b) => (
-              <div key={b.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-                <span style={{ fontWeight: 700, color: '#0f172a' }}>{b.name}</span>
-                <span style={{ fontWeight: 700, color: b.color }}>{b.val}</span>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ fontSize: '0.70rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              {isEs ? 'Resumen de Sueño & Pulso' : 'Sleep & Recovery Snapshot'}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-              <span style={{ color: '#334155' }}>{isEs ? 'Sueño profundo + REM' : 'Deep + REM sleep'}</span>
-              <strong style={{ color: '#003666' }}>3h 18m</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-              <span style={{ color: '#334155' }}>{isEs ? 'Pulso en reposo' : 'Resting HR'}</span>
-              <strong style={{ color: '#0d9488' }}>56 bpm</strong>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
-              <span style={{ color: '#334155' }}>{isEs ? 'Sincronización' : 'Sync status'}</span>
-              <strong style={{ color: '#16a34a' }}>{isEs ? 'Diaria 24/7' : 'Daily 24/7'}</strong>
-            </div>
-          </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
+          {goals.map((g) => (
+            <button
+              key={g.label}
+              type="button"
+              onClick={() => pick(g.id, g.varId)}
+              style={{ textAlign: 'left', backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px 12px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px' }}
+            >
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.35 }}>{g.label}</span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0284c7' }}>→ {g.target}</span>
+            </button>
+          ))}
         </div>
       </section>
 
       {/* 4. 3 Real-Life Use Cases */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
         {useCases.map((u) => (
           <div key={u.title} style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderTop: `3px solid ${u.color}`, borderRadius: '10px', padding: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '6px' }}>
@@ -358,7 +272,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
       </section>
 
       {/* 5. What's Included Matrix (DataTable) */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', overflow: 'hidden' }}>
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', overflow: 'hidden' }}>
         <div style={{ padding: '12px 16px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
           <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? '¿Qué incluye cada opción?' : "What's Included at a Glance"}
@@ -367,21 +281,17 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
         <DataTable data={includedRows} columns={includedCols} keyField="id" emptyMessage="No options." />
       </section>
 
-      {/* 6. Trust Strip */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
-        {[
-          { icon: Award, label: 'Startquake, S.L. (Spain)', sub: 'ENISA Certified Startup · Gijón' },
-          { icon: ShieldCheck, label: 'EU Partner Labs', sub: 'Eurofins / IBIAN · Unilabs · Lab Marín' },
-          { icon: Activity, label: 'GDPR Anonymous Flow', sub: isEs ? 'Datos seudonimizados · 18+ bienestar' : 'Pseudonymized ID · 18+ wellness' },
-        ].map((t) => (
-          <div key={t.label} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: '9px' }}>
-            <t.icon size={16} color="#003666" style={{ flexShrink: 0 }} />
-            <div>
-              <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a' }}>{t.label}</div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{t.sub}</div>
-            </div>
-          </div>
-        ))}
+      {/* 6. Real Institutional Seals & Backing */}
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
+        <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4 }}>
+          <strong style={{ color: '#003666' }}>Startquake, S.L. (Gijón, Spain)</strong>
+          <div>{isEs ? 'Respaldo institucional · Laboratorios europeos · GDPR (UE)' : 'Institutional backing · EU partner labs · GDPR anonymous flow'}</div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          <img src="/images/products/eterna/enisa_logo.jpg" alt="ENISA" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
+          <img src="/images/products/eterna/gijon_impulsa.jpg" alt="Gijón Impulsa" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
+          <img src="/images/products/eterna/gijon_futuro.jpg" alt="Gijón Futuro" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
+        </div>
       </section>
     </div>
   );
