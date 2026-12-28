@@ -45,8 +45,9 @@ import { getCoaBadgeMeta, getQuoteCoaCoverage, buildQuoteShareUrl } from '@/lib/
 import QuoteLineMobileCard from './QuoteLineMobileCard';
 import { fmtUsd, MAGENTA_RECIPIENTS } from '../magentaQuotesData';
 
-export default function MagentaQuoteDetailClient({ record, requestedId }) {
+export default function MagentaQuoteDetailClient({ record, requestedId, coaRecords: initialCoaRecords = null }) {
   const { canSeeCostTier } = useSurfacePolicy();
+  const coaRecords = initialCoaRecords;
   const [showInternalAudit, setShowInternalAudit] = useState(false);
   const [attachedDocs, setAttachedDocs] = useState([]);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -275,7 +276,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
           }
         : record;
       await downloadReactPdfBlob(
-        <AtlasCommercialQuoteDocument record={pdfRecord} />,
+        <AtlasCommercialQuoteDocument record={pdfRecord} coaRecords={coaRecords} />,
         `${record.recordId}-commercial-proposal.pdf`
       );
       toast.success('Commercial PDF downloaded');
@@ -433,7 +434,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
     const itemCount = Array.isArray(record.items) ? record.items.length : 0;
     const validUntilLabel = record.validUntil || '2027-03-24';
     const shareUrl = buildQuoteShareUrl(record);
-    const coaCoverage = getQuoteCoaCoverage(record.items);
+    const coaCoverage = getQuoteCoaCoverage(record.items, { coaRecords });
     const waText = [
       'Hello Lynn and team,',
       '',
@@ -519,7 +520,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       label: 'API Active Principle & CAS',
       width: showAudit ? '28%' : '36%',
       render: (_val, row) => {
-        const coa = getCoaBadgeMeta(row);
+        const coa = getCoaBadgeMeta(row, { coaRecords });
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
             <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
@@ -1164,7 +1165,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
                 data={record.items}
                 columns={lineColumns}
                 keyField="itemNumber"
-                mobileCardComponent={QuoteLineMobileCard}
+                mobileCardComponent={(cardProps) => <QuoteLineMobileCard {...cardProps} coaRecords={coaRecords} />}
                 emptyMessage="No items in this quotation."
               />
 
@@ -1183,7 +1184,7 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
               </div>
             </div>
 
-            <QuoteQaPackCard recordId={record.recordId} items={record.items} />
+            <QuoteQaPackCard recordId={record.recordId} items={record.items} coaRecords={coaRecords} />
 
             {attachedDocs.length > 0 && (
               <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #dadce0', padding: '12px 16px' }}>

@@ -8,7 +8,7 @@ import { fmtUsd } from '../magentaQuotesData';
  * Compact executive mobile card for Magenta quotation line items (~96px tall vs ~220px default).
  * Eliminates empty grid holes and wasted index header strips on narrow mobile screens.
  */
-export default function QuoteLineMobileCard({ row }) {
+export default function QuoteLineMobileCard({ row, coaRecords = null }) {
   if (!row) return null;
 
   return (
@@ -46,7 +46,7 @@ export default function QuoteLineMobileCard({ row }) {
             CAS: {row.casNumber || 'Available on CoA'} · {row.grade || 'Bulk API'}
           </span>
           {(() => {
-            const coa = getCoaBadgeMeta(row);
+            const coa = getCoaBadgeMeta(row, { coaRecords });
             if (!coa) return null;
             return (
               <a

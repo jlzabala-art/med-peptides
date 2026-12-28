@@ -235,3 +235,45 @@ test('buildQuoteShareUrl appends deterministic WhatsApp cache-busting tag', asyn
     'https://www.atlashealth-services.com/b2b/quotes/sample?v=2'
   );
 });
+
+test('live coaRecords registry override flips Thymulin from pending_reissue to verified without code deploy', async () => {
+  const { getCoaBadgeMeta, getQuoteCoaCoverage, CANONICAL_QUOTE_COAS } = await import('../src/lib/quotations/resolveQuoteCoaUrl.js');
+  const refDate = new Date('2026-12-28T00:00:00Z');
+  const liveRegistry = CANONICAL_QUOTE_COAS.map((c) => {
+    if (c.key === 'thymulin') {
+      return {
+        ...c,
+        url: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/public-coas/lotusland/thymulin-v2.pdf',
+        retestDate: '2027-12-15',
+        sequence: 'Pyr-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn',
+        qaStatus: 'verified',
+        qaNote: null,
+        version: 2,
+      };
+    }
+    if (c.key === 'cardiogen') {
+      return { ...c, analysisDate: '2025-11-10', qaStatus: 'verified', qaNote: null, version: 2 };
+    }
+    return c;
+  });
+
+  const items = [
+    { apiName: 'Cartalax' },
+    { apiName: 'Thymogen' },
+    { apiName: 'Testagen' },
+    { apiName: 'Cardiogen' },
+    { apiName: 'Thymulin' },
+    { apiName: 'PEG-MGF' },
+    { apiName: 'SNAP-8' },
+  ];
+
+  const thymulinLive = getCoaBadgeMeta({ apiName: 'Thymulin' }, { referenceDate: refDate, coaRecords: liveRegistry });
+  assert.equal(thymulinLive.qaStatus, 'verified');
+  assert.equal(thymulinLive.version, 2);
+  assert.match(thymulinLive.url, /thymulin-v2\.pdf$/);
+
+  const liveCoverage = getQuoteCoaCoverage(items, { referenceDate: refDate, coaRecords: liveRegistry });
+  assert.equal(liveCoverage.verifiedCount, 7);
+  assert.equal(liveCoverage.pendingCount, 0);
+  assert.equal(liveCoverage.allVerified, true);
+});

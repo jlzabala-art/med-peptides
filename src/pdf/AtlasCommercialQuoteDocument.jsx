@@ -74,10 +74,10 @@ const fmt = (n) =>
  * Commercial Proposal PDF — STRICTLY client-facing economic proposal only.
  * Zero internal costs, zero supplier discounts, zero commissions.
  */
-export function AtlasCommercialQuoteDocument({ record }) {
+export function AtlasCommercialQuoteDocument({ record, coaRecords = null }) {
   const items = Array.isArray(record?.items) ? record.items : [];
   const rows = items.map((it, idx) => {
-    const coa = getCoaBadgeMeta(it);
+    const coa = getCoaBadgeMeta(it, { coaRecords });
     return {
       idx: String(it.itemNumber || idx + 1),
       product: `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}${coa ? `\nCoA (${coa.shortStatus}): ${coa.url}` : ''}`,
@@ -87,7 +87,7 @@ export function AtlasCommercialQuoteDocument({ record }) {
     };
   });
 
-  const coaCoverage = getQuoteCoaCoverage(items);
+  const coaCoverage = getQuoteCoaCoverage(items, { coaRecords });
   const qaPendingTotal = coaCoverage.pendingCount + coaCoverage.expiringCount + coaCoverage.expiredCount;
   const terms = [
     `Supplier: ${record?.supplierName || 'Lotusland Limited'}`,

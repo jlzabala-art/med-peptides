@@ -10,8 +10,8 @@ import { getQuoteCoaCoverage } from '@/lib/quotations/resolveQuoteCoaUrl';
  * Displays batch CoA coverage, links to the generated QA Index PDF and full ZIP
  * bundle (unaltered manufacturer CoAs), and lists any open QA re-issue items.
  */
-export default function QuoteQaPackCard({ recordId, items = [] }) {
-  const coaCov = getQuoteCoaCoverage(items);
+export default function QuoteQaPackCard({ recordId, items = [], coaRecords = null }) {
+  const coaCov = getQuoteCoaCoverage(items, { coaRecords });
   if (coaCov.available === 0) return null;
 
   const pendingTotal = coaCov.pendingCount + coaCov.expiringCount + coaCov.expiredCount;

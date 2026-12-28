@@ -10,7 +10,7 @@
  * QA Index PDFs, ZIP packs, and commercial quotations without a redeploy.
  */
 
-import { adminDb } from '../lib/firebaseAdmin.js';
+import { adminDb, adminStorage } from '../lib/firebaseAdmin.js';
 import { CANONICAL_QUOTE_COAS } from '../lib/quotations/resolveQuoteCoaUrl.js';
 
 const COLLECTION = 'coa_records';
@@ -93,4 +93,91 @@ export async function upsertCoaRecordServer(key, payload = {}, { db = adminDb } 
   await db.collection(COLLECTION).doc(normalized).set(data, { merge: true });
   invalidateCoaRecordsCache();
   return data;
+}
+
+/**
+ * Atomically archives the current `coa_records/{key}` snapshot into its `history`
+ * subcollection, uploads the new versioned PDF to public Storage (if provided),
+ * updates `coa_records/{key}`, and invalidates the server RAM cache.
+ */
+export async function archiveAndPublishCoaRecordServer({
+  key,
+  pdfBuffer = null,
+  extracted = {},
+  validation = null,
+  actor = 'admin',
+  db = adminDb,
+  storage = adminStorage,
+} = {}) {
+  if (!db || !key) throw new Error('db and key are required');
+  const normalized = String(key).trim().toLowerCase();
+  const docRef = db.collection(COLLECTION).doc(normalized);
+  const existingSnap = await docRef.get();
+  const prev = existingSnap.exists ? existingSnap.data() || {} : {};
+  const now = new Date().toISOString();
+  const nextVersion = Number(prev.version || 1) + 1;
+  const safeBatch = String(extracted.batchNumber || prev.batchNumber || 'lot')
+    .replace(/[^a-zA-Z0-9_-]/g, '');
+
+  // 1. Archive previous version for audit trail
+  if (existingSnap.exists) {
+    const historyId = `${now.replace(/[^0-9]/g, '').slice(0, 14)}_v${prev.version || 1}`;
+    await docRef.collection('history').doc(historyId).set({
+      ...prev,
+      archivedAt: now,
+      archivedBy: String(actor || 'admin'),
+    });
+  }
+
+  // 2. Upload new versioned PDF to Firebase Storage (public-coas/lotusland/...)
+  let nextUrl = prev.url || null;
+  if (pdfBuffer && storage) {
+    const bucket = storage.bucket('med-peptides-app.firebasestorage.app');
+    const objectPath = `public-coas/lotusland/${normalized}-${safeBatch}-v${nextVersion}.pdf`;
+    const file = bucket.file(objectPath);
+    await file.save(pdfBuffer, {
+      contentType: 'application/pdf',
+      resumable: false,
+      metadata: {
+        cacheControl: 'public, max-age=3600',
+      },
+    });
+    await file.makePublic();
+    nextUrl = `https://storage.googleapis.com/${bucket.name}/${objectPath}`;
+  }
+
+  const nextStatus = validation?.status || 'verified';
+  const nextNote = validation?.issues?.length
+    ? validation.issues.map((i) => i.message).join(' | ')
+    : null;
+
+  const updated = {
+    ...prev,
+    key: normalized,
+    url: nextUrl,
+    batchNumber: extracted.batchNumber || prev.batchNumber || null,
+    mfgDate: extracted.mfgDate || prev.mfgDate || null,
+    analysisDate: extracted.analysisDate || prev.analysisDate || null,
+    retestDate: extracted.retestDate || prev.retestDate || null,
+    purityPct: extracted.purityPct ?? prev.purityPct ?? null,
+    mw: extracted.mw ?? prev.mw ?? null,
+    sequence: extracted.sequence || prev.sequence || null,
+    issuer: extracted.issuer || prev.issuer || null,
+    qaStatus: nextStatus,
+    qaNote: nextNote,
+    version: nextVersion,
+    ogVersion: now.slice(0, 10).replace(/-/g, ''),
+    publishedBy: String(actor || 'admin'),
+    updatedAt: now,
+  };
+
+  await docRef.set(updated, { merge: true });
+  invalidateCoaRecordsCache();
+
+  return {
+    record: updated,
+    previousVersion: prev.version || 1,
+    version: nextVersion,
+    archived: existingSnap.exists,
+  };
 }

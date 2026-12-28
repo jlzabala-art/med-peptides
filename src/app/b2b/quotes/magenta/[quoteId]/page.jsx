@@ -2,6 +2,7 @@ import React from 'react';
 import MagentaQuoteDetailClient from './MagentaQuoteDetailClient';
 import { getMagentaRecordById } from '../magentaQuotesData';
 import { resolveQuoteRecordServer } from '@/repositories/quotationRepository.server';
+import { listCoaRecordsServer } from '@/repositories/coaRepository.server';
 import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
@@ -41,6 +42,9 @@ export async function generateMetadata({ params }) {
 
 export default async function MagentaQuoteDetailPage({ params }) {
   const { quoteId } = await params;
-  const record = await resolveMagentaRecord(quoteId);
-  return <MagentaQuoteDetailClient record={record} requestedId={quoteId} />;
+  const [record, coaRecords] = await Promise.all([
+    resolveMagentaRecord(quoteId),
+    listCoaRecordsServer().catch(() => []),
+  ]);
+  return <MagentaQuoteDetailClient record={record} requestedId={quoteId} coaRecords={coaRecords} />;
 }

@@ -156,20 +156,24 @@ function normalizeSeq(seq) {
   return String(seq || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-/** Finds the canonical CoA record matching a quotation line item. */
-export function findCanonicalQuoteCoa(item) {
+/** Finds the canonical CoA record matching a quotation line item (supports live Firestore registry override). */
+export function findCanonicalQuoteCoa(item, coaRecords = null) {
   if (!item || typeof item !== 'object') return null;
   const hay = `${item.apiName || ''} ${item.name || ''} ${item.productName || ''} ${item.peptide || ''} ${item.compound || ''} ${item.casNumber || ''} ${item.cas || ''} ${item.sku || ''} ${item.coaUrl || ''}`.toLowerCase();
   if (!hay.trim()) return null;
-  return CANONICAL_QUOTE_COAS.find((entry) => entry.terms.some((t) => hay.includes(t))) || null;
+  const list = Array.isArray(coaRecords) && coaRecords.length > 0 ? coaRecords : CANONICAL_QUOTE_COAS;
+  return list.find((entry) => Array.isArray(entry?.terms) && entry.terms.some((t) => hay.includes(t))) || null;
 }
 
-export function resolveQuoteCoaUrl(item) {
+export function resolveQuoteCoaUrl(item, coaRecords = null) {
   if (!item || typeof item !== 'object') return null;
+  const hit = findCanonicalQuoteCoa(item, coaRecords);
+  if (Array.isArray(coaRecords) && coaRecords.length > 0 && hit?.url) {
+    return hit.url;
+  }
   if (typeof item.coaUrl === 'string' && /^https?:\/\//i.test(item.coaUrl)) {
     return item.coaUrl;
   }
-  const hit = findCanonicalQuoteCoa(item);
   return hit ? hit.url : null;
 }
 
@@ -268,23 +272,25 @@ export function validateCoaMetadata(coa = {}, { referenceDate = new Date(), minP
 /**
  * Returns enriched display metadata & QA state for a quotation line item's CoA badge.
  */
-export function getCoaBadgeMeta(item, { referenceDate = new Date() } = {}) {
-  const url = resolveQuoteCoaUrl(item);
+export function getCoaBadgeMeta(item, { referenceDate = new Date(), coaRecords = null } = {}) {
+  const url = resolveQuoteCoaUrl(item, coaRecords);
   if (!url) return null;
-  const canonical = findCanonicalQuoteCoa(item);
+  const canonical = findCanonicalQuoteCoa(item, coaRecords);
+  const useLive = Array.isArray(coaRecords) && coaRecords.length > 0 && canonical;
   const merged = {
     url,
-    batchNumber: item?.coaBatch || item?.batchNumber || canonical?.batchNumber || null,
-    mfgDate: item?.coaMfgDate || canonical?.mfgDate || null,
-    analysisDate: item?.coaAnalysisDate || canonical?.analysisDate || null,
-    retestDate: item?.coaRetestDate || canonical?.retestDate || null,
-    purityPct: item?.coaPurityPct ?? item?.purityPct ?? canonical?.purityPct ?? null,
+    batchNumber: (useLive ? canonical.batchNumber : null) || item?.coaBatch || item?.batchNumber || canonical?.batchNumber || null,
+    mfgDate: (useLive ? canonical.mfgDate : null) || item?.coaMfgDate || canonical?.mfgDate || null,
+    analysisDate: (useLive ? canonical.analysisDate : null) || item?.coaAnalysisDate || canonical?.analysisDate || null,
+    retestDate: (useLive ? canonical.retestDate : null) || item?.coaRetestDate || canonical?.retestDate || null,
+    purityPct: (useLive ? canonical.purityPct : null) ?? item?.coaPurityPct ?? item?.purityPct ?? canonical?.purityPct ?? null,
     mw: canonical?.mw ?? null,
-    sequence: item?.coaSequence || canonical?.sequence || null,
+    sequence: (useLive ? canonical.sequence : null) || item?.coaSequence || canonical?.sequence || null,
     expectedSequence: canonical?.expectedSequence || null,
     issuer: canonical?.issuer || null,
-    qaStatus: item?.coaStatus || canonical?.qaStatus || 'verified',
-    qaNote: item?.coaQaNote || canonical?.qaNote || null,
+    qaStatus: (useLive ? canonical.qaStatus : null) || item?.coaStatus || canonical?.qaStatus || 'verified',
+    qaNote: useLive ? (canonical.qaNote ?? null) : (item?.coaQaNote ?? canonical?.qaNote ?? null),
+    version: canonical?.version || 1,
   };
 
   const validation = validateCoaMetadata(merged, { referenceDate });
@@ -328,11 +334,15 @@ export function getCoaBadgeMeta(item, { referenceDate = new Date() } = {}) {
 /**
  * Computes CoA documentation coverage & QA status breakdown across a quotation's line items.
  */
-export function getQuoteCoaCoverage(items = [], { referenceDate = new Date() } = {}) {
+export function getQuoteCoaCoverage(items = [], { referenceDate = new Date(), coaRecords = null } = {}) {
   const list = Array.isArray(items) ? items : [];
   const total = list.length;
   const itemsWithCoa = list
-    .map((it) => ({ item: it, coaUrl: resolveQuoteCoaUrl(it), meta: getCoaBadgeMeta(it, { referenceDate }) }))
+    .map((it) => ({
+      item: it,
+      coaUrl: resolveQuoteCoaUrl(it, coaRecords),
+      meta: getCoaBadgeMeta(it, { referenceDate, coaRecords }),
+    }))
     .filter((entry) => Boolean(entry.coaUrl));
 
   const available = itemsWithCoa.length;
