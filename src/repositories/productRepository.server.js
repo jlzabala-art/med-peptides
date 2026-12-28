@@ -8,6 +8,7 @@
  */
 
 import { adminDb } from '@/lib/firebaseAdmin';
+import { serializeFirestoreData } from '@/lib/serializeFirestore';
 import { normalizeProduct } from './mappers';
 import { filterProductVariantsStrictly } from '@/utils/strictFilterEngine';
 import { processProductVariants } from '@/utils/productVariantProcessing';
@@ -568,14 +569,19 @@ export const productRepositoryServer = {
   async listProductsBySupplierServer(supplierId, { limitCount = 50 } = {}) {
     if (!adminDb || !supplierId) return [];
     const safeLimit = Math.min(Math.max(Number(limitCount) || 50, 1), 150);
+    const sid = String(supplierId);
     try {
-      const snap = await adminDb
-        .collection('products')
-        .where('supplierIds', 'array-contains', String(supplierId))
-        .limit(safeLimit)
-        .get();
-      return snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
+      const [byArraySnap, bySingleSnap] = await Promise.all([
+        adminDb.collection('products').where('supplierIds', 'array-contains', sid).limit(safeLimit).get().catch(() => ({ docs: [] })),
+        adminDb.collection('products').where('supplierId', '==', sid).limit(safeLimit).get().catch(() => ({ docs: [] })),
+      ]);
+      const byId = new Map();
+      for (const d of [...byArraySnap.docs, ...bySingleSnap.docs]) {
+        if (!byId.has(d.id)) {
+          byId.set(d.id, serializeFirestoreData({ id: d.id, ...d.data() }));
+        }
+      }
+      return Array.from(byId.values())
         .filter((d) => d.status !== 'archived' && d.status !== 'hidden' && d.isActive !== false);
     } catch (err) {
       console.warn('[productRepositoryServer.listProductsBySupplierServer] Warning:', err.message);

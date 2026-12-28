@@ -34,7 +34,7 @@ import {
  * Uses `eternaRegistry.js` as canonical structure & `useSyncedLanguage()` (EN SSOT).
  */
 export default function EternaUnifiedProductDetail({ product = {}, slug = '' }) {
-  const { lang } = useSyncedLanguage();
+  const [lang] = useSyncedLanguage();
   const isEs = lang === 'es';
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import EternaEcosystemHub from '@/components/product/layouts/EternaEcosystemHub';
 import { productRepositoryServer } from '@/repositories/productRepository.server';
 import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
@@ -21,15 +21,33 @@ export default async function EternaOverviewPage({ searchParams }) {
   const initialModule = typeof sp.module === 'string' ? sp.module.toLowerCase() : 'dna';
   const initialVariant = typeof sp.variant === 'string' ? sp.variant.toLowerCase() : null;
 
-  const liveProducts = await productRepositoryServer
+  const rawProducts = await productRepositoryServer
     .listProductsBySupplierServer('supplier-eternadx', { limitCount: 50 })
     .catch(() => []);
 
+  // Explicitly pick plain JSON-serializable fields so React Server Components can never crash on Firestore types
+  const liveProducts = (Array.isArray(rawProducts) ? rawProducts : []).map((p) => ({
+    id: String(p.id || ''),
+    slug: String(p.slug || p.id || ''),
+    name: p.name ? String(p.name) : null,
+    shortName: p.shortName ? String(p.shortName) : null,
+    category: p.category ? String(p.category) : null,
+    categoryLabel: p.categoryLabel ? String(p.categoryLabel) : null,
+    sampleMatrix: p.sampleMatrix ? String(p.sampleMatrix) : null,
+    turnaround: p.turnaround ? String(p.turnaround) : null,
+    markerCount: p.markerCount ? String(p.markerCount) : null,
+    labPartner: p.labPartner ? String(p.labPartner) : null,
+    description: p.description ? String(p.description) : null,
+    descriptionEs: p.descriptionEs ? String(p.descriptionEs) : null,
+  }));
+
   return (
-    <EternaEcosystemHub
-      initialModule={initialModule}
-      initialVariant={initialVariant}
-      liveProducts={Array.isArray(liveProducts) ? liveProducts : []}
-    />
+    <Suspense fallback={<div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }} />}>
+      <EternaEcosystemHub
+        initialModule={initialModule}
+        initialVariant={initialVariant}
+        liveProducts={liveProducts}
+      />
+    </Suspense>
   );
 }

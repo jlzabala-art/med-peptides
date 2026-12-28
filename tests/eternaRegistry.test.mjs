@@ -70,3 +70,12 @@ test('resolveEternaHubTarget maps all 10 slugs to unified /eterna hub URLs', () 
   assert.equal(resolveEternaHubTarget('eterna-eternai-360-program')?.href, '/eterna?module=360');
   assert.equal(resolveEternaHubTarget('eterna-b2b-platform')?.href, '/eterna?module=b2b');
 });
+
+test('productRepositoryServer.listProductsBySupplierServer always serializes Firestore timestamps', () => {
+  const repoSrc = fs.readFileSync('src/repositories/productRepository.server.js', 'utf8');
+  assert.ok(repoSrc.includes('serializeFirestoreData'), 'must serialize Firestore docs before crossing RSC boundary');
+  const hubSrc = fs.readFileSync('src/components/product/layouts/EternaEcosystemHub.jsx', 'utf8');
+  const detailSrc = fs.readFileSync('src/components/product/layouts/EternaUnifiedProductDetail.jsx', 'utf8');
+  assert.ok(!/\{\s*lang[^}]*\}\s*=\s*useSyncedLanguage/.test(hubSrc), 'useSyncedLanguage returns [lang, setLang] tuple');
+  assert.ok(!/\{\s*lang[^}]*\}\s*=\s*useSyncedLanguage/.test(detailSrc), 'useSyncedLanguage returns [lang, setLang] tuple');
+});

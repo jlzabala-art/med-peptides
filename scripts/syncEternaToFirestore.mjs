@@ -38,6 +38,7 @@ async function main() {
           shortName: item.shortName,
           brand: 'ETERNA',
           supplierId: 'supplier-eternadx',
+          supplierIds: ['supplier-eternadx'],
           supplierName: ETERNA_LEGAL_ENTITY.legalName,
           category: item.category,
           categoryLabel: item.categoryLabelEn,

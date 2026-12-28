@@ -41,7 +41,7 @@ export default function EternaEcosystemHub({
   initialVariant = null,
   liveProducts = [],
 }) {
-  const { lang, setLang } = useSyncedLanguage();
+  const [lang, setLang] = useSyncedLanguage();
   const isEs = lang === 'es';
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
 
