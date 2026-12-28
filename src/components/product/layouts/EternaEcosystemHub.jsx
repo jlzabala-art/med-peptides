@@ -24,6 +24,7 @@ import {
   ETERNA_LEGAL_ENTITY,
 } from '@/data/eternaRegistry';
 import EternaEcosystemInfographics from './EternaEcosystemInfographics';
+import EternaFriendlySections from './EternaFriendlySections';
 
 /**
  * EternaEcosystemHub
@@ -509,6 +510,26 @@ export default function EternaEcosystemHub({
               </div>
             </div>
           </section>
+
+          {/* Consumer-Friendly Sections: Goal Quiz, Compatible Wearables (8 Logos), Sample Preview, Use Cases & Included Matrix */}
+          <EternaFriendlySections
+            lang={lang}
+            onSelectModule={(modId, varId = null) => {
+              const target = ETERNA_HUB_MODULES.find((m) => m.id === modId);
+              if (!target) return;
+              setActiveModuleId(target.id);
+              const resolvedVar = varId && target.variants.some((v) => v.id === varId)
+                ? varId
+                : (target.variants.length > 0 ? (selectedVariants[target.id] || target.variants[0].id) : null);
+              if (resolvedVar) {
+                setSelectedVariants((prev) => ({ ...prev, [target.id]: resolvedVar }));
+              }
+              syncUrl(target.id, resolvedVar);
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+          />
 
           {/* Atlas-Style Interactive Infographics (4-Layer Map, Comparison Matrix, 12-Month Timeline) */}
           <EternaEcosystemInfographics
