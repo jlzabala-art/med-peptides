@@ -283,7 +283,8 @@ export default function GlobalBottomStickyBar() {
     };
   }, [screenContext, pathname, currency, isSpanish, rfqItems.length, setIsQuoteDrawerOpen, router, allowPricingNavigation]);
 
-  if (resolvedConfig?.hidden) {
+  // Keep isolated standalone share pages (e.g. /eterna) completely free of global navigation docks
+  if (pathname.startsWith('/eterna') || resolvedConfig?.hidden) {
     return null;
   }
 
@@ -317,7 +318,8 @@ export default function GlobalBottomStickyBar() {
 
   // Universal Bottom Dock + Atlas AI across all public & clinical routes (zero exceptions).
   // Only hide if a specific page explicitly sets resolvedConfig.hidden === true.
-  if (resolvedConfig?.hidden) {
+  // Keep isolated standalone share pages (e.g. /eterna) completely free of global navigation docks
+  if (pathname.startsWith('/eterna') || resolvedConfig?.hidden) {
     return null;
   }
 

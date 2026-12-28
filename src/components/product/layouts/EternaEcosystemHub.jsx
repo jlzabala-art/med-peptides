@@ -3,18 +3,25 @@
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
+  Building2,
+  Calendar,
   CheckCircle2,
   ChevronDown,
   Clock,
   Dna,
+  Droplets,
   FlaskConical,
   HelpCircle,
+  Layers,
+  Menu,
   Share2,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
 import CopyableId from '@/components/ui/CopyableId';
-import StatusBadge from '@/components/ui/StatusBadge';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 import {
@@ -26,15 +33,39 @@ import {
 import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
 
+const HERO_IMAGES = {
+  ecosystem: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
+  wearables: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-open-wearables-smart-rings.jpg',
+  biomarkers: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-dna-vs-agescan-biomarkers.jpg',
+  b2b: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg',
+};
+
+const MODULE_ICONS = {
+  dna: Dna,
+  proage: Activity,
+  agescan: Droplets,
+  microbiota: Sparkles,
+  rings: Smartphone,
+  '360': Calendar,
+  b2b: Building2,
+};
+
+function getHeroImageForModule(modId) {
+  if (modId === 'rings') return HERO_IMAGES.wearables;
+  if (modId === 'proage' || modId === 'agescan' || modId === 'microbiota') return HERO_IMAGES.biomarkers;
+  if (modId === 'b2b') return HERO_IMAGES.b2b;
+  return HERO_IMAGES.ecosystem;
+}
+
 /**
  * EternaEcosystemHub
  * ─────────────────────────────────────────────────────────────────────────────
- * Single unified product experience for ETERNA Diagnostics® at `/eterna`.
- * Organizes all 10 normalized catalog items into 7 linked module tabs with
- * sub-variant toggles (AgeScan 35/48, Rings Mic/Health, DNA GEN age/Exome).
- *
- * Repository SSOT priority: live Firestore `products` records (passed from
- * `productRepository.server.js`) take precedence over `eternaRegistry.js`.
+ * Isolated, visual-first Wellness & Longevity Hub at `/eterna`:
+ *   - Desktop (`>= 960px`): Persistent sticky left sidebar (GCP / Atlas pattern)
+ *   - Mobile (`< 960px`): Slide-over Modules drawer button
+ *   - Dynamic 16:9 editorial hero photography matched to the active modality
+ *   - Single top bar CTA (no duplicate Share/Request buttons)
+ *   - Live Firestore SSOT via `productRepositoryServer` with registry fallback
  */
 export default function EternaEcosystemHub({
   initialModule = 'dna',
@@ -44,6 +75,7 @@ export default function EternaEcosystemHub({
   const [lang, setLang] = useSyncedLanguage();
   const isEs = lang === 'es';
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const safeInitialMod = ETERNA_HUB_MODULES.some((m) => m.id === initialModule)
     ? initialModule
@@ -62,7 +94,6 @@ export default function EternaEcosystemHub({
     return defaults;
   });
 
-  // Index live Firestore products by slug/id for O(1) SSOT lookup
   const liveBySlug = useMemo(() => {
     const map = new Map();
     for (const p of Array.isArray(liveProducts) ? liveProducts : []) {
@@ -95,12 +126,10 @@ export default function EternaEcosystemHub({
   );
   const liveDoc = liveBySlug.get(activeSlug) || null;
 
-  // Merge: Firestore live doc ALWAYS wins over static fallback registry
   const view = useMemo(() => ({
     slug: activeSlug,
     canonicalName: liveDoc?.name || fallbackEntry.canonicalName,
     shortName: liveDoc?.shortName || fallbackEntry.shortName,
-    category: liveDoc?.category || fallbackEntry.category,
     categoryLabel: isEs ? fallbackEntry.categoryLabelEs : (liveDoc?.categoryLabel || fallbackEntry.categoryLabelEn),
     summary: isEs ? (liveDoc?.descriptionEs || fallbackEntry.summaryEs) : (liveDoc?.description || fallbackEntry.summaryEn),
     sampleType: isEs ? fallbackEntry.sampleTypeEs : (liveDoc?.sampleMatrix || fallbackEntry.sampleTypeEn),
@@ -109,7 +138,6 @@ export default function EternaEcosystemHub({
     labPartner: liveDoc?.labPartner || fallbackEntry.labPartner,
     featuredMarkers: fallbackEntry.featuredMarkers,
     steps: isEs ? fallbackEntry.stepsEs : fallbackEntry.stepsEn,
-    isFromFirestore: Boolean(liveDoc),
   }), [activeSlug, fallbackEntry, isEs, liveDoc]);
 
   const syncUrl = (modId, varId = null) => {
@@ -120,30 +148,50 @@ export default function EternaEcosystemHub({
     window.history.replaceState(null, '', `/eterna?${params.toString()}`);
   };
 
-  const handleSelectModule = (mod) => {
-    setActiveModuleId(mod.id);
-    const vId = mod.variants.length > 0 ? (selectedVariants[mod.id] || mod.variants[0].id) : null;
-    syncUrl(mod.id, vId);
+  const selectModuleAndScroll = (modId, varId = null, targetAnchor = 'section-active-module') => {
+    const target = ETERNA_HUB_MODULES.find((m) => m.id === modId);
+    if (target) {
+      setActiveModuleId(target.id);
+      const resolvedVar = varId && target.variants.some((v) => v.id === varId)
+        ? varId
+        : (target.variants.length > 0 ? (selectedVariants[target.id] || target.variants[0].id) : null);
+      if (resolvedVar) {
+        setSelectedVariants((prev) => ({ ...prev, [target.id]: resolvedVar }));
+      }
+      syncUrl(target.id, resolvedVar);
+    }
+    setIsMobileMenuOpen(false);
+    if (typeof window !== 'undefined' && targetAnchor) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(targetAnchor);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
   };
 
-  const handleSelectVariant = (modId, varId) => {
-    setSelectedVariants((prev) => ({ ...prev, [modId]: varId }));
-    syncUrl(modId, varId);
+  const jumpToAnchor = (id) => {
+    setIsMobileMenuOpen(false);
+    if (typeof window === 'undefined') return;
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
     try {
       const shareUrl = new URL(window.location.href);
-      if (!shareUrl.searchParams.has('v')) {
-        shareUrl.searchParams.set('v', '2');
-      }
+      if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '5');
       await navigator.clipboard.writeText(shareUrl.toString());
       toast.success(isEs ? 'Enlace listo para compartir copiado' : 'Shareable link copied');
     } catch {
       toast.error(isEs ? 'No se pudo copiar' : 'Could not copy link');
     }
   };
+
+  const isAgeScan = activeModule.id === 'agescan';
+  const isAgeScanAdvanced = activeSlug === 'eterna-agescan-advanced-panel';
+  const heroImageUrl = getHeroImageForModule(activeModule.id);
 
   const wellnessFaqs = [
     {
@@ -155,14 +203,14 @@ export default function EternaEcosystemHub({
     {
       q: isEs ? '¿Qué se hace en casa y qué requiere laboratorio presencial?' : 'What is done at home vs. at a partner lab?',
       a: isEs
-        ? 'El test de ADN (saliva), microbiota (heces) y los anillos inteligentes se usan desde casa. Solo AgeScan (35/48 biomarcadores) requiere una extracción de sangre presencial en un centro colaborador.'
+        ? 'El test de ADN (saliva), microbiota (heces) y los anillos inteligentes se usan desde casa. Solo AgeScan (35/48 biomarcadores) requiere extracción presencial en laboratorio colaborador.'
         : 'DNA (saliva), gut microbiota (stool), and smart rings are completed from home. Only AgeScan (35/48 blood biomarkers) requires an in-person blood draw at a partner lab.',
     },
     {
       q: isEs ? '¿Cómo se protegen mis datos personales?' : 'How is my personal data protected?',
       a: isEs
-        ? 'Las muestras viajan con código anónimo/seudonimizado sin tu nombre hacia los laboratorios colaboradores, bajo cumplimiento GDPR / LOPDGDD (Unión Europea).'
-        : 'Samples travel with an anonymous/pseudonymized code (no personal name) to EU partner laboratories under GDPR / LOPDGDD standards.',
+        ? 'Las muestras viajan con código anónimo/seudonimizado sin tu nombre bajo cumplimiento GDPR / LOPDGDD (UE).'
+        : 'Samples travel with an anonymous/pseudonymized code (no personal name) to EU partner labs under GDPR / LOPDGDD standards.',
     },
     {
       q: isEs ? '¿El anillo inteligente es un dispositivo médico?' : 'Is the smart ring a medical device?',
@@ -171,25 +219,140 @@ export default function EternaEcosystemHub({
         : 'No. It is a wellness wearable designed to track daily sleep, resting pulse, SpO2, and activity trends.',
     },
     {
-      q: isEs ? '¿Puedo compartir un módulo concreto con otra persona?' : 'Can I share a specific module with someone?',
+      q: isEs ? '¿Puedo usar mi Garmin, Oura o Apple Watch?' : 'Can I keep my Garmin, Oura, or Apple Watch?',
       a: isEs
-        ? 'Sí. Al pulsar en cualquier pestaña (ADN, AgeScan, Microbiota, Anillos…), la dirección se actualiza automáticamente; usa el botón "Compartir" para copiar ese enlace exacto sin mostrar otros temas.'
-        : 'Yes. Selecting any tab updates the URL automatically — click "Share" to copy a clean, standalone link to that exact module with zero unrelated navigation.',
+        ? 'Sí. ETERNA® sincroniza directamente con Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings y Dexcom (beta).'
+        : 'Yes. ETERNA® syncs directly with Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings, and Dexcom CGM (beta).',
     },
   ];
 
-  const isAgeScan = activeModule.id === 'agescan';
-  const isAgeScanAdvanced = activeSlug === 'eterna-agescan-advanced-panel';
+  const renderSidebarContent = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div>
+        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
+          {isEs ? 'Resumen visual' : 'Visual Overview'}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          {[
+            { id: 'section-infographics', icon: Layers, label: isEs ? 'Mapa 4 Capas y Plan' : '4-Layer Map & Plan' },
+            { id: 'section-friendly', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables & Preview' },
+            { id: 'section-faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
+          ].map((nav) => (
+            <button
+              key={nav.id}
+              type="button"
+              onClick={() => jumpToAnchor(nav.id)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 10px',
+                borderRadius: '7px',
+                border: 'none',
+                background: 'transparent',
+                color: '#334155',
+                fontSize: '0.82rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <nav.icon size={15} color="#0284c7" />
+              <span>{nav.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
+          {isEs ? 'Modalidades (7)' : 'Modalities (7)'}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          {ETERNA_HUB_MODULES.map((mod) => {
+            const Icon = MODULE_ICONS[mod.id] || Dna;
+            const isActive = mod.id === activeModule.id;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => selectModuleAndScroll(mod.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '9px',
+                  padding: '9px 10px',
+                  borderRadius: '8px',
+                  border: isActive ? '1px solid #bfdbfe' : '1px solid transparent',
+                  backgroundColor: isActive ? '#eff6ff' : 'transparent',
+                  color: isActive ? '#003666' : '#334155',
+                  fontSize: '0.83rem',
+                  fontWeight: isActive ? 800 : 600,
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <Icon size={15} color={isActive ? '#003666' : '#64748b'} style={{ flexShrink: 0 }} />
+                <span>{isEs ? mod.labelEs : mod.labelEn}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{ marginTop: '4px', padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', fontSize: '0.73rem', color: '#115e59', lineHeight: 1.4 }}>
+        <div style={{ fontWeight: 800, marginBottom: '2px' }}>18+ Wellness Only</div>
+        <div>{isEs ? 'Datos seudonimizados bajo GDPR (UE). No diagnóstico.' : 'Pseudonymized GDPR (EU) flow. Not a medical diagnosis.'}</div>
+      </div>
+    </div>
+  );
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
-      {/* Standalone Isolated Wellness Header — zero links to unrelated categories */}
+      <style>{`
+        .eterna-shell {
+          max-width: 1280px;
+          margin: 0 auto;
+          width: 100%;
+          padding: 1.15rem 1rem 3rem;
+          display: grid;
+          grid-template-columns: 256px minmax(0, 1fr);
+          gap: 1.25rem;
+          align-items: start;
+        }
+        .eterna-sidebar {
+          position: sticky;
+          top: 72px;
+          background: #ffffff;
+          border: 1px solid #dadce0;
+          border-radius: 12px;
+          padding: 14px 10px;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+        .eterna-mobile-menu-btn {
+          display: none;
+        }
+        @media (max-width: 960px) {
+          .eterna-shell {
+            grid-template-columns: minmax(0, 1fr);
+            padding: 0.9rem 0.8rem 3rem;
+          }
+          .eterna-sidebar {
+            display: none;
+          }
+          .eterna-mobile-menu-btn {
+            display: inline-flex;
+          }
+        }
+      `}</style>
+
+      {/* Isolated Sticky Top Bar — single clean set of actions */}
       <nav
         aria-label="ETERNA Wellness Navigation"
         style={{
           position: 'sticky',
           top: 0,
-          zIndex: 30,
+          zIndex: 40,
           backgroundColor: '#00274c',
           color: '#ffffff',
           borderBottom: '1px solid rgba(255,255,255,0.12)',
@@ -198,31 +361,51 @@ export default function EternaEcosystemHub({
       >
         <div
           style={{
-            maxWidth: '1100px',
+            maxWidth: '1280px',
             margin: '0 auto',
             minHeight: '56px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '10px',
-            flexWrap: 'wrap',
-            padding: '6px 0',
+            gap: '8px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            <button
+              type="button"
+              className="eterna-mobile-menu-btn"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open modules menu"
+              style={{
+                alignItems: 'center',
+                gap: '5px',
+                minHeight: '34px',
+                padding: '0 9px',
+                borderRadius: '6px',
+                border: '1px solid rgba(255,255,255,0.28)',
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#ffffff',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <Menu size={15} />
+              <span>{isEs ? 'Menú' : 'Menu'}</span>
+            </button>
             <Dna size={18} color="#7dd3fc" style={{ flexShrink: 0 }} />
-            <span style={{ fontWeight: 800, fontSize: '0.96rem', letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>
-              ETERNA® <span style={{ color: '#7dd3fc', fontWeight: 600 }}>Wellness &amp; Longevity</span>
+            <span style={{ fontWeight: 800, fontSize: '0.96rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              ETERNA® <span style={{ color: '#7dd3fc', fontWeight: 600 }}>Wellness</span>
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <div style={{ display: 'inline-flex', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: '6px', padding: '2px' }}>
               {['en', 'es'].map((code) => (
                 <button
                   key={code}
                   type="button"
-                  onClick={() => setLang && setLang(code)}
+                  onClick={() => setLang(code)}
                   style={{
                     minHeight: '28px',
                     padding: '0 8px',
@@ -284,98 +467,103 @@ export default function EternaEcosystemHub({
         </div>
       </nav>
 
-      <main className="atlas-page-shell" style={{ flex: 1, width: '100%', maxWidth: '1100px', margin: '0 auto', padding: '1.25rem 1rem 4rem' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-          {/* Unified Product Header */}
+      {/* Mobile Slide-Over Drawer */}
+      {isMobileMenuOpen && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 60, backgroundColor: 'rgba(15,23,42,0.52)', display: 'flex' }}
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          <div
+            style={{ width: '290px', maxWidth: '86vw', height: '100%', backgroundColor: '#ffffff', padding: '16px 14px', overflowY: 'auto', boxShadow: '0 12px 32px rgba(0,0,0,0.22)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0' }}>
+              <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.94rem' }}>ETERNA® Wellness</span>
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close menu"
+                style={{ background: 'none', border: 'none', padding: '4px', cursor: 'pointer', color: '#475569' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {renderSidebarContent()}
+          </div>
+        </div>
+      )}
+
+      {/* Main Sidebar + Content Shell */}
+      <div className="eterna-shell">
+        <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
+
+        <main style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 }}>
+          {/* Visual Editorial Hero Banner (swaps dynamically with active modality) */}
           <section
             style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #dadce0',
-              borderRadius: '10px',
-              padding: '1.35rem 1.5rem',
+              position: 'relative',
+              borderRadius: '14px',
+              overflow: 'hidden',
+              minHeight: '280px',
               display: 'flex',
-              flexDirection: 'column',
-              gap: '0.85rem',
+              alignItems: 'flex-end',
+              border: '1px solid #cbd5e1',
+              boxShadow: '0 4px 18px rgba(0, 54, 102, 0.08)',
+              backgroundColor: '#00274c',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                  <StatusBadge status="active" label={isEs ? 'Bienestar · Solo informativo (18+)' : 'Wellness · Informational Only (18+)'} />
-                  <StatusBadge status="synced" label="EU · GDPR" />
-                  {view.isFromFirestore && (
-                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0d9488', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 8px' }}>
-                      Live Catalog
-                    </span>
-                  )}
-                </div>
-                <h1 style={{ margin: 0, fontSize: '1.60rem', fontWeight: 800, color: '#003666', lineHeight: 1.2 }}>
-                  {isEs
-                    ? 'ETERNA® — Ecosistema de Bienestar y Longevidad'
-                    : 'ETERNA® — Wellness & Longevity Ecosystem'}
-                </h1>
-                <p style={{ margin: '6px 0 0', fontSize: '0.90rem', color: '#475569', maxWidth: '72ch', lineHeight: 1.5 }}>
-                  {isEs
-                    ? 'Información orientativa para tu bienestar preventivo y longevidad (18+). No es un producto sanitario ni sustituye un diagnóstico médico. Elige una modalidad abajo.'
-                    : 'Informational insights for preventive wellness and longevity (18+). Not a medical device and not intended for diagnosis. Choose a modality below.'}
-                </p>
+            <img
+              src={heroImageUrl}
+              alt={view.canonicalName}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(180deg, rgba(0,39,76,0.18) 0%, rgba(0,39,76,0.82) 100%)',
+              }}
+            />
+            <div style={{ position: 'relative', zIndex: 1, padding: '1.5rem', color: '#ffffff', maxWidth: '720px' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(13,148,136,0.9)', color: '#ffffff', fontSize: '0.68rem', fontWeight: 800, padding: '3px 10px', borderRadius: '999px', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {isEs ? 'Bienestar Preventivo · Solo Informativo (18+)' : 'Preventive Wellness · Informational Only (18+)'}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={handleCopyShareLink}
-                  className="gcp-btn-secondary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '40px', padding: '0 12px', fontSize: '0.80rem', fontWeight: 700 }}
-                >
-                  <Share2 size={14} />
-                  <span>{isEs ? 'Compartir módulo' : 'Share Module'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsInquiryOpen(true)}
-                  className="gcp-btn-primary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '40px', padding: '0 14px', fontSize: '0.80rem', fontWeight: 700 }}
-                >
-                  <span>{isEs ? 'Solicitar Pack / Quote' : 'Request Partner Pack'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Unified Variant Selector Bar */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
-              {ETERNA_HUB_MODULES.map((mod) => {
-                const isActive = mod.id === activeModule.id;
-                return (
-                  <button
-                    key={mod.id}
-                    type="button"
-                    onClick={() => handleSelectModule(mod)}
-                    style={{
-                      minHeight: '38px',
-                      padding: '0 13px',
-                      borderRadius: '999px',
-                      border: isActive ? '1px solid #003666' : '1px solid #cbd5e1',
-                      backgroundColor: isActive ? '#003666' : '#f8fafc',
-                      color: isActive ? '#ffffff' : '#0f172a',
-                      fontSize: '0.80rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {isEs ? mod.labelEs : mod.labelEn}
-                  </button>
-                );
-              })}
+              <h1 style={{ margin: 0, fontSize: 'clamp(1.45rem, 3vw, 2.05rem)', fontWeight: 850, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
+                {isEs
+                  ? 'Tu mapa visual de longevidad, en un solo lugar.'
+                  : 'Your complete longevity map, in one clean ecosystem.'}
+              </h1>
+              <p style={{ margin: '8px 0 0', fontSize: '0.92rem', color: 'rgba(255,255,255,0.92)', lineHeight: 1.5 }}>
+                {isEs
+                  ? 'Conecta ADN de por vida, analíticas AgeScan, edad biológica ProAge™, microbiota y tu reloj o anillo actual. No es un producto sanitario ni diagnóstico.'
+                  : 'Connect lifetime DNA, AgeScan blood panels, ProAge™ biological age, gut microbiota & your current wearable. Not a medical device or diagnosis.'}
+              </p>
             </div>
           </section>
 
-          {/* Active Module Detail Card */}
+          {/* 1. Interactive 4-Layer Map & 12-Month Plan RIGHT AT THE TOP */}
+          <div id="section-infographics" style={{ scrollMarginTop: '72px' }}>
+            <EternaEcosystemInfographics
+              lang={lang}
+              activeModuleId={activeModule.id}
+              onSelectModule={(modId, varId = null) => selectModuleAndScroll(modId, varId, 'section-active-module')}
+            />
+          </div>
+
+          {/* 2. Active Modality Deep-Dive Card */}
           <section
+            id="section-active-module"
             style={{
+              scrollMarginTop: '72px',
               backgroundColor: '#ffffff',
               border: '1px solid #dadce0',
-              borderRadius: '10px',
+              borderRadius: '12px',
               padding: '1.35rem 1.5rem',
               display: 'flex',
               flexDirection: 'column',
@@ -384,7 +572,9 @@ export default function EternaEcosystemHub({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <StatusBadge status="active" label={view.categoryLabel} />
+                <span style={{ fontSize: '0.70rem', fontWeight: 800, color: '#0284c7', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '999px', padding: '3px 9px', textTransform: 'uppercase' }}>
+                  {view.categoryLabel}
+                </span>
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                   <CopyableId value={view.slug} />
                 </span>
@@ -398,7 +588,7 @@ export default function EternaEcosystemHub({
                       <button
                         key={v.id}
                         type="button"
-                        onClick={() => handleSelectVariant(activeModule.id, v.id)}
+                        onClick={() => selectModuleAndScroll(activeModule.id, v.id, '')}
                         style={{
                           minHeight: '32px',
                           padding: '0 10px',
@@ -429,18 +619,14 @@ export default function EternaEcosystemHub({
               </p>
             </div>
 
-            {/* 4 Key Specs Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
               {[
                 { icon: FlaskConical, label: isEs ? 'Muestra / Formato' : 'Sample / Format', value: view.sampleType },
                 { icon: Clock, label: isEs ? 'Plazo / Frecuencia' : 'Turnaround / Cadence', value: view.turnaround },
                 { icon: Activity, label: isEs ? 'Cobertura / Alcance' : 'Markers / Scope', value: view.markerCount },
                 { icon: ShieldCheck, label: isEs ? 'Laboratorio / Partner' : 'Lab / Platform Partner', value: view.labPartner },
               ].map((spec) => (
-                <div
-                  key={spec.label}
-                  style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}
-                >
+                <div key={spec.label} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
                     <spec.icon size={13} color="#0284c7" />
                     <span>{spec.label}</span>
@@ -452,12 +638,11 @@ export default function EternaEcosystemHub({
               ))}
             </div>
 
-            {/* What It Measures */}
             <div>
-              <h3 style={{ margin: '6px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
+              <h3 style={{ margin: '4px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
                 {isEs ? 'Qué mide / incluye' : 'What It Measures / Includes'}
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                 {view.featuredMarkers.map((m) => (
                   <div key={m.name} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
                     <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>{m.domain}</div>
@@ -468,7 +653,6 @@ export default function EternaEcosystemHub({
               </div>
             </div>
 
-            {/* Full AgeScan 35 / 48 Biomarker Matrix */}
             {isAgeScan && (
               <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#003666', marginBottom: '8px' }}>
@@ -476,7 +660,7 @@ export default function EternaEcosystemHub({
                     ? (isEs ? 'Lista completa: 48 biomarcadores (35 base + 13 Advanced ★)' : 'Full Panel: 48 Biomarkers (35 core + 13 Advanced ★)')
                     : (isEs ? 'Lista base: 35 biomarcadores en sangre' : 'Core Panel: 35 Blood Biomarkers')}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
                   {ETERNA_AGESCAN_BIOMARKERS.map((grp) => {
                     const list = isAgeScanAdvanced
                       ? [...grp.markers, ...(grp.advancedMarkers || []).map((x) => `${x} ★`)]
@@ -493,12 +677,11 @@ export default function EternaEcosystemHub({
               </div>
             )}
 
-            {/* 3-Step Workflow */}
             <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
               <h3 style={{ margin: '0 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
                 {isEs ? 'Cómo funciona (3 pasos)' : 'How It Works (3 Steps)'}
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                 {view.steps.map((step, i) => (
                   <div key={i} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                     <span style={{ fontWeight: 850, fontSize: '0.76rem', color: '#ffffff', backgroundColor: '#003666', borderRadius: '999px', width: '24px', height: '24px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -511,64 +694,22 @@ export default function EternaEcosystemHub({
             </div>
           </section>
 
-          {/* Consumer-Friendly Sections: Goal Quiz, Compatible Wearables (8 Logos), Sample Preview, Use Cases & Included Matrix */}
-          <EternaFriendlySections
-            lang={lang}
-            onSelectModule={(modId, varId = null) => {
-              const target = ETERNA_HUB_MODULES.find((m) => m.id === modId);
-              if (!target) return;
-              setActiveModuleId(target.id);
-              const resolvedVar = varId && target.variants.some((v) => v.id === varId)
-                ? varId
-                : (target.variants.length > 0 ? (selectedVariants[target.id] || target.variants[0].id) : null);
-              if (resolvedVar) {
-                setSelectedVariants((prev) => ({ ...prev, [target.id]: resolvedVar }));
-              }
-              syncUrl(target.id, resolvedVar);
-              if (typeof window !== 'undefined') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
-            }}
-          />
+          {/* 3. Wearables (8 Logos), Sample Preview, Goal Quiz, Use Cases & Included Matrix */}
+          <div id="section-friendly" style={{ scrollMarginTop: '72px' }}>
+            <EternaFriendlySections
+              lang={lang}
+              onSelectModule={(modId, varId = null) => selectModuleAndScroll(modId, varId, 'section-active-module')}
+            />
+          </div>
 
-          {/* Atlas-Style Interactive Infographics (4-Layer Map, Comparison Matrix, 12-Month Timeline) */}
-          <EternaEcosystemInfographics
-            lang={lang}
-            activeModuleId={activeModule.id}
-            onSelectModule={(modId, varId = null) => {
-              const target = ETERNA_HUB_MODULES.find((m) => m.id === modId);
-              if (!target) return;
-              setActiveModuleId(target.id);
-              const resolvedVar = varId && target.variants.some((v) => v.id === varId)
-                ? varId
-                : (target.variants.length > 0 ? (selectedVariants[target.id] || target.variants[0].id) : null);
-              if (resolvedVar) {
-                setSelectedVariants((prev) => ({ ...prev, [target.id]: resolvedVar }));
-              }
-              syncUrl(target.id, resolvedVar);
-              if (typeof window !== 'undefined') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
-            }}
-          />
-
-          {/* How Everything Connects (Quick Overview Strip) */}
-          <section style={{ backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', fontSize: '0.82rem', color: '#003666' }}>
-            <Dna size={16} color="#003666" style={{ flexShrink: 0 }} />
-            <span>
-              <strong>{isEs ? 'Cómo encajan:' : 'How they connect:'}</strong>{' '}
-              {isEs
-                ? 'ADN (1 vez en la vida) + AgeScan/ProAge (cada 6–12 meses) + Microbiota (anual) + Anillo diario → todo unificado en la App y Panel B2B.'
-                : 'DNA (once in a lifetime) + AgeScan/ProAge (every 6–12 months) + Microbiota (yearly) + Daily Smart Ring → all unified in one App & B2B Dashboard.'}
-            </span>
-          </section>
-
-          {/* Wellness FAQ (Collapsible, mobile-first) */}
+          {/* 4. Wellness FAQ */}
           <section
+            id="section-faq"
             style={{
+              scrollMarginTop: '72px',
               backgroundColor: '#ffffff',
               border: '1px solid #dadce0',
-              borderRadius: '10px',
+              borderRadius: '12px',
               padding: '1.25rem 1.4rem',
               display: 'flex',
               flexDirection: 'column',
@@ -582,39 +723,17 @@ export default function EternaEcosystemHub({
               </h2>
             </div>
             {wellnessFaqs.map((item) => (
-              <details
-                key={item.q}
-                style={{
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  padding: '10px 12px',
-                  backgroundColor: '#f8fafc',
-                }}
-              >
-                <summary
-                  style={{
-                    cursor: 'pointer',
-                    fontWeight: 700,
-                    fontSize: '0.86rem',
-                    color: '#0f172a',
-                    listStyle: 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                  }}
-                >
+              <details key={item.q} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px', backgroundColor: '#f8fafc' }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 700, fontSize: '0.86rem', color: '#0f172a', listStyle: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                   <span>{item.q}</span>
                   <ChevronDown size={15} color="#64748b" style={{ flexShrink: 0 }} />
                 </summary>
-                <p style={{ margin: '8px 0 0', fontSize: '0.82rem', color: '#475569', lineHeight: 1.5 }}>
-                  {item.a}
-                </p>
+                <p style={{ margin: '8px 0 0', fontSize: '0.82rem', color: '#475569', lineHeight: 1.5 }}>{item.a}</p>
               </details>
             ))}
           </section>
 
-          {/* Legal / Wellness Disclaimer */}
+          {/* Legal Wellness Disclaimer */}
           <section style={{ backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '12px 14px', display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '0.78rem', color: '#334155', lineHeight: 1.45 }}>
             <CheckCircle2 size={16} color="#0284c7" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div>
@@ -622,36 +741,13 @@ export default function EternaEcosystemHub({
               {isEs ? ETERNA_LEGAL_ENTITY.disclaimerEs : ETERNA_LEGAL_ENTITY.disclaimerEn}
             </div>
           </section>
-        </div>
-      </main>
+        </main>
+      </div>
 
-      {/* Isolated Standalone Wellness Footer — zero links to unrelated categories */}
-      <footer
-        style={{
-          backgroundColor: '#ffffff',
-          borderTop: '1px solid #e2e8f0',
-          padding: '1rem',
-          fontSize: '0.76rem',
-          color: '#64748b',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: '1100px',
-            margin: '0 auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <span>
-            {ETERNA_LEGAL_ENTITY.brand} · {ETERNA_LEGAL_ENTITY.legalName} ({ETERNA_LEGAL_ENTITY.taxId}) · {ETERNA_LEGAL_ENTITY.city}
-          </span>
-          <span>
-            {isEs ? 'GDPR / LOPDGDD · Solo bienestar informativo (18+)' : 'GDPR / LOPDGDD · Informational Wellness Only (18+)'}
-          </span>
+      <footer style={{ backgroundColor: '#ffffff', borderTop: '1px solid #e2e8f0', padding: '1rem', fontSize: '0.76rem', color: '#64748b' }}>
+        <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+          <span>{ETERNA_LEGAL_ENTITY.brand} · {ETERNA_LEGAL_ENTITY.legalName} ({ETERNA_LEGAL_ENTITY.taxId}) · {ETERNA_LEGAL_ENTITY.city}</span>
+          <span>{isEs ? 'GDPR / LOPDGDD · Solo bienestar informativo (18+)' : 'GDPR / LOPDGDD · Informational Wellness Only (18+)'}</span>
         </div>
       </footer>
 
