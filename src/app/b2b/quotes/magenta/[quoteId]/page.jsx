@@ -2,6 +2,7 @@ import React from 'react';
 import MagentaQuoteDetailClient from './MagentaQuoteDetailClient';
 import { getMagentaRecordById } from '../magentaQuotesData';
 import { getPublishedClientQuotationByIdServer } from '@/repositories/quotationRepository.server';
+import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
 
@@ -35,12 +36,29 @@ export async function generateMetadata({ params }) {
   const { quoteId } = await params;
   const record = await resolveMagentaRecord(quoteId);
   if (!record) {
-    return { title: 'Quotation Not Found • Magenta | Atlas Health' };
+    return buildAtlasSocialMetadata({
+      title: 'Quotation Not Found',
+      description: 'No commercial quotation matches this reference.',
+      canonicalPath: `/b2b/quotes/magenta/${encodeURIComponent(quoteId || '')}`,
+      type: 'website',
+      imageTopic: 'peptides',
+      indexable: false,
+      follow: false,
+      alternateLanguages: false,
+    });
   }
-  return {
-    title: `${record.recordId} • Lotusland Limited Quote for Magenta | Atlas Health`,
-    description: `Official ${record.typeLabel.toLowerCase()} from ${record.supplierName} for ${record.client.companyName} (${record.date}).`,
-  };
+  const itemCount = Array.isArray(record.items) ? record.items.length : 0;
+  return buildAtlasSocialMetadata({
+    title: `${record.recordId} — ${record.supplierName} Quotation`,
+    description: `Official ${itemCount}-item bulk peptide API quotation (${record.totalQuantityGrams || 0} g) from ${record.supplierName} with batch CoAs, QA index & 1-click approval.`,
+    canonicalPath: `/b2b/quotes/magenta/${encodeURIComponent(record.recordId)}`,
+    type: 'website',
+    imageTopic: 'peptides',
+    imageAlt: `${record.recordId} Commercial Quotation — ${record.supplierName}`,
+    indexable: false,
+    follow: false,
+    alternateLanguages: false,
+  });
 }
 
 export default async function MagentaQuoteDetailPage({ params }) {

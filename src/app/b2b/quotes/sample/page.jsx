@@ -1,14 +1,22 @@
 import React from 'react';
 import MagentaQuoteDetailClient from '@/app/b2b/quotes/magenta/[quoteId]/MagentaQuoteDetailClient';
 import { SAMPLE_QUOTE_RECORD } from '@/lib/quotations/sampleQuoteRecord';
+import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
 
-export const metadata = {
-  title: 'Sample Commercial Proposal • Bulk Peptide APIs | Atlas Health',
+export const metadata = buildAtlasSocialMetadata({
+  title: 'Sample Bulk API Commercial Proposal',
   description:
-    'Anonymized preview showing how Atlas Health presents bulk API commercial proposals, batch CoA verification badges, and QA Pack documentation.',
-};
+    'Interactive B2B proposal preview featuring verified batch CoA status badges, QA Pack (PDF & ZIP), and 1-click approval workflow.',
+  canonicalPath: '/b2b/quotes/sample',
+  type: 'website',
+  imageTopic: 'peptides',
+  imageAlt: 'Atlas Health Sample Bulk API Commercial Proposal',
+  indexable: false,
+  follow: false,
+  alternateLanguages: false,
+});
 
 export default function SampleQuoteProposalPage() {
   return (
