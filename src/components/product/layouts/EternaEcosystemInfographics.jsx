@@ -4,32 +4,41 @@ import React from 'react';
 import {
   Activity,
   ArrowDown,
+  ArrowRight,
   Brain,
   Building2,
   Calendar,
+  Check,
   Dna,
   Droplets,
   Microscope,
+  Minus,
+  ShieldCheck,
   Smartphone,
   Sparkles,
+  TrendingUp,
 } from 'lucide-react';
 import DataTable from '@/components/ui/DataTable';
 
 /**
  * EternaEcosystemInfographics
  * ─────────────────────────────────────────────────────────────────────────────
- * Atlas-style interactive SVG/CSS infographics for the unified `/eterna` Hub:
- *   1. Interactive 4-Layer Architecture Map (click any node to switch tab)
- *   2. "Which Test Do I Need?" Quick Comparison Matrix (DataTable, Rule #3)
- *   3. 12-Month Longevity Journey Timeline (ETERNAi 360)
+ * Atlas-style visual infographics for `/eterna` (minimal text, zero duplication):
+ *   - 'stats'    : 4-metric KPI strip (Function Health style)
+ *   - 'flow'     : 3-step visual data flow diagram
+ *   - 'map'      : Interactive 4-Layer Architecture Map
+ *   - 'compare'  : Single unified comparison + included matrix (DataTable)
+ *   - 'timeline' : 12-Month Longevity Journey (shown only on ETERNAi 360)
  */
 export default function EternaEcosystemInfographics({
   lang = 'en',
   activeModuleId = 'dna',
   onSelectModule = null,
-  section = 'all', // 'all' | 'map' | 'compare' | 'timeline'
+  section = 'all', // 'all' | 'stats' | 'flow' | 'map' | 'compare' | 'timeline'
 }) {
   const isEs = lang === 'es';
+  const showStats = section === 'all' || section === 'stats';
+  const showFlow = section === 'all' || section === 'flow';
   const showMap = section === 'all' || section === 'map';
   const showCompare = section === 'all' || section === 'compare';
   const showTimeline = section === 'all' || section === 'timeline';
@@ -89,60 +98,133 @@ export default function EternaEcosystemInfographics({
     },
   ];
 
+  const keyStats = [
+    { value: '~700k', label: isEs ? 'Variantes ADN' : 'DNA Variants', sub: isEs ? '1 vez · Saliva' : 'Once · Saliva', icon: Dna, color: '#7c3aed', bg: '#f5f3ff' },
+    { value: '48', label: isEs ? 'Biomarcadores' : 'Blood Markers', sub: isEs ? 'Panel AgeScan' : 'AgeScan Panel', icon: Droplets, color: '#0284c7', bg: '#f0f9ff' },
+    { value: '8+', label: isEs ? 'Wearables' : 'Wearables', sub: isEs ? 'Anillos y relojes' : 'Rings & Watches', icon: Smartphone, color: '#0d9488', bg: '#f0fdfa' },
+    { value: 'GDPR', label: isEs ? 'Flujo Anónimo' : 'EU Anonymous', sub: isEs ? 'Bienestar 18+' : '18+ Wellness', icon: ShieldCheck, color: '#003666', bg: '#eff6ff' },
+  ];
+
+  const flowSteps = [
+    {
+      num: '1',
+      icon: Dna,
+      color: '#7c3aed',
+      bg: '#f5f3ff',
+      title: isEs ? 'Muestra o Sync' : 'Kit or Wearable Sync',
+      sub: isEs ? 'En casa o lab UE' : 'Home kit, lab, or watch',
+    },
+    {
+      num: '2',
+      icon: Brain,
+      color: '#0284c7',
+      bg: '#f0f9ff',
+      title: isEs ? 'Análisis + IA' : 'EU Lab + Eternity AI',
+      sub: isEs ? 'Código seudonimizado' : 'Pseudonymized code',
+    },
+    {
+      num: '3',
+      icon: TrendingUp,
+      color: '#0d9488',
+      bg: '#f0fdfa',
+      title: isEs ? 'Tendencias Claras' : 'Clear Trends',
+      sub: isEs ? 'Panel web y móvil' : 'Web & mobile app',
+    },
+  ];
+
   const comparisonRows = [
     {
       id: 'dna',
       modality: 'GEN age (DNA)',
-      question: isEs ? '¿Con qué predisposición nací?' : 'What am I born with?',
-      sample: isEs ? 'Saliva (casa)' : 'Saliva (at home)',
-      cadence: isEs ? '1 vez en la vida' : 'Once in a lifetime',
-      turnaround: isEs ? 'Máx. 3 meses' : 'Up to 3 months',
+      question: isEs ? 'Predisposición fija' : 'Fixed baseline',
+      meta: isEs ? 'Saliva · 1 vez' : 'Saliva · Once',
+      dna: true,
+      blood: false,
+      micro: false,
+      ring: false,
+      app: true,
+      coach: false,
       color: '#7c3aed',
     },
     {
       id: 'proage',
-      modality: 'ProAge™ (Bio Age)',
-      question: isEs ? '¿A qué ritmo envejezco?' : 'How fast am I aging?',
-      sample: isEs ? 'Sangre (clínica)' : 'Blood (partner lab)',
-      cadence: isEs ? 'Cada 6–12 meses' : 'Every 6–12 months',
-      turnaround: isEs ? 'Según laboratorio' : 'Per lab release',
+      modality: 'ProAge™',
+      question: isEs ? 'Ritmo de envejecimiento' : 'Aging pace',
+      meta: isEs ? 'Sangre · 6–12m' : 'Blood · 6–12m',
+      dna: false,
+      blood: true,
+      micro: false,
+      ring: false,
+      app: true,
+      coach: false,
       color: '#0284c7',
     },
     {
       id: 'agescan',
-      modality: 'AgeScan (35 / 48)',
-      question: isEs ? '¿Cómo están mis analíticas hoy?' : 'How are my labs today?',
-      sample: isEs ? 'Sangre (BCN / VLC)' : 'Blood (BCN / VLC)',
-      cadence: isEs ? 'Cada 3–6 meses' : 'Every 3–6 months',
-      turnaround: isEs ? 'Al emitirse el informe' : 'Upon lab release',
+      modality: 'AgeScan 35 / 48',
+      question: isEs ? 'Analítica actual' : 'Today’s labs',
+      meta: isEs ? 'Sangre · 3–6m' : 'Blood · 3–6m',
+      dna: false,
+      blood: true,
+      micro: false,
+      ring: false,
+      app: true,
+      coach: false,
       color: '#0284c7',
     },
     {
       id: 'microbiota',
       modality: isEs ? 'Microbiota' : 'Gut Microbiota',
-      question: isEs ? '¿Qué bacterias dominan mi intestino?' : 'Which bacteria dominate my gut?',
-      sample: isEs ? 'Heces (código anónimo)' : 'Stool (anon. code)',
-      cadence: isEs ? 'Anual' : 'Yearly',
-      turnaround: isEs ? '6–8 semanas' : '6–8 weeks',
+      question: isEs ? 'Balance intestinal' : 'Gut species',
+      meta: isEs ? 'Heces · Anual' : 'Stool · Yearly',
+      dna: false,
+      blood: false,
+      micro: true,
+      ring: false,
+      app: true,
+      coach: false,
       color: '#0d9488',
     },
     {
       id: 'rings',
-      modality: isEs ? 'Anillos Inteligentes' : 'Smart Rings',
-      question: isEs ? '¿Cómo duermo, recupero y entreno?' : 'How do I sleep & recover?',
-      sample: isEs ? 'Anillo (24/7)' : 'Smart ring (24/7)',
-      cadence: isEs ? 'Continuo diario' : 'Continuous daily',
-      turnaround: isEs ? 'Tiempo real' : 'Real time',
+      modality: isEs ? 'Anillos ETERNA' : 'Smart Rings',
+      question: isEs ? 'Sueño y pulso' : 'Sleep & pulse',
+      meta: isEs ? 'Wearable · 24/7' : 'Ring · 24/7',
+      dna: false,
+      blood: false,
+      micro: false,
+      ring: true,
+      app: true,
+      coach: false,
+      color: '#003666',
+    },
+    {
+      id: '360',
+      modality: 'ETERNAi 360',
+      question: isEs ? 'Todo en 1 año' : 'All-in-one year',
+      meta: isEs ? 'Anual · 4 rev.' : '1 yr · 4 reviews',
+      dna: true,
+      blood: true,
+      micro: true,
+      ring: true,
+      app: true,
+      coach: true,
       color: '#003666',
     },
   ];
+
+  const boolCell = (val) => (
+    <span style={{ display: 'inline-flex', justifyContent: 'center', width: '100%' }}>
+      {val ? <Check size={15} color="#16a34a" strokeWidth={2.8} /> : <Minus size={13} color="#cbd5e1" />}
+    </span>
+  );
 
   const comparisonColumns = [
     {
       key: 'modality',
       header: isEs ? 'Modalidad' : 'Modality',
       label: isEs ? 'Modalidad' : 'Modality',
-      width: '22%',
+      width: '21%',
       render: (val, row) => (
         <button
           type="button"
@@ -153,7 +235,7 @@ export default function EternaEcosystemInfographics({
             padding: 0,
             color: row.color,
             fontWeight: 800,
-            fontSize: '0.84rem',
+            fontSize: '0.82rem',
             cursor: 'pointer',
             textAlign: 'left',
             textDecoration: 'underline',
@@ -166,32 +248,24 @@ export default function EternaEcosystemInfographics({
     },
     {
       key: 'question',
-      header: isEs ? 'Qué pregunta responde' : 'Core Question Answered',
-      label: isEs ? 'Qué pregunta responde' : 'Core Question Answered',
-      width: '30%',
-      render: (val) => <span style={{ color: '#0f172a', fontWeight: 600, fontSize: '0.82rem' }}>{val}</span>,
+      header: isEs ? 'Enfoque' : 'Focus',
+      label: isEs ? 'Enfoque' : 'Focus',
+      width: '19%',
+      render: (val) => <span style={{ color: '#0f172a', fontWeight: 650, fontSize: '0.78rem' }}>{val}</span>,
     },
     {
-      key: 'sample',
-      header: isEs ? 'Muestra' : 'Sample',
-      label: isEs ? 'Muestra' : 'Sample',
-      width: '18%',
-      render: (val) => <span style={{ color: '#475569', fontSize: '0.80rem' }}>{val}</span>,
-    },
-    {
-      key: 'cadence',
-      header: isEs ? 'Frecuencia' : 'Frequency',
-      label: isEs ? 'Frecuencia' : 'Frequency',
+      key: 'meta',
+      header: isEs ? 'Muestra · Ritmo' : 'Sample · Cadence',
+      label: isEs ? 'Muestra · Ritmo' : 'Sample · Cadence',
       width: '16%',
-      render: (val) => <span style={{ color: '#334155', fontWeight: 650, fontSize: '0.80rem' }}>{val}</span>,
+      render: (val) => <span style={{ color: '#475569', fontSize: '0.75rem', fontWeight: 600 }}>{val}</span>,
     },
-    {
-      key: 'turnaround',
-      header: isEs ? 'Plazo' : 'Turnaround',
-      label: isEs ? 'Plazo' : 'Turnaround',
-      width: '14%',
-      render: (val) => <span style={{ color: '#475569', fontSize: '0.78rem' }}>{val}</span>,
-    },
+    { key: 'dna', header: isEs ? 'ADN' : 'DNA', label: isEs ? 'ADN' : 'DNA', width: '7%', align: 'center', render: boolCell },
+    { key: 'blood', header: isEs ? 'Sangre' : 'Lab', label: isEs ? 'Sangre' : 'Lab', width: '7%', align: 'center', render: boolCell },
+    { key: 'micro', header: isEs ? 'Micro' : 'Gut', label: isEs ? 'Micro' : 'Gut', width: '7%', align: 'center', render: boolCell },
+    { key: 'ring', header: isEs ? 'Anillo' : 'Ring', label: isEs ? 'Anillo' : 'Ring', width: '7%', align: 'center', render: boolCell },
+    { key: 'app', header: 'App', label: 'App', width: '7%', align: 'center', render: boolCell },
+    { key: 'coach', header: isEs ? 'Rev.' : 'Plan', label: isEs ? 'Rev.' : 'Plan', width: '9%', align: 'center', render: boolCell },
   ];
 
   const timeline = [
@@ -203,7 +277,129 @@ export default function EternaEcosystemInfographics({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <style>{`
+        .eterna-kpi-strip {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .eterna-flow-strip {
+          display: grid;
+          grid-template-columns: 1fr auto 1fr auto 1fr;
+          gap: 8px;
+          align-items: center;
+        }
+        @media (max-width: 780px) {
+          .eterna-kpi-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .eterna-flow-strip {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .eterna-flow-arrow {
+            transform: rotate(90deg);
+            justify-self: center;
+          }
+        }
+      `}</style>
+
+      {/* 0A. 4-Metric Visual KPI Strip */}
+      {showStats && (
+        <section className="eterna-kpi-strip">
+          {keyStats.map((stat) => (
+            <div
+              key={stat.label}
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #dadce0',
+                borderRadius: '10px',
+                padding: '12px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+              }}
+            >
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '9px',
+                  backgroundColor: stat.bg,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <stat.icon size={18} color={stat.color} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '1.12rem', fontWeight: 850, color: '#003666', lineHeight: 1.05 }}>{stat.value}</div>
+                <div style={{ fontSize: '0.73rem', fontWeight: 700, color: '#334155', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stat.label}</div>
+                <div style={{ fontSize: '0.67rem', color: '#64748b' }}>{stat.sub}</div>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* 0B. 3-Step Visual Data Flow Infographic */}
+      {showFlow && (
+        <section
+          style={{
+            backgroundColor: '#ffffff',
+            border: '1px solid #dadce0',
+            borderRadius: '10px',
+            padding: '14px 16px',
+          }}
+        >
+          <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
+            {isEs ? 'Cómo funciona en 3 pasos' : 'How it works in 3 steps'}
+          </div>
+          <div className="eterna-flow-strip">
+            {flowSteps.map((step, idx) => (
+              <React.Fragment key={step.num}>
+                <div
+                  style={{
+                    backgroundColor: step.bg,
+                    border: `1px solid ${step.color}30`,
+                    borderRadius: '9px',
+                    padding: '10px 12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '999px',
+                      backgroundColor: step.color,
+                      color: '#ffffff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <step.icon size={15} />
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>{step.title}</div>
+                    <div style={{ fontSize: '0.71rem', color: '#475569', marginTop: '2px' }}>{step.sub}</div>
+                  </div>
+                </div>
+                {idx < flowSteps.length - 1 && (
+                  <ArrowRight className="eterna-flow-arrow" size={16} color="#94a3b8" />
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 1. Interactive 4-Layer Architecture Map */}
       {showMap && (
       <section
@@ -211,19 +407,17 @@ export default function EternaEcosystemInfographics({
           backgroundColor: '#ffffff',
           border: '1px solid #dadce0',
           borderRadius: '10px',
-          padding: '1.25rem 1.4rem',
+          padding: '1.15rem 1.3rem',
         }}
       >
-        <div style={{ marginBottom: '12px' }}>
-          <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
+        <div style={{ marginBottom: '10px' }}>
+          <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
             {isEs
-              ? '1. Mapa Visual del Ecosistema (4 Capas)'
-              : '1. How the ETERNA® Ecosystem Connects (4 Layers)'}
+              ? 'Mapa Visual del Ecosistema (4 Capas)'
+              : 'Ecosystem Map (4 Layers)'}
           </h2>
-          <p style={{ margin: '3px 0 0', fontSize: '0.80rem', color: '#64748b' }}>
-            {isEs
-              ? 'Haz clic en cualquier bloque para abrir su detalle y especificaciones arriba.'
-              : 'Click any block below to jump straight to that module and its specifications above.'}
+          <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#64748b' }}>
+            {isEs ? 'Pulsa cualquier bloque para abrir su ficha.' : 'Tap any block to open its module.'}
           </p>
         </div>
 
@@ -289,7 +483,7 @@ export default function EternaEcosystemInfographics({
       </section>
       )}
 
-      {/* 2. Quick Comparison Matrix (Atlas DataTable) */}
+      {/* 2. Single Unified Comparison + Included Matrix (Atlas DataTable) */}
       {showCompare && (
       <section
         style={{
@@ -299,10 +493,13 @@ export default function EternaEcosystemInfographics({
           overflow: 'hidden',
         }}
       >
-        <div style={{ padding: '12px 16px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
           <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
-            {isEs ? '2. ¿Qué prueba necesito? (Comparador rápido)' : '2. Which Modality Do I Need? (At a Glance)'}
+            {isEs ? 'Comparativa Rápida y Qué Incluye' : 'Compare Options at a Glance'}
           </h2>
+          <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+            {isEs ? 'Pulsa una opción para ver su detalle' : 'Click any option to open details'}
+          </span>
         </div>
         <DataTable
           data={comparisonRows}
@@ -320,24 +517,14 @@ export default function EternaEcosystemInfographics({
           backgroundColor: '#ffffff',
           border: '1px solid #dadce0',
           borderRadius: '10px',
-          padding: '1.25rem 1.4rem',
+          padding: '1.15rem 1.3rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Calendar size={16} color="#003666" />
-            <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
-              {isEs ? '3. Hoja de Ruta Anual — ETERNAi 360 (12 Meses)' : '3. 1-Year Longevity Journey — ETERNAi 360'}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => pick('360')}
-            className="gcp-btn-secondary"
-            style={{ minHeight: '34px', padding: '0 10px', fontSize: '0.76rem', fontWeight: 700 }}
-          >
-            {isEs ? 'Ver Programa 360 →' : 'View 360 Program →'}
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+          <Calendar size={16} color="#003666" />
+          <h2 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#003666' }}>
+            {isEs ? 'Hoja de Ruta Anual (12 Meses)' : '12-Month Longevity Timeline'}
+          </h2>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>

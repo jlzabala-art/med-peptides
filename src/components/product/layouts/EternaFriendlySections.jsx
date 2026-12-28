@@ -2,11 +2,13 @@
 
 import React from 'react';
 import {
+  ArrowRight,
   Check,
   Compass,
   HeartPulse,
   Minus,
   Moon,
+  RefreshCw,
   Smartphone,
   Sparkles,
   Users,
@@ -52,11 +54,11 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
   };
 
   const goals = [
-    { id: 'rings', varId: 'health', label: isEs ? 'Dormir mejor y medir energía diaria' : 'Better sleep & daily energy', target: isEs ? 'Ver Anillos' : 'Smart Rings' },
-    { id: 'dna', varId: 'gen-age', label: isEs ? 'Conocer mi base genética de por vida' : 'Know my lifetime DNA baseline', target: 'GEN age' },
-    { id: 'agescan', varId: '48', label: isEs ? 'Ver mis biomarcadores de sangre hoy' : 'Check 48 blood biomarkers today', target: 'AgeScan 48' },
-    { id: '360', varId: null, label: isEs ? 'Acompañamiento integral de 1 año' : 'Guided 1-year wellness plan', target: 'ETERNAi 360' },
-    { id: 'b2b', varId: null, label: isEs ? 'Soy clínica, entrenador o profesional' : 'I am a clinic or wellness coach', target: 'B2B Platform' },
+    { id: 'rings', varId: 'health', label: isEs ? 'Sueño y energía' : 'Sleep & energy', target: isEs ? 'Anillos' : 'Smart Rings' },
+    { id: 'dna', varId: 'gen-age', label: isEs ? 'ADN de por vida' : 'Lifetime DNA', target: 'GEN age' },
+    { id: 'agescan', varId: '48', label: isEs ? 'Analítica hoy' : 'Today’s blood labs', target: 'AgeScan 48' },
+    { id: '360', varId: null, label: isEs ? 'Plan de 1 año' : '1-year plan', target: 'ETERNAi 360' },
+    { id: 'b2b', varId: null, label: isEs ? 'Clínicas / B2B' : 'Clinics / B2B', target: 'B2B Platform' },
   ];
 
   // Real localized app & dashboard screenshots from `public/images/products/eterna/`
@@ -222,14 +224,32 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Smartphone size={16} color="#0d9488" />
             <h2 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#003666' }}>
-              {isEs ? 'Compatible con tus wearables favoritos' : 'Works With Your Favorite Wearables'}
+              {isEs ? 'Wearables Compatibles (8)' : 'Compatible Wearables (8)'}
             </h2>
           </div>
-          <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#475569' }}>
+          <p style={{ margin: '3px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
             {isEs
-              ? '¿Ya usas reloj o anillo? No hace falta cambiarlo: sincroniza tus datos en la app ETERNA junto a nuestros anillos propios.'
-              : 'Already wear a watch or ring? Keep it — sync your data directly into the ETERNA app alongside our own smart rings.'}
+              ? 'Conserva tu reloj o anillo actual o elige uno propio ETERNA.'
+              : 'Keep your current watch/ring or pair an ETERNA ring.'}
           </p>
+        </div>
+
+        {/* Visual Sync Flow Infographic */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px', fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#0f766e' }}>
+            <Smartphone size={14} />
+            {isEs ? 'Tu reloj / anillo' : 'Your watch / ring'}
+          </span>
+          <ArrowRight size={13} color="#94a3b8" />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#0284c7' }}>
+            <RefreshCw size={13} />
+            {isEs ? 'Auto-sync diario' : 'Daily auto-sync'}
+          </span>
+          <ArrowRight size={13} color="#94a3b8" />
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#003666' }}>
+            <Sparkles size={14} />
+            {isEs ? 'App ETERNA (1 panel)' : 'ETERNA App (1 view)'}
+          </span>
         </div>
 
         {/* Native rings highlight */}

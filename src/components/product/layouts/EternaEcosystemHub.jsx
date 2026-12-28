@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowRight,
   Building2,
   Calendar,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   LayoutDashboard,
   Layers,
   Menu,
+  MessageSquare,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -69,6 +71,37 @@ function getHeroImageForModule(modId) {
  *   - Single top bar CTA (no duplicate Share/Request buttons)
  *   - Live Firestore SSOT via `productRepositoryServer` with registry fallback
  */
+const BEST_FOR = {
+  dna: {
+    en: 'Best if you want a one-time genetic baseline for nutrition, sport & recovery.',
+    es: 'Ideal si buscas una base genética única para nutrición, deporte y recuperación.',
+  },
+  proage: {
+    en: 'Best if you want to track how fast 5 organ systems are aging over time.',
+    es: 'Ideal para medir a qué ritmo evolucionan 5 sistemas orgánicos clave.',
+  },
+  agescan: {
+    en: 'Best if you want a clear snapshot of 35 or 48 blood biomarkers today.',
+    es: 'Ideal para ver una foto real hoy de 35 o 48 biomarcadores en sangre.',
+  },
+  microbiota: {
+    en: 'Best if you want species-level gut insights with an anonymous sample.',
+    es: 'Ideal para analizar tu flora intestinal especie a especie de forma anónima.',
+  },
+  rings: {
+    en: 'Best if you want 24/7 sleep, pulse & SpO2 trends in a slim smart ring.',
+    es: 'Ideal para seguir sueño, pulso y SpO2 24/7 desde un anillo ligero.',
+  },
+  '360': {
+    en: 'Best if you want the full year: labs, DNA, gut, ring & 4 guided reviews.',
+    es: 'Ideal para el año completo: analíticas, ADN, microbiota, anillo y 4 revisiones.',
+  },
+  b2b: {
+    en: 'Best for clinics & coaches managing clients in one white-label dashboard.',
+    es: 'Ideal para clínicas y coaches que siguen a clientes en un panel marca blanca.',
+  },
+};
+
 const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'module', 'faq']);
 
 export default function EternaEcosystemHub({
@@ -325,6 +358,34 @@ export default function EternaEcosystemHub({
     </div>
   );
 
+  const renderNextStep = (label, onClick) => (
+    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <button
+        type="button"
+        onClick={onClick}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '7px',
+          minHeight: '40px',
+          padding: '0 16px',
+          borderRadius: '999px',
+          border: '1px solid #bfdbfe',
+          backgroundColor: '#eff6ff',
+          color: '#003666',
+          fontSize: '0.82rem',
+          fontWeight: 750,
+          cursor: 'pointer',
+        }}
+      >
+        <span>{label}</span>
+        <ArrowRight size={15} />
+      </button>
+    </div>
+  );
+
+  const bestForCopy = BEST_FOR[activeModule.id] || BEST_FOR.dna;
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
       <style>{`
@@ -569,20 +630,27 @@ export default function EternaEcosystemHub({
                     ? (isEs ? 'Tu mapa visual de longevidad, en un solo lugar.' : 'Your complete longevity map, in one clean ecosystem.')
                     : view.canonicalName}
                 </h1>
-                <p style={{ margin: '6px 0 0', fontSize: '0.89rem', color: 'rgba(255,255,255,0.92)', lineHeight: 1.48 }}>
+                <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'rgba(255,255,255,0.92)', lineHeight: 1.45 }}>
                   {activeView === 'overview'
                     ? (isEs
-                        ? 'Conecta ADN de por vida, analíticas AgeScan, edad biológica ProAge™, microbiota y tu reloj o anillo actual. No es un producto sanitario ni diagnóstico.'
-                        : 'Connect lifetime DNA, AgeScan blood panels, ProAge™ biological age, gut microbiota & your current wearable. Not a medical device or diagnosis.')
+                        ? 'ADN, sangre, microbiota y wearables en un solo panel. Bienestar informativo (18+).'
+                        : 'DNA, blood labs, gut & wearables in one clear hub. Informational wellness (18+).')
                     : view.summary}
                 </p>
               </div>
             </section>
           )}
 
-          {/* VIEW: OVERVIEW */}
+          {/* VIEW: OVERVIEW (Hero + 4 KPIs + 3-Step Flow + Goal Starters + 4-Layer Map + Seals) */}
           {activeView === 'overview' && (
             <>
+              <EternaEcosystemInfographics lang={lang} section="stats" />
+              <EternaEcosystemInfographics lang={lang} section="flow" />
+              <EternaFriendlySections
+                lang={lang}
+                section="goals"
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
               <EternaEcosystemInfographics
                 lang={lang}
                 section="map"
@@ -591,36 +659,38 @@ export default function EternaEcosystemHub({
               />
               <EternaFriendlySections
                 lang={lang}
-                section="goals"
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
-              <EternaFriendlySections
-                lang={lang}
                 section="trust"
                 onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
               />
+              {renderNextStep(isEs ? 'Siguiente: App y Panel Web' : 'Next: App & Dashboard', () => switchView('app'))}
             </>
           )}
 
           {/* VIEW: APP & DASHBOARD (real bilingual EN/ES screenshots) */}
           {activeView === 'app' && (
-            <EternaFriendlySections
-              lang={lang}
-              section="app"
-              onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-            />
+            <>
+              <EternaFriendlySections
+                lang={lang}
+                section="app"
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+              {renderNextStep(isEs ? 'Siguiente: Wearables (8)' : 'Next: Compatible Wearables', () => switchView('wearables'))}
+            </>
           )}
 
           {/* VIEW: WEARABLES (2 native rings + 8 official logos) */}
           {activeView === 'wearables' && (
-            <EternaFriendlySections
-              lang={lang}
-              section="wearables"
-              onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-            />
+            <>
+              <EternaFriendlySections
+                lang={lang}
+                section="wearables"
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+              {renderNextStep(isEs ? 'Siguiente: Comparativa Rápida' : 'Next: Compare Options', () => switchView('compare'))}
+            </>
           )}
 
-          {/* VIEW: COMPARE & PLAN */}
+          {/* VIEW: COMPARE (Single unified matrix — zero duplicate table or timeline) */}
           {activeView === 'compare' && (
             <>
               <EternaEcosystemInfographics
@@ -629,17 +699,7 @@ export default function EternaEcosystemHub({
                 activeModuleId={activeModule.id}
                 onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
               />
-              <EternaFriendlySections
-                lang={lang}
-                section="included"
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
-              <EternaEcosystemInfographics
-                lang={lang}
-                section="timeline"
-                activeModuleId={activeModule.id}
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
+              {renderNextStep(isEs ? 'Siguiente: Preguntas Frecuentes' : 'Next: Wellness FAQ (18+)', () => switchView('faq'))}
             </>
           )}
 
@@ -652,20 +712,39 @@ export default function EternaEcosystemHub({
                   backgroundColor: '#ffffff',
                   border: '1px solid #dadce0',
                   borderRadius: '12px',
-                  padding: '1.25rem 1.4rem',
+                  padding: '1.2rem 1.35rem',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '1rem',
                 }}
               >
+                {/* Top utility row: Copyable ID + Contextual CTA + Variant Toggle (no duplicate category badge) */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.70rem', fontWeight: 800, color: '#0284c7', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '999px', padding: '3px 9px', textTransform: 'uppercase' }}>
-                      {view.categoryLabel}
-                    </span>
                     <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       <CopyableId value={view.slug} />
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsInquiryOpen(true)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        minHeight: '30px',
+                        padding: '0 10px',
+                        borderRadius: '999px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#f8fafc',
+                        color: '#003666',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <MessageSquare size={12} />
+                      <span>{isEs ? 'Consultar este módulo' : 'Ask about this module'}</span>
+                    </button>
                   </div>
 
                   {activeModule.variants.length > 0 && (
@@ -696,6 +775,11 @@ export default function EternaEcosystemHub({
                       })}
                     </div>
                   )}
+                </div>
+
+                {/* Compact "Best if..." 1-line guidance */}
+                <div style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderLeft: '3px solid #0284c7', borderRadius: '7px', padding: '8px 12px', fontSize: '0.80rem', color: '#0c4a6e', fontWeight: 600 }}>
+                  {isEs ? bestForCopy.es : bestForCopy.en}
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
@@ -774,11 +858,33 @@ export default function EternaEcosystemHub({
               </section>
 
               {activeModule.id === 'rings' && (
-                <EternaFriendlySections
-                  lang={lang}
-                  section="wearables"
-                  onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-                />
+                <button
+                  type="button"
+                  onClick={() => switchView('wearables')}
+                  style={{
+                    width: '100%',
+                    backgroundColor: '#f0fdfa',
+                    border: '1px solid #99f6e4',
+                    borderRadius: '10px',
+                    padding: '12px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    color: '#0f766e',
+                    fontSize: '0.84rem',
+                    fontWeight: 750,
+                    textAlign: 'left',
+                  }}
+                >
+                  <span>
+                    {isEs
+                      ? '¿Ya usas Apple Health, Garmin, Oura o Fitbit? Ver los 8 wearables compatibles'
+                      : 'Already use Apple Health, Garmin, Oura or Fitbit? View all 8 compatible wearables'}
+                  </span>
+                  <ArrowRight size={16} style={{ flexShrink: 0 }} />
+                </button>
               )}
               {activeModule.id === '360' && (
                 <EternaEcosystemInfographics
@@ -795,6 +901,7 @@ export default function EternaEcosystemHub({
                   onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
                 />
               )}
+              {renderNextStep(isEs ? 'Comparar todas las opciones' : 'Compare all options', () => switchView('compare'))}
             </>
           )}
 
