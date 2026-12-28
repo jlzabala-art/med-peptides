@@ -1,6 +1,6 @@
 import React from 'react';
 import EternaEcosystemHub from '@/components/product/layouts/EternaEcosystemHub';
-import { listProductsBySupplierServer } from '@/repositories/productRepository.server';
+import { productRepositoryServer } from '@/repositories/productRepository.server';
 import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
@@ -21,7 +21,7 @@ export default async function EternaOverviewPage({ searchParams }) {
   const initialModule = typeof sp.module === 'string' ? sp.module.toLowerCase() : 'dna';
   const initialVariant = typeof sp.variant === 'string' ? sp.variant.toLowerCase() : null;
 
-  const liveProducts = await listProductsBySupplierServer('supplier-eternadx', { maxLimit: 50 }).catch(() => []);
+  const liveProducts = await productRepositoryServer.listProductsBySupplierServer('supplier-eternadx', { limitCount: 50 }).catch(() => []);
 
   return (
     <EternaEcosystemHub
