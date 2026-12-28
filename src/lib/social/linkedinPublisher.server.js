@@ -278,7 +278,7 @@ export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, link
     const imageAsset = await uploadNativeImage({
       accessToken: liData.accessToken,
       urn: liData.urn,
-      imageUrl: post.heroImageUrl || post.imageUrl || `${BASE_URL}/api/og?topic=peptides&lang=${postLang}`,
+      imageUrl: post.heroImageUrl || post.imageUrl || post.coverImage || post.featuredImage || post.image || `${BASE_URL}/api/og?topic=peptides&lang=${postLang}`,
     });
 
     const shareContent = imageAsset
