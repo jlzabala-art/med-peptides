@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { resolveQuoteCoaUrl } from '@/lib/quotations/resolveQuoteCoaUrl';
 import { fmtUsd } from '../magentaQuotesData';
 
 /**
@@ -40,9 +41,31 @@ export default function QuoteLineMobileCard({ row }) {
 
       {/* Row 2: CAS + Grade + compact category pill */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.70rem', color: '#64748b', lineHeight: 1.25 }}>
-          CAS: {row.casNumber || 'Available on CoA'} · {row.grade || 'Bulk API'}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.70rem', color: '#64748b', lineHeight: 1.25 }}>
+            CAS: {row.casNumber || 'Available on CoA'} · {row.grade || 'Bulk API'}
+          </span>
+          {resolveQuoteCoaUrl(row) && (
+            <a
+              href={resolveQuoteCoaUrl(row)}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: '#0d9488',
+                fontWeight: 700,
+                textDecoration: 'none',
+                border: '1px solid #99f6e4',
+                backgroundColor: '#f0fdfa',
+                borderRadius: '4px',
+                padding: '1px 6px',
+                fontSize: '0.66rem',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              CoA PDF ↗
+            </a>
+          )}
+        </div>
         {row.therapeuticClass ? (
           <span
             style={{

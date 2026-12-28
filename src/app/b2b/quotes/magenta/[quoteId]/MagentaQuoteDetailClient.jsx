@@ -40,6 +40,7 @@ import {
   useInvalidateB2BQuotes,
 } from '@/hooks/useB2BQuotesData';
 import InternalSourcingPanel from './InternalSourcingPanel';
+import { resolveQuoteCoaUrl } from '@/lib/quotations/resolveQuoteCoaUrl';
 import QuoteLineMobileCard from './QuoteLineMobileCard';
 import { fmtUsd, MAGENTA_RECIPIENTS } from '../magentaQuotesData';
 
@@ -514,14 +515,37 @@ export default function MagentaQuoteDetailClient({ record, requestedId }) {
       header: 'API Active Principle & CAS',
       label: 'API Active Principle & CAS',
       width: showAudit ? '28%' : '36%',
-      render: (_val, row) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
-          <div style={{ fontSize: '0.70rem', color: '#64748b' }}>
-            CAS: {row.casNumber} · {row.grade}
+      render: (_val, row) => {
+        const coaUrl = resolveQuoteCoaUrl(row);
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.70rem', color: '#64748b' }}>
+              <span>CAS: {row.casNumber} · {row.grade}</span>
+              {coaUrl && (
+                <a
+                  href={coaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    color: '#0d9488',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    border: '1px solid #99f6e4',
+                    backgroundColor: '#f0fdfa',
+                    borderRadius: '4px',
+                    padding: '1px 6px',
+                    fontSize: '0.66rem',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  CoA PDF ↗
+                </a>
+              )}
+            </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'therapeuticClass',

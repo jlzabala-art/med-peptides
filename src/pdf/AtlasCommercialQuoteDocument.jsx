@@ -1,4 +1,5 @@
 import React from 'react';
+import { resolveQuoteCoaUrl } from '../lib/quotations/resolveQuoteCoaUrl.js';
 import { Text, View, StyleSheet } from '@react-pdf/renderer';
 import {
   AtlasPdfDocument,
@@ -75,13 +76,16 @@ const fmt = (n) =>
  */
 export function AtlasCommercialQuoteDocument({ record }) {
   const items = Array.isArray(record?.items) ? record.items : [];
-  const rows = items.map((it, idx) => ({
-    idx: String(it.itemNumber || idx + 1),
-    product: `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}`,
-    qty: `${Number(it.quantityGrams || 0)} g`,
-    unitPrice: fmt(it.unitPriceUSD),
-    lineTotal: fmt(it.lineTotalUSD),
-  }));
+  const rows = items.map((it, idx) => {
+    const coaUrl = resolveQuoteCoaUrl(it);
+    return {
+      idx: String(it.itemNumber || idx + 1),
+      product: `${it.apiName || 'API'}\nCAS: ${it.casNumber || 'Available on CoA'}${coaUrl ? `\nCoA: ${coaUrl}` : ''}`,
+      qty: `${Number(it.quantityGrams || 0)} g`,
+      unitPrice: fmt(it.unitPriceUSD),
+      lineTotal: fmt(it.lineTotalUSD),
+    };
+  });
 
   const terms = [
     `Supplier: ${record?.supplierName || 'Lotusland Limited'}`,
