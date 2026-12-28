@@ -20,6 +20,9 @@ export default async function EternaOverviewPage({ searchParams }) {
   const sp = (await searchParams) || {};
   const initialModule = typeof sp.module === 'string' ? sp.module.toLowerCase() : 'dna';
   const initialVariant = typeof sp.variant === 'string' ? sp.variant.toLowerCase() : null;
+  const initialView = typeof sp.view === 'string'
+    ? sp.view.toLowerCase()
+    : (typeof sp.module === 'string' ? 'module' : 'overview');
 
   const rawProducts = await productRepositoryServer
     .listProductsBySupplierServer('supplier-eternadx', { limitCount: 50 })
@@ -44,6 +47,7 @@ export default async function EternaOverviewPage({ searchParams }) {
   return (
     <Suspense fallback={<div style={{ minHeight: '100vh', backgroundColor: '#f8fafc' }} />}>
       <EternaEcosystemHub
+        initialView={initialView}
         initialModule={initialModule}
         initialVariant={initialVariant}
         liveProducts={liveProducts}

@@ -41,8 +41,9 @@ function DexcomBadge() {
  * dashboard screenshots, real official wearable logos, and institutional seals
  * stored locally in `public/images/products/eterna/`.
  */
-export default function EternaFriendlySections({ lang = 'en', onSelectModule = null }) {
+export default function EternaFriendlySections({ lang = 'en', onSelectModule = null, section = 'all' }) {
   const isEs = lang === 'es';
+  const show = (key) => section === 'all' || section === key;
 
   const pick = (modId, varId = null) => {
     if (typeof onSelectModule === 'function') {
@@ -133,9 +134,45 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <style>{`
+        .eterna-goals-grid {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .eterna-wearables-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .eterna-mobile-shots-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+        }
+        @media (max-width: 1080px) {
+          .eterna-goals-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 900px) {
+          .eterna-wearables-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 640px) {
+          .eterna-goals-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .eterna-mobile-shots-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      `}</style>
       {/* 1. Real Bilingual App & Dashboard Screenshots */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+      {show('app') && (
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.15rem 1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Sparkles size={16} color="#7c3aed" />
@@ -158,7 +195,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
         </div>
 
         {/* 3 Real bilingual mobile app screenshots */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+        <div className="eterna-mobile-shots-grid">
           {mobileScreenshots.map((shot) => (
             <figure key={shot.src} style={{ margin: 0, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a' }}>
@@ -176,9 +213,11 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           ))}
         </div>
       </section>
+      )}
 
       {/* 2. Works With Your Favorite Wearables (REAL official logos) */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+      {show('wearables') && (
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.15rem 1.25rem' }}>
         <div style={{ marginBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Smartphone size={16} color="#0d9488" />
@@ -211,8 +250,8 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           ))}
         </div>
 
-        {/* 8 compatible platforms with REAL local logos */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
+        {/* 8 compatible platforms with REAL local logos (symmetric 4x2 desktop / 2x4 mobile) */}
+        <div className="eterna-wearables-grid">
           {WEARABLE_LOGOS.map((w) => (
             <div key={w.name} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '9px 10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
               {w.logo ? (
@@ -234,31 +273,35 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           ))}
         </div>
       </section>
+      )}
 
       {/* 3. Find Your Starting Point */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.25rem 1.4rem' }}>
+      {show('goals') && (
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.15rem 1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
           <Compass size={16} color="#0284c7" />
           <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? '¿Por dónde empiezo? (Elige tu objetivo)' : 'Find Your Starting Point'}
           </h2>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
+        <div className="eterna-goals-grid">
           {goals.map((g) => (
             <button
               key={g.label}
               type="button"
               onClick={() => pick(g.id, g.varId)}
-              style={{ textAlign: 'left', backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px 12px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px' }}
+              style={{ textAlign: 'left', backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px 12px', minHeight: '48px', height: '100%', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '4px' }}
             >
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.35 }}>{g.label}</span>
+              <span style={{ fontSize: '0.80rem', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>{g.label}</span>
               <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#0284c7' }}>→ {g.target}</span>
             </button>
           ))}
         </div>
       </section>
+      )}
 
       {/* 4. 3 Real-Life Use Cases */}
+      {show('usecases') && (
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
         {useCases.map((u) => (
           <div key={u.title} style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderTop: `3px solid ${u.color}`, borderRadius: '10px', padding: '14px' }}>
@@ -270,9 +313,11 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           </div>
         ))}
       </section>
+      )}
 
       {/* 5. What's Included Matrix (DataTable) */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', overflow: 'hidden' }}>
+      {show('included') && (
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', overflow: 'hidden' }}>
         <div style={{ padding: '12px 16px', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
           <h2 style={{ margin: 0, fontSize: '1.00rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? '¿Qué incluye cada opción?' : "What's Included at a Glance"}
@@ -280,9 +325,11 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
         </div>
         <DataTable data={includedRows} columns={includedCols} keyField="id" emptyMessage="No options." />
       </section>
+      )}
 
       {/* 6. Real Institutional Seals & Backing */}
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
+      {show('trust') && (
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
         <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4 }}>
           <strong style={{ color: '#003666' }}>Startquake, S.L. (Gijón, Spain)</strong>
           <div>{isEs ? 'Respaldo institucional · Laboratorios europeos · GDPR (UE)' : 'Institutional backing · EU partner labs · GDPR anonymous flow'}</div>
@@ -293,6 +340,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           <img src="/images/products/eterna/gijon_futuro.jpg" alt="Gijón Futuro" style={{ height: '32px', width: 'auto', objectFit: 'contain' }} />
         </div>
       </section>
+      )}
     </div>
   );
 }

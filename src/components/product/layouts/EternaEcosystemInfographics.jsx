@@ -27,8 +27,12 @@ export default function EternaEcosystemInfographics({
   lang = 'en',
   activeModuleId = 'dna',
   onSelectModule = null,
+  section = 'all', // 'all' | 'map' | 'compare' | 'timeline'
 }) {
   const isEs = lang === 'es';
+  const showMap = section === 'all' || section === 'map';
+  const showCompare = section === 'all' || section === 'compare';
+  const showTimeline = section === 'all' || section === 'timeline';
 
   const pick = (modId, varId = null) => {
     if (typeof onSelectModule === 'function') {
@@ -201,6 +205,7 @@ export default function EternaEcosystemInfographics({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       {/* 1. Interactive 4-Layer Architecture Map */}
+      {showMap && (
       <section
         style={{
           backgroundColor: '#ffffff',
@@ -282,8 +287,10 @@ export default function EternaEcosystemInfographics({
           ))}
         </div>
       </section>
+      )}
 
       {/* 2. Quick Comparison Matrix (Atlas DataTable) */}
+      {showCompare && (
       <section
         style={{
           backgroundColor: '#ffffff',
@@ -304,8 +311,10 @@ export default function EternaEcosystemInfographics({
           emptyMessage="No modalities available."
         />
       </section>
+      )}
 
       {/* 3. 12-Month Longevity Journey Timeline */}
+      {showTimeline && (
       <section
         style={{
           backgroundColor: '#ffffff',
@@ -356,6 +365,7 @@ export default function EternaEcosystemInfographics({
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }
