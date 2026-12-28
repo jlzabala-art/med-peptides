@@ -739,9 +739,23 @@ export default function EternaEcosystemHub({
             </>
           )}
 
-          {/* VIEW: COMPARE (Single unified matrix — zero duplicate table or timeline) */}
+          {/* VIEW: COMPARE (Bilingual Home vs Lab visual + single unified matrix) */}
           {activeView === 'compare' && (
             <>
+              <section
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '10px',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={isEs ? '/images/products/eterna/eterna-home-vs-lab_es.jpg' : '/images/products/eterna/eterna-home-vs-lab_en.jpg'}
+                  alt={isEs ? '100% en casa vs Laboratorio UE 10 min' : '100% At Home vs EU Lab 10 min'}
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              </section>
               <EternaEcosystemInfographics
                 lang={lang}
                 section="compare"

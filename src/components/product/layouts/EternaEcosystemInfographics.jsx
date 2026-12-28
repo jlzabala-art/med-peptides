@@ -430,7 +430,16 @@ export default function EternaEcosystemInfographics({
           <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
             {isEs ? 'Por qué existe ETERNA®' : 'Why ETERNA® Exists'}
           </div>
-          <div className="eterna-ba-grid">
+          {!isEs ? (
+            <div style={{ borderRadius: '9px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+              <img
+                src="/images/products/eterna/eterna-before-after_en.jpg"
+                alt="Before vs With ETERNA Wellness Hub"
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+              />
+            </div>
+          ) : (
+            <div className="eterna-ba-grid">
             <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', padding: '12px' }}>
               <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#b91c1c', marginBottom: '8px', textTransform: 'uppercase' }}>
                 {isEs ? 'Antes (4 islas sueltas)' : 'Before (4 disconnected apps)'}
@@ -468,7 +477,8 @@ export default function EternaEcosystemInfographics({
                 ))}
               </div>
             </div>
-          </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -568,6 +578,15 @@ export default function EternaEcosystemInfographics({
           <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#64748b' }}>
             {isEs ? 'Pulsa cualquier bloque para abrir su ficha.' : 'Tap any block to open its module.'}
           </p>
+        </div>
+
+        {/* Original bilingual 4-layer infographic */}
+        <div style={{ borderRadius: '9px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', marginBottom: '12px' }}>
+          <img
+            src={isEs ? '/images/products/eterna/eterna-map-4layers_es.jpg' : '/images/products/eterna/eterna-map-4layers_en.jpg'}
+            alt={isEs ? 'Mapa visual de 4 capas ETERNA' : 'ETERNA 4-Layer Ecosystem Map'}
+            style={{ width: '100%', height: 'auto', display: 'block' }}
+          />
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
