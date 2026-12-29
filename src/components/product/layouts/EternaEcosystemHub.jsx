@@ -1275,60 +1275,145 @@ export default function EternaEcosystemHub({
                   </div>
                 </div>
 
-                {isAgeScan && (
-                  <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
-                    <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#003666', marginBottom: '8px' }}>
-                      {isAgeScanAdvanced
-                        ? (isEs ? 'Lista completa: 48 biomarcadores (35 base + 13 Advanced ★)' : 'Full Panel: 48 Biomarkers (35 core + 13 Advanced ★)')
-                        : (isEs ? 'Lista base: 35 biomarcadores en sangre' : 'Core Panel: 35 Blood Biomarkers')}
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
-                      {[
-                        { key: 'all', label: isEs ? 'Todos' : 'All' },
-                        ...ETERNA_AGESCAN_BIOMARKERS.map((g) => ({
-                          key: g.group,
-                          label: `${g.group} (${isAgeScanAdvanced ? g.markers.length + (g.advancedMarkers?.length || 0) : g.markers.length})`,
-                        })),
-                      ].map((chip) => {
-                        const active = ageScanFilter === chip.key;
-                        return (
-                          <button
-                            key={chip.key}
-                            type="button"
-                            onClick={() => setAgeScanFilter(chip.key)}
+                {isAgeScan && (() => {
+                  const visibleGroups = ETERNA_AGESCAN_BIOMARKERS.map((g) => {
+                    const cleanTitle = g.group.replace(/\s*\([^)]*\)\s*/g, '').trim();
+                    const coreList = g.markers || [];
+                    const advList = isAgeScanAdvanced ? (g.advancedMarkers || []) : [];
+                    return {
+                      key: g.group,
+                      title: cleanTitle,
+                      coreList,
+                      advList,
+                      total: coreList.length + advList.length,
+                    };
+                  }).filter((g) => g.total > 0);
+                  const grandTotal = visibleGroups.reduce((acc, g) => acc + g.total, 0);
+                  const filteredGroups = ageScanFilter === 'all'
+                    ? visibleGroups
+                    : visibleGroups.filter((g) => g.key === ageScanFilter);
+
+                  return (
+                    <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' }}>
+                        <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#003666' }}>
+                          {isAgeScanAdvanced
+                            ? (isEs ? `Panel completo: ${grandTotal} biomarcadores` : `Full Panel: ${grandTotal} Blood Biomarkers`)
+                            : (isEs ? `Panel base: ${grandTotal} biomarcadores en sangre` : `Core Panel: ${grandTotal} Blood Biomarkers`)}
+                        </div>
+                        {isAgeScanAdvanced && (
+                          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 8px' }}>
+                            {isEs ? '★ = Incluido en Advanced' : '★ = Advanced upgrade'}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Clean Google Cloud UX Filter Chips (no duplicate counts, no 0-count groups) */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                        {[
+                          { key: 'all', title: isEs ? 'Todos' : 'All', count: grandTotal },
+                          ...visibleGroups.map((g) => ({ key: g.key, title: g.title, count: g.total })),
+                        ].map((chip) => {
+                          const active = ageScanFilter === chip.key;
+                          return (
+                            <button
+                              key={chip.key}
+                              type="button"
+                              onClick={() => setAgeScanFilter(chip.key)}
+                              style={{
+                                minHeight: '30px',
+                                padding: '0 10px',
+                                borderRadius: '999px',
+                                border: active ? '1px solid #0284c7' : '1px solid #dadce0',
+                                backgroundColor: active ? '#e8f0fe' : '#ffffff',
+                                color: active ? '#1967d2' : '#3c4043',
+                                fontSize: '0.73rem',
+                                fontWeight: active ? 700 : 600,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                              }}
+                            >
+                              <span>{chip.title}</span>
+                              <span
+                                style={{
+                                  fontSize: '0.65rem',
+                                  fontWeight: 700,
+                                  padding: '1px 5px',
+                                  borderRadius: '999px',
+                                  backgroundColor: active ? '#1967d2' : '#f1f5f9',
+                                  color: active ? '#ffffff' : '#475569',
+                                }}
+                              >
+                                {chip.count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Clean GCP Biomarker Cards with Individual Pills */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '10px' }}>
+                        {filteredGroups.map((grp) => (
+                          <div
+                            key={grp.key}
                             style={{
-                              minHeight: '30px',
-                              padding: '0 10px',
-                              borderRadius: '999px',
-                              border: active ? '1px solid #0284c7' : '1px solid #cbd5e1',
-                              backgroundColor: active ? '#e0f2fe' : '#f8fafc',
-                              color: active ? '#0369a1' : '#334155',
-                              fontSize: '0.72rem',
-                              fontWeight: 700,
-                              cursor: 'pointer',
+                              backgroundColor: '#ffffff',
+                              border: '1px solid #dadce0',
+                              borderRadius: '10px',
+                              padding: '10px 12px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px',
                             }}
                           >
-                            {chip.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
-                      {ETERNA_AGESCAN_BIOMARKERS.filter((g) => ageScanFilter === 'all' || ageScanFilter === g.group).map((grp) => {
-                        const list = isAgeScanAdvanced
-                          ? [...grp.markers, ...(grp.advancedMarkers || []).map((x) => `${x} ★`)]
-                          : grp.markers;
-                        if (list.length === 0) return null;
-                        return (
-                          <div key={grp.group} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '8px 10px' }}>
-                            <div style={{ fontSize: '0.72rem', fontWeight: 750, color: '#003666', marginBottom: '4px' }}>{grp.group}</div>
-                            <div style={{ fontSize: '0.75rem', color: '#334155', lineHeight: 1.45 }}>{list.join(' · ')}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                              <span style={{ fontSize: '0.76rem', fontWeight: 750, color: '#003666' }}>{grp.title}</span>
+                              <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#475569', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '1px 7px' }}>
+                                {grp.total}
+                              </span>
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                              {grp.coreList.map((m) => (
+                                <span
+                                  key={m}
+                                  style={{
+                                    fontSize: '0.70rem',
+                                    color: '#334155',
+                                    backgroundColor: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '6px',
+                                    padding: '2px 7px',
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  {m}
+                                </span>
+                              ))}
+                              {grp.advList.map((m) => (
+                                <span
+                                  key={m}
+                                  style={{
+                                    fontSize: '0.70rem',
+                                    color: '#0369a1',
+                                    backgroundColor: '#e0f2fe',
+                                    border: '1px solid #bae6fd',
+                                    borderRadius: '6px',
+                                    padding: '2px 7px',
+                                    fontWeight: 650,
+                                  }}
+                                >
+                                  {`${m} ★`}
+                                </span>
+                              ))}
+                            </div>
                           </div>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
                   <h2 style={{ margin: '0 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>

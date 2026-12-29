@@ -526,6 +526,20 @@ export default function MagentaQuoteDetailClient({ record, requestedId, coaRecor
             <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.90rem' }}>{row.apiName}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.70rem', color: '#64748b' }}>
               <span>CAS: {row.casNumber} · {row.grade}</span>
+              <span
+                style={{
+                  color: '#166534',
+                  fontWeight: 700,
+                  border: '1px solid #bbf7d0',
+                  backgroundColor: '#f0fdf4',
+                  borderRadius: '4px',
+                  padding: '1px 6px',
+                  fontSize: '0.66rem',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                In Stock
+              </span>
               {coa && (
                 <a
                   href={coa.url}

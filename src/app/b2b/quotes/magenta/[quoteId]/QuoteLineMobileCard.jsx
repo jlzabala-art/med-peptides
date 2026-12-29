@@ -45,6 +45,20 @@ export default function QuoteLineMobileCard({ row, coaRecords = null }) {
           <span style={{ fontSize: '0.70rem', color: '#64748b', lineHeight: 1.25 }}>
             CAS: {row.casNumber || 'Available on CoA'} · {row.grade || 'Bulk API'}
           </span>
+          <span
+            style={{
+              color: '#166534',
+              fontWeight: 700,
+              border: '1px solid #bbf7d0',
+              backgroundColor: '#f0fdf4',
+              borderRadius: '4px',
+              padding: '1px 6px',
+              fontSize: '0.66rem',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            In Stock
+          </span>
           {(() => {
             const coa = getCoaBadgeMeta(row, { coaRecords });
             if (!coa) return null;
