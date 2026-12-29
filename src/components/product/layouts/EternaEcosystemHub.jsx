@@ -276,6 +276,7 @@ export default function EternaEcosystemHub({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
   const [insightsFilter, setInsightsFilter] = useState('all');
+  const [pitchTab, setPitchTab] = useState('clinic');
   const [b2bStep, setB2bStep] = useState(() => {
     if (!initialB2bStep) return 0;
     const idx = B2B_WORKFLOW_STEPS.findIndex((s) => s.id === initialB2bStep);
@@ -1251,15 +1252,25 @@ export default function EternaEcosystemHub({
                 </div>
                 <h1 style={{ margin: 0, fontSize: 'clamp(1.35rem, 2.8vw, 1.95rem)', fontWeight: 850, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
                   {activeView === 'overview'
-                    ? (isEs ? 'Entiende tu salud a largo plazo, en una sola app.' : 'Understand your long-term health, in one simple app.')
-                    : view.canonicalName}
+                    ? (isEs
+                        ? 'Deja de acumular PDFs sueltos. Mira tu energía y tu sueño en una sola app.'
+                        : 'Stop collecting scattered PDFs. See your energy & sleep in one clear app.')
+                    : activeModule.id === 'b2b'
+                      ? (isEs
+                          ? 'Convierte cada consulta puntual en seguimiento anual — sin más horas de gestión.'
+                          : 'Turn one-off visits into year-round client retention — without extra admin hours.')
+                      : view.canonicalName}
                 </h1>
                 <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'rgba(255,255,255,0.92)', lineHeight: 1.45 }}>
                   {activeView === 'overview'
                     ? (isEs
-                        ? 'Junta tu reloj actual, pruebas sencillas en casa y analíticas para ver tendencias claras de bienestar (18+).'
-                        : 'Bring your smartwatch, simple home kits, and blood labs together into clear wellness trends (18+).')
-                    : view.summary}
+                        ? 'Conserva tu reloj actual, añade 1–3 pruebas sencillas y descubre qué hábitos te dan más resultado este mes (18+).'
+                        : 'Keep your current watch, add 1–3 simple tests, and see which habits move the needle this month (18+).')
+                    : activeModule.id === 'b2b'
+                      ? (isEs
+                          ? 'Ahorra 15–20 min por revisión con un panel claro en marca blanca: 7 vistas, 8 wearables y Beta gratuita hasta el 31 ene 2027.'
+                          : 'Save 15–20 min per review with one white-label dashboard: 7 patient views, 8 wearables & free Clinic Beta until 31 Jan 2027.')
+                      : view.summary}
                 </p>
                 {activeView === 'overview' && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
@@ -2582,6 +2593,132 @@ export default function EternaEcosystemHub({
                       ))}
                     </div>
                   </section>
+
+                  {/* Compact B2B2C Pitch Kit (Clinic Value + Patient WhatsApp Script) */}
+                  {(() => {
+                    const patientMsg = isEs
+                      ? `Hola [Nombre],\n\nPara tu próximo seguimiento hemos activado un espacio sencillo donde reunimos tu reloj/anillo actual y tus pruebas en una sola app (sueño, energía, hábitos y evolución — sin PDFs sueltos).\n\nEs un programa de bienestar preventivo (18+, código anónimo UE). Aquí puedes ver en 1 minuto cómo funciona:\nhttps://www.atlashealth-services.com/eterna?audience=b2c\n\nSi quieres activarlo en tu próxima visita, dímelo por aquí.`
+                      : `Hi [Name],\n\nFor your next check-in, we’ve set up one simple app that brings together the watch/ring you already wear and your wellness tests (sleep, energy, habits & trends — no scattered PDFs).\n\nIt is preventive wellness only (18+, EU GDPR pseudonymized). You can see how it works in 1 minute here:\nhttps://www.atlashealth-services.com/eterna?audience=b2c\n\nLet me know if you’d like us to activate it for your next visit.`;
+                    return (
+                      <section
+                        aria-label={isEs ? 'Kit comercial B2B y mensaje para pacientes' : 'Clinic pitch kit and patient message'}
+                        style={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #dadce0',
+                          borderRadius: '12px',
+                          padding: '14px 16px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                          <strong style={{ fontSize: '0.9rem', color: '#003666' }}>
+                            {isEs ? 'Por qué convence a la clínica — y cómo explicarlo a tus pacientes' : 'Why clinics adopt it — and how to pitch it to patients'}
+                          </strong>
+                          <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '2px', border: '1px solid #e2e8f0' }}>
+                            {[
+                              { id: 'clinic', en: 'For Clinics (B2B)', es: 'Para la Clínica' },
+                              { id: 'patient', en: 'Patient Pitch Kit', es: 'Mensaje a Pacientes' },
+                            ].map((t) => {
+                              const act = pitchTab === t.id;
+                              return (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  onClick={() => setPitchTab(t.id)}
+                                  style={{
+                                    border: 'none',
+                                    borderRadius: '999px',
+                                    padding: '4px 10px',
+                                    fontSize: '0.72rem',
+                                    fontWeight: act ? 750 : 600,
+                                    backgroundColor: act ? '#003666' : 'transparent',
+                                    color: act ? '#ffffff' : '#475569',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  {isEs ? t.es : t.en}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {pitchTab === 'clinic' ? (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '8px' }}>
+                            {[
+                              {
+                                q: isEs ? 'Ahorra 15–20 min por revisión' : 'Save 15–20 min per review',
+                                a: isEs ? 'ADN, analíticas, microbiota y wearables en una ficha clara en lugar de 5 PDFs sueltos.' : 'DNA, blood labs, gut & wearables in one clear view instead of 5 scattered PDFs.',
+                              },
+                              {
+                                q: isEs ? 'Cierra el hueco de 90 días' : 'Close the 90-day visit gap',
+                                a: isEs ? 'Las pautas llegan directas a la app y ves alertas antes de que el paciente se enfríe.' : 'Plans sync directly to the client app and morning alerts catch drop-off early.',
+                              },
+                              {
+                                q: isEs ? 'Sin migrar software ni comprar relojes' : 'No EHR migration, no hardware cost',
+                                a: isEs ? 'Activa tu código de clínica gratis hasta el 31 ene 2027 y prueba con 3–5 clientes reales.' : 'Start with your clinic code free until 31 Jan 2027 and pilot with 3–5 real clients.',
+                              },
+                            ].map((item) => (
+                              <div key={item.q} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
+                                <strong style={{ fontSize: '0.8rem', color: '#003666', display: 'block', marginBottom: '3px' }}>{item.q}</strong>
+                                <span style={{ fontSize: '0.75rem', color: '#475569', lineHeight: 1.4 }}>{item.a}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <pre
+                              style={{
+                                margin: 0,
+                                whiteSpace: 'pre-wrap',
+                                fontFamily: 'inherit',
+                                fontSize: '0.78rem',
+                                lineHeight: 1.5,
+                                color: '#1e293b',
+                                backgroundColor: '#f8fafc',
+                                border: '1px solid #e2e8f0',
+                                borderRadius: '8px',
+                                padding: '10px 12px',
+                              }}
+                            >
+                              {patientMsg}
+                            </pre>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(patientMsg);
+                                    toast.success(isEs ? 'Mensaje para pacientes copiado' : 'Patient message copied');
+                                  } catch {
+                                    toast.error(isEs ? 'No se pudo copiar' : 'Could not copy message');
+                                  }
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '6px 12px',
+                                  borderRadius: '8px',
+                                  border: '1px solid #cbd5e1',
+                                  backgroundColor: '#ffffff',
+                                  color: '#003666',
+                                  fontSize: '0.76rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <MessageCircle size={13} />
+                                {isEs ? 'Copiar mensaje WhatsApp' : 'Copy WhatsApp message'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </section>
+                    );
+                  })()}
 
                   <section
                     style={{
