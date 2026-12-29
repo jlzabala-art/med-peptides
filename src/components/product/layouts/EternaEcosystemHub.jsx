@@ -568,57 +568,80 @@ export default function EternaEcosystemHub({
         })}
       </div>
 
-      <div>
-        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
-          {isEs ? 'Para Clínicas · B2B' : 'For Clinics · B2B'}
-        </div>
-        <button
-          type="button"
-          onClick={() => selectModule('b2b')}
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '9px',
-            padding: '10px 10px',
-            borderRadius: '8px',
-            border: activeView === 'module' && activeModule.id === 'b2b' ? '1px solid #0284c7' : '1px solid #bae6fd',
-            backgroundColor: activeView === 'module' && activeModule.id === 'b2b' ? '#e0f2fe' : '#f0f9ff',
-            color: '#003666',
-            fontSize: '0.83rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            textAlign: 'left',
-          }}
-        >
-          <Building2 size={16} color="#0284c7" style={{ flexShrink: 0 }} />
-          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
-            <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-              <span>{isEs ? 'Plataforma Clínica' : 'Clinic Platform'}</span>
-              <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #7dd3fc', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
-                BETA
+      {audience !== 'b2c' && (
+        <div>
+          <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
+            {audience === 'b2b'
+              ? (isEs ? 'ESPACIO CLÍNICA · B2B' : 'CLINIC WORKSPACE · B2B')
+              : (isEs ? 'Para Clínicas · B2B' : 'For Clinics · B2B')}
+          </div>
+          <button
+            type="button"
+            onClick={() => selectModule('b2b')}
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '9px',
+              padding: '10px 10px',
+              borderRadius: '8px',
+              border: activeView === 'module' && activeModule.id === 'b2b' ? '1px solid #0284c7' : '1px solid #bae6fd',
+              backgroundColor: activeView === 'module' && activeModule.id === 'b2b' ? '#e0f2fe' : '#f0f9ff',
+              color: '#003666',
+              fontSize: '0.83rem',
+              fontWeight: 800,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <Building2 size={16} color="#0284c7" style={{ flexShrink: 0 }} />
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+              <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                <span>{isEs ? 'Plataforma Clínica' : 'Clinic Platform'}</span>
+                <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #7dd3fc', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
+                  BETA
+                </span>
+              </span>
+              <span style={{ fontSize: '0.67rem', fontWeight: 500, color: '#0369a1', lineHeight: 1.2, marginTop: '2px' }}>
+                {isEs ? 'Flujo real 7 pasos · Gratis ene 2027' : '7-step workflow · Free until Jan 2027'}
               </span>
             </span>
-            <span style={{ fontSize: '0.67rem', fontWeight: 500, color: '#0369a1', lineHeight: 1.2, marginTop: '2px' }}>
-              {isEs ? 'Flujo real 7 pasos · Gratis ene 2027' : '7-step workflow · Free until Jan 2027'}
-            </span>
-          </span>
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
 
       <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
-          {isEs ? 'Resumen visual' : 'Visual Overview'}
+          {audience === 'b2b'
+            ? (isEs ? 'Recursos B2B' : 'Clinic Resources')
+            : audience === 'b2c'
+              ? (isEs ? 'Tu recorrido de bienestar' : 'Your Wellness Journey')
+              : (isEs ? 'Resumen visual' : 'Visual Overview')}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          {[
-            { id: 'overview', icon: Layers, label: isEs ? 'Inicio (Simple)' : 'Start Here' },
-            { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Panel Web' : 'App & Dashboard' },
-            { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables (8)' },
-            { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Mapa' : 'Compare & Map' },
-            { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos y Posts' : 'Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
-            { id: 'faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
-          ].map((nav) => {
+          {(audience === 'b2b'
+            ? [
+                { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables abiertos (8)' : 'Open Wearables (8)' },
+                { id: 'compare', icon: Table2, label: isEs ? 'Arquitectura 4 Capas' : '4-Layer Architecture' },
+                { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos B2B y Posts' : 'B2B Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
+                { id: 'faq', icon: HelpCircle, label: isEs ? 'RGPD y Marca Blanca' : 'GDPR & White-Label FAQ' },
+              ]
+            : audience === 'b2c'
+              ? [
+                  { id: 'overview', icon: Layers, label: isEs ? 'Inicio (Simple)' : 'Start Here' },
+                  { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Día a Día' : 'App & Daily Flow' },
+                  { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 + Anillos)' : 'Wearables (8 + Rings)' },
+                  { id: 'faq', icon: HelpCircle, label: isEs ? 'Dudas frecuentes (18+)' : 'FAQ (18+ Wellness)' },
+                ]
+              : [
+                  { id: 'overview', icon: Layers, label: isEs ? 'Inicio (Simple)' : 'Start Here' },
+                  { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Panel Web' : 'App & Dashboard' },
+                  { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables (8)' },
+                  { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Mapa' : 'Compare & Map' },
+                  { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos y Posts' : 'Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
+                  { id: 'faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
+                ]
+          ).map((nav) => {
             const isActive = activeView === nav.id;
             return (
               <button
@@ -658,7 +681,11 @@ export default function EternaEcosystemHub({
 
       <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
-          {isEs ? 'Pruebas y Kits (6)' : 'Tests & Kits (6)'}
+          {audience === 'b2b'
+            ? (isEs ? 'Tests que prescriben (6)' : 'Tests You Prescribe (6)')
+            : audience === 'b2c'
+              ? (isEs ? 'Elige tu Kit (6)' : 'Choose Your Kit (6)')
+              : (isEs ? 'Pruebas y Kits (6)' : 'Tests & Kits (6)')}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
           {ETERNA_HUB_MODULES.filter((mod) => mod.id !== 'b2b').map((mod) => {
@@ -705,6 +732,29 @@ export default function EternaEcosystemHub({
           })}
         </div>
       </div>
+
+      {audience === 'b2c' && (
+        <button
+          type="button"
+          onClick={() => activateAudience('b2b', true)}
+          style={{
+            border: 'none',
+            background: 'transparent',
+            color: '#0284c7',
+            fontSize: '0.73rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            textAlign: 'left',
+            padding: '2px 10px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+          }}
+        >
+          <Building2 size={13} />
+          <span>{isEs ? '¿Eres una clínica? Modo B2B →' : 'Are you a clinic? Switch to B2B →'}</span>
+        </button>
+      )}
 
       <div style={{ marginTop: '4px', padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', fontSize: '0.73rem', color: '#115e59', lineHeight: 1.4 }}>
         <div style={{ fontWeight: 800, marginBottom: '2px' }}>18+ Wellness Only</div>
@@ -1868,27 +1918,6 @@ export default function EternaEcosystemHub({
                     <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
                       <CopyableId value={view.slug} />
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsInquiryOpen(true)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        minHeight: '30px',
-                        padding: '0 10px',
-                        borderRadius: '999px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: '#f8fafc',
-                        color: '#003666',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <MessageSquare size={12} />
-                      <span>{isEs ? 'Consultar este módulo' : 'Ask about this module'}</span>
-                    </button>
                   </div>
 
                   {activeModule.variants.length > 0 && (
