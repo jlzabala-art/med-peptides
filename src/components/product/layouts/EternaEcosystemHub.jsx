@@ -45,6 +45,7 @@ import {
 import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
+import EternaB2bMockup from './EternaB2bMockup';
 
 const HERO_IMAGES = {
   ecosystem: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
@@ -1487,26 +1488,26 @@ export default function EternaEcosystemHub({
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
                   {[
                     {
+                      stepId: 'sleep',
                       title: isEs ? 'Sueño y Recuperación' : 'Sleep & Recovery',
                       srcLabel: 'Oura · Apple · Garmin · Ring',
-                      img: isEs ? '/images/products/eterna/b2b/sleep_es.jpg' : '/images/products/eterna/b2b/sleep_en.jpg',
                     },
                     {
+                      stepId: 'activity',
                       title: isEs ? 'Actividad y Carga' : 'Activity & Load',
                       srcLabel: 'Garmin · Polar · Fitbit · Apple',
-                      img: isEs ? '/images/products/eterna/b2b/activity_es.jpg' : '/images/products/eterna/b2b/activity_en.jpg',
                     },
                     {
+                      stepId: 'glucose',
                       title: isEs ? 'Glucosa Continua (CGM)' : 'Glucose (CGM)',
                       srcLabel: isEs ? 'Dexcom CGM · Beta abierta' : 'Dexcom CGM · Open Beta',
-                      img: isEs ? '/images/products/eterna/b2b/glucose_es.jpg' : '/images/products/eterna/b2b/glucose_en.jpg',
                     },
                   ].map((item) => (
                     <div
-                      key={item.title}
+                      key={item.stepId}
                       style={{
                         backgroundColor: '#f8fafc',
                         border: '1px solid #e2e8f0',
@@ -1517,17 +1518,7 @@ export default function EternaEcosystemHub({
                         gap: '8px',
                       }}
                     >
-                      <img
-                        src={item.img}
-                        alt={item.title}
-                        style={{
-                          width: '100%',
-                          height: 'auto',
-                          display: 'block',
-                          borderRadius: '8px',
-                          boxShadow: '0 1px 6px rgba(15, 23, 42, 0.08)',
-                        }}
-                      />
+                      <EternaB2bMockup stepId={item.stepId} lang={lang} compact />
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
                         <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{item.title}</strong>
                         <span style={{ fontSize: '0.70rem', color: '#64748b' }}>{item.srcLabel}</span>
@@ -2133,19 +2124,16 @@ export default function EternaEcosystemHub({
                             gap: '10px',
                           }}
                         >
-                          <img
-                            key={`${currentStep.id}-${lang}`}
-                            src={currentStep.img(isEs)}
-                            alt={stepCopy.title}
-                            style={{
-                              width: '100%',
-                              maxWidth: currentStep.maxWidth,
-                              height: 'auto',
-                              display: 'block',
-                              borderRadius: '10px',
-                              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.08)',
-                            }}
-                          />
+                          <div style={{ width: '100%', maxWidth: '680px' }}>
+                            <EternaB2bMockup
+                              stepId={currentStep.id}
+                              lang={lang}
+                              onSelectStep={(id) => {
+                                const idx = B2B_WORKFLOW_STEPS.findIndex((s) => s.id === id);
+                                if (idx >= 0) setB2bStep(idx);
+                              }}
+                            />
+                          </div>
                           <div style={{ width: '100%', maxWidth: '620px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 240px' }}>
                               <strong style={{ fontSize: '0.86rem', color: '#0f172a' }}>{stepCopy.title}</strong>
