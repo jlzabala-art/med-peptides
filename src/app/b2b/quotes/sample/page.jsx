@@ -12,7 +12,7 @@ export const metadata = buildAtlasSocialMetadata({
     'Interactive B2B proposal preview featuring verified batch CoA status badges, QA Pack (PDF & ZIP), and 1-click approval workflow.',
   canonicalPath: '/b2b/quotes/sample',
   type: 'website',
-  imageTopic: 'peptides',
+  imageUrl: 'https://www.atlashealth-services.com/images/og-b2b-quote.jpg',
   imageAlt: 'Atlas Health Sample Bulk API Commercial Proposal',
   indexable: false,
   follow: false,
