@@ -41,7 +41,38 @@ export default function GoogleAnalyticsTracker() {
       }
     }, 60);
 
-    return () => clearTimeout(timer);
+    // Quality engagement signal: 30s active dwell (filters 0s bot/bounce noise)
+    const engagedTimer = setTimeout(() => {
+      trackEvent('engaged_30s', {
+        page_path: pathname,
+        page_title: document.title || pathname,
+      });
+    }, 30_000);
+
+    // Quality engagement signal: >=75% scroll depth (once per route)
+    let scrollFired = false;
+    const onScroll = () => {
+      if (scrollFired) return;
+      const docEl = document.documentElement;
+      const scrollable = Math.max(0, docEl.scrollHeight - window.innerHeight);
+      if (scrollable < 200) return;
+      const ratio = window.scrollY / scrollable;
+      if (ratio >= 0.75) {
+        scrollFired = true;
+        trackEvent('scroll_75', {
+          page_path: pathname,
+          page_title: document.title || pathname,
+        });
+        window.removeEventListener('scroll', onScroll);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(engagedTimer);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [pathname]);
 
   return null;

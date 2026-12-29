@@ -129,6 +129,39 @@ export default async function BlogPost({ params, searchParams }) {
   const mdxNode = mdxSource ? <AtlasMdxRenderer source={mdxSource} /> : null;
 
   const blogJsonLd = postData ? generateBlogPostJsonLd(postData, ATLAS_PUBLIC_BASE_URL, lang) : null;
+  const hay = `${slug} ${postData?.title || ''} ${postData?.category || ''}`.toLowerCase();
+  const isEternaWearables = hay.includes('wearable') || hay.includes('ring');
+  const isEterna = isEternaWearables || hay.includes('eterna') || hay.includes('longevity clinic') || hay.includes('b2b');
+  const isEs = lang === 'es';
+  const nextStep = isEternaWearables
+    ? {
+        badge: isEs ? 'ECOSISTEMA ETERNA®' : 'ETERNA® ECOSYSTEM',
+        title: isEs ? '¿Usas Garmin, Oura, Apple Health o Fitbit?' : 'Using Garmin, Oura, Apple Health or Fitbit?',
+        desc: isEs
+          ? 'Explora los 8 wearables compatibles y cómo llegan los datos al panel clínico.'
+          : 'Explore all 8 compatible wearables and see how telemetry lands in the clinic dashboard.',
+        cta: isEs ? 'Ver wearables compatibles →' : 'Explore compatible wearables →',
+        href: '/eterna?view=wearables&utm_source=blog&utm_medium=internal&utm_campaign=article_cta',
+      }
+    : isEterna
+      ? {
+          badge: isEs ? 'PARA CLÍNICAS · B2B' : 'FOR CLINICS · B2B',
+          title: isEs ? 'Prueba la demo interactiva de 7 pasos' : 'Try the interactive 7-step clinic demo',
+          desc: isEs
+            ? 'Explora cómo las clínicas unifican ADN, analíticas, wearables y pautas en un solo panel. Beta gratuita hasta 31 ene 2027.'
+            : 'See how clinics unify DNA, blood labs, wearables and action plans in one light-mode workspace. Free Beta until 31 Jan 2027.',
+          cta: isEs ? 'Abrir Portal Clínico B2B →' : 'Open B2B Clinic Demo →',
+          href: '/eterna?module=b2b&utm_source=blog&utm_medium=internal&utm_campaign=article_cta',
+        }
+      : {
+          badge: isEs ? 'CATÁLOGO ATLAS' : 'ATLAS CATALOG',
+          title: isEs ? 'Explora péptidos, protocolos y diagnósticos' : 'Explore verified peptides, protocols & diagnostics',
+          desc: isEs
+            ? 'Consulta fichas técnicas, guías clínicas y paneles disponibles para profesionales.'
+            : 'Review technical specifications, clinical protocols and diagnostic panels for professionals.',
+          cta: isEs ? 'Explorar catálogo →' : 'Browse catalog →',
+          href: '/catalog?utm_source=blog&utm_medium=internal&utm_campaign=article_cta',
+        };
 
   return (
     <>
@@ -139,6 +172,55 @@ export default async function BlogPost({ params, searchParams }) {
         />
       )}
       <BlogPostPage mdxNode={mdxNode} mdxHeadings={mdxHeadings} />
+      <aside
+        aria-label={isEs ? 'Siguiente paso recomendado' : 'Recommended next step'}
+        style={{
+          maxWidth: '900px',
+          margin: '0 auto 48px',
+          padding: '0 20px',
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: '#f0f9ff',
+            border: '1px solid #bae6fd',
+            borderRadius: '12px',
+            padding: '18px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '14px',
+          }}
+        >
+          <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0369a1', letterSpacing: '0.05em' }}>
+              {nextStep.badge}
+            </span>
+            <strong style={{ fontSize: '1rem', color: '#003666' }}>{nextStep.title}</strong>
+            <span style={{ fontSize: '0.84rem', color: '#334155', lineHeight: 1.45 }}>{nextStep.desc}</span>
+          </div>
+          <a
+            href={nextStep.href}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: '42px',
+              padding: '0 16px',
+              borderRadius: '8px',
+              backgroundColor: '#003666',
+              color: '#ffffff',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {nextStep.cta}
+          </a>
+        </div>
+      </aside>
     </>
   );
 }
