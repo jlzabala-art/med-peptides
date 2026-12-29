@@ -278,12 +278,12 @@ test('live coaRecords registry override flips Thymulin from pending_reissue to v
   assert.equal(liveCoverage.allVerified, true);
 });
 
-test('B2B quotation pages use dedicated og-b2b-quote.jpg (never generic peptides tariff card)', async () => {
+test('B2B quotation pages use dedicated b2b-quote-preview.jpg (never generic peptides tariff card or legacy /images/og-*)', async () => {
   const { readFileSync, statSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const ogPath = join(process.cwd(), 'public', 'images', 'og-b2b-quote.jpg');
+  const ogPath = join(process.cwd(), 'public', 'images', 'b2b-quote-preview.jpg');
   const stat = statSync(ogPath);
-  assert.ok(stat.size > 10_000 && stat.size < 300_000, `Unexpected og-b2b-quote.jpg size: ${stat.size}`);
+  assert.ok(stat.size > 10_000 && stat.size < 300_000, `Unexpected b2b-quote-preview.jpg size: ${stat.size}`);
 
   for (const rel of [
     'src/app/b2b/quotes/magenta/[quoteId]/page.jsx',
@@ -291,6 +291,7 @@ test('B2B quotation pages use dedicated og-b2b-quote.jpg (never generic peptides
   ]) {
     const src = readFileSync(join(process.cwd(), rel), 'utf8');
     assert.ok(!src.includes("imageTopic: 'peptides'"), `${rel} must not use generic imageTopic: 'peptides'`);
-    assert.ok(src.includes('/images/og-b2b-quote.jpg'), `${rel} must reference /images/og-b2b-quote.jpg`);
+    assert.ok(!src.includes('/images/og-'), `${rel} must not use legacy /images/og-* prefix blocked by socialMetadataBuilder`);
+    assert.ok(src.includes('/images/b2b-quote-preview.jpg'), `${rel} must reference /images/b2b-quote-preview.jpg`);
   }
 });
