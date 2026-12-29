@@ -131,6 +131,16 @@ const SIMPLE_GLOSSARY = {
   HbA1c: { en: '3-month average sugar', es: 'Media de azúcar (3 meses)' },
 };
 
+const MODULE_SIMPLE_SUBS = {
+  dna: { en: 'Your fixed map', es: 'Tu mapa fijo' },
+  proage: { en: 'Aging pace', es: 'Tu edad real' },
+  agescan: { en: "Today's labs", es: 'Analítica hoy' },
+  microbiota: { en: 'Gut balance', es: 'Tu intestino' },
+  rings: { en: 'Sleep & pulse', es: 'Sueño y pulso' },
+  '360': { en: 'All-in-one year', es: 'Todo en 1 año' },
+  b2b: { en: 'For clinics', es: 'Para clínicas' },
+};
+
 const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'module', 'faq']);
 
 export default function EternaEcosystemHub({
@@ -145,6 +155,8 @@ export default function EternaEcosystemHub({
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
+  const [quizHasWatch, setQuizHasWatch] = useState(null);
+  const [quizGoal, setQuizGoal] = useState(null);
 
   const safeInitialView = VALID_VIEWS.has(initialView) ? initialView : 'overview';
   const [activeView, setActiveView] = useState(safeInitialView);
@@ -386,7 +398,14 @@ export default function EternaEcosystemHub({
                 }}
               >
                 <Icon size={15} color={isActive ? '#003666' : '#64748b'} style={{ flexShrink: 0 }} />
-                <span>{isEs ? mod.labelEs : mod.labelEn}</span>
+                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <span style={{ lineHeight: 1.2 }}>{isEs ? mod.labelEs : mod.labelEn}</span>
+                  {MODULE_SIMPLE_SUBS[mod.id] && (
+                    <span style={{ fontSize: '0.67rem', fontWeight: 500, color: isActive ? '#0369a1' : '#64748b', lineHeight: 1.2, marginTop: '1px' }}>
+                      {isEs ? MODULE_SIMPLE_SUBS[mod.id].es : MODULE_SIMPLE_SUBS[mod.id].en}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
@@ -823,16 +842,178 @@ export default function EternaEcosystemHub({
             </section>
           )}
 
-          {/* VIEW: OVERVIEW (4 clean blocks for first-time visitors: Hero + Before/After + 3 Steps + 3 Profiles & Seals) */}
+          {/* VIEW: OVERVIEW (Simple equation + Before/After + 3 Steps + 2-click helper + Seals) */}
           {activeView === 'overview' && (
             <>
+              {/* 1-line "In 10 Seconds" Visual Equation */}
+              <section
+                style={{
+                  backgroundColor: '#f0f9ff',
+                  border: '1px solid #bae6fd',
+                  borderRadius: '10px',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 750,
+                  color: '#003666',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Smartphone size={15} color="#0284c7" />
+                  {isEs ? 'Tu reloj o anillo' : 'Your watch'}
+                </span>
+                <span style={{ color: '#0284c7', fontWeight: 900 }}>+</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <FlaskConical size={15} color="#0d9488" />
+                  {isEs ? '1–3 tests simples' : '1–3 simple tests'}
+                </span>
+                <span style={{ color: '#0284c7', fontWeight: 900 }}>=</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#0f766e' }}>
+                  <Sparkles size={15} color="#0f766e" />
+                  {isEs ? '1 app clara' : '1 clear app'}
+                </span>
+              </section>
+
               <EternaEcosystemInfographics lang={lang} section="beforeAfter" />
               <EternaEcosystemInfographics lang={lang} section="flow" />
-              <EternaEcosystemInfographics
-                lang={lang}
-                section="profiles"
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
+
+              {/* 2-Click Beginner Recommendation Helper */}
+              <section
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {isEs ? '¿Por dónde empiezo? (2 clics)' : 'Where Should I Start? (2 Clicks)'}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
+                      {isEs ? '1. ¿Ya usas reloj o anillo?' : '1. Do you wear a watch or ring?'}
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {[
+                        { val: true, label: isEs ? 'Sí, ya tengo' : 'Yes, I do' },
+                        { val: false, label: isEs ? 'No todavía' : 'Not yet' },
+                      ].map((opt) => {
+                        const active = quizHasWatch === opt.val;
+                        return (
+                          <button
+                            key={String(opt.val)}
+                            type="button"
+                            onClick={() => setQuizHasWatch(opt.val)}
+                            style={{
+                              minHeight: '34px',
+                              padding: '0 12px',
+                              borderRadius: '999px',
+                              border: active ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                              backgroundColor: active ? '#e0f2fe' : '#f8fafc',
+                              color: active ? '#0369a1' : '#334155',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
+                      {isEs ? '2. ¿Qué te interesa más?' : '2. What matters most today?'}
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {[
+                        { val: 'sleep', label: isEs ? 'Sueño / energía' : 'Sleep / energy' },
+                        { val: 'labs', label: isEs ? 'Analítica hoy' : 'Blood labs' },
+                        { val: 'dna', label: isEs ? 'Mi ADN' : 'My DNA' },
+                        { val: 'all', label: isEs ? 'Todo (1 año)' : 'Full year' },
+                      ].map((opt) => {
+                        const active = quizGoal === opt.val;
+                        return (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            onClick={() => setQuizGoal(opt.val)}
+                            style={{
+                              minHeight: '34px',
+                              padding: '0 11px',
+                              borderRadius: '999px',
+                              border: active ? '1px solid #0d9488' : '1px solid #cbd5e1',
+                              backgroundColor: active ? '#f0fdfa' : '#f8fafc',
+                              color: active ? '#0f766e' : '#334155',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {quizHasWatch !== null && quizGoal && (() => {
+                  const rec = quizGoal === 'all'
+                    ? { mod: '360', varId: null, name: 'ETERNAi 360 (1 Year)', why: isEs ? 'Incluye ADN, sangre, microbiota, anillo y 4 revisiones.' : 'Includes DNA, blood, gut, ring & 4 guided reviews.' }
+                    : quizGoal === 'labs'
+                      ? { mod: 'agescan', varId: '48', name: 'AgeScan 48', why: isEs ? 'Foto completa actual de 48 biomarcadores en sangre.' : 'Complete 48-biomarker blood snapshot today.' }
+                      : quizGoal === 'dna'
+                        ? { mod: 'dna', varId: 'gen-age', name: 'GEN age (DNA)', why: isEs ? 'Test único de saliva en casa (~700k variantes).' : 'One-time at-home saliva test (~700k variants).' }
+                        : quizHasWatch
+                          ? { mod: 'wearables', varId: null, isView: true, name: isEs ? 'Conecta tu reloj actual' : 'Sync your current watch', why: isEs ? 'Compatible con Garmin, Oura, Apple Health, Fitbit y más.' : 'Works with Garmin, Oura, Apple Health, Fitbit & more.' }
+                          : { mod: 'rings', varId: 'health', name: 'ETERNA Health Ring', why: isEs ? 'Anillo ligero 7 mm sin micrófono (en stock).' : 'Slim 7 mm ring, no mic (in stock).' };
+                  return (
+                    <div style={{ backgroundColor: '#f0fdfa', border: '1.5px solid #5eead4', borderRadius: '9px', padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0f766e', textTransform: 'uppercase' }}>
+                          {isEs ? 'Tu mejor primer paso' : 'Recommended first step'}
+                        </div>
+                        <div style={{ fontSize: '0.90rem', fontWeight: 800, color: '#003666' }}>{rec.name}</div>
+                        <div style={{ fontSize: '0.76rem', color: '#115e59' }}>{rec.why}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => (rec.isView ? switchView(rec.mod) : selectModule(rec.mod, rec.varId))}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          minHeight: '34px',
+                          padding: '0 13px',
+                          borderRadius: '999px',
+                          border: 'none',
+                          backgroundColor: '#003666',
+                          color: '#ffffff',
+                          fontSize: '0.76rem',
+                          fontWeight: 750,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <span>{isEs ? 'Ver detalle' : 'Open details'}</span>
+                        <ArrowRight size={13} />
+                      </button>
+                    </div>
+                  );
+                })()}
+              </section>
+
               <EternaFriendlySections
                 lang={lang}
                 section="trust"
