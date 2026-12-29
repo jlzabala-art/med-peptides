@@ -1017,7 +1017,7 @@ export default function EternaEcosystemHub({
                 position: 'relative',
                 borderRadius: '14px',
                 overflow: 'hidden',
-                minHeight: activeView === 'overview' ? '260px' : '210px',
+                minHeight: activeView === 'overview' ? '220px' : '200px',
                 display: 'flex',
                 alignItems: 'flex-end',
                 border: '1px solid #cbd5e1',
@@ -2433,6 +2433,37 @@ export default function EternaEcosystemHub({
                         <FileDown size={14} />
                         <span>{isEs ? 'PDF Ejecutivo (1 pág.)' : '1-Page Executive PDF'}</span>
                       </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = 'https://www.atlashealth-services.com/eterna?module=b2b&utm_source=whatsapp&utm_medium=share&utm_campaign=eterna_b2b&v=8';
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            trackEvent('eterna_whatsapp_share', { view: 'module', module_id: 'b2b', lang });
+                            toast.success(isEs ? 'Enlace B2B copiado' : 'B2B clinic link copied');
+                          } catch {
+                            toast.error(isEs ? 'No se pudo copiar' : 'Could not copy link');
+                          }
+                        }}
+                        className="gcp-btn-secondary"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          minHeight: '38px',
+                          padding: '0 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #dadce0',
+                          backgroundColor: '#ffffff',
+                          color: '#003666',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Share2 size={14} />
+                        <span>{isEs ? 'Copiar enlace B2B' : 'Copy B2B link'}</span>
+                      </button>
                     </div>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', paddingTop: '8px', borderTop: '1px solid #bae6fd' }}>
@@ -2643,6 +2674,9 @@ export default function EternaEcosystemHub({
                                 LinkedIn
                               </span>
                             )}
+                            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#475569', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '1px 6px' }}>
+                              EN
+                            </span>
                           </div>
                           <h2 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}>
                             {post.title}

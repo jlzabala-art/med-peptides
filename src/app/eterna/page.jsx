@@ -7,30 +7,71 @@ import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
 
-export const metadata = {
-  ...buildAtlasSocialMetadata({
-    title: 'ETERNA® — Wellness & Longevity Ecosystem (18+)',
-    description:
-      'Informational wellness & longevity insights: GEN age DNA (~700k variants), ProAge™ biological age, AgeScan 35/48 panels, gut microbiota & smart rings. Not for medical diagnosis.',
-    canonicalPath: '/eterna',
-    type: 'website',
-    imageUrl: 'https://www.atlashealth-services.com/images/products/eterna/og-eterna.jpg',
-    imageAlt: 'ETERNA® Wellness & Longevity Ecosystem',
-    alternateLanguages: false,
-  }),
-  keywords: [
-    'ETERNA wellness',
-    'ETERNA longevity ecosystem',
-    'GEN age DNA test',
-    'ProAge biological age',
-    'AgeScan 48 biomarkers',
-    'gut microbiota test Spain',
-    'ETERNAi smart ring',
-    'Garmin Oura Apple Health longevity sync',
-    'EU GDPR anonymous wellness testing',
-  ],
-  robots: { index: true, follow: true },
-};
+const ETERNA_KEYWORDS = [
+  'ETERNA wellness',
+  'ETERNA longevity ecosystem',
+  'ETERNA B2B clinic platform',
+  'GEN age DNA test',
+  'ProAge biological age',
+  'AgeScan 48 biomarkers',
+  'gut microbiota test Spain',
+  'ETERNAi smart ring',
+  'Garmin Oura Apple Health longevity sync',
+  'EU GDPR anonymous wellness testing',
+];
+
+export async function generateMetadata({ searchParams }) {
+  const sp = (await searchParams) || {};
+  const mod = typeof sp.module === 'string' ? sp.module.toLowerCase() : '';
+  const view = typeof sp.view === 'string' ? sp.view.toLowerCase() : '';
+
+  let title = 'ETERNA® — Wellness & Longevity Ecosystem (18+)';
+  let description =
+    'Informational wellness & longevity insights: GEN age DNA (~700k variants), ProAge™ biological age, AgeScan 35/48 panels, gut microbiota & smart rings. Not for medical diagnosis.';
+  let imageUrl =
+    'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg';
+  let imageAlt = 'ETERNA® Wellness & Longevity Ecosystem';
+  let canonicalPath = '/eterna';
+
+  if (mod === 'b2b') {
+    title = 'ETERNA® B2B Clinic Platform — 7-Step Interactive Demo';
+    description =
+      'Unified light-mode portal for longevity clinics: Clients & Alerts, Genetics, Blood Labs, Sleep, Activity, Glucose (CGM) & Plans. Free Clinic Beta until 31 Jan 2027.';
+    imageUrl = 'https://www.atlashealth-services.com/images/products/eterna/eterna-before-after_en.jpg';
+    imageAlt = 'ETERNA® B2B Clinic Portal — Before and After';
+    canonicalPath = '/eterna?module=b2b';
+  } else if (view === 'wearables') {
+    title = 'ETERNA® Open Wearables — 8 Platforms & Smart Rings';
+    description =
+      'Zero hardware lock-in: sync Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings & Dexcom CGM alongside native ETERNA smart rings.';
+    imageUrl =
+      'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-open-wearables-smart-rings.jpg';
+    imageAlt = 'ETERNA® Compatible Wearables and Smart Rings';
+    canonicalPath = '/eterna?view=wearables';
+  } else if (view === 'insights') {
+    title = 'ETERNA® Insights — Clinic Guides & LinkedIn Posts';
+    description =
+      'Official Atlas research notes and LinkedIn posts on ETERNA® longevity clinics, biomarkers and open wearables.';
+    imageUrl =
+      'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
+    imageAlt = 'ETERNA® B2B Clinic Insights';
+    canonicalPath = '/eterna?view=insights';
+  }
+
+  return {
+    ...buildAtlasSocialMetadata({
+      title,
+      description,
+      canonicalPath,
+      type: 'website',
+      imageUrl,
+      imageAlt,
+      alternateLanguages: false,
+    }),
+    keywords: ETERNA_KEYWORDS,
+    robots: { index: true, follow: true },
+  };
+}
 
 const ETERNA_JSON_LD = {
   '@context': 'https://schema.org',
