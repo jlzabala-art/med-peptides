@@ -461,6 +461,44 @@ export default function EternaEcosystemHub({
   const renderSidebarContent = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.05rem' }}>
       <div>
+        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
+          {isEs ? 'Para Clínicas · B2B' : 'For Clinics · B2B'}
+        </div>
+        <button
+          type="button"
+          onClick={() => selectModule('b2b')}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '9px',
+            padding: '10px 10px',
+            borderRadius: '8px',
+            border: activeView === 'module' && activeModule.id === 'b2b' ? '1px solid #0284c7' : '1px solid #bae6fd',
+            backgroundColor: activeView === 'module' && activeModule.id === 'b2b' ? '#e0f2fe' : '#f0f9ff',
+            color: '#003666',
+            fontSize: '0.83rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            textAlign: 'left',
+          }}
+        >
+          <Building2 size={16} color="#0284c7" style={{ flexShrink: 0 }} />
+          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+            <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+              <span>{isEs ? 'Plataforma Clínica' : 'Clinic Platform'}</span>
+              <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #7dd3fc', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
+                BETA
+              </span>
+            </span>
+            <span style={{ fontSize: '0.67rem', fontWeight: 500, color: '#0369a1', lineHeight: 1.2, marginTop: '2px' }}>
+              {isEs ? 'Flujo real 7 pasos · Gratis ene 2027' : '7-step workflow · Free until Jan 2027'}
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
           {isEs ? 'Resumen visual' : 'Visual Overview'}
         </div>
@@ -503,10 +541,10 @@ export default function EternaEcosystemHub({
 
       <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
-          {isEs ? 'Modalidades (7)' : 'Modalities (7)'}
+          {isEs ? 'Pruebas y Kits (6)' : 'Tests & Kits (6)'}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          {ETERNA_HUB_MODULES.map((mod) => {
+          {ETERNA_HUB_MODULES.filter((mod) => mod.id !== 'b2b').map((mod) => {
             const Icon = MODULE_ICONS[mod.id] || Dna;
             const isActive = activeView === 'module' && mod.id === activeModule.id;
             return (
@@ -1046,9 +1084,85 @@ export default function EternaEcosystemHub({
             </section>
           )}
 
-          {/* VIEW: OVERVIEW (Simple equation + Before/After + 3 Steps + 2-click helper + Seals) */}
+          {/* VIEW: OVERVIEW (B2B-first audience split + Simple equation + Before/After + 3 Steps + 2-click helper + Seals) */}
           {activeView === 'overview' && (
             <>
+              {/* Dual-Audience Quick Entry: Clinics (Primary B2B) vs Individual */}
+              <section
+                aria-label={isEs ? 'Selecciona tu perfil' : 'Choose your profile'}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '10px',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => selectModule('b2b')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: '1.5px solid #0284c7',
+                    backgroundColor: '#f0f9ff',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#003666', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Building2 size={18} />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#003666', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                        <span>{isEs ? 'Soy Clínica / Profesional (B2B)' : 'Clinics & Professionals (B2B)'}</span>
+                        <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #7dd3fc', borderRadius: '999px', padding: '1px 5px' }}>
+                          BETA
+                        </span>
+                      </span>
+                      <span style={{ fontSize: '0.74rem', color: '#334155' }}>
+                        {isEs ? 'Ver recorrido real de 7 pasos · Gratis hasta 31 ene 2027' : 'View live 7-step workflow · Free until 31 Jan 2027'}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight size={16} color="#0284c7" style={{ flexShrink: 0 }} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchView('app')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid #dadce0',
+                    backgroundColor: '#ffffff',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#f1f5f9', color: '#003666', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Smartphone size={18} />
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
+                      <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>
+                        {isEs ? 'Bienestar Individual (18+)' : 'Individual Wellness (18+)'}
+                      </span>
+                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>
+                        {isEs ? 'Explora la app, wearables y kits en casa' : 'Explore the app, wearables & home kits'}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight size={16} color="#64748b" style={{ flexShrink: 0 }} />
+                </button>
+              </section>
+
               {/* 1-line "In 10 Seconds" Visual Equation */}
               <section
                 style={{
@@ -1724,6 +1838,44 @@ export default function EternaEcosystemHub({
               )}
               {activeModule.id === 'b2b' && (
                 <>
+                  {/* 4 GCP-style B2B Clinic KPIs */}
+                  <section
+                    aria-label={isEs ? 'Métricas clave para clínicas' : 'Clinic platform key metrics'}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                      gap: '10px',
+                    }}
+                  >
+                    {[
+                      { label: isEs ? 'Vistas de paciente' : 'Patient views', value: '7', sub: isEs ? 'Triaje a pautas' : 'Triage to plans' },
+                      { label: isEs ? 'Wearables' : 'Wearables synced', value: '8', sub: 'Garmin, Oura, Apple…' },
+                      { label: isEs ? 'Beta Clínica' : 'Clinic Beta', value: isEs ? 'Gratis' : 'Free', sub: isEs ? 'Hasta 31 ene 2027' : 'Until 31 Jan 2027' },
+                      { label: isEs ? 'Cumplimiento' : 'Compliance', value: isEs ? 'RGPD UE' : 'EU GDPR', sub: isEs ? 'Marca blanca 18+' : 'White-label 18+' },
+                    ].map((kpi) => (
+                      <div
+                        key={kpi.label}
+                        style={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #dadce0',
+                          borderRadius: '10px',
+                          padding: '12px 14px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px',
+                        }}
+                      >
+                        <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          {kpi.label}
+                        </span>
+                        <span style={{ fontSize: '1.22rem', fontWeight: 800, color: '#003666', lineHeight: 1.2 }}>
+                          {kpi.value}
+                        </span>
+                        <span style={{ fontSize: '0.72rem', color: '#475569' }}>{kpi.sub}</span>
+                      </div>
+                    ))}
+                  </section>
+
                   {(() => {
                     const currentStep = B2B_WORKFLOW_STEPS[b2bStep] || B2B_WORKFLOW_STEPS[0];
                     const stepCopy = isEs ? currentStep.es : currentStep.en;
@@ -1904,6 +2056,130 @@ export default function EternaEcosystemHub({
                       </section>
                     );
                   })()}
+                  <section
+                    aria-label={isEs ? 'Beneficios para tu clínica' : 'Benefits for your clinic'}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                      gap: '10px',
+                    }}
+                  >
+                    {[
+                      {
+                        icon: Clock,
+                        title: isEs ? 'Triaje matinal en segundos' : 'Morning triage in seconds',
+                        desc: isEs
+                          ? 'Detecta alertas prioritarias de toda tu cartera sin revisar PDFs sueltos ni hojas de cálculo.'
+                          : 'Spot priority alerts across your entire roster without opening scattered PDFs or spreadsheets.',
+                      },
+                      {
+                        icon: CheckCircle2,
+                        title: isEs ? 'Mayor retención y adherencia' : 'Higher patient retention',
+                        desc: isEs
+                          ? 'Envía pautas de nutrición, sueño y ejercicio directamente a la app del paciente y mide evolución.'
+                          : 'Push structured nutrition, sleep & exercise plans straight to the patient app and track adherence.',
+                      },
+                      {
+                        icon: ShieldCheck,
+                        title: isEs ? 'Marca blanca UE sin ataduras' : 'EU white-label, zero lock-in',
+                        desc: isEs
+                          ? 'Conecta los wearables que tus clientes ya usan junto con kits ETERNA bajo tu propia clínica.'
+                          : 'Connect wearables your clients already own alongside ETERNA kits under your clinic brand.',
+                      },
+                    ].map((card) => (
+                      <div
+                        key={card.title}
+                        style={{
+                          backgroundColor: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          padding: '14px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#003666' }}>
+                          <card.icon size={16} color="#0284c7" style={{ flexShrink: 0 }} />
+                          <strong style={{ fontSize: '0.84rem' }}>{card.title}</strong>
+                        </div>
+                        <span style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.45 }}>{card.desc}</span>
+                      </div>
+                    ))}
+                  </section>
+
+                  <section
+                    style={{
+                      backgroundColor: '#f0f9ff',
+                      border: '1px solid #bae6fd',
+                      borderRadius: '12px',
+                      padding: '14px 16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 240px' }}>
+                      <strong style={{ fontSize: '0.92rem', color: '#003666' }}>
+                        {isEs ? '¿Listo para probar la Beta Clínica gratuita?' : 'Ready to try the free Clinic Beta?'}
+                      </strong>
+                      <span style={{ fontSize: '0.78rem', color: '#334155' }}>
+                        {isEs
+                          ? 'Acceso gratuito para clínicas y profesionales hasta el 31 de enero de 2027.'
+                          : 'Free access for clinics and longevity professionals until 31 January 2027.'}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setIsInquiryOpen(true)}
+                        className="gcp-btn-primary"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          minHeight: '38px',
+                          padding: '0 14px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          backgroundColor: '#003666',
+                          color: '#ffffff',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Building2 size={14} />
+                        <span>{isEs ? 'Solicitar Demo / Acceso Beta' : 'Request Demo / Beta Access'}</span>
+                      </button>
+                      <a
+                        href={`/api/pdf/eterna-summary?lang=${isEs ? 'es' : 'en'}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="gcp-btn-secondary"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          minHeight: '38px',
+                          padding: '0 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #dadce0',
+                          backgroundColor: '#ffffff',
+                          color: '#0f172a',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <FileDown size={14} />
+                        <span>{isEs ? 'PDF Ejecutivo (1 pág.)' : '1-Page Executive PDF'}</span>
+                      </a>
+                    </div>
+                  </section>
+
                   <EternaFriendlySections
                     lang={lang}
                     section="usecases"

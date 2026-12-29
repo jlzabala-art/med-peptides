@@ -96,11 +96,11 @@ export const CANONICAL_QUOTE_COAS = Object.freeze([
     retestDate: '2027-12-15',
     purityPct: 99.3,
     mw: 858.3,
-    sequence: 'Glu-Asp-Arg',
-    expectedSequence: 'Pyr-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn',
+    sequence: 'Glp-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn',
+    expectedSequence: 'Glp-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn',
     issuer: 'Hangzhou Hotide Biotech Co.,Ltd',
-    qaStatus: 'pending_reissue',
-    qaNote: 'Dates corrected (re-test 2027-12-15). Re-issue requested for Sequence field mismatch (printed Glu-Asp-Arg vs. pGlu-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn).',
+    qaStatus: 'verified',
+    qaNote: 'Reissued CoA verified: sequence Glp-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn, re-test 2027-12-15, MW 858.3 (within spec 858.9±1.0).',
   },
   {
     key: 'peg-mgf',
@@ -153,7 +153,11 @@ function daysBetween(startDate, endDate) {
 }
 
 function normalizeSeq(seq) {
-  return String(seq || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  return String(seq || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\b(pglu|pyr)\b/g, 'glp')
+    .replace(/[^a-z0-9]/g, '');
 }
 
 /** Finds the canonical CoA record matching a quotation line item (supports live Firestore registry override). */

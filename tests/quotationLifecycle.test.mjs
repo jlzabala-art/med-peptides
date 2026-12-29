@@ -193,18 +193,18 @@ test('resolveQuoteCoaUrl & getQuoteCoaCoverage match all 7 Magenta peptides with
   assert.equal(coverage.total, 7);
   assert.equal(coverage.available, 7);
   assert.equal(coverage.allReady, true);
-  assert.equal(coverage.verifiedCount, 6);
-  assert.equal(coverage.pendingCount, 1);
-  assert.equal(coverage.flaggedItems.length, 1);
+  assert.equal(coverage.verifiedCount, 7);
+  assert.equal(coverage.pendingCount, 0);
+  assert.equal(coverage.flaggedItems.length, 0);
   assert.match(resolveQuoteCoaUrl(items[0]), /cartalax-coa\.pdf$/);
   assert.equal(getCoaBadgeMeta({ ...items[0], purityPct: 99.4 }, { referenceDate: refDate }).label, 'CoA · 99.4% HPLC ↗');
 
-  // Thymulin re-test date is now fixed (2027-12-15), but Sequence mismatch still triggers pending_reissue
+  // Thymulin reissued CoA fixes both re-test date (2027-12-15) and Sequence (Glp-Ala-Lys-Ser-Gln-Gly-Gly-Ser-Asn) -> verified
   const thymulinMeta = getCoaBadgeMeta(items[4], { referenceDate: refDate });
-  assert.equal(thymulinMeta.qaStatus, 'pending_reissue');
+  assert.equal(thymulinMeta.qaStatus, 'verified');
   const thymulinCodes = thymulinMeta.validation.issues.map((i) => i.code);
   assert.ok(!thymulinCodes.includes('retest_before_mfg'));
-  assert.ok(thymulinCodes.includes('sequence_mismatch'));
+  assert.ok(!thymulinCodes.includes('sequence_mismatch'));
 
   // Cardiogen analysis date is now fixed (2025-11-12, 7 days post-mfg) -> verified
   const cardiogenMeta = getCoaBadgeMeta(items[3], { referenceDate: refDate });
