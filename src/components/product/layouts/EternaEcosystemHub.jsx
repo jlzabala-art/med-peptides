@@ -161,11 +161,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '1. Panel Matinal de Clientes y Alertas',
       desc: 'Revisa toda tu cartera, detecta alertas prioritarias y abre cualquier ficha en un clic.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/eterna-b2b-dashboard_es.jpg'
-        : '/images/products/eterna/eterna-b2b-dashboard_en.jpg',
-    maxWidth: '620px',
   },
   {
     id: 'genetics',
@@ -179,11 +174,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '2. Genética (Base Permanente)',
       desc: 'Consulta variantes clave y predisposiciones de bienestar dentro de la ficha del paciente.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/b2b/genetics_es.jpg'
-        : '/images/products/eterna/b2b/genetics_en.jpg',
-    maxWidth: '520px',
   },
   {
     id: 'labs',
@@ -197,11 +187,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '3. Analíticas vs. Prueba Anterior',
       desc: 'Compara el rango de laboratorio frente al rango óptimo y sigue la evolución respecto al control previo.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/b2b/labs_es.jpg'
-        : '/images/products/eterna/b2b/labs_en.jpg',
-    maxWidth: '520px',
   },
   {
     id: 'sleep',
@@ -215,11 +200,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '4. Arquitectura del Sueño y Recuperación',
       desc: 'Analiza duración, fases profundo/REM y tendencias nocturnas sincronizadas desde el wearable.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/b2b/sleep_es.jpg'
-        : '/images/products/eterna/b2b/sleep_en.jpg',
-    maxWidth: '520px',
   },
   {
     id: 'activity',
@@ -233,11 +213,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '5. Actividad Diaria y Carga',
       desc: 'Supervisa constancia de movimiento, zonas de intensidad y minutos activos de la semana.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/b2b/activity_es.jpg'
-        : '/images/products/eterna/b2b/activity_en.jpg',
-    maxWidth: '520px',
   },
   {
     id: 'glucose',
@@ -251,11 +226,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '6. Glucosa Continua (CGM)',
       desc: 'Revisa variabilidad glucémica, tiempo en rango y picos posprandiales en una sola pestaña.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/b2b/glucose_es.jpg'
-        : '/images/products/eterna/b2b/glucose_en.jpg',
-    maxWidth: '520px',
   },
   {
     id: 'plans',
@@ -269,11 +239,6 @@ const B2B_WORKFLOW_STEPS = [
       title: '7. Pautas Enviadas a la App del Paciente',
       desc: 'Asigna hábitos de nutrición, sueño y ejercicio que llegan directamente a la app del cliente.',
     },
-    img: (isEs) =>
-      isEs
-        ? '/images/products/eterna/b2b/plans_es.jpg'
-        : '/images/products/eterna/b2b/plans_en.jpg',
-    maxWidth: '520px',
   },
 ];
 
@@ -299,6 +264,7 @@ export default function EternaEcosystemHub({
   initialModule = 'dna',
   initialVariant = null,
   initialAudience = null,
+  initialB2bStep = null,
   liveProducts = [],
   relatedPosts = [],
 }) {
@@ -310,7 +276,11 @@ export default function EternaEcosystemHub({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
   const [insightsFilter, setInsightsFilter] = useState('all');
-  const [b2bStep, setB2bStep] = useState(0);
+  const [b2bStep, setB2bStep] = useState(() => {
+    if (!initialB2bStep) return 0;
+    const idx = B2B_WORKFLOW_STEPS.findIndex((s) => s.id === initialB2bStep);
+    return idx >= 0 ? idx : 0;
+  });
   const [isB2bZoomOpen, setIsB2bZoomOpen] = useState(false);
   const [quizHasWatch, setQuizHasWatch] = useState(null);
   const [quizGoal, setQuizGoal] = useState(null);

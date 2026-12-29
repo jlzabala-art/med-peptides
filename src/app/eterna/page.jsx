@@ -147,6 +147,7 @@ export default async function EternaOverviewPage({ searchParams }) {
   const initialAudience = rawAudience === 'b2b' || rawAudience === 'b2c'
     ? rawAudience
     : (initialModule === 'b2b' ? 'b2b' : null);
+  const initialB2bStep = typeof sp.b2bStep === 'string' ? sp.b2bStep.toLowerCase() : null;
   const initialView = typeof sp.view === 'string'
     ? sp.view.toLowerCase()
     : (typeof sp.module === 'string' ? 'module' : (initialAudience === 'b2b' ? 'module' : 'overview'));
@@ -215,6 +216,7 @@ export default async function EternaOverviewPage({ searchParams }) {
           initialModule={initialModule}
           initialVariant={initialVariant}
           initialAudience={initialAudience}
+          initialB2bStep={initialB2bStep}
           liveProducts={liveProducts}
           relatedPosts={relatedPosts}
         />

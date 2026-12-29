@@ -79,3 +79,13 @@ test('productRepositoryServer.listProductsBySupplierServer always serializes Fir
   assert.ok(!/\{\s*lang[^}]*\}\s*=\s*useSyncedLanguage/.test(hubSrc), 'useSyncedLanguage returns [lang, setLang] tuple');
   assert.ok(!/\{\s*lang[^}]*\}\s*=\s*useSyncedLanguage/.test(detailSrc), 'useSyncedLanguage returns [lang, setLang] tuple');
 });
+
+test('/eterna uses dynamic 16:9 OG metadata (never square og-eterna.jpg or dead /b2b/*.jpg refs)', () => {
+  const pageSrc = fs.readFileSync('src/app/eterna/page.jsx', 'utf8');
+  const hubSrc = fs.readFileSync('src/components/product/layouts/EternaEcosystemHub.jsx', 'utf8');
+  assert.ok(pageSrc.includes('export async function generateMetadata'), '/eterna must use dynamic generateMetadata');
+  assert.ok(!pageSrc.includes('og-eterna.jpg'), '/eterna must not revert to square Spanish-text og-eterna.jpg');
+  assert.ok(!pageSrc.includes('/images/og-'), '/eterna must not use blocked /images/og-* prefix');
+  assert.ok(pageSrc.includes('initialB2bStep'), '/eterna must support ?b2bStep= deep-linking');
+  assert.ok(!hubSrc.includes('/images/products/eterna/b2b/'), 'EternaEcosystemHub must not keep dead dark bitmap refs');
+});
