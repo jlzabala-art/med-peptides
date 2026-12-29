@@ -217,7 +217,7 @@ export class LinkedInPublishError extends Error {
  * Publish a blog article to LinkedIn.
  * @returns {Promise<{ linkedInPostId: string, mediaMode: 'IMAGE'|'ARTICLE', blogUrl: string }>}
  */
-export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, linkInFirstComment = false }) {
+export async function publishBlogPostToLinkedIn({ db, postId, linkedinPost, linkInFirstComment = true }) {
   const liSnap = await db.collection('settings').doc('linkedin').get();
   const liData = liSnap.exists ? liSnap.data() || {} : {};
   if (!liData.accessToken || !liData.urn) {
