@@ -21,6 +21,7 @@ import {
   LayoutDashboard,
   Layers,
   Lock,
+  Maximize2,
   Menu,
   MessageCircle,
   MessageSquare,
@@ -288,6 +289,7 @@ export default function EternaEcosystemHub({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
   const [b2bStep, setB2bStep] = useState(0);
+  const [isB2bZoomOpen, setIsB2bZoomOpen] = useState(false);
   const [quizHasWatch, setQuizHasWatch] = useState(null);
   const [quizGoal, setQuizGoal] = useState(null);
 
@@ -2124,7 +2126,29 @@ export default function EternaEcosystemHub({
                             gap: '10px',
                           }}
                         >
-                          <div style={{ width: '100%', maxWidth: '680px' }}>
+                          <div style={{ width: '100%', maxWidth: '720px', display: 'flex', justifyContent: 'flex-end' }}>
+                            <button
+                              type="button"
+                              onClick={() => setIsB2bZoomOpen(true)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '4px 10px',
+                                borderRadius: '999px',
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                color: '#003666',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Maximize2 size={12} />
+                              {isEs ? 'Ampliar demo' : 'Expand demo'}
+                            </button>
+                          </div>
+                          <div style={{ width: '100%', maxWidth: '720px' }}>
                             <EternaB2bMockup
                               stepId={currentStep.id}
                               lang={lang}
@@ -2243,6 +2267,77 @@ export default function EternaEcosystemHub({
                     ))}
                   </section>
 
+                  {/* 3-Step Horizontal Clinic Flow */}
+                  <section
+                    aria-label={isEs ? 'Cómo opera tu clínica en 3 pasos' : 'How your clinic operates in 3 steps'}
+                    style={{
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '12px',
+                      padding: '14px 16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    <strong style={{ fontSize: '0.9rem', color: '#003666' }}>
+                      {isEs ? 'Cómo opera tu clínica en 3 pasos' : 'How your clinic operates in 3 steps'}
+                    </strong>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                      {[
+                        { n: '1', title: isEs ? 'Conectar reloj o kit (1 min)' : 'Connect watch or kit (1 min)', desc: isEs ? 'El paciente vincula su wearable o recibe un kit ETERNA con código pseudonimizado.' : 'Client links their own wearable or receives an ETERNA kit with a pseudonymized code.' },
+                        { n: '2', title: isEs ? 'Lab UE + IA cruzan capas (auto)' : 'EU Lab + AI cross-layers (auto)', desc: isEs ? 'ADN, analíticas, microbiota y telemetría se unifican sin hojas de cálculo.' : 'DNA, blood labs, gut & daily telemetry unify automatically without spreadsheets.' },
+                        { n: '3', title: isEs ? 'Revisar alerta y enviar pauta (1 clic)' : 'Review alert & push plan (1 click)', desc: isEs ? 'Recibes el Resumen Ejecutivo y envías hábitos directo a la app del paciente.' : 'Open the 1-page Executive Summary and push habits straight to the client app.' },
+                      ].map((s) => (
+                        <div key={s.n} style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                          <span style={{ width: '24px', height: '24px', borderRadius: '50%', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.75rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {s.n}
+                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{s.title}</strong>
+                            <span style={{ fontSize: '0.75rem', color: '#475569', lineHeight: 1.4 }}>{s.desc}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* 2-Column Visual Comparison: Today vs. With ETERNA */}
+                  <section
+                    aria-label={isEs ? 'Hoy vs. Con ETERNA' : 'Today vs. With ETERNA'}
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #dadce0',
+                      borderRadius: '12px',
+                      padding: '14px 16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    <strong style={{ fontSize: '0.9rem', color: '#003666' }}>
+                      {isEs ? 'Hoy vs. Con ETERNA® Clínica' : 'Today vs. With ETERNA® Clinic'}
+                    </strong>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {[
+                        { before: isEs ? 'PDFs sueltos en emails y carpetas' : 'Scattered PDFs across emails & folders', after: isEs ? '1 ficha viva con 7 vistas unificadas' : '1 live profile with 7 unified views' },
+                        { before: isEs ? 'Revisar paciente por paciente a mano' : 'Manual 1-by-1 patient review', after: isEs ? 'Triaje matinal con alertas automáticas' : 'Morning triage with automatic alerts' },
+                        { before: isEs ? 'Obligar al cliente a comprar otro reloj' : 'Forcing clients onto proprietary hardware', after: isEs ? 'Compatible con 8 wearables ya existentes' : 'Works with 8 wearables clients already own' },
+                        { before: isEs ? 'Recomendaciones perdidas en un correo' : 'Plans buried in static emails', after: isEs ? 'Pautas enviadas directo a la app en 1 clic' : 'Plans synced straight to the app in 1 click' },
+                      ].map((row) => (
+                        <div key={row.before} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 11px', fontSize: '0.76rem', color: '#64748b' }}>
+                            {row.before}
+                          </div>
+                          <div style={{ backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '8px 11px', fontSize: '0.76rem', color: '#15803d', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <CheckCircle2 size={13} style={{ flexShrink: 0 }} />
+                            <span>{row.after}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+
                   <section
                     style={{
                       backgroundColor: '#f0f9ff',
@@ -2250,12 +2345,11 @@ export default function EternaEcosystemHub({
                       borderRadius: '12px',
                       padding: '14px 16px',
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
+                      flexDirection: 'column',
                       gap: '12px',
                     }}
                   >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 240px' }}>
                       <strong style={{ fontSize: '0.92rem', color: '#003666' }}>
                         {isEs ? '¿Listo para probar la Beta Clínica gratuita?' : 'Ready to try the free Clinic Beta?'}
@@ -2313,7 +2407,91 @@ export default function EternaEcosystemHub({
                         <span>{isEs ? 'PDF Ejecutivo (1 pág.)' : '1-Page Executive PDF'}</span>
                       </a>
                     </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', paddingTop: '8px', borderTop: '1px solid #bae6fd' }}>
+                      {[
+                        isEs ? 'RGPD UE · Pseudonimizado' : 'EU GDPR · Pseudonymized',
+                        isEs ? 'Marca blanca clínica' : 'Clinic white-label',
+                        isEs ? 'Beta gratis hasta 31 ene 2027' : 'Free Beta until 31 Jan 2027',
+                        isEs ? 'Bienestar 18+ (no diagnóstico)' : '18+ Wellness only (non-diagnostic)',
+                      ].map((badge) => (
+                        <span key={badge} style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 9px' }}>
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
                   </section>
+
+                  {isB2bZoomOpen && (
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={isEs ? 'Vista ampliada del Portal Clínico ETERNA' : 'Expanded ETERNA Clinic Portal view'}
+                      onClick={() => setIsB2bZoomOpen(false)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') setIsB2bZoomOpen(false);
+                      }}
+                      tabIndex={-1}
+                      style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 1200,
+                        backgroundColor: 'rgba(15, 23, 42, 0.72)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '16px',
+                      }}
+                    >
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          width: '100%',
+                          maxWidth: '960px',
+                          maxHeight: '92vh',
+                          overflowY: 'auto',
+                          backgroundColor: '#f8fafc',
+                          borderRadius: '14px',
+                          padding: '14px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                          boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                          <strong style={{ fontSize: '0.92rem', color: '#003666' }}>{stepCopy.title}</strong>
+                          <button
+                            type="button"
+                            aria-label={isEs ? 'Cerrar vista ampliada' : 'Close expanded view'}
+                            onClick={() => setIsB2bZoomOpen(false)}
+                            style={{
+                              width: '40px',
+                              height: '40px',
+                              borderRadius: '8px',
+                              border: '1px solid #cbd5e1',
+                              backgroundColor: '#ffffff',
+                              color: '#0f172a',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <X size={18} />
+                          </button>
+                        </div>
+                        <EternaB2bMockup
+                          stepId={currentStep.id}
+                          lang={lang}
+                          onSelectStep={(id) => {
+                            const idx = B2B_WORKFLOW_STEPS.findIndex((s) => s.id === id);
+                            if (idx >= 0) setB2bStep(idx);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <EternaFriendlySections
                     lang={lang}
