@@ -10,7 +10,8 @@
  * QA Index PDFs, ZIP packs, and commercial quotations without a redeploy.
  */
 
-import { admin, adminDb } from '../lib/firebaseAdmin.js';
+import { getStorage } from 'firebase-admin/storage';
+import { adminDb } from '../lib/firebaseAdmin.js';
 import { CANONICAL_QUOTE_COAS } from '../lib/quotations/resolveQuoteCoaUrl.js';
 
 const COLLECTION = 'coa_records';
@@ -107,7 +108,7 @@ export async function archiveAndPublishCoaRecordServer({
   validation = null,
   actor = 'admin',
   db = adminDb,
-  storage = admin?.storage ? admin.storage() : null,
+  storage = null,
 } = {}) {
   if (!db || !key) throw new Error('db and key are required');
   const normalized = String(key).trim().toLowerCase();
@@ -131,8 +132,9 @@ export async function archiveAndPublishCoaRecordServer({
 
   // 2. Upload new versioned PDF to Firebase Storage (public-coas/lotusland/...)
   let nextUrl = prev.url || null;
-  if (pdfBuffer && storage) {
-    const bucket = storage.bucket('med-peptides-app.firebasestorage.app');
+  const resolvedStorage = pdfBuffer ? (storage || getStorage()) : null;
+  if (pdfBuffer && resolvedStorage) {
+    const bucket = resolvedStorage.bucket('med-peptides-app.firebasestorage.app');
     const objectPath = `public-coas/lotusland/${normalized}-${safeBatch}-v${nextVersion}.pdf`;
     const file = bucket.file(objectPath);
     await file.save(pdfBuffer, {
