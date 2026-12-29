@@ -398,8 +398,15 @@ export default function EternaEcosystemHub({
                 }}
               >
                 <Icon size={15} color={isActive ? '#003666' : '#64748b'} style={{ flexShrink: 0 }} />
-                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                  <span style={{ lineHeight: 1.2 }}>{isEs ? mod.labelEs : mod.labelEn}</span>
+                <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+                  <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                    <span>{isEs ? mod.labelEs : mod.labelEn}</span>
+                    {mod.id === 'b2b' && (
+                      <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
+                        BETA
+                      </span>
+                    )}
+                  </span>
                   {MODULE_SIMPLE_SUBS[mod.id] && (
                     <span style={{ fontSize: '0.67rem', fontWeight: 500, color: isActive ? '#0369a1' : '#64748b', lineHeight: 1.2, marginTop: '1px' }}>
                       {isEs ? MODULE_SIMPLE_SUBS[mod.id].es : MODULE_SIMPLE_SUBS[mod.id].en}
@@ -475,45 +482,74 @@ export default function EternaEcosystemHub({
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
       <style>{`
         .eterna-shell {
-          max-width: 1280px;
-          margin: 0 auto;
           width: 100%;
-          padding: 1.15rem 1rem 3rem;
+          margin: 0;
+          padding: 0;
           display: grid;
-          grid-template-columns: 256px minmax(0, 1fr);
-          gap: 1.25rem;
+          grid-template-columns: 260px minmax(0, 1fr);
           align-items: start;
+          flex: 1;
         }
         .eterna-sidebar {
           position: sticky;
-          top: 72px;
+          top: 56px;
           background: #ffffff;
-          border: 1px solid #dadce0;
-          border-radius: 12px;
-          padding: 14px 10px;
-          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          border-right: 1px solid #dadce0;
+          min-height: calc(100vh - 56px);
+          max-height: calc(100vh - 56px);
+          overflow-y: auto;
+          padding: 16px 12px 24px;
+        }
+        .eterna-main {
+          display: flex;
+          flex-direction: column;
+          gap: 1.15rem;
+          min-width: 0;
+          width: 100%;
+          max-width: 1180px;
+          padding: 1.25rem 1.75rem 3rem;
         }
         .eterna-mobile-menu-btn {
+          display: none;
+        }
+        .eterna-mobile-subbar {
           display: none;
         }
         .eterna-hide-xs {
           display: inline;
         }
+        .eterna-hide-xs-flex {
+          display: inline-flex;
+        }
+        .eterna-show-xs {
+          display: none;
+        }
         @media (max-width: 960px) {
           .eterna-shell {
             grid-template-columns: minmax(0, 1fr);
-            padding: 0.9rem 0.8rem 3rem;
           }
           .eterna-sidebar {
             display: none;
           }
+          .eterna-main {
+            padding: 0.9rem 0.85rem 3rem;
+          }
           .eterna-mobile-menu-btn {
             display: inline-flex;
+          }
+          .eterna-mobile-subbar {
+            display: flex;
           }
         }
         @media (max-width: 640px) {
           .eterna-hide-xs {
             display: none;
+          }
+          .eterna-hide-xs-flex {
+            display: none !important;
+          }
+          .eterna-show-xs {
+            display: inline;
           }
         }
       `}</style>
@@ -533,8 +569,7 @@ export default function EternaEcosystemHub({
       >
         <div
           style={{
-            maxWidth: '1280px',
-            margin: '0 auto',
+            width: '100%',
             minHeight: '56px',
             display: 'flex',
             alignItems: 'center',
@@ -542,7 +577,7 @@ export default function EternaEcosystemHub({
             gap: '8px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexShrink: 0 }}>
             <button
               type="button"
               className="eterna-mobile-menu-btn"
@@ -550,24 +585,22 @@ export default function EternaEcosystemHub({
               aria-label="Open modules menu"
               style={{
                 alignItems: 'center',
-                gap: '5px',
-                minHeight: '34px',
-                padding: '0 9px',
+                justifyContent: 'center',
+                width: '38px',
+                height: '38px',
+                flexShrink: 0,
                 borderRadius: '6px',
                 border: '1px solid rgba(255,255,255,0.28)',
                 backgroundColor: 'rgba(255,255,255,0.08)',
                 color: '#ffffff',
-                fontSize: '0.76rem',
-                fontWeight: 700,
                 cursor: 'pointer',
               }}
             >
-              <Menu size={15} />
-              <span>{isEs ? 'Menú' : 'Menu'}</span>
+              <Menu size={17} />
             </button>
             <Dna size={18} color="#7dd3fc" style={{ flexShrink: 0 }} />
-            <span style={{ fontWeight: 800, fontSize: '0.96rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              ETERNA® <span style={{ color: '#7dd3fc', fontWeight: 600 }}>Wellness</span>
+            <span style={{ fontWeight: 800, fontSize: '0.96rem', whiteSpace: 'nowrap' }}>
+              ETERNA® <span className="eterna-hide-xs" style={{ color: '#7dd3fc', fontWeight: 600 }}>Wellness</span>
             </span>
           </div>
 
@@ -619,10 +652,10 @@ export default function EternaEcosystemHub({
             </button>
             <button
               type="button"
+              className="eterna-hide-xs-flex"
               onClick={handleWhatsAppShare}
               aria-label="WhatsApp"
               style={{
-                display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
                 minHeight: '34px',
@@ -637,14 +670,14 @@ export default function EternaEcosystemHub({
               }}
             >
               <MessageCircle size={13} />
-              <span className="eterna-hide-xs">WhatsApp</span>
+              <span>WhatsApp</span>
             </button>
             <button
               type="button"
+              className="eterna-hide-xs-flex"
               onClick={handleCopyShareLink}
               aria-label={isEs ? 'Compartir' : 'Share'}
               style={{
-                display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
                 minHeight: '34px',
@@ -659,7 +692,7 @@ export default function EternaEcosystemHub({
               }}
             >
               <Share2 size={13} />
-              <span className="eterna-hide-xs">{isEs ? 'Compartir' : 'Share'}</span>
+              <span>{isEs ? 'Compartir' : 'Share'}</span>
             </button>
             <button
               type="button"
@@ -668,7 +701,7 @@ export default function EternaEcosystemHub({
                 display: 'inline-flex',
                 alignItems: 'center',
                 minHeight: '34px',
-                padding: '0 12px',
+                padding: '0 11px',
                 borderRadius: '6px',
                 border: '1px solid #38bdf8',
                 backgroundColor: '#0284c7',
@@ -676,13 +709,52 @@ export default function EternaEcosystemHub({
                 fontSize: '0.76rem',
                 fontWeight: 700,
                 cursor: 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
-              {isEs ? 'Solicitar Info' : 'Request Info'}
+              <span className="eterna-hide-xs">{isEs ? 'Solicitar Info' : 'Request Info'}</span>
+              <span className="eterna-show-xs">Info</span>
             </button>
           </div>
         </div>
       </nav>
+
+      {/* Google Cloud UX Mobile Contextual Section Bar (<960px) */}
+      <button
+        type="button"
+        className="eterna-mobile-subbar"
+        onClick={() => setIsMobileMenuOpen(true)}
+        style={{
+          width: '100%',
+          minHeight: '44px',
+          padding: '0 14px',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: '#ffffff',
+          border: 'none',
+          borderBottom: '1px solid #dadce0',
+          cursor: 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <span style={{ fontSize: '0.82rem', fontWeight: 750, color: '#003666', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {activeView === 'overview'
+            ? (isEs ? 'Inicio (Simple)' : 'Start Here')
+            : activeView === 'app'
+              ? (isEs ? 'App y Panel Web' : 'App & Dashboard')
+              : activeView === 'wearables'
+                ? (isEs ? 'Wearables (8 logos)' : 'Wearables (8)')
+                : activeView === 'compare'
+                  ? (isEs ? 'Comparar y Mapa' : 'Compare & Map')
+                  : activeView === 'faq'
+                    ? (isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)')
+                    : (isEs ? activeModule.labelEs : activeModule.labelEn)}
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, color: '#0284c7', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '3px 9px', flexShrink: 0 }}>
+          <span>{isEs ? 'Secciones' : 'Sections'}</span>
+          <ChevronDown size={13} />
+        </span>
+      </button>
 
       {/* Mobile Slide-Over Drawer */}
       {isMobileMenuOpen && (
@@ -691,30 +763,56 @@ export default function EternaEcosystemHub({
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <div
-            style={{ width: '290px', maxWidth: '86vw', height: '100%', backgroundColor: '#ffffff', padding: '16px 14px', overflowY: 'auto', boxShadow: '0 12px 32px rgba(0,0,0,0.22)' }}
+            style={{ width: '300px', maxWidth: '86vw', height: '100%', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(0,0,0,0.22)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0' }}>
-              <span style={{ fontWeight: 800, color: '#003666', fontSize: '0.94rem' }}>ETERNA® Wellness</span>
+            <div style={{ padding: '10px 10px 10px 16px', backgroundColor: '#00274c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontWeight: 800, fontSize: '0.94rem' }}>ETERNA® Navigation</span>
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Close menu"
-                style={{ background: 'none', border: 'none', padding: '4px', cursor: 'pointer', color: '#475569' }}
+                style={{ minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: '#ffffff' }}
               >
-                <X size={18} />
+                <X size={19} />
               </button>
             </div>
-            {renderSidebarContent()}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 12px' }}>
+              {renderSidebarContent()}
+            </div>
+            <div style={{ padding: '10px 12px', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  handleWhatsAppShare();
+                }}
+                style={{ minHeight: '38px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f766e', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+              >
+                <MessageCircle size={14} />
+                <span>WhatsApp</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  handleCopyShareLink();
+                }}
+                style={{ minHeight: '38px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#003666', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+              >
+                <Share2 size={14} />
+                <span>{isEs ? 'Compartir' : 'Share'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Main Sidebar + Content Shell */}
+      {/* Main Docked Left Rail + Content Shell */}
       <div className="eterna-shell">
         <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
 
-        <main style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0 }}>
+        <main className="eterna-main">
           {/* Visual Editorial Hero Banner — shown on Overview and Modality views */}
           {(activeView === 'overview' || activeView === 'module') && (
             <section
@@ -788,6 +886,27 @@ export default function EternaEcosystemHub({
                     >
                       <span>{isEs ? 'Ver cómo es la App' : 'See the App'}</span>
                       <ArrowRight size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectModule('b2b')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        minHeight: '36px',
+                        padding: '0 14px',
+                        borderRadius: '999px',
+                        border: '1px solid rgba(255,255,255,0.42)',
+                        backgroundColor: 'rgba(255,255,255,0.14)',
+                        color: '#ffffff',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Building2 size={14} />
+                      <span>{isEs ? 'Para Clínicas (B2B)' : 'For Clinics (B2B)'}</span>
                     </button>
                   </div>
                 )}
@@ -966,6 +1085,35 @@ export default function EternaEcosystemHub({
                   );
                 })()}
               </section>
+
+              {/* Compact B2B / Clinics Highlight Strip */}
+              <button
+                type="button"
+                onClick={() => selectModule('b2b')}
+                style={{
+                  width: '100%',
+                  backgroundColor: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '10px',
+                  padding: '11px 15px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', fontSize: '0.82rem', color: '#003666', fontWeight: 700 }}>
+                  <Building2 size={16} color="#0284c7" style={{ flexShrink: 0 }} />
+                  <span>
+                    {isEs
+                      ? '¿Eres clínica, médico o coach? Plataforma B2B Marca Blanca · Beta gratis hasta 31 ene 2027'
+                      : 'Clinic, physician, or coach? White-label B2B Platform · Free Beta until 31 Jan 2027'}
+                  </span>
+                </span>
+                <ArrowRight size={15} color="#0284c7" style={{ flexShrink: 0 }} />
+              </button>
 
               <EternaFriendlySections
                 lang={lang}
