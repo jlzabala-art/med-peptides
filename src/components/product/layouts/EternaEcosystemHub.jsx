@@ -419,7 +419,7 @@ export default function EternaEcosystemHub({
     if (safe) {
       trackEvent('eterna_audience_select', { audience: safe, lang });
       if (autoJump) {
-        const firstStep = GUIDED_JOURNEYS[safe][safe === 'b2c' ? 1 : 0];
+        const firstStep = GUIDED_JOURNEYS[safe][0];
         goToJourneyStep(firstStep, safe);
         return;
       }
@@ -1627,9 +1627,47 @@ export default function EternaEcosystemHub({
             </>
           )}
 
-          {/* VIEW: APP & DASHBOARD (real bilingual EN/ES screenshots) */}
+          {/* VIEW: APP & DASHBOARD (light-mode GCP header + 3 cards + real bilingual EN/ES screenshots) */}
           {activeView === 'app' && (
             <>
+              <section
+                aria-label={isEs ? 'Resumen de la App ETERNA' : 'ETERNA App overview'}
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '12px',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0369a1', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    {isEs ? 'APP MÓVIL Y PANEL WEB · 18+' : 'MOBILE APP & WEB DASHBOARD · 18+'}
+                  </span>
+                  <h1 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#003666' }}>
+                    {isEs ? 'Toda tu salud preventiva, en una pantalla clara' : 'All your preventive wellness, in one clear screen'}
+                  </h1>
+                  <p style={{ margin: 0, fontSize: '0.82rem', color: '#475569', lineHeight: 1.45 }}>
+                    {isEs
+                      ? 'ADN, analíticas, microbiota y tu reloj diario reunidos en tendencias simples — sin interpretar PDFs técnicos.'
+                      : 'DNA, blood labs, gut microbiota and your daily watch unified into simple trends — no scattered lab PDFs.'}
+                  </p>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+                  {[
+                    { title: isEs ? 'Tu puntuación' : 'Your Wellness Score', desc: isEs ? 'Evolución clara mes a mes.' : 'Clear trend tracking over time.' },
+                    { title: isEs ? 'Hábitos diarios' : 'Daily Habits', desc: isEs ? 'Pautas simples de sueño y nutrición.' : 'Simple sleep & nutrition plans.' },
+                    { title: isEs ? 'Privacidad UE' : 'EU GDPR Privacy', desc: isEs ? 'Código anónimo, sin nombres.' : 'Pseudonymized code, no names.' },
+                  ].map((c) => (
+                    <div key={c.title} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
+                      <strong style={{ fontSize: '0.82rem', color: '#003666', display: 'block' }}>{c.title}</strong>
+                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>{c.desc}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
               <EternaFriendlySections
                 lang={lang}
                 section="app"
@@ -1974,26 +2012,28 @@ export default function EternaEcosystemHub({
                   ))}
                 </div>
 
-                <div>
-                  <h2 style={{ margin: '4px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
-                    {isEs ? 'Qué mide / incluye' : 'What It Measures / Includes'}
-                  </h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                    {view.featuredMarkers.map((m) => {
-                      const plainKey = Object.keys(SIMPLE_GLOSSARY).find((k) => m.name.includes(k));
-                      const plainNote = plainKey ? (isEs ? SIMPLE_GLOSSARY[plainKey].es : SIMPLE_GLOSSARY[plainKey].en) : null;
-                      return (
-                        <div key={m.name} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
-                          <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>{m.domain}</div>
-                          <div style={{ fontSize: '0.88rem', fontWeight: 750, color: '#0f172a', marginTop: '2px' }}>{m.name}</div>
-                          <div style={{ fontSize: '0.76rem', color: plainNote ? '#0f766e' : '#475569', fontWeight: plainNote ? 650 : 400, marginTop: '2px' }}>
-                            {plainNote || m.note}
+                {activeModule.id !== 'b2b' && (
+                  <div>
+                    <h2 style={{ margin: '4px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
+                      {isEs ? 'Qué mide / incluye' : 'What It Measures / Includes'}
+                    </h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                      {view.featuredMarkers.map((m) => {
+                        const plainKey = Object.keys(SIMPLE_GLOSSARY).find((k) => m.name.includes(k));
+                        const plainNote = plainKey ? (isEs ? SIMPLE_GLOSSARY[plainKey].es : SIMPLE_GLOSSARY[plainKey].en) : null;
+                        return (
+                          <div key={m.name} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px 12px' }}>
+                            <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>{m.domain}</div>
+                            <div style={{ fontSize: '0.88rem', fontWeight: 750, color: '#0f172a', marginTop: '2px' }}>{m.name}</div>
+                            <div style={{ fontSize: '0.76rem', color: plainNote ? '#0f766e' : '#475569', fontWeight: plainNote ? 650 : 400, marginTop: '2px' }}>
+                              {plainNote || m.note}
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {isAgeScan && (() => {
                   const visibleGroups = ETERNA_AGESCAN_BIOMARKERS.map((g) => {
@@ -2135,21 +2175,23 @@ export default function EternaEcosystemHub({
                   );
                 })()}
 
-                <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
-                  <h2 style={{ margin: '0 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
-                    {isEs ? 'Cómo funciona (3 pasos)' : 'How It Works (3 Steps)'}
-                  </h2>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                    {view.steps.map((step, i) => (
-                      <div key={i} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
-                        <span style={{ fontWeight: 850, fontSize: '0.76rem', color: '#ffffff', backgroundColor: '#003666', borderRadius: '999px', width: '24px', height: '24px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          {i + 1}
-                        </span>
-                        <span style={{ fontSize: '0.84rem', color: '#1e293b', lineHeight: 1.45 }}>{step}</span>
-                      </div>
-                    ))}
+                {activeModule.id !== 'b2b' && (
+                  <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                    <h2 style={{ margin: '0 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
+                      {isEs ? 'Cómo funciona (3 pasos)' : 'How It Works (3 Steps)'}
+                    </h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                      {view.steps.map((step, i) => (
+                        <div key={i} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                          <span style={{ fontWeight: 850, fontSize: '0.76rem', color: '#ffffff', backgroundColor: '#003666', borderRadius: '999px', width: '24px', height: '24px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {i + 1}
+                          </span>
+                          <span style={{ fontSize: '0.84rem', color: '#1e293b', lineHeight: 1.45 }}>{step}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
               </section>
 
               {activeModule.id === 'rings' && (
