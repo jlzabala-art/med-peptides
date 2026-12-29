@@ -428,7 +428,7 @@ export default function EternaEcosystemInfographics({
           }}
         >
           <img
-            src={isEs ? '/images/products/eterna/eterna-before-after_es.jpg' : '/images/products/eterna/eterna-before-after_en.jpg'}
+            src={isEs ? '/images/products/eterna/eterna-before-after_es.jpg?v=2' : '/images/products/eterna/eterna-before-after_en.jpg?v=2'}
             alt={isEs ? 'Antes vs Con ETERNA — 1 panel conectado' : 'Before vs With ETERNA — 1 connected wellness hub'}
             style={{ width: '100%', height: 'auto', display: 'block' }}
           />
@@ -536,7 +536,7 @@ export default function EternaEcosystemInfographics({
         {/* Original bilingual 4-layer infographic */}
         <div style={{ borderRadius: '9px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', marginBottom: '12px' }}>
           <img
-            src={isEs ? '/images/products/eterna/eterna-map-4layers_es.jpg' : '/images/products/eterna/eterna-map-4layers_en.jpg'}
+            src={isEs ? '/images/products/eterna/eterna-map-4layers_es.jpg?v=2' : '/images/products/eterna/eterna-map-4layers_en.jpg?v=2'}
             alt={isEs ? 'Mapa visual de 4 capas ETERNA' : 'ETERNA 4-Layer Ecosystem Map'}
             style={{ width: '100%', height: 'auto', display: 'block' }}
           />

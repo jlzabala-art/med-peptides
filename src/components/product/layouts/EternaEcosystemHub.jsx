@@ -417,32 +417,6 @@ export default function EternaEcosystemHub({
         <div>{isEs ? 'Datos seudonimizados bajo GDPR (UE). No diagnóstico.' : 'Pseudonymized GDPR (EU) flow. Not a medical diagnosis.'}</div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          setIsMobileMenuOpen(false);
-          setIsAiOpen(true);
-        }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '7px',
-          minHeight: '38px',
-          padding: '0 10px',
-          borderRadius: '8px',
-          border: '1px solid #c4b5fd',
-          backgroundColor: '#f5f3ff',
-          color: '#5b21b6',
-          fontSize: '0.78rem',
-          fontWeight: 750,
-          cursor: 'pointer',
-        }}
-      >
-        <Sparkles size={14} />
-        <span>{isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI'}</span>
-      </button>
-
       <a
         href={`/api/pdf/eterna-summary?lang=${isEs ? 'es' : 'en'}`}
         target="_blank"
@@ -814,27 +788,6 @@ export default function EternaEcosystemHub({
                     >
                       <span>{isEs ? 'Ver cómo es la App' : 'See the App'}</span>
                       <ArrowRight size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsAiOpen(true)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        minHeight: '36px',
-                        padding: '0 14px',
-                        borderRadius: '999px',
-                        border: '1px solid rgba(255,255,255,0.38)',
-                        backgroundColor: 'rgba(255,255,255,0.14)',
-                        color: '#ffffff',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Sparkles size={13} />
-                      <span>{isEs ? 'Preguntar a Atlas AI' : 'Ask Atlas AI'}</span>
                     </button>
                   </div>
                 )}
