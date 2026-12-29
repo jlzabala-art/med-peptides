@@ -1382,14 +1382,161 @@ export default function EternaEcosystemHub({
             </>
           )}
 
-          {/* VIEW: WEARABLES (2 native rings + 8 official logos) */}
+          {/* VIEW: WEARABLES (Mini hero + 2 native rings + 8 official logos + live clinic screens) */}
           {activeView === 'wearables' && (
             <>
+              {/* Mini Editorial Hero */}
+              <section
+                style={{
+                  position: 'relative',
+                  borderRadius: '14px',
+                  overflow: 'hidden',
+                  minHeight: '190px',
+                  backgroundColor: '#003666',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  border: '1px solid #0b2d4d',
+                }}
+              >
+                <img
+                  src={HERO_IMAGES.wearables}
+                  alt={isEs ? 'Anillos y wearables compatibles ETERNA' : 'ETERNA compatible smart rings and wearables'}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center',
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'linear-gradient(90deg, rgba(0,32,63,0.92) 0%, rgba(0,42,80,0.72) 55%, rgba(0,42,80,0.28) 100%)',
+                  }}
+                />
+                <div style={{ position: 'relative', zIndex: 2, padding: '1.25rem 1.4rem', maxWidth: '580px', color: '#ffffff' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(13,148,136,0.9)', borderRadius: '999px', padding: '3px 10px', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: '8px' }}>
+                    {isEs ? 'SIN ATADURAS · AUTO-SYNC DIARIO' : 'ZERO LOCK-IN · DAILY AUTO-SYNC'}
+                  </div>
+                  <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(1.22rem, 2.2vw, 1.55rem)', fontWeight: 800, lineHeight: 1.18 }}>
+                    {isEs ? 'Conserva tu reloj. O añade un anillo ETERNA.' : 'Keep your watch. Or pair an ETERNA ring.'}
+                  </h1>
+                  <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(255,255,255,0.9)', lineHeight: 1.45 }}>
+                    {isEs
+                      ? 'Cero fricción para tus pacientes: sincronizan en 1 minuto el dispositivo que ya llevan y todo llega a tu panel clínico.'
+                      : 'Zero onboarding friction: patients sync the wearable they already wear in 1 minute and telemetry flows into your clinic dashboard.'}
+                  </p>
+                </div>
+              </section>
+
               <EternaFriendlySections
                 lang={lang}
                 section="wearables"
                 onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
               />
+
+              {/* Visual Bridge: How Wearable Data Lands in the Clinic Dashboard */}
+              <section
+                aria-label={isEs ? 'Cómo llegan los datos del wearable a la clínica' : 'How wearable data appears in the clinic'}
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '12px',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <strong style={{ fontSize: '0.94rem', color: '#003666' }}>
+                      {isEs ? 'Cómo llegan estos datos al panel de la clínica' : 'How wearable data appears in the clinic'}
+                    </strong>
+                    <span style={{ fontSize: '0.78rem', color: '#5f6368' }}>
+                      {isEs
+                        ? 'Capturas reales del panel B2B (datos ficticios de ejemplo) alimentadas por wearables.'
+                        : 'Real B2B dashboard views (fictitious sample data) powered directly by synced wearables.'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectModule('b2b')}
+                    className="gcp-btn-secondary"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #dadce0',
+                      backgroundColor: '#f8fafc',
+                      color: '#003666',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Building2 size={13} />
+                    <span>{isEs ? 'Ver flujo B2B (7 pasos)' : 'View full B2B workflow'}</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                  {[
+                    {
+                      title: isEs ? 'Sueño y Recuperación' : 'Sleep & Recovery',
+                      srcLabel: 'Oura · Apple · Garmin · Ring',
+                      img: isEs ? '/images/products/eterna/b2b/sleep_es.jpg' : '/images/products/eterna/b2b/sleep_en.jpg',
+                    },
+                    {
+                      title: isEs ? 'Actividad y Carga' : 'Activity & Load',
+                      srcLabel: 'Garmin · Polar · Fitbit · Apple',
+                      img: isEs ? '/images/products/eterna/b2b/activity_es.jpg' : '/images/products/eterna/b2b/activity_en.jpg',
+                    },
+                    {
+                      title: isEs ? 'Glucosa Continua (CGM)' : 'Glucose (CGM)',
+                      srcLabel: isEs ? 'Dexcom CGM · Beta abierta' : 'Dexcom CGM · Open Beta',
+                      img: isEs ? '/images/products/eterna/b2b/glucose_es.jpg' : '/images/products/eterna/b2b/glucose_en.jpg',
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.title}
+                      style={{
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '10px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}
+                    >
+                      <img
+                        src={item.img}
+                        alt={item.title}
+                        style={{
+                          width: '100%',
+                          height: 'auto',
+                          display: 'block',
+                          borderRadius: '8px',
+                          boxShadow: '0 1px 6px rgba(15, 23, 42, 0.08)',
+                        }}
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                        <strong style={{ fontSize: '0.82rem', color: '#0f172a' }}>{item.title}</strong>
+                        <span style={{ fontSize: '0.70rem', color: '#64748b' }}>{item.srcLabel}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               {renderNextStep(isEs ? 'Siguiente: Comparar y Mapa' : 'Next: Compare & Map', () => switchView('compare'))}
             </>
           )}

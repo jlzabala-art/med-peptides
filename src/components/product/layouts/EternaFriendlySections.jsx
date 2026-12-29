@@ -20,14 +20,22 @@ import {
 import DataTable from '@/components/ui/DataTable';
 
 const WEARABLE_LOGOS = [
-  { name: 'Apple Health', note: 'iOS · Activity & Sleep', logo: '/images/products/eterna/apple_health_logo.jpg' },
-  { name: 'Health Connect', note: 'Android Sync', logo: '/images/products/eterna/health_connect_logo.png' },
-  { name: 'Garmin Connect', note: 'HRV, Sleep & Training', logo: '/images/products/eterna/garmin_logo.png' },
-  { name: 'Oura Ring', note: 'Readiness & Recovery', logo: '/images/products/eterna/oura_logo.png' },
-  { name: 'Fitbit', note: 'Steps, Pulse & Sleep', logo: '/images/products/eterna/fitbit_logo.png' },
-  { name: 'Polar', note: 'Workouts & HR Zones', logo: '/images/products/eterna/polar_logo.png' },
-  { name: 'Withings', note: 'Body Comp & Vitals', logo: '/images/products/eterna/withings_logo.png' },
-  { name: 'Dexcom CGM', noteEn: 'Glucose · Open Beta', noteEs: 'Glucosa · Beta abierta', logo: null },
+  { name: 'Apple Health', note: 'iOS · Activity & Sleep', logo: '/images/products/eterna/apple_health_logo.jpg', cats: ['sleep', 'activity'], chips: ['Sleep', 'HRV', 'Steps'] },
+  { name: 'Health Connect', note: 'Android Sync', logo: '/images/products/eterna/health_connect_logo.png', cats: ['sleep', 'activity'], chips: ['Android', 'Sleep', 'HR'] },
+  { name: 'Garmin Connect', note: 'HRV, Sleep & Training', logo: '/images/products/eterna/garmin_logo.png', cats: ['sleep', 'activity'], chips: ['HRV', 'Sleep', 'Load'] },
+  { name: 'Oura Ring', note: 'Readiness & Recovery', logo: '/images/products/eterna/oura_logo.png', cats: ['sleep'], chips: ['Readiness', 'Sleep', 'HRV'] },
+  { name: 'Fitbit', note: 'Steps, Pulse & Sleep', logo: '/images/products/eterna/fitbit_logo.png', cats: ['sleep', 'activity'], chips: ['Steps', 'HR', 'Sleep'] },
+  { name: 'Polar', note: 'Workouts & HR Zones', logo: '/images/products/eterna/polar_logo.png', cats: ['activity'], chips: ['Zones', 'VO2', 'HR'] },
+  { name: 'Withings', note: 'Body Comp & Vitals', logo: '/images/products/eterna/withings_logo.png', cats: ['body'], chips: ['Body Comp', 'BP'] },
+  { name: 'Dexcom CGM', noteEn: 'Glucose · Open Beta', noteEs: 'Glucosa · Beta abierta', logo: null, cats: ['glucose'], chips: ['CGM', 'TIR'] },
+];
+
+const WEARABLE_FILTERS = [
+  { id: 'all', en: 'All (8)', es: 'Todos (8)' },
+  { id: 'sleep', en: 'Sleep & HRV', es: 'Sueño y HRV' },
+  { id: 'activity', en: 'Activity', es: 'Actividad' },
+  { id: 'glucose', en: 'Glucose CGM', es: 'Glucosa CGM' },
+  { id: 'body', en: 'Body Comp', es: 'Composición' },
 ];
 
 function DexcomBadge() {
@@ -49,6 +57,10 @@ function DexcomBadge() {
  */
 export default function EternaFriendlySections({ lang = 'en', onSelectModule = null, section = 'all' }) {
   const isEs = lang === 'es';
+  const [wearableFilter, setWearableFilter] = React.useState('all');
+  const filteredWearables = wearableFilter === 'all'
+    ? WEARABLE_LOGOS
+    : WEARABLE_LOGOS.filter((w) => w.cats.includes(wearableFilter));
   const show = (key) => section === 'all' || section === key;
 
   const pick = (modId, varId = null) => {
@@ -296,41 +308,132 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
         </div>
 
         {/* Native rings highlight */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px', marginBottom: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px', marginBottom: '14px' }}>
           {[
-            { varId: 'mic', name: 'ETERNAi Ring', sub: isEs ? 'Propio · Botón y micrófono para notas de voz' : 'Native · Button & mic for voice notes' },
-            { varId: 'health', name: 'ETERNA Health Ring', sub: isEs ? 'Propio · Ligero 7 mm sin micrófono (en stock)' : 'Native · Slim 7 mm, no mic (in stock)' },
+            {
+              varId: 'mic',
+              name: 'ETERNAi Ring',
+              badge: isEs ? 'Voz + Micrófono' : 'Voice + Mic',
+              badgeBg: '#e0f2fe',
+              badgeColor: '#0369a1',
+              sub: isEs
+                ? 'Botón táctil y micrófono para notas de voz · Sueño, pulso y SpO2.'
+                : 'Tactile button & mic for voice notes · Sleep, HR & SpO2.',
+              cta: isEs ? 'Ver detalles y tallas' : 'View details & sizes',
+            },
+            {
+              varId: 'health',
+              name: 'ETERNA Health Ring',
+              badge: isEs ? 'Slim 7 mm · En Stock' : 'Slim 7 mm · In Stock',
+              badgeBg: '#dcfce7',
+              badgeColor: '#15803d',
+              sub: isEs
+                ? 'Diseño ligero sin micrófono · Seguimiento continuo 24/7.'
+                : 'Sleek lightweight ring, no mic · Continuous 24/7 tracking.',
+              cta: isEs ? 'Ver detalles y tallas' : 'View details & sizes',
+            },
           ].map((r) => (
             <button
               key={r.varId}
               type="button"
               onClick={() => pick('rings', r.varId)}
-              style={{ textAlign: 'left', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px 12px', cursor: 'pointer' }}
+              style={{
+                textAlign: 'left',
+                backgroundColor: '#f0fdfa',
+                border: '1px solid #99f6e4',
+                borderRadius: '10px',
+                padding: '12px 14px',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '8px',
+              }}
             >
-              <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f766e' }}>{r.name}</div>
-              <div style={{ fontSize: '0.74rem', color: '#115e59', marginTop: '2px' }}>{r.sub}</div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f766e' }}>{r.name}</span>
+                  <span style={{ fontSize: '0.64rem', fontWeight: 800, color: r.badgeColor, backgroundColor: r.badgeBg, borderRadius: '999px', padding: '2px 7px' }}>
+                    {r.badge}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.75rem', color: '#115e59', marginTop: '4px', lineHeight: 1.4 }}>{r.sub}</div>
+              </div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 700, color: '#003666' }}>
+                <span>{r.cta}</span>
+                <ArrowRight size={13} />
+              </div>
             </button>
           ))}
         </div>
 
-        {/* 8 compatible platforms with REAL local logos (symmetric 4x2 desktop / 2x4 mobile) */}
+        {/* GCP-style filter chips */}
+        <div
+          role="tablist"
+          aria-label={isEs ? 'Filtrar wearables por métrica' : 'Filter wearables by metric'}
+          style={{
+            display: 'flex',
+            gap: '6px',
+            overflowX: 'auto',
+            paddingBottom: '8px',
+            marginBottom: '6px',
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
+          {WEARABLE_FILTERS.map((f) => {
+            const active = wearableFilter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setWearableFilter(f.id)}
+                style={{
+                  flexShrink: 0,
+                  padding: '5px 11px',
+                  borderRadius: '999px',
+                  fontSize: '0.74rem',
+                  fontWeight: active ? 700 : 500,
+                  border: active ? '1px solid #003666' : '1px solid #dadce0',
+                  backgroundColor: active ? '#e8f0fe' : '#ffffff',
+                  color: active ? '#003666' : '#475569',
+                  cursor: 'pointer',
+                }}
+              >
+                {isEs ? f.es : f.en}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 8 compatible platforms with REAL local logos */}
         <div className="eterna-wearables-grid">
-          {WEARABLE_LOGOS.map((w) => (
-            <div key={w.name} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '9px 10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              {w.logo ? (
-                <img
-                  src={w.logo}
-                  alt={w.name}
-                  style={{ width: '30px', height: '30px', objectFit: 'contain', borderRadius: '6px', backgroundColor: '#ffffff', padding: '2px', border: '1px solid #e2e8f0', flexShrink: 0 }}
-                />
-              ) : (
-                <DexcomBadge />
-              )}
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a', lineHeight: 1.2 }}>{w.name}</div>
-                <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px', lineHeight: 1.25 }}>
-                  {w.note || (isEs ? w.noteEs : w.noteEn)}
+          {filteredWearables.map((w) => (
+            <div key={w.name} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {w.logo ? (
+                  <img
+                    src={w.logo}
+                    alt={w.name}
+                    style={{ width: '30px', height: '30px', objectFit: 'contain', borderRadius: '6px', backgroundColor: '#ffffff', padding: '2px', border: '1px solid #e2e8f0', flexShrink: 0 }}
+                  />
+                ) : (
+                  <DexcomBadge />
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a', lineHeight: 1.2 }}>{w.name}</div>
+                  <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '2px', lineHeight: 1.25 }}>
+                    {w.note || (isEs ? w.noteEs : w.noteEn)}
+                  </div>
                 </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                {w.chips.map((c) => (
+                  <span key={c} style={{ fontSize: '0.62rem', fontWeight: 700, color: '#475569', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '1px 6px' }}>
+                    {c}
+                  </span>
+                ))}
               </div>
             </div>
           ))}
