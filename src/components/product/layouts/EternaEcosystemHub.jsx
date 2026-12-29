@@ -39,6 +39,7 @@ import CopyableId from '@/components/ui/CopyableId';
 import DataTable from '@/components/ui/DataTable';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
+import { trackEvent } from '@/hooks/useAnalytics';
 import {
   ETERNA_AGESCAN_BIOMARKERS,
   ETERNA_CATALOG,
@@ -384,6 +385,7 @@ export default function EternaEcosystemHub({
   const switchView = (nextView) => {
     const safe = VALID_VIEWS.has(nextView) ? nextView : 'overview';
     setActiveView(safe);
+    trackEvent('eterna_view_change', { view: safe, lang });
     syncUrl(safe, safe === 'module' ? activeModuleId : null, safe === 'module' ? activeVariantId : null);
     setIsMobileMenuOpen(false);
     scrollToTop();
@@ -400,6 +402,7 @@ export default function EternaEcosystemHub({
       setSelectedVariants((prev) => ({ ...prev, [target.id]: resolvedVar }));
     }
     setActiveView('module');
+    trackEvent('eterna_module_select', { module_id: target.id, variant_id: resolvedVar || '', lang });
     syncUrl('module', target.id, resolvedVar);
     setIsMobileMenuOpen(false);
     if (shouldScroll) scrollToTop();
@@ -421,6 +424,12 @@ export default function EternaEcosystemHub({
     if (typeof window === 'undefined') return;
     const shareUrl = new URL(window.location.href);
     if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '7');
+    if (!shareUrl.searchParams.has('utm_source')) {
+      shareUrl.searchParams.set('utm_source', 'whatsapp');
+      shareUrl.searchParams.set('utm_medium', 'share');
+      shareUrl.searchParams.set('utm_campaign', 'eterna_hub');
+    }
+    trackEvent('eterna_whatsapp_share', { view: activeView, module_id: activeModule.id, lang });
     const summaryUrl = `https://www.atlashealth-services.com/api/pdf/eterna-summary?lang=${isEs ? 'es' : 'en'}`;
     const text = isEs
       ? `Mira este resumen visual de ETERNA® (${view.canonicalName}):\n${shareUrl.toString()}\n\nPDF 1 página + QR:\n${summaryUrl}`
@@ -2378,7 +2387,10 @@ export default function EternaEcosystemHub({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
-                        onClick={() => setIsInquiryOpen(true)}
+                        onClick={() => {
+                          trackEvent('eterna_demo_request', { source: 'b2b_cta', lang });
+                          setIsInquiryOpen(true);
+                        }}
                         className="gcp-btn-primary"
                         style={{
                           display: 'inline-flex',

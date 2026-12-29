@@ -77,9 +77,24 @@ function pickCtaLabel(seed = '', lang = 'en') {
   return labels[h % labels.length];
 }
 
+function appendLinkedInUtm(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (!u.searchParams.has('utm_source')) {
+      u.searchParams.set('utm_source', 'linkedin');
+      u.searchParams.set('utm_medium', 'social');
+      u.searchParams.set('utm_campaign', 'atlas_journal');
+    }
+    return u.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 export function insertLinkBeforeHashtags(text, url, lang = 'en') {
   const clean = String(text || '').trim();
-  const cta = `🔗 ${pickCtaLabel(url, lang)} ${url}`;
+  const taggedUrl = appendLinkedInUtm(url);
+  const cta = `🔗 ${pickCtaLabel(url, lang)} ${taggedUrl}`;
   if (!clean) return cta;
   if (clean.includes(url)) return clean;
 
