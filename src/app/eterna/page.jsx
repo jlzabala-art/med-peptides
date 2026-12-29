@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import EternaEcosystemHub from '@/components/product/layouts/EternaEcosystemHub';
 import { ETERNA_HUB_MODULES, ETERNA_LEGAL_ENTITY } from '@/data/eternaRegistry';
 import { productRepositoryServer } from '@/repositories/productRepository.server';
+import { listRecentBlogPostsServer } from '@/repositories/blogRepository.server';
 import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
@@ -104,9 +105,41 @@ export default async function EternaOverviewPage({ searchParams }) {
     ? sp.view.toLowerCase()
     : (typeof sp.module === 'string' ? 'module' : 'overview');
 
-  const rawProducts = await productRepositoryServer
-    .listProductsBySupplierServer('supplier-eternadx', { limitCount: 50 })
-    .catch(() => []);
+  const [rawProducts, rawPosts] = await Promise.all([
+    productRepositoryServer
+      .listProductsBySupplierServer('supplier-eternadx', { limitCount: 50 })
+      .catch(() => []),
+    listRecentBlogPostsServer({ maxLimit: 80 }).catch(() => []),
+  ]);
+
+  // Serialize related ETERNA posts safely for RSC (no Firestore Timestamp objects)
+  const relatedPosts = (Array.isArray(rawPosts) ? rawPosts : [])
+    .filter((p) => {
+      const id = String(p.id || '').toLowerCase();
+      const slug = String(p.slug || '').toLowerCase();
+      const tags = Array.isArray(p.tags) ? p.tags.map((t) => String(t).toLowerCase()) : [];
+      return (p.status === 'published' || p.publishToBlog === true) && (id.includes('eterna') || slug.includes('eterna') || tags.includes('eterna'));
+    })
+    .map((p) => {
+      const slug = String(p.slug || p.id || '');
+      const rawDate = p.publishedAt || p.linkedInSharedAt || p.createdAt;
+      const isoDate = rawDate?.toDate
+        ? rawDate.toDate().toISOString()
+        : typeof rawDate === 'string'
+          ? rawDate
+          : null;
+      return {
+        id: String(p.id || slug),
+        slug,
+        title: String(p.title || slug),
+        summary: String(p.summary || p.excerpt || ''),
+        coverImage: String(p.coverImage || p.image || p.heroImageUrl || p.imageUrl || ''),
+        category: String(p.category || 'Longevity'),
+        linkedInShared: Boolean(p.linkedInShared),
+        linkedInPostId: p.linkedInPostId ? String(p.linkedInPostId) : null,
+        publishedAt: isoDate,
+      };
+    });
 
   // Explicitly pick plain JSON-serializable fields so React Server Components can never crash on Firestore types
   const liveProducts = (Array.isArray(rawProducts) ? rawProducts : []).map((p) => ({
@@ -136,6 +169,7 @@ export default async function EternaOverviewPage({ searchParams }) {
           initialModule={initialModule}
           initialVariant={initialVariant}
           liveProducts={liveProducts}
+          relatedPosts={relatedPosts}
         />
       </Suspense>
     </>

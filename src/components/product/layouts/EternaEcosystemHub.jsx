@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  BookOpen,
   Building2,
   Calendar,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   Dna,
   Download,
   Droplets,
+  ExternalLink,
   FileDown,
   FlaskConical,
   HelpCircle,
@@ -274,13 +276,14 @@ const B2B_WORKFLOW_STEPS = [
   },
 ];
 
-const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'module', 'faq']);
+const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'insights', 'module', 'faq']);
 
 export default function EternaEcosystemHub({
   initialView = 'overview',
   initialModule = 'dna',
   initialVariant = null,
   liveProducts = [],
+  relatedPosts = [],
 }) {
   const [lang, setLang] = useSyncedLanguage();
   const isEs = lang === 'es';
@@ -288,6 +291,7 @@ export default function EternaEcosystemHub({
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
+  const [insightsFilter, setInsightsFilter] = useState('all');
   const [b2bStep, setB2bStep] = useState(0);
   const [isB2bZoomOpen, setIsB2bZoomOpen] = useState(false);
   const [quizHasWatch, setQuizHasWatch] = useState(null);
@@ -511,6 +515,7 @@ export default function EternaEcosystemHub({
             { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Panel Web' : 'App & Dashboard' },
             { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables (8)' },
             { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Mapa' : 'Compare & Map' },
+            { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos y Posts' : 'Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
             { id: 'faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
           ].map((nav) => {
             const isActive = activeView === nav.id;
@@ -522,6 +527,7 @@ export default function EternaEcosystemHub({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
                   gap: '8px',
                   padding: '8px 10px',
                   borderRadius: '8px',
@@ -534,8 +540,15 @@ export default function EternaEcosystemHub({
                   textAlign: 'left',
                 }}
               >
-                <nav.icon size={15} color={isActive ? '#003666' : '#0284c7'} style={{ flexShrink: 0 }} />
-                <span>{nav.label}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                  <nav.icon size={15} color={isActive ? '#003666' : '#0284c7'} style={{ flexShrink: 0 }} />
+                  <span>{nav.label}</span>
+                </span>
+                {nav.count ? (
+                  <span style={{ fontSize: '0.66rem', fontWeight: 700, color: isActive ? '#003666' : '#475569', backgroundColor: isActive ? '#dbeafe' : '#f1f5f9', borderRadius: '999px', padding: '1px 7px', flexShrink: 0 }}>
+                    {nav.count}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -919,7 +932,9 @@ export default function EternaEcosystemHub({
                 ? (isEs ? 'Wearables (8 logos)' : 'Wearables (8)')
                 : activeView === 'compare'
                   ? (isEs ? 'Comparar y Mapa' : 'Compare & Map')
-                  : activeView === 'faq'
+                  : activeView === 'insights'
+                    ? (isEs ? 'Artículos y Posts' : 'Insights & Posts')
+                    : activeView === 'faq'
                     ? (isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)')
                     : (isEs ? activeModule.labelEs : activeModule.labelEn)}
         </span>
@@ -2503,6 +2518,156 @@ export default function EternaEcosystemHub({
               {renderNextStep(isEs ? 'Comparar todas las opciones' : 'Compare all options', () => switchView('compare'))}
             </>
           )}
+
+          {/* VIEW: INSIGHTS & RELATED LINKEDIN POSTS */}
+          {activeView === 'insights' && (() => {
+            const classifyPost = (p) => {
+              const hay = `${p.id} ${p.title} ${p.category}`.toLowerCase();
+              if (hay.includes('b2b') || hay.includes('clinic') || hay.includes('triage')) return 'b2b';
+              if (hay.includes('wearable') || hay.includes('ring')) return 'wearables';
+              return 'labs';
+            };
+            const filteredPosts = insightsFilter === 'all'
+              ? relatedPosts
+              : relatedPosts.filter((p) => classifyPost(p) === insightsFilter);
+            const filters = [
+              { id: 'all', en: `All (${relatedPosts.length})`, es: `Todos (${relatedPosts.length})` },
+              { id: 'b2b', en: 'For Clinics (B2B)', es: 'Para Clínicas (B2B)' },
+              { id: 'wearables', en: 'Wearables', es: 'Wearables' },
+              { id: 'labs', en: 'DNA & Labs', es: 'ADN y Analíticas' },
+            ];
+            return (
+              <section
+                aria-label={isEs ? 'Artículos y publicaciones relacionadas de ETERNA' : 'Related ETERNA articles and LinkedIn posts'}
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '12px',
+                  padding: '1.25rem 1.4rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <BookOpen size={17} color="#003666" />
+                      <h1 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#003666' }}>
+                        {isEs ? 'Artículos y Posts de LinkedIn' : 'Insights & LinkedIn Posts'}
+                      </h1>
+                    </div>
+                    <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#5f6368' }}>
+                      {isEs
+                        ? 'Publicaciones oficiales de Atlas sobre el ecosistema ETERNA®, clínicas B2B y wearables.'
+                        : 'Official Atlas publications covering ETERNA®, B2B longevity clinics and open wearables.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px', WebkitOverflowScrolling: 'touch' }}>
+                  {filters.map((f) => {
+                    const active = insightsFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setInsightsFilter(f.id)}
+                        style={{
+                          flexShrink: 0,
+                          padding: '5px 11px',
+                          borderRadius: '999px',
+                          fontSize: '0.74rem',
+                          fontWeight: active ? 700 : 500,
+                          border: active ? '1px solid #003666' : '1px solid #dadce0',
+                          backgroundColor: active ? '#e8f0fe' : '#f8f9fa',
+                          color: active ? '#003666' : '#475569',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isEs ? f.es : f.en}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                  {filteredPosts.map((post) => {
+                    const catKey = classifyPost(post);
+                    const catLabel = catKey === 'b2b'
+                      ? (isEs ? 'Clínicas B2B' : 'B2B Clinics')
+                      : catKey === 'wearables'
+                        ? 'Wearables'
+                        : (isEs ? 'ADN y Biomarcadores' : 'DNA & Biomarkers');
+                    const liUrl = post.linkedInPostId
+                      ? `https://www.linkedin.com/feed/update/${encodeURIComponent(post.linkedInPostId)}/`
+                      : null;
+                    return (
+                      <article
+                        key={post.id}
+                        style={{
+                          backgroundColor: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          display: 'flex',
+                          flexDirection: 'column',
+                        }}
+                      >
+                        {post.coverImage && (
+                          <img
+                            src={post.coverImage}
+                            alt={post.title}
+                            style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', display: 'block', backgroundColor: '#e2e8f0' }}
+                          />
+                        )}
+                        <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#e0f2fe', borderRadius: '999px', padding: '2px 8px' }}>
+                              {catLabel}
+                            </span>
+                            {post.linkedInShared && (
+                              <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#15803d', backgroundColor: '#dcfce7', borderRadius: '999px', padding: '2px 8px' }}>
+                                LinkedIn
+                              </span>
+                            )}
+                          </div>
+                          <h2 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}>
+                            {post.title}
+                          </h2>
+                          {post.summary && (
+                            <p style={{ margin: 0, fontSize: '0.76rem', color: '#475569', lineHeight: 1.45, flex: 1 }}>
+                              {post.summary}
+                            </p>
+                          )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #e2e8f0' }}>
+                            <a
+                              href={`/blog/${encodeURIComponent(post.slug)}`}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', fontWeight: 700, color: '#003666', textDecoration: 'none' }}
+                            >
+                              <span>{isEs ? 'Leer artículo' : 'Read article'}</span>
+                              <ArrowRight size={13} />
+                            </a>
+                            {liUrl && (
+                              <a
+                                href={liUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 600, color: '#0284c7', textDecoration: 'none' }}
+                              >
+                                <span>{isEs ? 'Ver en LinkedIn' : 'View on LinkedIn'}</span>
+                                <ExternalLink size={12} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
 
           {/* VIEW: WELLNESS FAQ & GDPR DISCLAIMER */}
           {activeView === 'faq' && (
