@@ -29,3 +29,10 @@ Use this skill whenever creating or editing an API route / service that calls Ge
 ## 4. Verification
 - Unit tests live in `tests/geminiModelRouter.test.mjs` (`runHedgedWaterfall`, provider failover, route guards). Add a case for any new routing behaviour.
 - Probe live: `POST /api/ai-chat` with a context-bound question; the reply must not carry `serviceUnavailable`.
+
+## 5. Unified Response UI (Google Cloud UX Standard)
+- **Never** render raw AI text (`{msg.text}`) with literal markdown asterisks (`**...**`) in any Atlas AI drawer, modal, or workspace.
+- Always render assistant answers with **`AtlasAiResponseCard`** and loading states with **`AtlasAiShimmer`** from `@/components/shared/ai/AtlasAiResponseCard`:
+  - Safe React markdown parsing (`**bold**`, `` `code` ``, headings, bullet & numbered lists) with **no `dangerouslySetInnerHTML`** and stray-asterisk cleanup.
+  - `Sparkles` avatar badge, optional `sourceLabel` attribution, **Copy** button (`gcpToast` confirmation), and optional contextual `followUps` chips.
+  - Keyboard `Esc` close, `44×44px` close touch target, and **New chat** reset action in the drawer header.

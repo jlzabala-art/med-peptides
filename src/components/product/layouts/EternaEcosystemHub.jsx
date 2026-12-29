@@ -1296,6 +1296,11 @@ export default function EternaEcosystemHub({
         onClose={() => setIsAiOpen(false)}
         lang={lang}
         activeModule={activeView === 'module' ? activeModule.id : activeView}
+        onNavigate={(kind, target) => {
+          setIsAiOpen(false);
+          if (kind === 'view') switchView(target);
+          else if (kind === 'module') selectModule(target, target === 'agescan' ? '48' : null);
+        }}
       />
     </div>
   );
