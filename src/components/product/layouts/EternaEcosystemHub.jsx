@@ -279,15 +279,32 @@ const B2B_WORKFLOW_STEPS = [
 
 const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'insights', 'module', 'faq']);
 
+const GUIDED_JOURNEYS = {
+  b2b: [
+    { id: 'b2b-portal', type: 'module', target: 'b2b', en: 'Clinic Portal', es: 'Portal Clínico' },
+    { id: 'b2b-wearables', type: 'view', target: 'wearables', en: 'Wearables (8)', es: 'Wearables (8)' },
+    { id: 'b2b-compare', type: 'view', target: 'compare', en: '4-Layer Map', es: 'Mapa 4 Capas' },
+    { id: 'b2b-insights', type: 'view', target: 'insights', en: 'Insights & Beta', es: 'Posts y Beta' },
+  ],
+  b2c: [
+    { id: 'b2c-overview', type: 'view', target: 'overview', en: 'How it works', es: 'Cómo funciona' },
+    { id: 'b2c-app', type: 'view', target: 'app', en: 'App & Daily', es: 'App y Día' },
+    { id: 'b2c-kits', type: 'module', target: 'dna', en: 'Choose Kit', es: 'Elige tu Kit' },
+    { id: 'b2c-faq', type: 'view', target: 'faq', en: 'FAQ (18+)', es: 'Dudas (18+)' },
+  ],
+};
+
 export default function EternaEcosystemHub({
   initialView = 'overview',
   initialModule = 'dna',
   initialVariant = null,
+  initialAudience = null,
   liveProducts = [],
   relatedPosts = [],
 }) {
   const [lang, setLang] = useSyncedLanguage();
   const isEs = lang === 'es';
+  const [audience, setAudience] = useState(initialAudience === 'b2b' || initialAudience === 'b2c' ? initialAudience : null);
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -364,9 +381,12 @@ export default function EternaEcosystemHub({
     steps: isEs ? fallbackEntry.stepsEs : fallbackEntry.stepsEn,
   }), [activeSlug, fallbackEntry, isEs, liveDoc]);
 
-  const syncUrl = (nextView, modId = null, varId = null) => {
+  const syncUrl = (nextView, modId = null, varId = null, nextAudience = audience) => {
     if (typeof window === 'undefined' || !window.history?.replaceState) return;
     const params = new URLSearchParams();
+    if (nextAudience === 'b2b' || nextAudience === 'b2c') {
+      params.set('audience', nextAudience);
+    }
     if (nextView === 'module' && modId) {
       params.set('module', modId);
       if (varId) params.set('variant', varId);
@@ -375,6 +395,36 @@ export default function EternaEcosystemHub({
     }
     const qs = params.toString();
     window.history.replaceState(null, '', qs ? `/eterna?${qs}` : '/eterna');
+  };
+
+  const goToJourneyStep = (step, nextAudience = audience) => {
+    if (!step) return;
+    if (step.type === 'module') {
+      setActiveModuleId(step.target);
+      setActiveView('module');
+      trackEvent('eterna_module_select', { module_id: step.target, audience: nextAudience || 'none', lang });
+      syncUrl('module', step.target, null, nextAudience);
+    } else {
+      setActiveView(step.target);
+      trackEvent('eterna_view_change', { view: step.target, audience: nextAudience || 'none', lang });
+      syncUrl(step.target, null, null, nextAudience);
+    }
+    setIsMobileMenuOpen(false);
+    scrollToTop();
+  };
+
+  const activateAudience = (mode, autoJump = true) => {
+    const safe = mode === 'b2b' || mode === 'b2c' ? mode : null;
+    setAudience(safe);
+    if (safe) {
+      trackEvent('eterna_audience_select', { audience: safe, lang });
+      if (autoJump) {
+        const firstStep = GUIDED_JOURNEYS[safe][safe === 'b2c' ? 1 : 0];
+        goToJourneyStep(firstStep, safe);
+        return;
+      }
+    }
+    syncUrl(activeView, activeView === 'module' ? activeModuleId : null, activeView === 'module' ? activeVariantId : null, safe);
   };
 
   const scrollToTop = () => {
@@ -476,6 +526,48 @@ export default function EternaEcosystemHub({
 
   const renderSidebarContent = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.05rem' }}>
+      {/* Audience Guided Journey Switcher */}
+      <div
+        role="group"
+        aria-label={isEs ? 'Elegir recorrido' : 'Choose guided journey'}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: '4px',
+          backgroundColor: '#f1f5f9',
+          border: '1px solid #e2e8f0',
+          borderRadius: '9px',
+          padding: '3px',
+        }}
+      >
+        {[
+          { id: 'b2b', en: 'Clinics B2B', es: 'Clínicas B2B' },
+          { id: 'b2c', en: 'Individual', es: 'Individual' },
+        ].map((item) => {
+          const active = audience === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => activateAudience(item.id, true)}
+              style={{
+                border: 'none',
+                borderRadius: '6px',
+                padding: '6px 6px',
+                fontSize: '0.72rem',
+                fontWeight: active ? 800 : 600,
+                cursor: 'pointer',
+                backgroundColor: active ? '#003666' : 'transparent',
+                color: active ? '#ffffff' : '#475569',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {isEs ? item.es : item.en}
+            </button>
+          );
+        })}
+      </div>
+
       <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#0369a1', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
           {isEs ? 'Para Clínicas · B2B' : 'For Clinics · B2B'}
@@ -1010,6 +1102,94 @@ export default function EternaEcosystemHub({
         <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
 
         <main className="eterna-main">
+          {audience && GUIDED_JOURNEYS[audience] && (() => {
+            const steps = GUIDED_JOURNEYS[audience];
+            const foundIdx = steps.findIndex((s) =>
+              s.type === 'module'
+                ? activeView === 'module' && (audience === 'b2c' ? activeModuleId !== 'b2b' : activeModuleId === s.target)
+                : activeView === s.target
+            );
+            const currentIdx = foundIdx >= 0 ? foundIdx : 0;
+            const prevStep = currentIdx > 0 ? steps[currentIdx - 1] : null;
+            const nextStep = currentIdx < steps.length - 1 ? steps[currentIdx + 1] : null;
+            return (
+              <nav
+                aria-label={audience === 'b2b' ? (isEs ? 'Recorrido Clínicas B2B' : 'B2B Clinic Journey') : (isEs ? 'Recorrido Individual B2C' : 'Individual B2C Journey')}
+                style={{
+                  backgroundColor: audience === 'b2b' ? '#f0f9ff' : '#f8fafc',
+                  border: audience === 'b2b' ? '1px solid #bae6fd' : '1px solid #dadce0',
+                  borderRadius: '10px',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
+                  <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#003666', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '2px 8px', whiteSpace: 'nowrap' }}>
+                    {audience === 'b2b' ? (isEs ? 'RECORRIDO B2B' : 'B2B JOURNEY') : (isEs ? 'RECORRIDO INDIVIDUAL' : 'INDIVIDUAL JOURNEY')} · {currentIdx + 1}/{steps.length}
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflowX: 'auto' }}>
+                    {steps.map((s, idx) => {
+                      const active = idx === currentIdx;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => goToJourneyStep(s, audience)}
+                          style={{
+                            border: 'none',
+                            borderRadius: '999px',
+                            padding: '3px 9px',
+                            fontSize: '0.72rem',
+                            fontWeight: active ? 750 : 500,
+                            backgroundColor: active ? '#003666' : 'transparent',
+                            color: active ? '#ffffff' : '#475569',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {idx + 1}. {isEs ? s.es : s.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                  {prevStep && (
+                    <button
+                      type="button"
+                      onClick={() => goToJourneyStep(prevStep, audience)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '4px 9px', borderRadius: '7px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#334155', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      <ChevronLeft size={13} />
+                      {isEs ? 'Atrás' : 'Back'}
+                    </button>
+                  )}
+                  {nextStep && (
+                    <button
+                      type="button"
+                      onClick={() => goToJourneyStep(nextStep, audience)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '4px 10px', borderRadius: '7px', border: 'none', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {isEs ? nextStep.es : nextStep.en}
+                      <ChevronRight size={13} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={isEs ? 'Salir del recorrido guiado' : 'Exit guided journey'}
+                    onClick={() => activateAudience(null, false)}
+                    style={{ width: '26px', height: '26px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#64748b', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              </nav>
+            );
+          })()}
           {/* Visual Editorial Hero Banner — shown on Overview and Modality views */}
           {(activeView === 'overview' || activeView === 'module') && (
             <section
@@ -1125,7 +1305,7 @@ export default function EternaEcosystemHub({
               >
                 <button
                   type="button"
-                  onClick={() => selectModule('b2b')}
+                  onClick={() => activateAudience('b2b', true)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -1159,7 +1339,7 @@ export default function EternaEcosystemHub({
                 </button>
                 <button
                   type="button"
-                  onClick={() => switchView('app')}
+                  onClick={() => activateAudience('b2c', true)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',

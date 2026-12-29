@@ -24,6 +24,7 @@ export async function generateMetadata({ searchParams }) {
   const sp = (await searchParams) || {};
   const mod = typeof sp.module === 'string' ? sp.module.toLowerCase() : '';
   const view = typeof sp.view === 'string' ? sp.view.toLowerCase() : '';
+  const audience = typeof sp.audience === 'string' ? sp.audience.toLowerCase() : '';
 
   let title = 'ETERNA® — Wellness & Longevity Ecosystem (18+)';
   let description =
@@ -33,7 +34,7 @@ export async function generateMetadata({ searchParams }) {
   let imageAlt = 'ETERNA® Wellness & Longevity Ecosystem';
   let canonicalPath = '/eterna';
 
-  if (mod === 'b2b') {
+  if (mod === 'b2b' || (audience === 'b2b' && !view && !mod)) {
     title = 'ETERNA® B2B Clinic Platform — 7-Step Interactive Demo';
     description =
       'Unified light-mode portal for longevity clinics: Clients & Alerts, Genetics, Blood Labs, Sleep, Activity, Glucose (CGM) & Plans. Free Clinic Beta until 31 Jan 2027.';
@@ -142,9 +143,13 @@ export default async function EternaOverviewPage({ searchParams }) {
   const sp = (await searchParams) || {};
   const initialModule = typeof sp.module === 'string' ? sp.module.toLowerCase() : 'dna';
   const initialVariant = typeof sp.variant === 'string' ? sp.variant.toLowerCase() : null;
+  const rawAudience = typeof sp.audience === 'string' ? sp.audience.toLowerCase() : '';
+  const initialAudience = rawAudience === 'b2b' || rawAudience === 'b2c'
+    ? rawAudience
+    : (initialModule === 'b2b' ? 'b2b' : null);
   const initialView = typeof sp.view === 'string'
     ? sp.view.toLowerCase()
-    : (typeof sp.module === 'string' ? 'module' : 'overview');
+    : (typeof sp.module === 'string' ? 'module' : (initialAudience === 'b2b' ? 'module' : 'overview'));
 
   const [rawProducts, rawPosts] = await Promise.all([
     productRepositoryServer
@@ -209,6 +214,7 @@ export default async function EternaOverviewPage({ searchParams }) {
           initialView={initialView}
           initialModule={initialModule}
           initialVariant={initialVariant}
+          initialAudience={initialAudience}
           liveProducts={liveProducts}
           relatedPosts={relatedPosts}
         />
