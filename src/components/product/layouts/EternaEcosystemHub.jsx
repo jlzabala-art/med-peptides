@@ -8,6 +8,8 @@ import {
   Calendar,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Dna,
   Download,
@@ -141,6 +143,135 @@ const MODULE_SIMPLE_SUBS = {
   b2b: { en: 'For clinics', es: 'Para clínicas' },
 };
 
+const B2B_WORKFLOW_STEPS = [
+  {
+    id: 'clients',
+    en: {
+      label: 'Clients & Alerts',
+      title: '1. Morning Client Triage & Alerts',
+      desc: 'Review your full roster, spot priority alerts and open any patient profile in one click.',
+    },
+    es: {
+      label: 'Clientes y Alertas',
+      title: '1. Panel Matinal de Clientes y Alertas',
+      desc: 'Revisa toda tu cartera, detecta alertas prioritarias y abre cualquier ficha en un clic.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/eterna-b2b-dashboard_es.jpg'
+        : '/images/products/eterna/eterna-b2b-dashboard_en.jpg',
+    maxWidth: '620px',
+  },
+  {
+    id: 'genetics',
+    en: {
+      label: 'Genetics',
+      title: '2. Genetics (Lifetime Baseline)',
+      desc: 'Inspect key SNPs and genetic wellness dispositions inside the patient profile.',
+    },
+    es: {
+      label: 'Genética',
+      title: '2. Genética (Base Permanente)',
+      desc: 'Consulta variantes clave y predisposiciones de bienestar dentro de la ficha del paciente.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/b2b/genetics_es.jpg'
+        : '/images/products/eterna/b2b/genetics_en.jpg',
+    maxWidth: '520px',
+  },
+  {
+    id: 'labs',
+    en: {
+      label: 'Blood Labs',
+      title: '3. Blood Labs vs. Previous Draw',
+      desc: 'Compare lab ranges against optimal wellness targets and track deltas from the prior test.',
+    },
+    es: {
+      label: 'Analíticas',
+      title: '3. Analíticas vs. Prueba Anterior',
+      desc: 'Compara el rango de laboratorio frente al rango óptimo y sigue la evolución respecto al control previo.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/b2b/labs_es.jpg'
+        : '/images/products/eterna/b2b/labs_en.jpg',
+    maxWidth: '520px',
+  },
+  {
+    id: 'sleep',
+    en: {
+      label: 'Sleep',
+      title: '4. Sleep Architecture & Recovery',
+      desc: 'Track sleep duration, deep/REM phases and nightly recovery trends synced from wearables.',
+    },
+    es: {
+      label: 'Sueño',
+      title: '4. Arquitectura del Sueño y Recuperación',
+      desc: 'Analiza duración, fases profundo/REM y tendencias nocturnas sincronizadas desde el wearable.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/b2b/sleep_es.jpg'
+        : '/images/products/eterna/b2b/sleep_en.jpg',
+    maxWidth: '520px',
+  },
+  {
+    id: 'activity',
+    en: {
+      label: 'Activity',
+      title: '5. Daily Activity & Load',
+      desc: 'Monitor movement consistency, intensity zones and active minutes across the week.',
+    },
+    es: {
+      label: 'Actividad',
+      title: '5. Actividad Diaria y Carga',
+      desc: 'Supervisa constancia de movimiento, zonas de intensidad y minutos activos de la semana.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/b2b/activity_es.jpg'
+        : '/images/products/eterna/b2b/activity_en.jpg',
+    maxWidth: '520px',
+  },
+  {
+    id: 'glucose',
+    en: {
+      label: 'Glucose (CGM)',
+      title: '6. Continuous Glucose (CGM)',
+      desc: 'Review glycemic variability, time-in-range and post-meal spikes in one unified tab.',
+    },
+    es: {
+      label: 'Glucosa (CGM)',
+      title: '6. Glucosa Continua (CGM)',
+      desc: 'Revisa variabilidad glucémica, tiempo en rango y picos posprandiales en una sola pestaña.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/b2b/glucose_es.jpg'
+        : '/images/products/eterna/b2b/glucose_en.jpg',
+    maxWidth: '520px',
+  },
+  {
+    id: 'plans',
+    en: {
+      label: 'Plans',
+      title: '7. Action Plans Pushed to Patient App',
+      desc: 'Assign structured nutrition, sleep and exercise habits that sync straight to the client app.',
+    },
+    es: {
+      label: 'Pautas',
+      title: '7. Pautas Enviadas a la App del Paciente',
+      desc: 'Asigna hábitos de nutrición, sueño y ejercicio que llegan directamente a la app del cliente.',
+    },
+    img: (isEs) =>
+      isEs
+        ? '/images/products/eterna/b2b/plans_es.jpg'
+        : '/images/products/eterna/b2b/plans_en.jpg',
+    maxWidth: '520px',
+  },
+];
+
 const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'module', 'faq']);
 
 export default function EternaEcosystemHub({
@@ -155,6 +286,7 @@ export default function EternaEcosystemHub({
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [ageScanFilter, setAgeScanFilter] = useState('all');
+  const [b2bStep, setB2bStep] = useState(0);
   const [quizHasWatch, setQuizHasWatch] = useState(null);
   const [quizGoal, setQuizGoal] = useState(null);
 
@@ -1592,32 +1724,186 @@ export default function EternaEcosystemHub({
               )}
               {activeModule.id === 'b2b' && (
                 <>
-                  <section
-                    style={{
-                      backgroundColor: '#fafaf9',
-                      border: '1px solid #dadce0',
-                      borderRadius: '12px',
-                      padding: '14px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '10px',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                      <strong style={{ fontSize: '0.88rem', color: '#003666' }}>
-                        {isEs ? 'Panel B2B Real — Clientes y Alertas Matinales' : 'Live B2B Clinic Dashboard — Clients & Morning Alerts'}
-                      </strong>
-                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 8px' }}>
-                        {isEs ? 'Datos ficticios de ejemplo' : 'Fictitious sample data'}
-                      </span>
-                    </div>
-                    <img
-                      src={isEs ? '/images/products/eterna/eterna-b2b-dashboard_es.jpg' : '/images/products/eterna/eterna-b2b-dashboard_en.jpg'}
-                      alt={isEs ? 'Panel B2B ETERNA — Vista de clientes' : 'ETERNA B2B Dashboard — Clients overview'}
-                      style={{ width: '100%', maxWidth: '620px', height: 'auto', display: 'block', borderRadius: '10px' }}
-                    />
-                  </section>
+                  {(() => {
+                    const currentStep = B2B_WORKFLOW_STEPS[b2bStep] || B2B_WORKFLOW_STEPS[0];
+                    const stepCopy = isEs ? currentStep.es : currentStep.en;
+                    const isFirst = b2bStep === 0;
+                    const isLast = b2bStep === B2B_WORKFLOW_STEPS.length - 1;
+                    return (
+                      <section
+                        aria-label={isEs ? 'Flujo de trabajo B2B para clínicas' : 'B2B clinic workflow gallery'}
+                        style={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #dadce0',
+                          borderRadius: '12px',
+                          padding: '16px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '12px',
+                        }}
+                      >
+                        <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <strong style={{ fontSize: '0.94rem', color: '#003666' }}>
+                              {isEs ? 'Recorrido Real del Panel B2B (7 pasos)' : 'Live B2B Clinic Workflow (7 steps)'}
+                            </strong>
+                            <span style={{ fontSize: '0.78rem', color: '#5f6368' }}>
+                              {isEs
+                                ? 'Desde el triaje matinal hasta la ficha completa y el envío de pautas a la app.'
+                                : 'From morning client triage to full patient review and action plans sent to the app.'}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#003666', backgroundColor: '#e8f0fe', border: '1px solid #c2d7f8', borderRadius: '999px', padding: '2px 8px' }}>
+                              {isEs ? `Paso ${b2bStep + 1} de ${B2B_WORKFLOW_STEPS.length}` : `Step ${b2bStep + 1} of ${B2B_WORKFLOW_STEPS.length}`}
+                            </span>
+                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 8px' }}>
+                              {isEs ? 'Datos ficticios de ejemplo' : 'Fictitious sample data'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div
+                          role="tablist"
+                          aria-label={isEs ? 'Pasos del flujo B2B' : 'B2B workflow steps'}
+                          style={{
+                            display: 'flex',
+                            gap: '6px',
+                            overflowX: 'auto',
+                            paddingBottom: '4px',
+                            WebkitOverflowScrolling: 'touch',
+                          }}
+                        >
+                          {B2B_WORKFLOW_STEPS.map((step, idx) => {
+                            const active = idx === b2bStep;
+                            const label = isEs ? step.es.label : step.en.label;
+                            return (
+                              <button
+                                key={step.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={active}
+                                onClick={() => setB2bStep(idx)}
+                                style={{
+                                  flexShrink: 0,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '6px 11px',
+                                  borderRadius: '999px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: active ? 700 : 500,
+                                  cursor: 'pointer',
+                                  border: active ? '1px solid #003666' : '1px solid #dadce0',
+                                  backgroundColor: active ? '#e8f0fe' : '#f8f9fa',
+                                  color: active ? '#003666' : '#3c4043',
+                                  transition: 'background-color 0.15s ease, border-color 0.15s ease',
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: '17px',
+                                    height: '17px',
+                                    borderRadius: '50%',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.66rem',
+                                    fontWeight: 700,
+                                    backgroundColor: active ? '#003666' : '#e2e8f0',
+                                    color: active ? '#ffffff' : '#475569',
+                                  }}
+                                >
+                                  {idx + 1}
+                                </span>
+                                <span>{label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div
+                          style={{
+                            backgroundColor: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '10px',
+                            padding: '14px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '10px',
+                          }}
+                        >
+                          <img
+                            key={`${currentStep.id}-${lang}`}
+                            src={currentStep.img(isEs)}
+                            alt={stepCopy.title}
+                            style={{
+                              width: '100%',
+                              maxWidth: currentStep.maxWidth,
+                              height: 'auto',
+                              display: 'block',
+                              borderRadius: '10px',
+                              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.08)',
+                            }}
+                          />
+                          <div style={{ width: '100%', maxWidth: '620px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 240px' }}>
+                              <strong style={{ fontSize: '0.86rem', color: '#0f172a' }}>{stepCopy.title}</strong>
+                              <span style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.4 }}>{stepCopy.desc}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                              <button
+                                type="button"
+                                disabled={isFirst}
+                                onClick={() => setB2bStep((s) => Math.max(0, s - 1))}
+                                className="gcp-btn-secondary"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '6px 12px',
+                                  fontSize: '0.78rem',
+                                  borderRadius: '8px',
+                                  border: '1px solid #dadce0',
+                                  backgroundColor: isFirst ? '#f1f5f9' : '#ffffff',
+                                  color: isFirst ? '#94a3b8' : '#1e293b',
+                                  cursor: isFirst ? 'not-allowed' : 'pointer',
+                                  minHeight: '36px',
+                                }}
+                              >
+                                <ChevronLeft size={14} />
+                                {isEs ? 'Anterior' : 'Prev'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isLast}
+                                onClick={() => setB2bStep((s) => Math.min(B2B_WORKFLOW_STEPS.length - 1, s + 1))}
+                                className="gcp-btn-primary"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '6px 12px',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 600,
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  backgroundColor: isLast ? '#94a3b8' : '#003666',
+                                  color: '#ffffff',
+                                  cursor: isLast ? 'not-allowed' : 'pointer',
+                                  minHeight: '36px',
+                                }}
+                              >
+                                {isEs ? 'Siguiente' : 'Next'}
+                                <ChevronRight size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+                    );
+                  })()}
                   <EternaFriendlySections
                     lang={lang}
                     section="usecases"
