@@ -1591,11 +1591,39 @@ export default function EternaEcosystemHub({
                 />
               )}
               {activeModule.id === 'b2b' && (
-                <EternaFriendlySections
-                  lang={lang}
-                  section="usecases"
-                  onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-                />
+                <>
+                  <section
+                    style={{
+                      backgroundColor: '#fafaf9',
+                      border: '1px solid #dadce0',
+                      borderRadius: '12px',
+                      padding: '14px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <strong style={{ fontSize: '0.88rem', color: '#003666' }}>
+                        {isEs ? 'Panel B2B Real — Clientes y Alertas Matinales' : 'Live B2B Clinic Dashboard — Clients & Morning Alerts'}
+                      </strong>
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 8px' }}>
+                        {isEs ? 'Datos ficticios de ejemplo' : 'Fictitious sample data'}
+                      </span>
+                    </div>
+                    <img
+                      src={isEs ? '/images/products/eterna/eterna-b2b-dashboard_es.jpg' : '/images/products/eterna/eterna-b2b-dashboard_en.jpg'}
+                      alt={isEs ? 'Panel B2B ETERNA — Vista de clientes' : 'ETERNA B2B Dashboard — Clients overview'}
+                      style={{ width: '100%', maxWidth: '620px', height: 'auto', display: 'block', borderRadius: '10px' }}
+                    />
+                  </section>
+                  <EternaFriendlySections
+                    lang={lang}
+                    section="usecases"
+                    onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+                  />
+                </>
               )}
               {renderNextStep(isEs ? 'Comparar todas las opciones' : 'Compare all options', () => switchView('compare'))}
             </>
