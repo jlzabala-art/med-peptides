@@ -2106,15 +2106,7 @@ export default function EternaEcosystemHub({
                   );
                 })()}
 
-                {activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom') && (
-                  <EternaProGenShowcase lang={lang} />
-                )}
-
-                {activeModule.id === 'proage' && (
-                  <EternaProAgeShowcase lang={lang} />
-                )}
-
-                {activeModule.id !== 'b2b' && activeModule.id !== 'proage' && !(activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom')) && (
+                {activeModule.id !== 'b2b' && (
                   <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
                     <h2 style={{ margin: '0 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
                       {isEs ? 'Cómo funciona (3 pasos)' : 'How It Works (3 Steps)'}
