@@ -425,29 +425,31 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
         })}
       </div>
 
-      {/* Balanced Radar Preview + Interactive Domain Detail */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', alignItems: 'stretch' }}>
-        {/* Left: Clickable 5-axis Radar + 4 Score Bands */}
-        <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-            <strong style={{ fontSize: '0.78rem', color: '#003666' }}>
+      {/* Full-Width Stacked: Radar on top, Interactive Domain Detail below */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        {/* Clickable 5-axis Radar + Horizontal 4 Score Bands */}
+        <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+            <strong style={{ fontSize: '0.82rem', color: '#003666' }}>
               {isEs ? 'Radar interactivo (toca un área)' : 'Interactive radar (tap any area)'}
             </strong>
-            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '1px 7px' }}>
+            <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 8px' }}>
               PDF p.4
             </span>
           </div>
-          <SampleRadarSvg isEs={isEs} activeId={active.id} onSelect={setActiveId} />
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '5px' }}>
+          <div style={{ maxWidth: '320px', width: '100%', margin: '0 auto' }}>
+            <SampleRadarSvg isEs={isEs} activeId={active.id} onSelect={setActiveId} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '6px' }}>
             {SCORE_BANDS.map((b) => (
-              <div key={b.key} style={{ backgroundColor: b.bg, border: `1px solid ${b.border}`, borderRadius: '6px', padding: '4px 7px', fontSize: '0.66rem', color: b.color, fontWeight: 700 }}>
-                <span>{isEs ? b.es : b.en}</span> <span style={{ opacity: 0.8 }}>({b.range})</span>
+              <div key={b.key} style={{ backgroundColor: b.bg, border: `1px solid ${b.border}`, borderRadius: '6px', padding: '5px 8px', fontSize: '0.68rem', color: b.color, fontWeight: 700, textAlign: 'center' }}>
+                <span>{isEs ? b.es : b.en}</span> <span style={{ opacity: 0.85 }}>({b.range})</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Right: Wrapped Tabs (desktop) / Scrollable (mobile) + Domain Detail */}
+        {/* Full-width Tabs + Domain Detail */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div role="tablist" aria-label={isEs ? 'Dominios del informe ProGen' : 'ProGen report domains'} className="progen-tabs">
             {DOMAINS.map((d) => {

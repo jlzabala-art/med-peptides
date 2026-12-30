@@ -4,12 +4,10 @@ export default function MagentaQuoteDetailLoading() {
   const pulse = {
     backgroundColor: '#e2e8f0',
     borderRadius: '6px',
-    animation: 'pulse 1.4s ease-in-out infinite',
   };
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', padding: '1.25rem 1rem 5rem' }}>
-      <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }`}</style>
       <div style={{ maxWidth: '1160px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div style={{ ...pulse, width: '240px', height: '18px' }} />
         <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: '8px', padding: '1.25rem' }}>
