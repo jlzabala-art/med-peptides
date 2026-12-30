@@ -32,6 +32,7 @@ import {
   Smartphone,
   Sparkles,
   Table2,
+  Tag,
   X,
 } from 'lucide-react';
 import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitutionalInquiryDrawer';
@@ -243,7 +244,7 @@ const B2B_WORKFLOW_STEPS = [
   },
 ];
 
-const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'insights', 'module', 'faq']);
+const VALID_VIEWS = new Set(['overview', 'app', 'wearables', 'compare', 'pricing', 'insights', 'module', 'faq']);
 
 const GUIDED_JOURNEYS = {
   b2b: [
@@ -595,6 +596,7 @@ export default function EternaEcosystemHub({
             ? [
                 { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables abiertos (8)' : 'Open Wearables (8)' },
                 { id: 'compare', icon: Table2, label: isEs ? 'Arquitectura 4 Capas' : '4-Layer Architecture' },
+                { id: 'pricing', icon: Tag, label: isEs ? 'Precios B2B (EUR/AED)' : 'Pricing (EUR/AED)' },
                 { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos B2B y Posts' : 'B2B Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
                 { id: 'faq', icon: HelpCircle, label: isEs ? 'RGPD y Marca Blanca' : 'GDPR & White-Label FAQ' },
               ]
@@ -603,6 +605,7 @@ export default function EternaEcosystemHub({
                   { id: 'overview', icon: Layers, label: isEs ? 'Inicio (Simple)' : 'Start Here' },
                   { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Día a Día' : 'App & Daily Flow' },
                   { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 + Anillos)' : 'Wearables (8 + Rings)' },
+                  { id: 'pricing', icon: Tag, label: isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)' },
                   { id: 'faq', icon: HelpCircle, label: isEs ? 'Dudas frecuentes (18+)' : 'FAQ (18+ Wellness)' },
                 ]
               : [
@@ -610,6 +613,7 @@ export default function EternaEcosystemHub({
                   { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Panel Web' : 'App & Dashboard' },
                   { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables (8)' },
                   { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Mapa' : 'Compare & Map' },
+                  { id: 'pricing', icon: Tag, label: isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)' },
                   { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos y Posts' : 'Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
                   { id: 'faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
                 ]
@@ -1055,7 +1059,9 @@ export default function EternaEcosystemHub({
                 ? (isEs ? 'Wearables (8 logos)' : 'Wearables (8)')
                 : activeView === 'compare'
                   ? (isEs ? 'Comparar y Mapa' : 'Compare & Map')
-                  : activeView === 'insights'
+                  : activeView === 'pricing'
+                    ? (isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)')
+                    : activeView === 'insights'
                     ? (isEs ? 'Artículos y Posts' : 'Insights & Posts')
                     : activeView === 'faq'
                     ? (isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)')
@@ -3012,6 +3018,29 @@ export default function EternaEcosystemHub({
               )}
               {renderNextStep(isEs ? 'Comparar todas las opciones' : 'Compare all options', () => switchView('compare'))}
             </>
+          )}
+
+          {/* VIEW: DEDICATED PRICING (B2B & B2C) */}
+          {activeView === 'pricing' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {audience !== 'b2c' && (
+                <EternaPricingSection
+                  mode="b2b"
+                  lang={lang}
+                  onRequestBeta={() => {
+                    trackEvent('eterna_demo_request', { source: 'pricing_view_b2b', lang });
+                    setIsInquiryOpen(true);
+                  }}
+                />
+              )}
+              {audience !== 'b2b' && (
+                <EternaPricingSection
+                  mode="b2c"
+                  lang={lang}
+                  onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+                />
+              )}
+            </div>
           )}
 
           {/* VIEW: INSIGHTS & RELATED LINKEDIN POSTS */}

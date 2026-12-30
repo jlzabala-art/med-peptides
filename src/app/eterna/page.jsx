@@ -57,6 +57,14 @@ export async function generateMetadata({ searchParams }) {
       'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
     imageAlt = 'ETERNA® B2B Clinic Insights';
     canonicalPath = '/eterna?view=insights';
+  } else if (view === 'pricing') {
+    title = 'ETERNA® Pricing — B2B Clinics & Individual Plans (EUR / AED)';
+    description =
+      'Official indicative pricing for ETERNA® B2B clinic tiers (Free Beta until 31 Jan 2027) and individual wellness tests (GEN age, AgeScan 35/48, App sync).';
+    imageUrl =
+      'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
+    imageAlt = 'ETERNA® B2B & B2C Pricing';
+    canonicalPath = '/eterna?view=pricing';
   }
 
   return {
