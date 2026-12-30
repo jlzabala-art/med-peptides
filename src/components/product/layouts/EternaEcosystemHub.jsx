@@ -56,6 +56,7 @@ import EternaProGenShowcase from './EternaProGenShowcase';
 import EternaProAgeShowcase from './EternaProAgeShowcase';
 import EternaComparisonCards from './EternaComparisonCards';
 import EternaProGenVsProAgeCard from './EternaProGenVsProAgeCard';
+import EternaNeutralLanding from './EternaNeutralLanding';
 import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const HERO_IMAGES = {
@@ -1167,8 +1168,16 @@ export default function EternaEcosystemHub({
         <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
 
         <main className="eterna-main">
-          {/* Visual Editorial Hero Banner — shown on Overview and Modality views */}
-          {(activeView === 'overview' || activeView === 'module') && (
+          {/* NEUTRAL INDEPENDENT LANDING (before choosing B2B or B2C) */}
+          {activeView === 'overview' && !audience && (
+            <EternaNeutralLanding
+              lang={lang}
+              onSelectAudience={(mode) => activateAudience(mode, true)}
+            />
+          )}
+
+          {/* Visual Editorial Hero Banner — shown on B2C Overview and Modality views */}
+          {((activeView === 'overview' && audience === 'b2c') || activeView === 'module') && (
             <section
               style={{
                 position: 'relative',
@@ -1279,7 +1288,7 @@ export default function EternaEcosystemHub({
           )}
 
           {/* VIEW: OVERVIEW (Individual B2C Start Here — zero B2B duplication) */}
-          {activeView === 'overview' && (
+          {activeView === 'overview' && audience === 'b2c' && (
             <>
               {/* 1-line "In 10 Seconds" Visual Equation */}
               <section

@@ -5,10 +5,12 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  ExternalLink,
   MessageCircle,
   Sparkles,
 } from 'lucide-react';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import DataTable from '@/components/ui/DataTable';
 import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
 
 /**
@@ -385,6 +387,58 @@ export default function EternaPricingSection({
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Official B2B Feature Matrix (from ETERNA Clinics PDF) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <strong style={{ fontSize: '0.86rem', color: '#003666' }}>
+                {isEs ? 'Comparativa completa de funciones (Feature Matrix)' : 'Full B2B Feature Matrix'}
+              </strong>
+              <a
+                href="https://app.eternadx.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '6px 11px',
+                  borderRadius: '7px',
+                  border: '1px solid #0284c7',
+                  backgroundColor: '#f0f9ff',
+                  color: '#003666',
+                  fontSize: '0.74rem',
+                  fontWeight: 750,
+                  textDecoration: 'none',
+                }}
+              >
+                <span>{isEs ? 'Abrir Portal Live ETERNA' : 'Open Live ETERNA Portal'}</span>
+                <ExternalLink size={12} />
+              </a>
+            </div>
+            <DataTable
+              pageSize={10}
+              searchable={false}
+              showPagination={false}
+              data={[
+                { id: 'profiles', feat: isEs ? 'Perfiles individuales de paciente' : 'Individual Patient Profiles', free: '✓', starter: '✓', growth: '✓' },
+                { id: 'multi', feat: isEs ? 'Multiómica (ADN, Sangre, Wearables)' : 'Multiomics (DNA, Blood, Wearables)', free: '✓', starter: '✓', growth: '✓' },
+                { id: 'ai_pre', feat: isEs ? 'Pre-interpretación IA de archivos' : 'AI File Pre-Interpretation', free: '—', starter: '100 / mo', growth: isEs ? 'Ilimitado' : 'Unlimited' },
+                { id: 'brand', feat: isEs ? 'Branding propio / Marca blanca' : 'Own Branding / White-label', free: '—', starter: isEs ? 'Logo y color' : 'Logo & Color', growth: isEs ? 'Marca blanca total' : 'Full White-label' },
+                { id: 'ref', feat: isEs ? 'Programa de referidos' : 'Referral Program', free: '—', starter: '✓', growth: '✓' },
+                { id: 'roles', feat: isEs ? 'Roles y permisos de equipo' : 'Team Roles & Permissions', free: '—', starter: isEs ? 'Add-on opcional' : 'Optional Add-on', growth: '✓' },
+                { id: 'agent', feat: isEs ? 'Agente IA (sugerencias / briefings)' : 'AI Agent (Suggestions / Briefings)', free: '—', starter: '—', growth: '✓' },
+                { id: 'mkt', feat: isEs ? 'Listado en Marketplace profesional' : 'Professional Marketplace Listing', free: '—', starter: '✓', growth: '✓' },
+                { id: 'sup', feat: isEs ? 'Soporte' : 'Support', free: isEs ? 'Centro ayuda' : 'Help Center', starter: 'Email (40h)', growth: '24h + Chat' },
+              ]}
+              columns={[
+                { key: 'feat', header: isEs ? 'Función' : 'Feature', label: isEs ? 'Función' : 'Feature', width: '40%', render: (v) => <strong style={{ fontSize: '0.76rem', color: '#0f172a' }}>{v}</strong> },
+                { key: 'free', header: 'Free', label: 'Free', width: '18%', align: 'center', render: (v) => <span style={{ fontSize: '0.74rem', color: v === '—' ? '#94a3b8' : '#15803d', fontWeight: v === '✓' ? 800 : 500 }}>{v}</span> },
+                { key: 'starter', header: 'Starter', label: 'Starter', width: '21%', align: 'center', render: (v) => <span style={{ fontSize: '0.74rem', color: v === '—' ? '#94a3b8' : '#0369a1', fontWeight: v === '✓' ? 800 : 600 }}>{v}</span> },
+                { key: 'growth', header: 'Growth', label: 'Growth', width: '21%', align: 'center', render: (v) => <span style={{ fontSize: '0.74rem', color: '#003666', fontWeight: 750 }}>{v}</span> },
+              ]}
+            />
           </div>
         </>
       ) : (

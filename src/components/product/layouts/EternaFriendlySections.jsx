@@ -387,6 +387,31 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           })}
         </div>
 
+        {/* Personalized Health Recommendations (from official Feature Guide PDF) */}
+        <div style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '10px', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+            <strong style={{ fontSize: '0.84rem', color: '#003666' }}>
+              {isEs ? 'Recomendaciones personalizadas (no mensajes genéricos)' : 'Personalized Health Recommendations (not generic tips)'}
+            </strong>
+            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #bae6fd', borderRadius: '999px', padding: '2px 8px' }}>
+              {isEs ? 'HISTORIAL 30 DÍAS' : '30-DAY HISTORY'}
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }}>
+            {[
+              { title: isEs ? 'Basadas en tus datos' : 'Based on your data', desc: isEs ? 'Actividad, sueño, recuperación y biomarcadores reales.' : 'Generated from your activity, sleep, recovery & biomarkers.' },
+              { title: isEs ? 'Historial de 30 días' : '30-day rolling history', desc: isEs ? 'Revisa día a día qué te recomendó la app.' : 'Go back day by day and compare what was advised.' },
+              { title: isEs ? 'Marca como “Hecho”' : 'Mark as “done”', desc: isEs ? 'Seguimiento diario y progreso semanal acumulado.' : 'Track daily completion and weekly consistency streaks.' },
+              { title: isEs ? 'Lenguaje simple' : 'Simple language', desc: isEs ? 'Acciones concretas sin jerga técnica.' : 'Concrete steps without clinical jargon.' },
+            ].map((item) => (
+              <div key={item.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
+                <strong style={{ display: 'block', fontSize: '0.75rem', color: '#003666' }}>{item.title}</strong>
+                <span style={{ fontSize: '0.69rem', color: '#475569', lineHeight: 1.35 }}>{item.desc}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Visual "A Day With ETERNA®" Bilingual Storyboard */}
         <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>

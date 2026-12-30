@@ -538,6 +538,42 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
         </div>
       </div>
 
+      {/* Scientific Methodology & 6 Hallmarks of Aging (from Informe Genómico Integral) */}
+      <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <strong style={{ fontSize: '0.8rem', color: '#003666' }}>
+          {isEs ? 'Metodología científica y 6 Hallmarks del envejecimiento' : 'Scientific methodology & 6 Hallmarks of Aging'}
+        </strong>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '7px' }}>
+          {[
+            { k: 'Illumina GSA', v: isEs ? '~700.000 SNPs' : '~700,000 SNPs' },
+            { k: 'GWAS Catalog (EBI)', v: isEs ? '891.135+ asociaciones' : '891,135+ associations' },
+            { k: 'PharmGKB + CPIC', v: isEs ? '>400 fármacos' : '>400 medications' },
+            { k: 'ISO 9001 / 13485', v: isEs ? '>99.5% precisión' : '>99.5% precision' },
+          ].map((m) => (
+            <div key={m.k} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '7px', padding: '7px 9px' }}>
+              <strong style={{ display: 'block', fontSize: '0.73rem', color: '#003666' }}>{m.k}</strong>
+              <span style={{ fontSize: '0.67rem', color: '#475569' }}>{m.v}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          {(isEs
+            ? ['Inestabilidad genómica', 'Telómeros', 'Epigenética', 'Inflammaging', 'Mitocondrias', 'Senescencia celular']
+            : ['Genomic instability', 'Telomere shortening', 'Epigenetic drift', 'Inflammaging', 'Mitochondrial function', 'Cellular senescence']
+          ).map((h) => (
+            <span key={h} style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 9px' }}>
+              {h}
+            </span>
+          ))}
+        </div>
+        <div style={{ fontSize: '0.70rem', color: '#475569', lineHeight: 1.4 }}>
+          <strong style={{ color: '#003666' }}>{isEs ? '8 enzimas farmacogenéticas: ' : '8 pharmacogenetic enzymes: '}</strong>
+          CYP1A2 · CYP2D6 · CYP2C19 · CYP2C9 · CYP3A4/5 · VKORC1 · DPYD · SLCO1B1
+          {' — '}
+          {isEs ? 'pipeline en 3 capas: Ejecutiva → Clínica → Plan 12 semanas.' : '3-layer pipeline: Executive → Clinical → 12-week coaching plan.'}
+        </div>
+      </div>
+
       {/* Raw Data Import Callout */}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 12px', borderRadius: '9px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', fontSize: '0.74rem', color: '#115e59', lineHeight: 1.4 }}>
         <Sparkles size={15} color="#0d9488" style={{ flexShrink: 0, marginTop: '2px' }} />
