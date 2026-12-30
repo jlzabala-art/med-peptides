@@ -64,10 +64,10 @@ export default function EternaPricingSection({
   ];
 
   const addons = [
-    { label: isEs ? '+50 pacientes activos' : '+50 active patients', price: isEur ? '€29 / mes' : 'AED 200 / mo' },
-    { label: isEs ? '+5 pacientes / +5 GB' : '+5 patients / +5 GB pack', price: isEur ? '€10 / mes' : 'AED 70 / mo' },
-    { label: isEs ? 'Profesional adicional' : 'Extra clinician seat', price: isEur ? '€38 / mes' : 'AED 250 / mo' },
-    { label: isEs ? 'Sede / clínica adicional' : 'Extra clinic location', price: isEur ? '€99 / mes' : 'AED 650 / mo' },
+    { label: isEs ? '+50 pacientes activos' : '+50 active patients', price: isEur ? (isEs ? '€29 / mes' : '€29 / mo') : (isEs ? 'AED 200 / mes' : 'AED 200 / mo') },
+    { label: isEs ? '+5 pacientes / +5 GB' : '+5 patients / +5 GB pack', price: isEur ? (isEs ? '€10 / mes' : '€10 / mo') : (isEs ? 'AED 70 / mes' : 'AED 70 / mo') },
+    { label: isEs ? 'Profesional adicional' : 'Extra clinician seat', price: isEur ? (isEs ? '€38 / mes' : '€38 / mo') : (isEs ? 'AED 250 / mes' : 'AED 250 / mo') },
+    { label: isEs ? 'Sede / clínica adicional' : 'Extra clinic location', price: isEur ? (isEs ? '€99 / mes' : '€99 / mo') : (isEs ? 'AED 650 / mes' : 'AED 650 / mo') },
   ];
 
   const b2cItems = [

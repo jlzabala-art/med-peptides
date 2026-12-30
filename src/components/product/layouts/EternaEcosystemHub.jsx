@@ -596,7 +596,6 @@ export default function EternaEcosystemHub({
             ? [
                 { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables abiertos (8)' : 'Open Wearables (8)' },
                 { id: 'compare', icon: Table2, label: isEs ? 'Arquitectura 4 Capas' : '4-Layer Architecture' },
-                { id: 'pricing', icon: Tag, label: isEs ? 'Precios B2B (EUR/AED)' : 'Pricing (EUR/AED)' },
                 { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos B2B y Posts' : 'B2B Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
                 { id: 'faq', icon: HelpCircle, label: isEs ? 'RGPD y Marca Blanca' : 'GDPR & White-Label FAQ' },
               ]
@@ -605,7 +604,6 @@ export default function EternaEcosystemHub({
                   { id: 'overview', icon: Layers, label: isEs ? 'Inicio (Simple)' : 'Start Here' },
                   { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Día a Día' : 'App & Daily Flow' },
                   { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 + Anillos)' : 'Wearables (8 + Rings)' },
-                  { id: 'pricing', icon: Tag, label: isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)' },
                   { id: 'faq', icon: HelpCircle, label: isEs ? 'Dudas frecuentes (18+)' : 'FAQ (18+ Wellness)' },
                 ]
               : [
@@ -613,7 +611,6 @@ export default function EternaEcosystemHub({
                   { id: 'app', icon: LayoutDashboard, label: isEs ? 'App y Panel Web' : 'App & Dashboard' },
                   { id: 'wearables', icon: Smartphone, label: isEs ? 'Wearables (8 logos)' : 'Wearables (8)' },
                   { id: 'compare', icon: Table2, label: isEs ? 'Comparar y Mapa' : 'Compare & Map' },
-                  { id: 'pricing', icon: Tag, label: isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)' },
                   { id: 'insights', icon: BookOpen, label: isEs ? 'Artículos y Posts' : 'Insights & Posts', count: relatedPosts.length > 0 ? relatedPosts.length : null },
                   { id: 'faq', icon: HelpCircle, label: isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)' },
                 ]
@@ -653,6 +650,51 @@ export default function EternaEcosystemHub({
             );
           })}
         </div>
+      </div>
+
+      {/* Dedicated Standalone Pricing Section in Sidebar (B2B & B2C) */}
+      <div>
+        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
+          {isEs ? 'Precios y Planes' : 'Pricing & Plans'}
+        </div>
+        <button
+          type="button"
+          onClick={() => switchView('pricing')}
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '9px',
+            padding: '9px 10px',
+            borderRadius: '8px',
+            border: activeView === 'pricing' ? '1px solid #0d9488' : '1px solid #99f6e4',
+            backgroundColor: activeView === 'pricing' ? '#ccfbf1' : '#f0fdfa',
+            color: '#115e59',
+            fontSize: '0.82rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            textAlign: 'left',
+          }}
+        >
+          <Tag size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+          <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
+            <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+              <span>{isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)'}</span>
+              {audience === 'b2b' && (
+                <span style={{ fontSize: '0.56rem', fontWeight: 800, color: '#15803d', backgroundColor: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
+                  BETA €0
+                </span>
+              )}
+            </span>
+            <span style={{ fontSize: '0.66rem', fontWeight: 500, color: '#0f766e', lineHeight: 1.2, marginTop: '2px' }}>
+              {audience === 'b2b'
+                ? 'Free €0 · Starter €39 · Growth €199'
+                : audience === 'b2c'
+                  ? (isEs ? 'Desde €54 · GEN age €199' : 'From €54 · GEN age €199')
+                  : (isEs ? 'Planes B2B y B2C en EUR / AED' : 'B2B & B2C plans in EUR / AED')}
+            </span>
+          </span>
+        </button>
       </div>
 
       <div>
@@ -1684,11 +1726,31 @@ export default function EternaEcosystemHub({
                 </div>
               </section>
 
-              <EternaPricingSection
-                mode="b2c"
-                lang={lang}
-                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
-              />
+              <button
+                type="button"
+                onClick={() => switchView('pricing')}
+                style={{
+                  width: '100%',
+                  backgroundColor: '#f0fdfa',
+                  border: '1px solid #99f6e4',
+                  borderRadius: '10px',
+                  padding: '11px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                  <Tag size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#115e59' }}>
+                    {isEs ? 'Ver precios en EUR / AED (desde €54 · GEN age €199)' : 'View indicative pricing in EUR / AED (from €54 · GEN age €199)'}
+                  </span>
+                </span>
+                <ArrowRight size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+              </button>
 
               <EternaFriendlySections
                 lang={lang}
@@ -2685,14 +2747,31 @@ export default function EternaEcosystemHub({
                     </div>
                   </section>
 
-                  <EternaPricingSection
-                    mode="b2b"
-                    lang={lang}
-                    onRequestBeta={() => {
-                      trackEvent('eterna_demo_request', { source: 'b2b_pricing', lang });
-                      setIsInquiryOpen(true);
+                  <button
+                    type="button"
+                    onClick={() => switchView('pricing')}
+                    style={{
+                      width: '100%',
+                      backgroundColor: '#f0fdfa',
+                      border: '1px solid #99f6e4',
+                      borderRadius: '10px',
+                      padding: '11px 14px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      cursor: 'pointer',
+                      textAlign: 'left',
                     }}
-                  />
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                      <Tag size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#115e59' }}>
+                        {isEs ? 'Ver planes y precios B2B en EUR / AED (Beta gratis hasta 31 ene 2027)' : 'View B2B plans & pricing in EUR / AED (Free Beta until 31 Jan 2027)'}
+                      </span>
+                    </span>
+                    <ArrowRight size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+                  </button>
 
                   {/* Compact B2B2C Pitch Kit (Clinic Value + Patient WhatsApp Script) */}
                   {(() => {
