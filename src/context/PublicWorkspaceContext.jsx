@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
@@ -181,6 +181,9 @@ export function PublicWorkspaceProvider({ children }) {
   const addRecentItem = useCallback((item) => {
     if (!item?.href || !item?.label) return;
     setState((prev) => {
+      if (prev.recentItems?.[0]?.href === item.href && prev.recentItems?.[0]?.label === item.label) {
+        return prev;
+      }
       const filtered = (prev.recentItems || []).filter((x) => x.href !== item.href);
       const next = [{ href: item.href, label: item.label, category: item.category || 'Page', visitedAt: Date.now() }, ...filtered].slice(0, 6);
       return { ...prev, recentItems: next };
@@ -341,29 +344,50 @@ export function PublicWorkspaceProvider({ children }) {
   const isSpanish = state.lang === 'es';
   const t = useCallback((en, es) => (state.lang === 'es' ? (es ?? en) : en), [state.lang]);
 
+  const contextValue = useMemo(
+    () => ({
+      hydrated,
+      currency: state.currency,
+      lang: state.lang,
+      isSpanish,
+      t,
+      rfqItems: state.rfqItems,
+      recentItems: state.recentItems,
+      isQuoteDrawerOpen,
+      setIsQuoteDrawerOpen,
+      setCurrency,
+      setLang,
+      addRfqItem,
+      updateRfqQty,
+      syncRfqItem,
+      removeRfqItem,
+      clearRfqItems,
+      addRecentItem,
+      buildWorkspaceHref,
+    }),
+    [
+      hydrated,
+      state.currency,
+      state.lang,
+      state.rfqItems,
+      state.recentItems,
+      isSpanish,
+      t,
+      isQuoteDrawerOpen,
+      setCurrency,
+      setLang,
+      addRfqItem,
+      updateRfqQty,
+      syncRfqItem,
+      removeRfqItem,
+      clearRfqItems,
+      addRecentItem,
+      buildWorkspaceHref,
+    ]
+  );
+
   return (
-    <PublicWorkspaceContext.Provider
-      value={{
-        hydrated,
-        currency: state.currency,
-        lang: state.lang,
-        isSpanish,
-        t,
-        rfqItems: state.rfqItems,
-        recentItems: state.recentItems,
-        isQuoteDrawerOpen,
-        setIsQuoteDrawerOpen,
-        setCurrency,
-        setLang,
-        addRfqItem,
-        updateRfqQty,
-        syncRfqItem,
-        removeRfqItem,
-        clearRfqItems,
-        addRecentItem,
-        buildWorkspaceHref,
-      }}
-    >
+    <PublicWorkspaceContext.Provider value={contextValue}>
       {children}
     </PublicWorkspaceContext.Provider>
   );

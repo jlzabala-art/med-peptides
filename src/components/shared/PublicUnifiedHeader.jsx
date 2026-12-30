@@ -649,7 +649,7 @@ export default function PublicUnifiedHeader({
                     fontWeight: 650,
                     textDecoration: 'none',
                     transition: 'all 0.15s ease',
-                    backdropFilter: 'blur(4px)'
+                    backgroundColor: 'rgba(15, 23, 42, 0.55)'
                   }}
                 >
                   <ArrowLeft size={13} color="#ffffff" strokeWidth={2.5} />

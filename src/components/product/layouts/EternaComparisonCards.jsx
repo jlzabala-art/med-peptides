@@ -17,10 +17,19 @@ import {
  * Compact visual comparison blocks elevating AgeScan 35/48, Smart Rings, and
  * Gut Microbiota to the same visual clarity as ProGen and ProAge showcases.
  */
-export default function EternaComparisonCards({ moduleId, lang = 'en' }) {
+export default function EternaComparisonCards({
+  moduleId,
+  lang = 'en',
+  activeVariantId = null,
+  onSelectVariant = null,
+}) {
   const isEs = lang === 'es';
 
   if (moduleId === 'agescan') {
+    const isAdv = String(activeVariantId || '') === '48';
+    const cardTag = typeof onSelectVariant === 'function' ? 'button' : 'div';
+    const BasicEl = cardTag;
+    const AdvEl = cardTag;
     return (
       <section
         aria-label={isEs ? 'Comparativa AgeScan Basic vs Advanced' : 'AgeScan Basic vs Advanced comparison'}
@@ -34,15 +43,28 @@ export default function EternaComparisonCards({ moduleId, lang = 'en' }) {
           gap: '10px',
         }}
       >
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <BasicEl
+          {...(onSelectVariant ? { type: 'button', onClick: () => onSelectVariant('35') } : {})}
+          style={{
+            textAlign: 'left',
+            backgroundColor: !isAdv ? '#f0f9ff' : '#ffffff',
+            border: !isAdv ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+            borderRadius: '10px',
+            padding: '12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+            cursor: onSelectVariant ? 'pointer' : 'default',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <strong style={{ fontSize: '0.88rem', color: '#003666', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
               <Droplets size={14} color="#0284c7" />
               AgeScan Basic (35)
             </strong>
-            <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#003666' }}>€54 / AED 360</span>
+            <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#003666' }}>€54 · ~$59 · AED 360</span>
           </div>
-          <div style={{ height: '8px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+          <div style={{ height: '7px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
             <div style={{ width: '73%', height: '100%', backgroundColor: '#0284c7', borderRadius: '999px' }} />
           </div>
           <span style={{ fontSize: '0.72rem', color: '#475569', lineHeight: 1.4 }}>
@@ -50,17 +72,30 @@ export default function EternaComparisonCards({ moduleId, lang = 'en' }) {
               ? 'Chequeo esencial: hematología, hígado, riñón, hierro, glucosa y lípidos básicos.'
               : 'Essential baseline: hematology, liver, kidney, iron, glucose & core lipids.'}
           </span>
-        </div>
+        </BasicEl>
 
-        <div style={{ backgroundColor: '#f0f9ff', border: '1.5px solid #0284c7', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <AdvEl
+          {...(onSelectVariant ? { type: 'button', onClick: () => onSelectVariant('48') } : {})}
+          style={{
+            textAlign: 'left',
+            backgroundColor: isAdv ? '#f0fdfa' : '#ffffff',
+            border: isAdv ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
+            borderRadius: '10px',
+            padding: '12px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+            cursor: onSelectVariant ? 'pointer' : 'default',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <strong style={{ fontSize: '0.88rem', color: '#003666', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <Sparkles size={14} color="#0284c7" />
+              <Sparkles size={14} color="#0d9488" />
               AgeScan Advanced (48)
             </strong>
-            <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#003666' }}>€217 / AED 1,450</span>
+            <span style={{ fontSize: '0.73rem', fontWeight: 800, color: '#003666' }}>€217 · ~$236 · AED 1,450</span>
           </div>
-          <div style={{ height: '8px', borderRadius: '999px', backgroundColor: '#bae6fd', overflow: 'hidden' }}>
+          <div style={{ height: '7px', borderRadius: '999px', backgroundColor: '#ccfbf1', overflow: 'hidden' }}>
             <div style={{ width: '100%', height: '100%', backgroundColor: '#0d9488', borderRadius: '999px' }} />
           </div>
           <span style={{ fontSize: '0.72rem', color: '#0f172a', lineHeight: 1.4 }}>
@@ -68,7 +103,7 @@ export default function EternaComparisonCards({ moduleId, lang = 'en' }) {
               ? 'Los 35 base + 13 marcadores clave de longevidad: ApoB, Lp(a), hormonas y HbA1c.'
               : 'All 35 core + 13 key longevity markers: ApoB, Lp(a), hormones & HbA1c.'}
           </span>
-        </div>
+        </AdvEl>
       </section>
     );
   }

@@ -1991,9 +1991,14 @@ export default function EternaEcosystemHub({
                   </>
                 )}
 
-                <EternaComparisonCards moduleId={activeModule.id} lang={lang} />
+                <EternaComparisonCards
+                  moduleId={activeModule.id}
+                  lang={lang}
+                  activeVariantId={activeVariantId}
+                  onSelectVariant={activeModule.id === 'agescan' ? (v) => selectModule('agescan', v) : null}
+                />
 
-                {activeModule.id !== 'b2b' && activeModule.id !== 'proage' && !(activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom')) && (
+                {activeModule.id !== 'b2b' && activeModule.id !== 'proage' && activeModule.id !== 'agescan' && !(activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom')) && (
                   <div>
                     <h2 style={{ margin: '4px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
                       {isEs ? 'Qué mide / incluye' : 'What It Measures / Includes'}
@@ -2094,8 +2099,8 @@ export default function EternaEcosystemHub({
                         })}
                       </div>
 
-                      {/* Clean GCP Biomarker Cards with Individual Pills */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '10px' }}>
+                      {/* Clean Google Cloud UX Full-Width Horizontal Rows (zero uneven whitespace) */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {filteredGroups.map((grp) => (
                           <div
                             key={grp.key}
@@ -2103,14 +2108,15 @@ export default function EternaEcosystemHub({
                               backgroundColor: '#ffffff',
                               border: '1px solid #dadce0',
                               borderRadius: '10px',
-                              padding: '10px 12px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '8px',
+                              padding: '10px 14px',
+                              display: 'grid',
+                              gridTemplateColumns: 'minmax(150px, 210px) minmax(0, 1fr)',
+                              gap: '10px 16px',
+                              alignItems: 'center',
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                              <span style={{ fontSize: '0.76rem', fontWeight: 750, color: '#003666' }}>{grp.title}</span>
+                              <span style={{ fontSize: '0.78rem', fontWeight: 750, color: '#003666' }}>{grp.title}</span>
                               <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#475569', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '1px 7px' }}>
                                 {grp.total}
                               </span>
