@@ -349,13 +349,13 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
               ))}
             </div>
 
-            {/* 4 Key Mobile App Capabilities */}
+            {/* 4 Key Mobile App Capabilities (from official User Manual Mobile App) */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
               {[
-                { title: isEs ? 'Morning Briefing diario' : 'Morning Briefing', desc: isEs ? 'Resumen de sueño, recuperación y actividad sugerida.' : 'Daily overview of sleep, readiness & suggested activity.' },
-                { title: isEs ? 'Registro rápido de hábitos' : 'Quick habit log', desc: isEs ? 'Anota estrés, energía, descanso y rutinas en segundos.' : 'Log stress, energy, sleep quality & routines in seconds.' },
-                { title: isEs ? 'GPS y carga de entreno' : 'GPS & training load', desc: isEs ? 'Rutas y carga semanal automática con tu reloj.' : 'Route mapping & week-by-week load from your watch.' },
-                { title: isEs ? 'Tendencias 1S / 1M / 1A' : '1W / 1M / 1Y trends', desc: isEs ? 'Pulso, HRV, SpO2 y envejecimiento biológico estimado.' : 'HR, HRV, SpO2 & estimated biological aging pace.' },
+                { title: isEs ? 'Readiness + Radar 5 áreas' : 'Readiness + 5-axis radar', desc: isEs ? 'Puntos de energía /100 en Actividad, Sueño, Circulación, Respiración y Anti-estrés.' : 'Daily Health Points /100 across Activity, Sleep, Circulation, Respiration & Anti-stress.' },
+                { title: isEs ? 'Velocidad de envejecimiento' : 'Aging Speed gauge', desc: isEs ? 'Indicador Lento / Normal / Acelerado con tendencia semanal.' : 'Slow / Normal / Fast indicator with weekly evolution chart.' },
+                { title: isEs ? 'Ratios avanzados y Sueño' : 'Pro Ratios & Sleep', desc: isEs ? 'TRIMP, VO2 máx, Eficiencia del sueño y Social Jetlag circadiano.' : 'TRIMP load, VO2 max, Sleep Efficiency & circadian Social Jetlag.' },
+                { title: isEs ? 'Hábitos y Diario diario' : 'Daily Habits & Journal', desc: isEs ? 'Recomendaciones diarias accionables y registro rápido de descanso, comida y estrés.' : 'Actionable daily recommendations plus quick log for rest, nutrition & stress.' },
               ].map((item) => (
                 <div key={item.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
                   <strong style={{ display: 'block', fontSize: '0.76rem', color: '#003666' }}>{item.title}</strong>

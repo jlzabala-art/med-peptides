@@ -35,6 +35,7 @@ export default function EternaPricingSection({
   };
 
   // Apple-style B2C configurator state (GEN age + Annual Subscription pre-selected)
+  const [b2cMode, setB2cMode] = useState('custom'); // 'custom' | '360'
   const [includeGen, setIncludeGen] = useState(true);
   const [bloodTier, setBloodTier] = useState('none'); // 'none' | 'basic' | 'advanced'
   const [subPlan, setSubPlan] = useState('annual'); // 'none' | 'annual' | 'monthly'
@@ -383,6 +384,134 @@ export default function EternaPricingSection({
           </div>
         </>
       ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {/* B2C Mode Switcher: Build my own vs ETERNAi 360 All-in-One Year */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>
+            {[
+              { id: 'custom', en: 'Build my own plan', es: 'Configurar a medida' },
+              { id: '360', en: 'ETERNAi 360 (All-in-One Year)', es: 'ETERNAi 360 (Todo en 1 año)' },
+            ].map((tab) => {
+              const act = b2cMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setB2cMode(tab.id)}
+                  style={{
+                    border: 'none',
+                    borderRadius: '7px',
+                    padding: '6px 12px',
+                    fontSize: '0.76rem',
+                    fontWeight: act ? 800 : 600,
+                    backgroundColor: act ? '#003666' : 'transparent',
+                    color: act ? '#ffffff' : '#475569',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isEs ? tab.es : tab.en}
+                </button>
+              );
+            })}
+          </div>
+
+          {b2cMode === '360' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', alignItems: 'start' }}>
+              <div style={{ backgroundColor: '#f0f9ff', border: '1.5px solid #0284c7', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+                  <div>
+                    <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #7dd3fc', borderRadius: '999px', padding: '2px 8px' }}>
+                      {isEs ? 'PROGRAMA ANUAL COMPLETO' : 'ALL-IN-ONE 1-YEAR PROGRAM'}
+                    </span>
+                    <h3 style={{ margin: '6px 0 2px', fontSize: '1.08rem', fontWeight: 850, color: '#003666' }}>
+                      ETERNAi 360 — 12 {isEs ? 'Meses Guiados' : 'Guided Months'}
+                    </h3>
+                    <span style={{ fontSize: '0.76rem', color: '#475569' }}>
+                      {isEs
+                        ? 'Todo tu mapa de longevidad unido: hardware, ADN, analíticas x2, microbiota x2 y 4 revisiones.'
+                        : 'Your complete longevity stack in one guided program: ring, DNA, blood x2, gut x2 & 4 reviews.'}
+                    </span>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <strong style={{ display: 'block', fontSize: '1.1rem', color: '#003666' }}>
+                      {isEs ? 'Bajo presupuesto' : 'Quoted on request'}
+                    </strong>
+                    <span style={{ fontSize: '0.68rem', color: '#0f766e', fontWeight: 700 }}>
+                      {isEs ? 'Ahorro vs compra suelta' : 'Bundled 1-year quote'}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '7px' }}>
+                  {[
+                    { target: 'rings', text: isEs ? '1× Anillo ETERNAi (micrófono y voz)' : '1× ETERNAi Smart Ring (voice mic)' },
+                    { target: 'app', text: isEs ? '12 meses App ETERNA® Pro (8 wearables)' : '12 mos ETERNA® App Pro (8 wearables)' },
+                    { target: 'dna', varId: 'gen-age', text: isEs ? '1× GEN age ADN (~700k variantes)' : '1× GEN age DNA (~700k variants)' },
+                    { target: 'agescan', varId: '48', text: isEs ? '2× AgeScan Advanced (Mes 0 y Mes 6)' : '2× AgeScan Advanced (Mo 0 & Mo 6)' },
+                    { target: 'microbiota', text: isEs ? '2× Microbiota intestinal (Mes 0 y Mes 12)' : '2× Gut Microbiota (Mo 0 & Mo 12)' },
+                    { target: '360', text: isEs ? '4× Revisiones trimestrales guiadas' : '4× Quarterly guided reviews' },
+                  ].map((item) => (
+                    <div key={item.text} style={{ backgroundColor: '#ffffff', border: '1px solid #bae6fd', borderRadius: '8px', padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '0.74rem', color: '#0f172a' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+                        <CheckCircle2 size={13} color="#15803d" style={{ flexShrink: 0 }} />
+                        {item.text}
+                      </span>
+                      {onInspectItem && (
+                        <button
+                          type="button"
+                          onClick={() => inspect(item.target, item.varId || null)}
+                          style={{ border: 'none', background: 'transparent', color: '#0284c7', fontSize: '0.67rem', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline', flexShrink: 0 }}
+                        >
+                          {isEs ? 'Ver' : 'View'}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <strong style={{ fontSize: '0.9rem', color: '#003666' }}>
+                  {isEs ? 'Comparativa rápida vs compra suelta' : 'Quick comparison vs à la carte'}
+                </strong>
+                <div style={{ fontSize: '0.75rem', color: '#334155', lineHeight: 1.45, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span>• <strong>{isEs ? 'Valor parcial conocido:' : 'Known standalone components:'}</strong> {fmt(199 + 217 * 2 + 59, 1300 + 1450 * 2 + 400)}</span>
+                  <span style={{ fontSize: '0.69rem', color: '#64748b' }}>
+                    {isEs
+                      ? '(GEN age + 2× AgeScan 48 + 12m App — sin contar aún el Anillo ETERNAi, las 2 Microbiotas ni las 4 revisiones trimestrales).'
+                      : '(GEN age + 2× AgeScan 48 + 12m App — before adding ETERNAi Ring, 2× Microbiota & 4 quarterly reviews).'}
+                  </span>
+                </div>
+                {onRequestBeta && (
+                  <button
+                    type="button"
+                    onClick={onRequestBeta}
+                    style={{ width: '100%', minHeight: '40px', borderRadius: '8px', border: 'none', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  >
+                    <span>{isEs ? 'Solicitar presupuesto ETERNAi 360' : 'Request ETERNAi 360 Quote'}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const msg = isEs
+                      ? `Me interesa el programa anual ETERNAi 360 (12 meses): Anillo ETERNAi + App 12m + GEN age + 2x AgeScan 48 + 2x Microbiota + 4 revisiones. Divisa preferida: ${currency}.`
+                      : `I am interested in the ETERNAi 360 1-year guided program: ETERNAi Ring + 12m App + GEN age + 2x AgeScan 48 + 2x Microbiota + 4 reviews. Preferred currency: ${currency}.`;
+                    try {
+                      await navigator.clipboard.writeText(msg);
+                      toast.success(isEs ? 'Resumen 360 copiado para WhatsApp' : '360 summary copied for WhatsApp');
+                    } catch {
+                      toast.error(isEs ? 'No se pudo copiar' : 'Could not copy');
+                    }
+                  }}
+                  style={{ width: '100%', minHeight: '36px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#003666', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                >
+                  <MessageCircle size={14} />
+                  {isEs ? 'Copiar resumen 360 para WhatsApp' : 'Copy 360 summary for WhatsApp'}
+                </button>
+              </div>
+            </div>
+          ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px', alignItems: 'start' }}>
           {/* LEFT: 4-step Apple-style configurator */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -645,6 +774,8 @@ export default function EternaPricingSection({
               </button>
             </div>
           </div>
+        </div>
+          )}
         </div>
       )}
 

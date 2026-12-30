@@ -1,0 +1,448 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  Activity,
+  Apple,
+  Dna,
+  Download,
+  ExternalLink,
+  FileText,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+
+export const PROGEN_SAMPLE_PDF_URL =
+  'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/public-docs/eterna/eterna-progen-sample-report.pdf';
+
+const SCORE_BANDS = [
+  { key: 'excellent', range: '≥ 70', en: 'Excellent', es: 'Excelente', color: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' },
+  { key: 'adequate', range: '55–69', en: 'Adequate', es: 'Adecuado', color: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' },
+  { key: 'review', range: '40–54', en: 'Under review', es: 'En revisión', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
+  { key: 'priority', range: '< 40', en: 'Priority', es: 'Prioritario', color: '#c2410c', bg: '#fff7ed', border: '#fed7aa' },
+];
+
+const DOMAINS = [
+  {
+    id: 'prevention',
+    icon: ShieldCheck,
+    color: '#0284c7',
+    score: 55,
+    statusEn: 'Adequate',
+    statusEs: 'Adecuado',
+    en: 'Prevention',
+    es: 'Prevención',
+    countEn: '11 body systems + 8 drug classes',
+    countEs: '11 sistemas + 8 clases de fármacos',
+    descEn: 'Pharmacogenetics (how your body responds to common medications) plus preventive genetic predispositions across every major body system.',
+    descEs: 'Farmacogenética (cómo responde tu cuerpo a medicamentos habituales) y predisposiciones preventivas en los principales sistemas del organismo.',
+    groupsEn: [
+      { title: 'Pharmacogenetics (8 classes)', items: 'NSAIDs, Aspirin, Antihistamines, Salbutamol, Amoxicillin, Atorvastatin, Antivirals, Antifungals' },
+      { title: '11 Body Systems', items: 'Musculoskeletal, Excretory, Skin/Hair (Integumentary), Nervous, Immune, Endocrine, Respiratory, Digestive, Reproductive, Circulatory' },
+    ],
+    groupsEs: [
+      { title: 'Farmacogenética (8 clases)', items: 'AINEs, Aspirina, Antihistamínicos, Salbutamol, Amoxicilina, Atorvastatina, Antivirales y Antifúngicos' },
+      { title: '11 Sistemas del cuerpo', items: 'Musculoesquelético, Excretor, Piel y Cabello, Nervioso, Inmune, Endocrino, Respiratorio, Digestivo, Reproductivo y Circulatorio' },
+    ],
+    sampleBars: [
+      { labelEn: 'Hip osteoarthritis', labelEs: 'Artrosis de cadera', pct: -30.6 },
+      { labelEn: 'Knee osteoarthritis', labelEs: 'Artrosis de rodilla', pct: 1.1 },
+      { labelEn: 'Morphine toxicity', labelEs: 'Toxicidad morfina', pct: -25.7 },
+    ],
+  },
+  {
+    id: 'nutrition',
+    icon: Apple,
+    color: '#7c3aed',
+    score: 47,
+    statusEn: 'Under review',
+    statusEs: 'En revisión',
+    en: 'Nutrition',
+    es: 'Nutrición',
+    countEn: 'Intolerances, vitamins & weight',
+    countEs: 'Intolerancias, vitaminas y peso',
+    descEn: 'Understand how your DNA handles gluten/celiac, egg, histamine, vitamin conversion (A, D, E, K, folate), minerals, and fat storage.',
+    descEs: 'Entiende cómo procesa tu ADN el gluten/celiaquía, huevo, histamina, vitaminas (A, D, E, K, folato), minerales y metabolismo del peso.',
+    groupsEn: [
+      { title: 'Intolerances & Allergies', items: 'Celiac disease, Egg intolerance, Histamine intolerance, Lactose sensitivity' },
+      { title: 'Vitamins, Minerals & Lipids', items: 'Iron, Magnesium, Potassium, Selenium, Sodium, Zinc, Vitamins A, C, D, E, K, Folate' },
+      { title: 'Weight & Metabolism', items: 'Basal metabolic rate (BMR), BMI, Visceral fat, Insulin responsiveness, Leptin, Obesity' },
+    ],
+    groupsEs: [
+      { title: 'Intolerancias y Alergias', items: 'Celiaquía, intolerancia al huevo, histamina y sensibilidad a la lactosa' },
+      { title: 'Vitaminas, Minerales y Lípidos', items: 'Hierro, Magnesio, Potasio, Selenio, Sodio, Zinc, Vitaminas A, C, D, E, K y Folato' },
+      { title: 'Peso y Metabolismo', items: 'Metabolismo basal (BMR), IMC, grasa visceral, sensibilidad a insulina, leptina y obesidad' },
+    ],
+    sampleBars: [
+      { labelEn: 'Celiac disease', labelEs: 'Celiaquía', pct: -83.5 },
+      { labelEn: 'Magnesium balance', labelEs: 'Equilibrio de magnesio', pct: -36.6 },
+      { labelEn: 'Insulin responsiveness', labelEs: 'Respuesta a la insulina', pct: -21.2 },
+    ],
+  },
+  {
+    id: 'sports',
+    icon: Activity,
+    color: '#0f766e',
+    score: 54,
+    statusEn: 'Under review',
+    statusEs: 'En revisión',
+    en: 'Sports',
+    es: 'Deporte',
+    countEn: 'Cardio, force, injuries & recovery',
+    countEs: 'Cardio, fuerza, lesiones y recuperación',
+    descEn: 'Tailor training intensity, warm-ups, strength vs endurance focus, and recovery windows around your tendon and cardiovascular genetics.',
+    descEs: 'Ajusta intensidad, calentamiento, fuerza frente a resistencia y tiempos de recuperación según tu genética cardiovascular y tendinosa.',
+    groupsEn: [
+      { title: 'Cardio & Force', items: 'VO2 max, Lung capacity, Post-exercise HR, Foot/Grip/Lower body strength' },
+      { title: 'Injuries & Recovery', items: 'Achilles tendon, Ankle trauma, ACL injury, Bone fracture, Tendinitis, Creatine kinase, LDH, Sleep duration' },
+    ],
+    groupsEs: [
+      { title: 'Cardio y Fuerza', items: 'VO2 máx, capacidad pulmonar, FC post-ejercicio y fuerza de pie/agarre/tren inferior' },
+      { title: 'Lesiones y Recuperación', items: 'Tendón de Aquiles, esguince tobillo, LCA, fractura ósea, tendinitis, CK, LDH y duración del sueño' },
+    ],
+    sampleBars: [
+      { labelEn: 'VO2 max potential', labelEs: 'Potencial VO2 máx', pct: -26.8 },
+      { labelEn: 'Achilles tendon injury', labelEs: 'Lesión tendón Aquiles', pct: -100.0 },
+      { labelEn: 'Heart rate during exercise', labelEs: 'FC durante ejercicio', pct: 15.0 },
+    ],
+  },
+  {
+    id: 'longevity',
+    icon: Sparkles,
+    color: '#ea580c',
+    score: 46,
+    statusEn: 'Under review',
+    statusEs: 'En revisión',
+    en: 'Longevity',
+    es: 'Longevidad',
+    countEn: 'Aesthetics + 13 key genes',
+    countEs: 'Estética + 13 genes clave',
+    descEn: 'Cellular aging markers, skin elasticity/pigmentation, telomere length, and 13 deeply profiled longevity & performance polymorphisms.',
+    descEs: 'Marcadores de envejecimiento celular, elasticidad/pigmentación de la piel, longitud telomérica y 13 polimorfismos clave explicados.',
+    groupsEn: [
+      { title: 'Aesthetics & Skin', items: 'Dermis hydration, Facial hyperpigmentation, Complexion, Photosensitivity, Telomere length' },
+      { title: '13 Key Polymorphisms', items: 'ACE, ACTN3, AMY1C, APOE, BCO1, BRCA1/2, CETP, COL1A1/COL5A1, CYP1A2, FADS2, MTHFR, FOXO3, FTO' },
+    ],
+    groupsEs: [
+      { title: 'Estética y Piel', items: 'Hidratación dérmica, hiperpigmentación facial, luminosidad, fotosensibilidad y telómeros' },
+      { title: '13 Polimorfismos clave', items: 'ACE, ACTN3, AMY1C, APOE, BCO1, BRCA1/2, CETP, COL1A1/COL5A1, CYP1A2, FADS2, MTHFR, FOXO3 y FTO' },
+    ],
+    sampleBars: [
+      { labelEn: 'Telomere length', labelEs: 'Longitud telomérica', pct: -14.1 },
+      { labelEn: 'Facial hyperpigmentation', labelEs: 'Hiperpigmentación facial', pct: -65.7 },
+      { labelEn: 'Photosensitivity', labelEs: 'Fotosensibilidad', pct: 68.0 },
+    ],
+  },
+  {
+    id: 'social',
+    icon: Users,
+    color: '#334155',
+    score: 45,
+    statusEn: 'Under review',
+    statusEs: 'En revisión',
+    en: 'Social',
+    es: 'Social',
+    countEn: 'Behavior, stress & habits',
+    countEs: 'Conducta, estrés y hábitos',
+    descEn: 'Behavioral tendencies linked to dopamine and serotonin pathways: stress resilience, empathy, sleep/stimulant sensitivity, and habit triggers.',
+    descEs: 'Tendencias conductuales ligadas a dopamina y serotonina: resiliencia al estrés, empatía, sensibilidad a estimulantes y hábitos.',
+    groupsEn: [
+      { title: 'Personality & Resilience', items: 'Empathy, Extroversion, Neuroticism, Risk propensity, Aggressiveness' },
+      { title: 'Habit Sensitivity', items: 'Alcohol consumption, Coffee consumption, Smoking cessation, Gambling inclination' },
+    ],
+    groupsEs: [
+      { title: 'Personalidad y Resiliencia', items: 'Empatía, extraversión, neuroticismo, propensión al riesgo y agresividad' },
+      { title: 'Sensibilidad a hábitos', items: 'Consumo de alcohol, café, abandono del tabaco e inclinación al juego' },
+    ],
+    sampleBars: [
+      { labelEn: 'Neuroticism', labelEs: 'Neuroticismo', pct: -55.8 },
+      { labelEn: 'Coffee consumption', labelEs: 'Consumo de café', pct: 37.3 },
+      { labelEn: 'Risk propensity', labelEs: 'Propensión al riesgo', pct: -0.2 },
+    ],
+  },
+];
+
+function SampleRadarSvg({ isEs }) {
+  // 5 vertices clockwise starting at top: Sports, Longevity, Nutrition, Prevention, Social
+  const cx = 130;
+  const cy = 112;
+  const maxR = 72;
+  const scores = [
+    { label: isEs ? 'Deporte' : 'Sports', val: 54 },
+    { label: isEs ? 'Longevidad' : 'Longevity', val: 46 },
+    { label: isEs ? 'Nutrición' : 'Nutrition', val: 47 },
+    { label: isEs ? 'Prevención' : 'Prevention', val: 55 },
+    { label: isEs ? 'Social' : 'Social', val: 45 },
+  ];
+  const point = (idx, pct) => {
+    const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / 5;
+    const r = (pct / 100) * maxR;
+    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+  };
+  const poly = (pct) => scores.map((_, i) => point(i, pct).join(',')).join(' ');
+  const dataPoly = scores.map((s, i) => point(i, s.val).join(',')).join(' ');
+
+  return (
+    <svg viewBox="0 0 260 226" style={{ width: '100%', maxWidth: '250px', height: 'auto', display: 'block', margin: '0 auto' }} role="img" aria-label={isEs ? 'Gráfico radar de ejemplo ProGen' : 'ProGen sample 5-domain radar chart'}>
+      {[20, 40, 60, 80, 100].map((ring) => (
+        <polygon key={ring} points={poly(ring)} fill="none" stroke="#e2e8f0" strokeWidth="1" />
+      ))}
+      {scores.map((_, i) => {
+        const [x, y] = point(i, 100);
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#e2e8f0" strokeWidth="1" />;
+      })}
+      <polygon points={dataPoly} fill="rgba(14, 165, 233, 0.20)" stroke="#0284c7" strokeWidth="2" />
+      {scores.map((s, i) => {
+        const [dx, dy] = point(i, s.val);
+        const [lx, ly] = point(i, 126);
+        return (
+          <g key={s.label}>
+            <circle cx={dx} cy={dy} r="3.5" fill="#003666" />
+            <text x={lx} y={ly - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a">
+              {s.label}
+            </text>
+            <text x={lx} y={ly + 8} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0284c7">
+              {s.val}/100
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function RiskProtectionBar({ label, pct, isEs }) {
+  // pdf scale: left = +100% (higher risk/predisposition), center = 0%, right = -100% (protection)
+  const clamped = Math.max(-100, Math.min(100, pct));
+  const leftPercent = ((100 - clamped) / 200) * 100;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.73rem' }}>
+        <span style={{ fontWeight: 650, color: '#1e293b' }}>{label}</span>
+        <span style={{ fontWeight: 800, color: pct <= -15 ? '#0f766e' : pct >= 15 ? '#c2410c' : '#475569' }}>
+          {pct > 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
+        </span>
+      </div>
+      <div style={{ position: 'relative', height: '12px', borderRadius: '999px', background: 'linear-gradient(90deg, #ea580c 0%, #f59e0b 32%, #cbd5e1 50%, #34d399 72%, #0d9488 100%)' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', top: '-2px', bottom: '-2px', left: '50%', width: '1.5px', backgroundColor: '#334155', opacity: 0.6 }} />
+        <span
+          title={`${label}: ${pct}%`}
+          style={{
+            position: 'absolute',
+            top: '-3px',
+            left: `calc(${leftPercent}% - 2px)`,
+            width: '4px',
+            height: '18px',
+            borderRadius: '2px',
+            backgroundColor: '#0f172a',
+            boxShadow: '0 0 0 1.5px #ffffff',
+          }}
+        />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem', color: '#64748b' }}>
+        <span>{isEs ? '+100% Mayor predisposición' : '+100% Higher predisposition'}</span>
+        <span>0%</span>
+        <span>{isEs ? '-100% Protección' : '-100% Protection'}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * EternaProGenShowcase
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Visual, buyer-friendly overview of ETERNA® GEN age / ProGen based strictly
+ * on the official 34-page `Genetic Risk Analysis (ProGen)` sample report PDF
+ * hosted in Firebase Storage + `eternadx.com`.
+ */
+export default function EternaProGenShowcase({ lang = 'en' }) {
+  const isEs = lang === 'es';
+  const [activeId, setActiveId] = useState('prevention');
+  const active = DOMAINS.find((d) => d.id === activeId) || DOMAINS[0];
+
+  return (
+    <section
+      aria-label={isEs ? 'Vista visual del informe GEN age / ProGen' : 'GEN age / ProGen visual report overview'}
+      style={{
+        backgroundColor: '#ffffff',
+        border: '1px solid #dadce0',
+        borderRadius: '12px',
+        padding: '16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '14px',
+      }}
+    >
+      {/* Header + direct 34-page PDF CTA */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '560px' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: 800, color: '#0369a1', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+            <Dna size={13} />
+            {isEs ? 'QUÉ INCLUYE TU INFORME REAL · PROGEN / GEN AGE' : 'INSIDE YOUR REAL REPORT · PROGEN / GEN AGE'}
+          </span>
+          <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
+            {isEs ? 'Más de 200 rasgos biológicos explicados con gráficos claros' : '200+ biological traits translated into clear visual scores'}
+          </h2>
+          <p style={{ margin: 0, fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.45 }}>
+            {isEs
+              ? 'Una sola muestra de saliva analiza ~700.000 variantes (SNPs). En lugar de listas técnicas difíciles, recibes 5 áreas puntuadas de 0 a 100, barras visuales de riesgo/protección y recomendaciones prácticas.'
+              : 'One simple saliva sample reads ~700,000 genetic variants (SNPs). Instead of dense gene tables, you receive 5 domains scored 0–100, visual risk-to-protection bars, and actionable lifestyle guidance.'}
+          </p>
+        </div>
+
+        <a
+          href={PROGEN_SAMPLE_PDF_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+            minHeight: '38px',
+            padding: '0 14px',
+            borderRadius: '8px',
+            backgroundColor: '#003666',
+            color: '#ffffff',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <FileText size={14} />
+          <span>{isEs ? 'Ver informe real (PDF · 34 págs)' : 'View Sample Report (PDF · 34p)'}</span>
+          <ExternalLink size={12} />
+        </a>
+      </div>
+
+      {/* 4 Buyer-Friendly KPIs */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+        {[
+          { val: '~700,000', label: isEs ? 'Variantes ADN (SNPs)' : 'DNA variants (SNPs)', sub: isEs ? '1 sola vez en la vida' : 'Once in a lifetime' },
+          { val: '200+', label: isEs ? 'Rasgos biológicos' : 'Biological traits', sub: isEs ? 'En 5 grandes áreas' : 'Across 5 core domains' },
+          { val: '11 + 8', label: isEs ? 'Sistemas y fármacos' : 'Systems & drug classes', sub: isEs ? 'Incluye farmacogenética' : 'Includes pharmacogenetics' },
+          { val: '.TXT + PDF', label: isEs ? 'Tus datos son tuyos' : 'Full raw data ownership', sub: isEs ? 'Informe 34 págs + crudo' : '34p report + raw file' },
+        ].map((k) => (
+          <div key={k.val} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '9px', padding: '10px 12px' }}>
+            <strong style={{ display: 'block', fontSize: '1.08rem', fontWeight: 850, color: '#003666' }}>{k.val}</strong>
+            <span style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#1e293b' }}>{k.label}</span>
+            <span style={{ fontSize: '0.68rem', color: '#64748b' }}>{k.sub}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Radar Preview + 5-Domain Interactive Explorer */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', alignItems: 'start' }}>
+        {/* Left: Real 5-axis Radar + 4 Score Bands */}
+        <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+            <strong style={{ fontSize: '0.78rem', color: '#003666' }}>
+              {isEs ? 'Vista resumen (Radar 5 áreas)' : 'Summary view (5-domain radar)'}
+            </strong>
+            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#64748b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '1px 7px' }}>
+              {isEs ? 'Datos ejemplo' : 'Sample data'}
+            </span>
+          </div>
+          <SampleRadarSvg isEs={isEs} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '5px' }}>
+            {SCORE_BANDS.map((b) => (
+              <div key={b.key} style={{ backgroundColor: b.bg, border: `1px solid ${b.border}`, borderRadius: '6px', padding: '4px 7px', fontSize: '0.66rem', color: b.color, fontWeight: 700 }}>
+                <span>{isEs ? b.es : b.en}</span> <span style={{ opacity: 0.8 }}>({b.range})</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Clickable 5 Domains + Risk-to-Protection Bars */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div role="tablist" aria-label={isEs ? 'Dominios del informe ProGen' : 'ProGen report domains'} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            {DOMAINS.map((d) => {
+              const Icon = d.icon;
+              const isSelected = d.id === active.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveId(d.id)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '6px 10px',
+                    borderRadius: '999px',
+                    border: isSelected ? `1.5px solid ${d.color}` : '1px solid #cbd5e1',
+                    backgroundColor: isSelected ? '#f0f9ff' : '#ffffff',
+                    color: isSelected ? '#003666' : '#334155',
+                    fontSize: '0.74rem',
+                    fontWeight: isSelected ? 800 : 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Icon size={13} color={d.color} />
+                  <span>{isEs ? d.es : d.en}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+              <div>
+                <strong style={{ fontSize: '0.9rem', color: '#003666' }}>{isEs ? active.es : active.en}</strong>
+                <span style={{ display: 'block', fontSize: '0.7rem', color: '#64748b' }}>{isEs ? active.countEs : active.countEn}</span>
+              </div>
+              <span style={{ fontSize: '0.68rem', fontWeight: 800, color: active.score >= 55 ? '#0369a1' : '#b45309', backgroundColor: active.score >= 55 ? '#e0f2fe' : '#fef3c7', borderRadius: '999px', padding: '2px 8px' }}>
+                {active.score}/100 · {isEs ? active.statusEs : active.statusEn}
+              </span>
+            </div>
+
+            <p style={{ margin: 0, fontSize: '0.75rem', color: '#334155', lineHeight: 1.45 }}>
+              {isEs ? active.descEs : active.descEn}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {(isEs ? active.groupsEs : active.groupsEn).map((g) => (
+                <div key={g.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
+                  <strong style={{ display: 'block', fontSize: '0.73rem', color: '#003666', marginBottom: '2px' }}>{g.title}</strong>
+                  <span style={{ fontSize: '0.71rem', color: '#475569', lineHeight: 1.4 }}>{g.items}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Real-style Risk-to-Protection Gradient Bars from PDF p.2 */}
+            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {isEs ? 'Cómo se leen tus resultados (ejemplo real del PDF)' : 'How your results look (sample bars from the PDF)'}
+              </span>
+              {active.sampleBars.map((bar) => (
+                <RiskProtectionBar key={bar.labelEn} label={isEs ? bar.labelEs : bar.labelEn} pct={bar.pct} isEs={isEs} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Trust / Raw Data Strip */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', fontSize: '0.72rem', color: '#0c4a6e' }}>
+        <span>
+          <strong>{isEs ? 'Informacional (18+):' : 'Informational only (18+):'}</strong>{' '}
+          {isEs
+            ? 'Diseñado para priorizar hábitos y prevención. No constituye un diagnóstico médico.'
+            : 'Designed to prioritize preventive actions & habits. Does not constitute a medical diagnosis.'}
+        </span>
+        <a
+          href={PROGEN_SAMPLE_PDF_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 800, color: '#003666', textDecoration: 'underline' }}
+        >
+          <Download size={12} />
+          <span>{isEs ? 'Descargar PDF de ejemplo (34 págs)' : 'Download sample PDF (34p)'}</span>
+        </a>
+      </div>
+    </section>
+  );
+}
