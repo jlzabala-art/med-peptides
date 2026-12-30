@@ -449,10 +449,10 @@
 .eterna-marquee-track {
   display: flex;
   align-items: center;
-  gap: 2.5rem;
-  animation: scrollMarquee 26s linear infinite;
-  white-space: nowrap;
-  width: max-content;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem 2.25rem;
+  width: 100%;
 }
 
 .eterna-marquee-track:hover {
@@ -1334,8 +1334,7 @@
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.88);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1420,8 +1419,7 @@
   height: 7px;
   border-radius: 50%;
   background: #16a34a;
-  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7);
-  animation: eternaConsolePulse 2s infinite;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
 }
 
 @keyframes eternaConsolePulse {
@@ -1615,9 +1613,8 @@
 }
 
 .eterna-b2c-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
   padding: 1.25rem;
   transition: transform 0.2s ease, border-color 0.2s ease;

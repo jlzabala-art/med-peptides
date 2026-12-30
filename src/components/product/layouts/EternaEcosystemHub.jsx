@@ -852,6 +852,7 @@ export default function EternaEcosystemHub({
           min-width: 0;
           width: 100%;
           max-width: 1180px;
+          margin: 0 auto;
           padding: 1.25rem 1.75rem 3rem;
         }
         .eterna-mobile-menu-btn {
@@ -949,10 +950,35 @@ export default function EternaEcosystemHub({
             >
               <Menu size={17} />
             </button>
-            <Dna size={18} color="#7dd3fc" style={{ flexShrink: 0 }} />
-            <span style={{ fontWeight: 800, fontSize: '0.96rem', whiteSpace: 'nowrap' }}>
-              ETERNA® <span className="eterna-hide-xs" style={{ color: '#7dd3fc', fontWeight: 600 }}>Wellness</span>
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setAudience(null);
+                setActiveView('overview');
+                setActiveModuleId(null);
+                setActiveVariantId(null);
+                syncUrl('overview', null, null, null);
+                if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              aria-label={isEs ? 'Volver al inicio común de ETERNA' : 'Back to ETERNA overview home'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                padding: '4px 6px',
+                marginLeft: '-6px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: 'transparent',
+                color: '#ffffff',
+                cursor: 'pointer',
+              }}
+            >
+              <Dna size={18} color="#7dd3fc" style={{ flexShrink: 0 }} />
+              <span style={{ fontWeight: 800, fontSize: '0.96rem', whiteSpace: 'nowrap' }}>
+                ETERNA® <span className="eterna-hide-xs" style={{ color: '#7dd3fc', fontWeight: 600 }}>Wellness</span>
+              </span>
+            </button>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
@@ -1166,7 +1192,11 @@ export default function EternaEcosystemHub({
       {/* Main Docked Left Rail + Content Shell (sidebar hidden on neutral landing for focus) */}
       <div
         className="eterna-shell"
-        style={activeView === 'overview' && !audience ? { gridTemplateColumns: 'minmax(0, 1fr)', maxWidth: '1040px' } : undefined}
+        style={
+          activeView === 'overview' && !audience
+            ? { gridTemplateColumns: 'minmax(0, 1fr)', maxWidth: '1080px', width: '100%', margin: '0 auto' }
+            : undefined
+        }
       >
         {!(activeView === 'overview' && !audience) && (
           <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
@@ -1178,6 +1208,22 @@ export default function EternaEcosystemHub({
             <EternaNeutralLanding
               lang={lang}
               onSelectAudience={(mode) => activateAudience(mode, true)}
+              onNavigateView={(targetAudience, targetView) => {
+                setAudience(targetAudience);
+                setActiveView(targetView);
+                setActiveModuleId(null);
+                setActiveVariantId(null);
+                syncUrl(targetView, null, null, targetAudience);
+                if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateModule={(targetAudience, modId) => {
+                setAudience(targetAudience);
+                setActiveView('module');
+                setActiveModuleId(modId);
+                setActiveVariantId(null);
+                syncUrl('module', modId, null, targetAudience);
+                if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
           )}
 

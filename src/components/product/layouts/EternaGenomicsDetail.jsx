@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import {
   Dna,
   ShieldCheck,
@@ -162,9 +163,7 @@ export default function EternaGenomicsDetail({
     const targetId = id === 'inicio' ? 'overview' : (id === 'video' || id === 'ecosystem-video' ? 'video' : (id === 'como-funciona' ? 'flujo-clinico' : (id === 'demo' || id === 'b2b-portal' ? 'portal-demo' : id)));
     setActiveTab(targetId);
     if (typeof window !== 'undefined') {
-      if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
-      }
+      safeReplaceState(`#${targetId}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
