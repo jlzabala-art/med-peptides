@@ -1,6 +1,7 @@
 // Server-only module (Instagram Graph API v21.0 + optional 4:5 sharp resize). Never import from client components.
 import { getStorage } from 'firebase-admin/storage';
 import { formatInstagramCaption } from './instagramCopy';
+import { renderInstagramCardBuffer } from './instagramCardGenerator.server';
 
 export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
 const GRAPH_API_BASE = 'https://graph.facebook.com/v21.0';
@@ -27,7 +28,15 @@ export function resolveAbsoluteImageUrl(rawUrl) {
  * Generates an Instagram-native 4:5 (1080x1350) JPEG asset in Firebase Storage when `sharp` is available,
  * falling back cleanly to the original HTTPS cover URL.
  */
-export async function prepareInstagramImageUrl({ imageUrl, postId, existingIgImageUrl = null }) {
+export async function prepareInstagramImageUrl({
+  imageUrl,
+  postId,
+  existingIgImageUrl = null,
+  title,
+  category,
+  bullets,
+  handle = 'mediluxegulf',
+}) {
   if (existingIgImageUrl && /^https:\/\//i.test(existingIgImageUrl)) {
     return existingIgImageUrl;
   }
@@ -40,16 +49,29 @@ export async function prepareInstagramImageUrl({ imageUrl, postId, existingIgIma
   }
 
   try {
-    const { default: sharp } = await import('sharp');
     const resp = await fetch(absUrl, { signal: AbortSignal.timeout(10000) });
     if (!resp.ok) return absUrl;
-    const buf = await sharp(Buffer.from(await resp.arrayBuffer()))
-      .resize(1080, 1350, { fit: 'cover', position: 'attention' })
-      .jpeg({ quality: 90, mozjpeg: true })
-      .toBuffer();
+    const rawBuf = Buffer.from(await resp.arrayBuffer());
+
+    let buf;
+    try {
+      buf = await renderInstagramCardBuffer({
+        imageBuffer: rawBuf,
+        title: title || 'Atlas Wellness',
+        category: category || 'LONGEVITY',
+        bullets: Array.isArray(bullets) ? bullets : [],
+        handle,
+      });
+    } catch {
+      const { default: sharp } = await import('sharp');
+      buf = await sharp(rawBuf)
+        .resize(1080, 1350, { fit: 'cover', position: 'attention' })
+        .jpeg({ quality: 90, mozjpeg: true })
+        .toBuffer();
+    }
 
     const bucket = getStorage().bucket(DEFAULT_STORAGE_BUCKET);
-    const dest = `social/instagram/${postId}_4x5.jpg`;
+    const dest = `social/instagram/${postId}_4x5_card.jpg`;
     const file = bucket.file(dest);
     await file.save(buf, {
       metadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000' },
@@ -140,6 +162,14 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
       imageUrl: rawImage,
       postId,
       existingIgImageUrl: post.instagramImageUrl || null,
+      title: post.title,
+      category: post.category,
+      bullets: Array.isArray(post.takeaways)
+        ? post.takeaways
+        : Array.isArray(post.keyTakeaways)
+          ? post.keyTakeaways
+          : [],
+      handle: username,
     });
 
     // Step 1: Create IG media container (send caption in form body + Bearer token header to avoid HTTP 414 & query-string token exposure)

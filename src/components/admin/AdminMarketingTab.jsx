@@ -282,23 +282,38 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     }
   };
 
-  // ── Table (queue) ───────────────────────────────────────────────────────────
+  // ── Full-width Table (fixes DataTable render(value, row) bug so real photos & titles show) ──
   const columns = [
     {
       key: 'title',
       header: 'Article',
-      render: (post) => {
+      render: (_val, post) => {
+        if (!post) return null;
         const img = resolvePreviewImage(post);
         const hasCopy = Boolean(String(drafts[post.id] ?? post.linkedinPost ?? '').trim());
         return (
           <div className="smx-row">
-            {img ? <img className="smx-thumb" src={img} alt="" loading="lazy" /> : <div className="smx-thumb" aria-hidden="true" />}
+            {img ? (
+              <img
+                className="smx-thumb"
+                src={img}
+                alt={post.title || ''}
+                loading="lazy"
+                style={{ width: 76, height: 44, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' }}
+              />
+            ) : (
+              <div
+                className="smx-thumb"
+                aria-hidden="true"
+                style={{ width: 76, height: 44, borderRadius: 6, flexShrink: 0, background: '#f1f5f9', border: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.62rem', color: '#64748b' }}
+              >
+                No img
+              </div>
+            )}
             <div style={{ minWidth: 0 }}>
-              <div className="smx-row-title">{post.title}</div>
+              <div className="smx-row-title" style={{ fontWeight: 700, color: '#0f172a' }}>{post.title || post.id}</div>
               <div className="smx-row-meta">
-                <span>{post.category}</span>
-                <span>·</span>
-                <span>{post.publishDate || (post.createdAt ? new Date(post.createdAt).toLocaleDateString() : '—')}</span>
+                <span>{post.slug || post.id}</span>
                 {!post.linkedInShared && post.id === nextQueuedId && <span className="smx-tag smx-tag--next">#1 Next</span>}
                 {!post.linkedInShared &&
                   (generatingIds.has(post.id) ? (
@@ -313,19 +328,58 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       },
     },
     {
-      key: 'status',
-      header: 'Status',
-      width: '165px',
-      render: (post) => {
-        const li = linkedInStatusOf(post, { publishingId });
-        const ig = instagramStatusOf(post, { publishingId: publishingIgId });
+      key: 'category',
+      header: 'Category / Date',
+      width: '180px',
+      render: (_val, post) => {
+        if (!post) return null;
+        const dateLabel = post.publishDate || (post.createdAt ? new Date(post.createdAt).toLocaleDateString() : '—');
         return (
-          <div className="smx-status-stack">
-            <StatusBadge status={li.status} customLabel={`LI · ${li.label}`} />
-            <StatusBadge status={ig.status} customLabel={`IG · ${ig.label}`} />
-            <StatusBadge status={post.publishToBlog ? 'published' : 'draft'} customLabel={post.publishToBlog ? 'Blog live' : 'Blog draft'} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: '0.78rem' }}>
+            <span style={{ fontWeight: 600, color: '#334155' }}>{post.category || 'Clinical'}</span>
+            <span style={{ color: '#64748b', fontSize: '0.72rem' }}>{dateLabel}</span>
           </div>
         );
+      },
+    },
+    {
+      key: 'linkedInShared',
+      header: 'LinkedIn',
+      width: '128px',
+      render: (_val, post) => {
+        if (!post) return null;
+        const li = linkedInStatusOf(post, { publishingId });
+        return <StatusBadge status={li.status} customLabel={li.label} />;
+      },
+    },
+    {
+      key: 'instagramShared',
+      header: 'Instagram',
+      width: '128px',
+      render: (_val, post) => {
+        if (!post) return null;
+        const ig = instagramStatusOf(post, { publishingId: publishingIgId });
+        return <StatusBadge status={ig.status} customLabel={ig.label} />;
+      },
+    },
+    {
+      key: 'facebookShared',
+      header: 'Facebook',
+      width: '120px',
+      render: (_val, post) => {
+        if (!post) return null;
+        const fbStatus = post.facebookShared ? 'published' : post.facebookPublishStatus === 'failed' ? 'error' : 'pending';
+        const fbLabel = post.facebookShared ? 'Published' : post.facebookPublishStatus === 'failed' ? 'Failed' : 'Pending';
+        return <StatusBadge status={fbStatus} customLabel={fbLabel} />;
+      },
+    },
+    {
+      key: 'publishToBlog',
+      header: 'Blog',
+      width: '105px',
+      render: (_val, post) => {
+        if (!post) return null;
+        return <StatusBadge status={post.publishToBlog ? 'published' : 'draft'} customLabel={post.publishToBlog ? 'Live' : 'Draft'} />;
       },
     },
   ];
@@ -862,35 +916,19 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             />
           </div>
         ) : (
-          <div className="smx-workspace">
-            <div className="smx-list">
-              <DataTable
-                columns={columns}
-                data={filteredPosts}
-                isLoading={loading}
-                initialRowsPerPage={25}
-                onRowClick={(row, toggleExpand) => {
-                  selectPost(row);
-                  if (!isWide) toggleExpand?.();
-                }}
-                expandableRender={isWide ? undefined : renderComposer}
-                hideExpandColumn={isWide}
-                getRowProps={(row) => (isWide && row.id === selectedId ? { className: 'smx-row-selected' } : {})}
-                emptyMessage="No blog articles found."
-              />
-            </div>
-
-            {isWide && (
-              <div className="smx-detail">
-                {selectedPost ? (
-                  renderComposer(selectedPost)
-                ) : (
-                  <div className="smx-detail-empty">
-                    <EmptyState icon={Share2} title="Select an article" subtitle="Pick an article from the queue to review and publish its LinkedIn post." />
-                  </div>
-                )}
-              </div>
-            )}
+          <div className="smx-list" style={{ width: '100%' }}>
+            <DataTable
+              columns={columns}
+              data={filteredPosts}
+              isLoading={loading}
+              initialRowsPerPage={25}
+              onRowClick={(row, toggleExpand) => {
+                selectPost(row);
+                toggleExpand?.();
+              }}
+              expandableRender={(row) => renderComposer(row)}
+              emptyMessage="No blog articles found."
+            />
           </div>
         )}
       </div>
