@@ -1599,6 +1599,84 @@ export default function EternaEcosystemHub({
                 <ArrowRight size={15} color="#0284c7" style={{ flexShrink: 0 }} />
               </button>
 
+              {/* 3 Simple Starting Paths (reduce B2C choice fatigue across 6 kits) */}
+              <section
+                aria-label={isEs ? '3 rutas simples para empezar' : '3 simple ways to start'}
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #dadce0',
+                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <strong style={{ fontSize: '0.92rem', color: '#003666' }}>
+                    {isEs ? '3 formas simples de empezar (elige tu nivel)' : '3 simple ways to start (pick your level)'}
+                  </strong>
+                  <span style={{ fontSize: '0.76rem', color: '#5f6368' }}>
+                    {isEs ? 'Todas funcionan con tu reloj o anillo actual. Pulsa cualquiera para ver el detalle.' : 'Every option works with your current watch or ring. Tap one to inspect details.'}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                  {[
+                    {
+                      tag: isEs ? 'INICIO · 100% CASA' : 'STARTER · AT HOME',
+                      title: 'GEN age (DNA)',
+                      desc: isEs ? 'Test de saliva una sola vez en la vida (~700k variantes).' : 'Once-in-a-lifetime saliva baseline (~700k variants).',
+                      mod: 'dna',
+                      varId: 'gen-age',
+                      accent: '#64748b',
+                    },
+                    {
+                      tag: isEs ? 'MÁS POPULAR' : 'MOST POPULAR',
+                      title: 'AgeScan + ProAge™',
+                      desc: isEs ? 'Analítica completa (35/48 biomarcadores) + edad biológica.' : 'Full blood panel (35/48 markers) + biological age.',
+                      mod: 'agescan',
+                      varId: '48',
+                      accent: '#0284c7',
+                    },
+                    {
+                      tag: isEs ? 'AÑO COMPLETO' : 'ALL-IN-ONE YEAR',
+                      title: 'ETERNAi 360',
+                      desc: isEs ? 'ADN, analíticas, microbiota, anillo y seguimiento todo el año.' : 'DNA, blood labs, gut, ring & year-round guidance.',
+                      mod: '360',
+                      varId: null,
+                      accent: '#003666',
+                    },
+                  ].map((plan) => (
+                    <button
+                      key={plan.title}
+                      type="button"
+                      onClick={() => selectModule(plan.mod, plan.varId)}
+                      style={{
+                        textAlign: 'left',
+                        backgroundColor: '#f8fafc',
+                        border: plan.mod === 'agescan' ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '12px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: '0.62rem', fontWeight: 800, color: plan.accent, letterSpacing: '0.04em' }}>{plan.tag}</span>
+                        <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', marginTop: '2px' }}>{plan.title}</div>
+                        <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>{plan.desc}</div>
+                      </div>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 700, color: '#003666' }}>
+                        {isEs ? 'Ver opción' : 'View option'} <ArrowRight size={13} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
               <EternaFriendlySections
                 lang={lang}
                 section="trust"
@@ -3033,15 +3111,15 @@ export default function EternaEcosystemHub({
                               </span>
                             )}
                             <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#475569', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '1px 6px' }}>
-                              EN
+                              {isEs && post.titleEs ? 'ES' : 'EN'}
                             </span>
                           </div>
                           <h2 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.3 }}>
-                            {post.title}
+                            {isEs && post.titleEs ? post.titleEs : post.title}
                           </h2>
-                          {post.summary && (
+                          {(isEs && post.summaryEs ? post.summaryEs : post.summary) && (
                             <p style={{ margin: 0, fontSize: '0.76rem', color: '#475569', lineHeight: 1.45, flex: 1 }}>
-                              {post.summary}
+                              {isEs && post.summaryEs ? post.summaryEs : post.summary}
                             </p>
                           )}
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #e2e8f0' }}>
