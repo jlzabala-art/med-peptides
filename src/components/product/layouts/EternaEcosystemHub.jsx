@@ -665,9 +665,9 @@ export default function EternaEcosystemHub({
         </div>
       </div>
 
-      {/* Dedicated Standalone Pricing Section in Sidebar (B2B & B2C) */}
+      {/* Dedicated Standalone Pricing Section in Sidebar (Google Cloud UX neutral style) */}
       <div>
-        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#0f766e', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
+        <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
           {isEs ? 'Precios y Planes' : 'Pricing & Plans'}
         </div>
         <button
@@ -680,31 +680,31 @@ export default function EternaEcosystemHub({
             gap: '9px',
             padding: '9px 10px',
             borderRadius: '8px',
-            border: activeView === 'pricing' ? '1px solid #0d9488' : '1px solid #99f6e4',
-            backgroundColor: activeView === 'pricing' ? '#ccfbf1' : '#f0fdfa',
-            color: '#115e59',
+            border: activeView === 'pricing' ? '1px solid #bfdbfe' : '1px solid transparent',
+            backgroundColor: activeView === 'pricing' ? '#eff6ff' : 'transparent',
+            color: activeView === 'pricing' ? '#003666' : '#334155',
             fontSize: '0.82rem',
-            fontWeight: 800,
+            fontWeight: activeView === 'pricing' ? 800 : 600,
             cursor: 'pointer',
             textAlign: 'left',
           }}
         >
-          <Tag size={15} color="#0f766e" style={{ flexShrink: 0 }} />
+          <Tag size={15} color={activeView === 'pricing' ? '#003666' : '#64748b'} style={{ flexShrink: 0 }} />
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
             <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
               <span>{isEs ? 'Precios (EUR/USD/AED)' : 'Pricing (EUR/USD/AED)'}</span>
               {audience === 'b2b' && (
-                <span style={{ fontSize: '0.56rem', fontWeight: 800, color: '#15803d', backgroundColor: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
+                <span style={{ fontSize: '0.56rem', fontWeight: 800, color: '#15803d', backgroundColor: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '1px 6px', letterSpacing: '0.03em', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   BETA €0
                 </span>
               )}
             </span>
-            <span style={{ fontSize: '0.66rem', fontWeight: 500, color: '#0f766e', lineHeight: 1.2, marginTop: '2px' }}>
+            <span style={{ fontSize: '0.66rem', fontWeight: 500, color: activeView === 'pricing' ? '#0369a1' : '#64748b', lineHeight: 1.2, marginTop: '2px' }}>
               {audience === 'b2b'
                 ? 'Free €0 · Starter €39 · Growth €199'
                 : audience === 'b2c'
                   ? (isEs ? 'Desde €54 · GEN age €199' : 'From €54 · GEN age €199')
-                  : (isEs ? 'Planes B2B y B2C en EUR / AED' : 'B2B & B2C plans in EUR / AED')}
+                  : (isEs ? 'Planes B2B y B2C en EUR / USD / AED' : 'B2B & B2C plans in EUR / USD / AED')}
             </span>
           </span>
         </button>
