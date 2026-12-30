@@ -751,29 +751,6 @@ export default function EternaEcosystemHub({
         </div>
       </div>
 
-      {audience === 'b2c' && (
-        <button
-          type="button"
-          onClick={() => activateAudience('b2b', true)}
-          style={{
-            border: 'none',
-            background: 'transparent',
-            color: '#0284c7',
-            fontSize: '0.73rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            textAlign: 'left',
-            padding: '2px 10px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-          }}
-        >
-          <Building2 size={13} />
-          <span>{isEs ? '¿Eres una clínica? Modo B2B →' : 'Are you a clinic? Switch to B2B →'}</span>
-        </button>
-      )}
-
       <div style={{ marginTop: '4px', padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', fontSize: '0.73rem', color: '#115e59', lineHeight: 1.4 }}>
         <div style={{ fontWeight: 800, marginBottom: '2px' }}>18+ Wellness Only</div>
         <div>{isEs ? 'Datos seudonimizados bajo GDPR (UE). No diagnóstico.' : 'Pseudonymized GDPR (EU) flow. Not a medical diagnosis.'}</div>
@@ -1346,7 +1323,7 @@ export default function EternaEcosystemHub({
                     </button>
                     <button
                       type="button"
-                      onClick={() => selectModule('b2b')}
+                      onClick={() => switchView('pricing')}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1362,8 +1339,8 @@ export default function EternaEcosystemHub({
                         cursor: 'pointer',
                       }}
                     >
-                      <Building2 size={14} />
-                      <span>{isEs ? 'Para Clínicas (B2B)' : 'For Clinics (B2B)'}</span>
+                      <Tag size={14} />
+                      <span>{isEs ? 'Configurar y Precios' : 'Build & Pricing'}</span>
                     </button>
                   </div>
                 )}
@@ -1371,85 +1348,9 @@ export default function EternaEcosystemHub({
             </section>
           )}
 
-          {/* VIEW: OVERVIEW (B2B-first audience split + Simple equation + Before/After + 3 Steps + 2-click helper + Seals) */}
+          {/* VIEW: OVERVIEW (Individual B2C Start Here — zero B2B duplication) */}
           {activeView === 'overview' && (
             <>
-              {/* Dual-Audience Quick Entry: Clinics (Primary B2B) vs Individual */}
-              <section
-                aria-label={isEs ? 'Selecciona tu perfil' : 'Choose your profile'}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                  gap: '10px',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => activateAudience('b2b', true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    border: '1.5px solid #0284c7',
-                    backgroundColor: '#f0f9ff',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#003666', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Building2 size={18} />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#003666', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                        <span>{isEs ? 'Soy Clínica / Profesional (B2B)' : 'Clinics & Professionals (B2B)'}</span>
-                        <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#ffffff', border: '1px solid #7dd3fc', borderRadius: '999px', padding: '1px 5px' }}>
-                          BETA
-                        </span>
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: '#334155' }}>
-                        {isEs ? 'Ver recorrido real de 7 pasos · Gratis hasta 31 ene 2027' : 'View live 7-step workflow · Free until 31 Jan 2027'}
-                      </span>
-                    </div>
-                  </div>
-                  <ArrowRight size={16} color="#0284c7" style={{ flexShrink: 0 }} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => activateAudience('b2c', true)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    padding: '12px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid #dadce0',
-                    backgroundColor: '#ffffff',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    <div style={{ width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#f1f5f9', color: '#003666', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Smartphone size={18} />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a' }}>
-                        {isEs ? 'Bienestar Individual (18+)' : 'Individual Wellness (18+)'}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: '#475569' }}>
-                        {isEs ? 'Explora la app, wearables y kits en casa' : 'Explore the app, wearables & home kits'}
-                      </span>
-                    </div>
-                  </div>
-                  <ArrowRight size={16} color="#64748b" style={{ flexShrink: 0 }} />
-                </button>
-              </section>
-
               {/* 1-line "In 10 Seconds" Visual Equation */}
               <section
                 style={{
@@ -1618,35 +1519,6 @@ export default function EternaEcosystemHub({
                   );
                 })()}
               </section>
-
-              {/* Compact B2B / Clinics Highlight Strip */}
-              <button
-                type="button"
-                onClick={() => selectModule('b2b')}
-                style={{
-                  width: '100%',
-                  backgroundColor: '#eff6ff',
-                  border: '1px solid #bfdbfe',
-                  borderRadius: '10px',
-                  padding: '11px 15px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', fontSize: '0.82rem', color: '#003666', fontWeight: 700 }}>
-                  <Building2 size={16} color="#0284c7" style={{ flexShrink: 0 }} />
-                  <span>
-                    {isEs
-                      ? '¿Eres clínica, médico o coach? Plataforma B2B Marca Blanca · Beta gratis hasta 31 ene 2027'
-                      : 'Clinic, physician, or coach? White-label B2B Platform · Free Beta until 31 Jan 2027'}
-                  </span>
-                </span>
-                <ArrowRight size={15} color="#0284c7" style={{ flexShrink: 0 }} />
-              </button>
 
               {/* 3 Simple Starting Paths (reduce B2C choice fatigue across 6 kits) */}
               <section
