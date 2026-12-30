@@ -9,23 +9,30 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
 
 /**
  * EternaPricingSection
  * ─────────────────────────────────────────────────────────────────────────────
  * Official ETERNA® B2B pricing tiers + Apple-style interactive B2C configurator
- * (EUR & AED), grounded strictly in `Unified_Multiomic_Clinical_Pricing_Guide.pdf`
- * and Firestore `products/eternadx-bio-age-organ-pro` (`unit_price: €1,500`).
+ * (EUR, USD & AED), grounded strictly in `Unified_Multiomic_Clinical_Pricing_Guide.pdf`,
+ * Firestore `products/eternadx-bio-age-organ-pro` (`unit_price: €1,500`), and
+ * `FX_RATES_FROM_EUR.USD` (`src/constants/fxRates.js`).
  */
 export default function EternaPricingSection({
   mode = 'b2b',
   lang = 'en',
   onRequestBeta = null,
+  onInspectItem = null,
 }) {
   const isEs = lang === 'es';
   const [currency, setCurrency] = useState('EUR');
   const [billing, setBilling] = useState('annual');
-  const isEur = currency === 'EUR';
+  const usdRate = FX_RATES_FROM_EUR.USD || 1.087;
+  const toUsd = (eur, decimals = 0) => {
+    const val = eur * usdRate;
+    return decimals > 0 ? Number(val.toFixed(decimals)) : Math.round(val);
+  };
 
   // Apple-style B2C configurator state (GEN age + Annual Subscription pre-selected)
   const [includeGen, setIncludeGen] = useState(true);
@@ -35,67 +42,119 @@ export default function EternaPricingSection({
   const [includeMicrobiota, setIncludeMicrobiota] = useState(false);
   const [includeRing, setIncludeRing] = useState(false);
 
-  const fmt = (eur, aed) => (isEur ? `€${eur.toLocaleString('en-US')}` : `AED ${aed.toLocaleString('en-US')}`);
+  const fmt = (eur, aed, decimals = 0) => {
+    if (currency === 'EUR') return `€${eur.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+    if (currency === 'USD') return `$${toUsd(eur, decimals).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+    return `AED ${aed.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+  };
 
-  // B2C totals (exact verified figures only; zero invented AED conversions for ProAge)
+  const yrUnit = isEs ? '/ año' : '/ yr';
+  const moUnit = isEs ? '/ mes' : '/ mo';
+
+  const inspect = (target, varId = null) => {
+    if (typeof onInspectItem === 'function') onInspectItem(target, varId);
+  };
+
+  const renderDetailLink = (target, varId = null, label = null) => {
+    if (!onInspectItem) return null;
+    return (
+      <span
+        role="link"
+        tabIndex={0}
+        onClick={(e) => {
+          e.stopPropagation();
+          inspect(target, varId);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            inspect(target, varId);
+          }
+        }}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '3px',
+          fontSize: '0.70rem',
+          fontWeight: 700,
+          color: '#0284c7',
+          cursor: 'pointer',
+          width: 'fit-content',
+          marginTop: '2px',
+          textDecoration: 'underline',
+          textUnderlineOffset: '2px',
+        }}
+      >
+        <span>{label || (isEs ? 'Ver detalles' : 'View details')}</span>
+        <ArrowRight size={11} />
+      </span>
+    );
+  };
+
+  // B2C totals (exact verified EUR/AED figures; USD via canonical FX_RATES_FROM_EUR.USD)
   let oneTimeEur = 0;
   let oneTimeAed = 0;
-  const includedBullets = [];
+  const includedItems = [];
   const summaryLines = [];
 
   if (includeGen) {
     oneTimeEur += 199;
     oneTimeAed += 1300;
-    includedBullets.push(isEs ? 'Mapa genético fijo (~700k variantes · saliva 1 vez)' : 'Lifetime DNA baseline (~700k variants · 1 saliva kit)');
+    includedItems.push({ target: 'dna', varId: 'gen-age', text: isEs ? 'Mapa genético fijo (~700k variantes · saliva 1 vez)' : 'Lifetime DNA baseline (~700k variants · 1 saliva kit)' });
     summaryLines.push(`GEN age (DNA): ${fmt(199, 1300)}`);
   }
   if (bloodTier === 'basic') {
     oneTimeEur += 54;
     oneTimeAed += 360;
-    includedBullets.push(isEs ? 'AgeScan Basic: 35 biomarcadores en sangre' : 'AgeScan Basic: 35 core blood biomarkers');
+    includedItems.push({ target: 'agescan', varId: '35', text: isEs ? 'AgeScan Basic: 35 biomarcadores en sangre' : 'AgeScan Basic: 35 core blood biomarkers' });
     summaryLines.push(`AgeScan Basic (35): +${fmt(54, 360)}`);
   } else if (bloodTier === 'advanced') {
     oneTimeEur += 217;
     oneTimeAed += 1450;
-    includedBullets.push(isEs ? 'AgeScan Advanced: 48 marcadores (+ApoB, Lp(a), hormonas)' : 'AgeScan Advanced: 48 markers (+ApoB, Lp(a), hormones)');
+    includedItems.push({ target: 'agescan', varId: '48', text: isEs ? 'AgeScan Advanced: 48 marcadores (+ApoB, Lp(a), hormonas)' : 'AgeScan Advanced: 48 markers (+ApoB, Lp(a), hormones)' });
     summaryLines.push(`AgeScan Advanced (48): +${fmt(217, 1450)}`);
   }
   if (includeProAge) {
     oneTimeEur += 1500;
-    includedBullets.push(isEs ? 'ProAge™: edad biológica y proteómica (5 órganos)' : 'ProAge™: biological age & proteomics (5 organs)');
-    summaryLines.push(isEur ? 'ProAge™ (Bio Age): +€1,500' : `ProAge™ (Bio Age): €1,500 (${isEs ? 'tarifa EUR base' : 'EUR base rate'})`);
+    includedItems.push({ target: 'proage', varId: null, text: isEs ? 'ProAge™: edad biológica y proteómica (5 órganos)' : 'ProAge™: biological age & proteomics (5 organs)' });
+    const proLabel = currency === 'EUR' ? '€1,500' : currency === 'USD' ? `$${toUsd(1500).toLocaleString('en-US')}` : `€1,500 (${isEs ? 'tarifa EUR base' : 'EUR base rate'})`;
+    summaryLines.push(`ProAge™ (Bio Age): +${proLabel}`);
   }
   if (includeMicrobiota) {
-    includedBullets.push(isEs ? 'Microbiota intestinal (especie a especie · bajo presupuesto)' : 'Gut microbiota (species-level · quoted on request)');
+    includedItems.push({ target: 'microbiota', varId: null, text: isEs ? 'Microbiota intestinal (especie a especie · bajo presupuesto)' : 'Gut microbiota (species-level · quoted on request)' });
     summaryLines.push(isEs ? 'Microbiota Intestinal: Bajo presupuesto' : 'Gut Microbiota: Quoted on request');
   }
   if (includeRing) {
-    includedBullets.push(isEs ? 'Smart Ring ETERNAi / Health (bajo presupuesto)' : 'ETERNAi / Health Smart Ring (quoted on request)');
+    includedItems.push({ target: 'rings', varId: null, text: isEs ? 'Smart Ring ETERNAi / Health (bajo presupuesto)' : 'ETERNAi / Health Smart Ring (quoted on request)' });
     summaryLines.push(isEs ? 'Smart Ring: Bajo presupuesto' : 'Smart Ring: Quoted on request');
   }
 
   let subLabel = isEs ? 'Sin suscripción' : 'No subscription';
-  let subPriceText = isEur ? '€0' : 'AED 0';
+  let subPriceText = fmt(0, 0);
   if (subPlan === 'annual') {
     subLabel = isEs ? 'App + 8 Wearables (Anual)' : 'App + 8 Wearables (Annual)';
-    subPriceText = isEur ? '€59 / yr' : 'AED 400 / yr';
-    includedBullets.push(isEs ? 'App ETERNA® + sync 8 wearables + tendencias HRV/sueño' : 'ETERNA® App + 8 wearable sync + HRV/sleep trends');
+    subPriceText = `${fmt(59, 400)} ${yrUnit}`;
+    includedItems.push({ target: 'app', varId: null, text: isEs ? 'App ETERNA® + sync 8 wearables + tendencias HRV/sueño' : 'ETERNA® App + 8 wearable sync + HRV/sleep trends' });
     summaryLines.push(`${subLabel}: ${subPriceText}`);
   } else if (subPlan === 'monthly') {
     subLabel = isEs ? 'App + 8 Wearables (Mensual)' : 'App + 8 Wearables (Monthly)';
-    subPriceText = isEur ? '€5.90 / mo' : 'AED 40 / mo';
-    includedBullets.push(isEs ? 'App ETERNA® + sync 8 wearables (flexible mes a mes)' : 'ETERNA® App + 8 wearable sync (month-to-month)');
+    const moVal = currency === 'EUR' ? '€5.90' : currency === 'USD' ? `$${toUsd(5.9, 2).toFixed(2)}` : 'AED 40';
+    subPriceText = `${moVal} ${moUnit}`;
+    includedItems.push({ target: 'app', varId: null, text: isEs ? 'App ETERNA® + sync 8 wearables (flexible mes a mes)' : 'ETERNA® App + 8 wearable sync (month-to-month)' });
     summaryLines.push(`${subLabel}: ${subPriceText}`);
   }
 
-  const oneTimeLabel = isEur
+  const oneTimeLabel = currency === 'EUR'
     ? `€${oneTimeEur.toLocaleString('en-US')}`
-    : (includeProAge
-        ? `AED ${oneTimeAed.toLocaleString('en-US')} + €1,500`
-        : `AED ${oneTimeAed.toLocaleString('en-US')}`);
+    : currency === 'USD'
+      ? `$${toUsd(oneTimeEur).toLocaleString('en-US')}`
+      : (includeProAge
+          ? `AED ${oneTimeAed.toLocaleString('en-US')} + €1,500`
+          : `AED ${oneTimeAed.toLocaleString('en-US')}`);
 
   const buildSummaryText = () => {
-    const header = isEs ? 'Mi configuración ETERNA®:' : 'My ETERNA® configuration:';
+    const header = isEs ? `Mi configuración ETERNA® (${currency}):` : `My ETERNA® configuration (${currency}):`;
     const totalLine = isEs
       ? `Total pago único: ${oneTimeLabel} | Suscripción: ${subPriceText}`
       : `One-time total: ${oneTimeLabel} | Subscription: ${subPriceText}`;
@@ -107,8 +166,8 @@ export default function EternaPricingSection({
       id: 'free',
       name: 'Free',
       badge: isEs ? 'Individual' : 'Solo',
-      price: isEur ? '€0' : 'AED 0',
-      period: isEs ? '/ mes' : '/ mo',
+      price: fmt(0, 0),
+      period: moUnit,
       desc: isEs ? 'Para profesionales independientes que empiezan.' : 'Entry-level orchestration for solo practitioners.',
       features: isEs
         ? ['Panel multiómico y fichas individuales', 'Agenda y mensajería básica', 'Hasta 5 clientes de prueba']
@@ -119,8 +178,8 @@ export default function EternaPricingSection({
       id: 'starter',
       name: 'Starter',
       badge: isEs ? 'Más Popular' : 'Most Popular',
-      price: billing === 'annual' ? (isEur ? '€39' : 'AED 250') : (isEur ? '€49' : 'AED 320'),
-      period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : (isEs ? '/ mes' : '/ mo'),
+      price: billing === 'annual' ? fmt(39, 250) : fmt(49, 320),
+      period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : moUnit,
       desc: isEs ? 'Optimización de consulta con branding propio.' : 'Practice optimization with custom branding.',
       features: isEs
         ? ['Hasta 50 pacientes activos', 'Pre-interpretación IA (100/mes)', 'Logo y paleta de colores propios']
@@ -131,8 +190,8 @@ export default function EternaPricingSection({
       id: 'growth',
       name: 'Growth',
       badge: isEs ? 'Escala Clínica' : 'Clinic Scale',
-      price: billing === 'annual' ? (isEur ? '€199' : 'AED 1,300') : (isEur ? '€249' : 'AED 1,600'),
-      period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : (isEs ? '/ mes' : '/ mo'),
+      price: billing === 'annual' ? fmt(199, 1300) : fmt(249, 1600),
+      period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : moUnit,
       desc: isEs ? 'Marca blanca completa para clínicas con equipo.' : 'Full white-label scalability for multi-clinician teams.',
       features: isEs
         ? ['5 profesionales · 250 pacientes activos', 'Agente IA clínico ilimitado', 'Permisos por rol (Médico/Coach/Nutrición)']
@@ -142,10 +201,10 @@ export default function EternaPricingSection({
   ];
 
   const addons = [
-    { label: isEs ? '+50 pacientes activos' : '+50 active patients', price: isEur ? (isEs ? '€29 / mes' : '€29 / mo') : (isEs ? 'AED 200 / mes' : 'AED 200 / mo') },
-    { label: isEs ? '+5 pacientes / +5 GB' : '+5 patients / +5 GB pack', price: isEur ? (isEs ? '€10 / mes' : '€10 / mo') : (isEs ? 'AED 70 / mes' : 'AED 70 / mo') },
-    { label: isEs ? 'Profesional adicional' : 'Extra clinician seat', price: isEur ? (isEs ? '€38 / mes' : '€38 / mo') : (isEs ? 'AED 250 / mes' : 'AED 250 / mo') },
-    { label: isEs ? 'Sede / clínica adicional' : 'Extra clinic location', price: isEur ? (isEs ? '€99 / mes' : '€99 / mo') : (isEs ? 'AED 650 / mes' : 'AED 650 / mo') },
+    { label: isEs ? '+50 pacientes activos' : '+50 active patients', price: `${fmt(29, 200)} ${moUnit}` },
+    { label: isEs ? '+5 pacientes / +5 GB' : '+5 patients / +5 GB pack', price: `${fmt(10, 70)} ${moUnit}` },
+    { label: isEs ? 'Profesional adicional' : 'Extra clinician seat', price: `${fmt(38, 250)} ${moUnit}` },
+    { label: isEs ? 'Sede / clínica adicional' : 'Extra clinic location', price: `${fmt(99, 650)} ${moUnit}` },
   ];
 
   const optionCardStyle = (active) => ({
@@ -222,7 +281,7 @@ export default function EternaPricingSection({
             </div>
           )}
           <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '2px', border: '1px solid #e2e8f0' }}>
-            {['EUR', 'AED'].map((c) => {
+            {['EUR', 'USD', 'AED'].map((c) => {
               const act = currency === c;
               return (
                 <button
@@ -345,6 +404,7 @@ export default function EternaPricingSection({
                     ? 'Qué obtienes: kit de saliva en casa (1 vez en la vida), ~700k variantes y mapa fijo de nutrición, deporte y longevidad.'
                     : 'What you get: 1-time saliva kit at home, ~700k variants & your lifetime nutrition, fitness and longevity blueprint.'}
                 </span>
+                {renderDetailLink('dna', 'gen-age')}
               </button>
             </div>
 
@@ -355,9 +415,9 @@ export default function EternaPricingSection({
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {[
-                  { id: 'none', title: isEs ? 'Sin analítica ahora' : 'No blood panel now', price: isEur ? '+€0' : '+AED 0', desc: isEs ? 'Empieza solo con ADN y añade sangre más adelante.' : 'Start with DNA only and add bloodwork anytime.' },
-                  { id: 'basic', title: 'AgeScan Basic (35)', price: `+${fmt(54, 360)}`, desc: isEs ? 'Qué obtienes: 35 marcadores base (hematología, hígado, riñón, hierro y glucosa).' : 'What you get: 35 core markers (hematology, liver, kidney, iron & glucose).' },
-                  { id: 'advanced', title: 'AgeScan Advanced (48)', price: `+${fmt(217, 1450)}`, desc: isEs ? 'Qué obtienes: los 48 marcadores completos (+ApoB, Lp(a), hormonas y HbA1c).' : 'What you get: all 48 complete markers (+ApoB, Lp(a), hormones & HbA1c).' },
+                  { id: 'none', target: null, varId: null, title: isEs ? 'Sin analítica ahora' : 'No blood panel now', price: `+${fmt(0, 0)}`, desc: isEs ? 'Empieza solo con ADN y añade sangre más adelante.' : 'Start with DNA only and add bloodwork anytime.' },
+                  { id: 'basic', target: 'agescan', varId: '35', title: 'AgeScan Basic (35)', price: `+${fmt(54, 360)}`, desc: isEs ? 'Qué obtienes: 35 marcadores base (hematología, hígado, riñón, hierro y glucosa).' : 'What you get: 35 core markers (hematology, liver, kidney, iron & glucose).' },
+                  { id: 'advanced', target: 'agescan', varId: '48', title: 'AgeScan Advanced (48)', price: `+${fmt(217, 1450)}`, desc: isEs ? 'Qué obtienes: los 48 marcadores completos (+ApoB, Lp(a), hormonas y HbA1c).' : 'What you get: all 48 complete markers (+ApoB, Lp(a), hormones & HbA1c).' },
                 ].map((opt) => (
                   <button key={opt.id} type="button" onClick={() => setBloodTier(opt.id)} style={optionCardStyle(bloodTier === opt.id)}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
@@ -365,6 +425,7 @@ export default function EternaPricingSection({
                       <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003666' }}>{opt.price}</span>
                     </div>
                     <span style={{ fontSize: '0.72rem', color: '#475569' }}>{opt.desc}</span>
+                    {opt.target && renderDetailLink(opt.target, opt.varId)}
                   </button>
                 ))}
               </div>
@@ -379,23 +440,29 @@ export default function EternaPricingSection({
                 {[
                   {
                     id: 'annual',
+                    target: 'app',
+                    linkLabel: isEs ? 'Ver App y Wearables' : 'View App & Wearables',
                     title: isEs ? 'App + 8 Wearables — Anual' : 'App + 8 Wearables — Annual',
                     badge: isEs ? 'RECOMENDADO' : 'RECOMMENDED',
-                    price: isEur ? '€59 / yr' : 'AED 400 / yr',
+                    price: `${fmt(59, 400)} ${yrUnit}`,
                     desc: isEs ? 'Qué obtienes: tendencias HRV/sueño 24/7, alertas y pautas actualizadas (ahorras 2 meses).' : 'What you get: 24/7 HRV/sleep trends, alerts & updated plans (save 2 months).',
                   },
                   {
                     id: 'monthly',
+                    target: 'app',
+                    linkLabel: isEs ? 'Ver App y Wearables' : 'View App & Wearables',
                     title: isEs ? 'App + 8 Wearables — Mensual' : 'App + 8 Wearables — Monthly',
                     badge: null,
-                    price: isEur ? '€5.90 / mo' : 'AED 40 / mo',
+                    price: `${currency === 'EUR' ? '€5.90' : currency === 'USD' ? `$${toUsd(5.9, 2).toFixed(2)}` : 'AED 40'} ${moUnit}`,
                     desc: isEs ? 'Qué obtienes: exactamente lo mismo con pago flexible mes a mes.' : 'What you get: exact same app & sync with flexible month-to-month billing.',
                   },
                   {
                     id: 'none',
+                    target: null,
+                    linkLabel: null,
                     title: isEs ? 'Sin suscripción' : 'No subscription',
                     badge: null,
-                    price: isEur ? '€0' : 'AED 0',
+                    price: fmt(0, 0),
                     desc: isEs ? 'Solo recibirás los resultados estáticos de tus pruebas.' : 'You receive static test results without continuous wearable tracking.',
                   },
                 ].map((opt) => (
@@ -412,6 +479,7 @@ export default function EternaPricingSection({
                       <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003666' }}>{opt.price}</span>
                     </div>
                     <span style={{ fontSize: '0.72rem', color: '#475569' }}>{opt.desc}</span>
+                    {opt.target && renderDetailLink(opt.target, null, opt.linkLabel)}
                   </button>
                 ))}
               </div>
@@ -427,13 +495,15 @@ export default function EternaPricingSection({
                   {
                     active: includeProAge,
                     toggle: () => setIncludeProAge((v) => !v),
+                    target: 'proage',
                     title: isEs ? 'ProAge™ (Edad Biológica por Órgano)' : 'ProAge™ (Organ Biological Age)',
-                    price: '+€1,500',
+                    price: currency === 'EUR' ? '+€1,500' : currency === 'USD' ? `+$${toUsd(1500).toLocaleString('en-US')}` : '+€1,500',
                     desc: isEs ? 'Qué obtienes: 5 relojes proteómicos en sangre (precio base EUR).' : 'What you get: 5 serum proteomic organ clocks (EUR base price).',
                   },
                   {
                     active: includeMicrobiota,
                     toggle: () => setIncludeMicrobiota((v) => !v),
+                    target: 'microbiota',
                     title: isEs ? 'Microbiota Intestinal' : 'Gut Microbiota Test',
                     price: isEs ? 'Bajo presupuesto' : 'Quoted',
                     desc: isEs ? 'Qué obtienes: perfil de especies intestinales desde casa.' : 'What you get: species-level gut profile from home.',
@@ -441,6 +511,7 @@ export default function EternaPricingSection({
                   {
                     active: includeRing,
                     toggle: () => setIncludeRing((v) => !v),
+                    target: 'rings',
                     title: isEs ? 'Smart Ring (ETERNAi / Health)' : 'Smart Ring (ETERNAi / Health)',
                     price: isEs ? 'Bajo presupuesto' : 'Quoted',
                     desc: isEs ? 'Qué obtienes: anillo ligero 24/7 para sueño, HRV y SpO2.' : 'What you get: slim 24/7 ring for sleep, HRV & SpO2.',
@@ -455,6 +526,7 @@ export default function EternaPricingSection({
                       <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#003666' }}>{opt.price}</span>
                     </div>
                     <span style={{ fontSize: '0.72rem', color: '#475569' }}>{opt.desc}</span>
+                    {renderDetailLink(opt.target, null)}
                   </button>
                 ))}
               </div>
@@ -494,10 +566,21 @@ export default function EternaPricingSection({
               <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 {isEs ? 'Lo que obtienes con tu plan' : 'What you get with this plan'}
               </span>
-              {includedBullets.length > 0 ? includedBullets.map((b) => (
-                <div key={b} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.75rem', color: '#1e293b', lineHeight: 1.4 }}>
-                  <CheckCircle2 size={13} color="#15803d" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <span>{b}</span>
+              {includedItems.length > 0 ? includedItems.map((item) => (
+                <div key={item.text} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '6px', fontSize: '0.75rem', color: '#1e293b', lineHeight: 1.4 }}>
+                  <span style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
+                    <CheckCircle2 size={13} color="#15803d" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <span>{item.text}</span>
+                  </span>
+                  {onInspectItem && (
+                    <button
+                      type="button"
+                      onClick={() => inspect(item.target, item.varId)}
+                      style={{ border: 'none', background: 'transparent', color: '#0284c7', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer', flexShrink: 0, padding: 0, textDecoration: 'underline' }}
+                    >
+                      {isEs ? 'Detalles' : 'Details'}
+                    </button>
+                  )}
                 </div>
               )) : (
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
@@ -566,9 +649,13 @@ export default function EternaPricingSection({
       )}
 
       <div style={{ fontSize: '0.68rem', color: '#64748b' }}>
-        {isEs
-          ? 'Precios orientativos (sin IVA / sujetos a tasas de laboratorio regional). ProAge™ usa precio base EUR (€1,500).'
-          : 'Indicative pricing (excl. VAT / regional lab rates). ProAge™ reflects base EUR rate (€1,500).'}
+        {currency === 'USD'
+          ? (isEs
+              ? `Precios orientativos en USD (ref. 1 EUR = ${usdRate} USD · sin IVA / sujeto a tasas regionales). ProAge™ usa base €1,500.`
+              : `Indicative USD pricing (ref. 1 EUR = ${usdRate} USD · excl. VAT / regional lab rates). ProAge™ reflects base €1,500 rate.`)
+          : (isEs
+              ? 'Precios orientativos (sin IVA / sujetos a tasas de laboratorio regional). ProAge™ usa precio base EUR (€1,500).'
+              : 'Indicative pricing (excl. VAT / regional lab rates). ProAge™ reflects base EUR rate (€1,500).')}
       </div>
     </section>
   );

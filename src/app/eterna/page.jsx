@@ -57,14 +57,31 @@ export async function generateMetadata({ searchParams }) {
       'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
     imageAlt = 'ETERNA® B2B Clinic Insights';
     canonicalPath = '/eterna?view=insights';
-  } else if (view === 'pricing') {
-    title = 'ETERNA® Pricing — B2B Clinics & Individual Plans (EUR / AED)';
+  } else if (view === 'app') {
+    title = 'ETERNA® App & Web Dashboard — Mobile (iOS/Android) & Laptop';
     description =
-      'Official indicative pricing for ETERNA® B2B clinic tiers (Free Beta until 31 Jan 2027) and individual wellness tests (GEN age, AgeScan 35/48, App sync).';
-    imageUrl =
-      'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
-    imageAlt = 'ETERNA® B2B & B2C Pricing';
-    canonicalPath = '/eterna?view=pricing';
+      'One synced wellness account on both laptop web browser and mobile app (iOS Apple Health & Android Health Connect). Morning Briefing, habit log, lab vault & Eternity AI.';
+    imageUrl = 'https://www.atlashealth-services.com/images/products/eterna/eterna-day-rhythm_en.jpg';
+    imageAlt = 'ETERNA® Mobile App and Web Dashboard Overview';
+    canonicalPath = '/eterna?audience=b2c&view=app';
+  } else if (view === 'pricing') {
+    if (audience === 'b2c') {
+      title = 'ETERNA® Plan Configurator — Build Your Kit (EUR / USD / AED)';
+      description =
+        'Start with GEN age DNA and customize your ETERNA® wellness plan with AgeScan 35/48, ProAge™ biological age & App + 8 Wearables sync. Live breakdown in EUR, USD & AED.';
+      imageUrl =
+        'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg';
+      imageAlt = 'ETERNA® Personal Plan Configurator (EUR / USD / AED)';
+      canonicalPath = '/eterna?audience=b2c&view=pricing';
+    } else {
+      title = 'ETERNA® Pricing — B2B Clinics & Individual Plans (EUR / USD / AED)';
+      description =
+        'Official indicative pricing for ETERNA® B2B clinic tiers (Free Beta until 31 Jan 2027) and individual wellness tests (GEN age, AgeScan 35/48, App sync) in EUR, USD & AED.';
+      imageUrl =
+        'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
+      imageAlt = 'ETERNA® B2B & B2C Pricing (EUR / USD / AED)';
+      canonicalPath = '/eterna?view=pricing';
+    }
   }
 
   return {

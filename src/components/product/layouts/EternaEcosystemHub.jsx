@@ -679,7 +679,7 @@ export default function EternaEcosystemHub({
           <Tag size={15} color="#0f766e" style={{ flexShrink: 0 }} />
           <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
             <span style={{ lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-              <span>{isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)'}</span>
+              <span>{isEs ? 'Precios (EUR/USD/AED)' : 'Pricing (EUR/USD/AED)'}</span>
               {audience === 'b2b' && (
                 <span style={{ fontSize: '0.56rem', fontWeight: 800, color: '#15803d', backgroundColor: '#dcfce7', border: '1px solid #bbf7d0', borderRadius: '999px', padding: '1px 5px', letterSpacing: '0.03em' }}>
                   BETA €0
@@ -1079,7 +1079,7 @@ export default function EternaEcosystemHub({
                 : activeView === 'compare'
                   ? (isEs ? 'Comparar y Mapa' : 'Compare & Map')
                   : activeView === 'pricing'
-                    ? (isEs ? 'Precios (EUR/AED)' : 'Pricing (EUR/AED)')
+                    ? (isEs ? 'Precios (EUR/USD/AED)' : 'Pricing (EUR/USD/AED)')
                     : activeView === 'insights'
                     ? (isEs ? 'Artículos y Posts' : 'Insights & Posts')
                     : activeView === 'faq'
@@ -2893,6 +2893,7 @@ export default function EternaEcosystemHub({
                 <EternaPricingSection
                   mode="b2b"
                   lang={lang}
+                  onInspectItem={(target, varId = null) => (target === 'app' ? switchView('app') : selectModule(target, varId))}
                   onRequestBeta={() => {
                     trackEvent('eterna_demo_request', { source: 'pricing_view_b2b', lang });
                     setIsInquiryOpen(true);
@@ -2903,6 +2904,7 @@ export default function EternaEcosystemHub({
                 <EternaPricingSection
                   mode="b2c"
                   lang={lang}
+                  onInspectItem={(target, varId = null) => (target === 'app' ? switchView('app') : selectModule(target, varId))}
                   onRequestBeta={() => {
                     trackEvent('eterna_demo_request', { source: 'pricing_configurator_b2c', lang });
                     setIsInquiryOpen(true);
