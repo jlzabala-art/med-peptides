@@ -54,6 +54,7 @@ import EternaB2bMockup from './EternaB2bMockup';
 import EternaPricingSection from './EternaPricingSection';
 import EternaProGenShowcase from './EternaProGenShowcase';
 import EternaProAgeShowcase from './EternaProAgeShowcase';
+import EternaComparisonCards from './EternaComparisonCards';
 
 const HERO_IMAGES = {
   ecosystem: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
@@ -269,6 +270,7 @@ export default function EternaEcosystemHub({
   initialVariant = null,
   initialAudience = null,
   initialB2bStep = null,
+  initialCurrency = 'EUR',
   liveProducts = [],
   relatedPosts = [],
 }) {
@@ -884,6 +886,12 @@ export default function EternaEcosystemHub({
           }
           .eterna-show-xs {
             display: inline;
+          }
+          .eterna-mobile-bottom-bar {
+            display: grid !important;
+          }
+          .eterna-main {
+            padding-bottom: 74px !important;
           }
         }
       `}</style>
@@ -1943,6 +1951,8 @@ export default function EternaEcosystemHub({
                   <EternaProAgeShowcase lang={lang} />
                 )}
 
+                <EternaComparisonCards moduleId={activeModule.id} lang={lang} />
+
                 {activeModule.id !== 'b2b' && activeModule.id !== 'proage' && !(activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom')) && (
                   <div>
                     <h2 style={{ margin: '4px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
@@ -2903,6 +2913,7 @@ export default function EternaEcosystemHub({
                 <EternaPricingSection
                   mode="b2b"
                   lang={lang}
+                  initialCurrency={initialCurrency}
                   onInspectItem={(target, varId = null) => (target === 'app' ? switchView('app') : selectModule(target, varId))}
                   onRequestBeta={() => {
                     trackEvent('eterna_demo_request', { source: 'pricing_view_b2b', lang });
@@ -2914,6 +2925,7 @@ export default function EternaEcosystemHub({
                 <EternaPricingSection
                   mode="b2c"
                   lang={lang}
+                  initialCurrency={initialCurrency}
                   onInspectItem={(target, varId = null) => (target === 'app' ? switchView('app') : selectModule(target, varId))}
                   onRequestBeta={() => {
                     trackEvent('eterna_demo_request', { source: 'pricing_configurator_b2c', lang });
@@ -3127,6 +3139,49 @@ export default function EternaEcosystemHub({
           <span>{isEs ? 'GDPR / LOPDGDD · Solo bienestar informativo (18+)' : 'GDPR / LOPDGDD · Informational Wellness Only (18+)'}</span>
         </div>
       </footer>
+
+      {/* Sticky Mobile Bottom Action Bar (< 640px) — 44px touch targets */}
+      <div
+        className="eterna-mobile-bottom-bar"
+        role="region"
+        aria-label={isEs ? 'Acciones rápidas móvil' : 'Mobile quick actions'}
+        style={{
+          display: 'none',
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 45,
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: '6px',
+          padding: '8px 10px calc(8px + env(safe-area-inset-bottom, 0px))',
+          backgroundColor: '#ffffff',
+          borderTop: '1px solid #cbd5e1',
+          boxShadow: '0 -4px 16px rgba(15, 23, 42, 0.08)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setIsMobileMenuOpen(true)}
+          style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', color: '#003666', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+        >
+          {isEs ? 'Menú' : 'Menu'}
+        </button>
+        <button
+          type="button"
+          onClick={() => switchView('pricing')}
+          style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #0d9488', backgroundColor: '#f0fdfa', color: '#0f766e', fontSize: '0.76rem', fontWeight: 750, cursor: 'pointer' }}
+        >
+          {isEs ? 'Precios' : 'Pricing'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsInquiryOpen(true)}
+          style={{ minHeight: '44px', borderRadius: '8px', border: 'none', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.76rem', fontWeight: 750, cursor: 'pointer' }}
+        >
+          {isEs ? 'Solicitar' : 'Request'}
+        </button>
+      </div>
 
       <PublicInstitutionalInquiryDrawer
         isOpen={isInquiryOpen}

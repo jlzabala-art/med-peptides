@@ -88,4 +88,16 @@ test('/eterna uses dynamic 16:9 OG metadata (never square og-eterna.jpg or dead 
   assert.ok(!pageSrc.includes('/images/og-'), '/eterna must not use blocked /images/og-* prefix');
   assert.ok(pageSrc.includes('initialB2bStep'), '/eterna must support ?b2bStep= deep-linking');
   assert.ok(!hubSrc.includes('/images/products/eterna/b2b/'), 'EternaEcosystemHub must not keep dead dark bitmap refs');
+  const progenCount = (hubSrc.match(/<EternaProGenShowcase/g) || []).length;
+  const proageCount = (hubSrc.match(/<EternaProAgeShowcase/g) || []).length;
+  assert.equal(progenCount, 1, 'EternaProGenShowcase must mount exactly once in EternaEcosystemHub');
+  assert.equal(proageCount, 1, 'EternaProAgeShowcase must mount exactly once in EternaEcosystemHub');
+  const progenSrc = fs.readFileSync('src/components/product/layouts/EternaProGenShowcase.jsx', 'utf8');
+  const proageSrc = fs.readFileSync('src/components/product/layouts/EternaProAgeShowcase.jsx', 'utf8');
+  assert.ok(progenSrc.includes('eterna-progen-sample-report.pdf'), 'ProGen showcase must link sample PDF');
+  assert.ok(progenSrc.includes('raw data'), 'ProGen showcase must advertise raw DNA data import');
+  assert.ok(proageSrc.includes('eterna-proage-sample-report.pdf'), 'ProAge showcase must link sample PDF');
+  const pricingSrc = fs.readFileSync('src/components/product/layouts/EternaPricingSection.jsx', 'utf8');
+  assert.ok(pricingSrc.includes('FX_RATES_FROM_EUR'), 'Pricing must use canonical FX_RATES_FROM_EUR SSOT');
+  assert.ok(pricingSrc.includes('ETERNAi 360'), 'Pricing must include ETERNAi 360 mode');
 });

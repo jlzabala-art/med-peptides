@@ -166,6 +166,8 @@ const ETERNA_JSON_LD = {
 
 export default async function EternaOverviewPage({ searchParams }) {
   const sp = (await searchParams) || {};
+  const rawCurrency = typeof sp.currency === 'string' ? sp.currency.toUpperCase() : 'EUR';
+  const initialCurrency = ['EUR', 'USD', 'AED'].includes(rawCurrency) ? rawCurrency : 'EUR';
   const initialModule = typeof sp.module === 'string' ? sp.module.toLowerCase() : 'dna';
   const initialVariant = typeof sp.variant === 'string' ? sp.variant.toLowerCase() : null;
   const rawAudience = typeof sp.audience === 'string' ? sp.audience.toLowerCase() : '';
@@ -244,6 +246,7 @@ export default async function EternaOverviewPage({ searchParams }) {
           initialVariant={initialVariant}
           initialAudience={initialAudience}
           initialB2bStep={initialB2bStep}
+          initialCurrency={initialCurrency}
           liveProducts={liveProducts}
           relatedPosts={relatedPosts}
         />

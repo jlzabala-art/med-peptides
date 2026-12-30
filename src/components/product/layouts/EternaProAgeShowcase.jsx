@@ -284,7 +284,7 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div role="tablist" aria-label={isEs ? 'Sistemas ProAge' : 'ProAge systems'} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          <div role="tablist" aria-label={isEs ? 'Sistemas ProAge' : 'ProAge systems'} style={{ display: 'flex', flexWrap: 'nowrap', overflowX: 'auto', WebkitOverflowScrolling: 'touch', gap: '6px', paddingBottom: '2px' }}>
             {PROAGE_SYSTEMS.map((s) => {
               const Icon = s.icon;
               const isSelected = s.id === active.id;
@@ -307,6 +307,8 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
                     fontSize: '0.73rem',
                     fontWeight: isSelected ? 800 : 600,
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                   }}
                 >
                   <Icon size={13} color={s.color} />

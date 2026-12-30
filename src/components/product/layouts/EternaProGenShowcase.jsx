@@ -356,7 +356,7 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
 
         {/* Right: Clickable 5 Domains + Risk-to-Protection Bars */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div role="tablist" aria-label={isEs ? 'Dominios del informe ProGen' : 'ProGen report domains'} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+          <div role="tablist" aria-label={isEs ? 'Dominios del informe ProGen' : 'ProGen report domains'} style={{ display: 'flex', flexWrap: 'nowrap', overflowX: 'auto', WebkitOverflowScrolling: 'touch', gap: '6px', paddingBottom: '2px' }}>
             {DOMAINS.map((d) => {
               const Icon = d.icon;
               const isSelected = d.id === active.id;
@@ -379,6 +379,8 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
                     fontSize: '0.74rem',
                     fontWeight: isSelected ? 800 : 600,
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                   }}
                 >
                   <Icon size={13} color={d.color} />
@@ -422,6 +424,19 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Raw Data Import Callout */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '10px 12px', borderRadius: '9px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', fontSize: '0.74rem', color: '#115e59', lineHeight: 1.4 }}>
+        <Sparkles size={15} color="#0d9488" style={{ flexShrink: 0, marginTop: '2px' }} />
+        <div>
+          <strong style={{ color: '#003666' }}>
+            {isEs ? '¿Ya te hiciste un test de ADN antes? Importa tu raw data (.TXT / .CSV)' : 'Already took a DNA test? Import your raw data (.TXT / .CSV)'}
+          </strong>{' '}
+          {isEs
+            ? 'Si conservas el archivo crudo de un informe genético anterior (23andMe, AncestryDNA, MyHeritage, TellmeGen u otros compatibles), podemos importarlo para generar tu análisis ProGen sin repetir el kit de saliva.'
+            : 'If you have the raw file from a previous genetic test (23andMe, AncestryDNA, MyHeritage, TellmeGen or compatible arrays), we can import it directly to generate your ProGen report — no new saliva kit required.'}
         </div>
       </div>
 

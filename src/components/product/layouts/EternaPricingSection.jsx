@@ -22,11 +22,15 @@ import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
 export default function EternaPricingSection({
   mode = 'b2b',
   lang = 'en',
+  initialCurrency = 'EUR',
   onRequestBeta = null,
   onInspectItem = null,
 }) {
   const isEs = lang === 'es';
-  const [currency, setCurrency] = useState('EUR');
+  const normalizedInitCurrency = ['EUR', 'USD', 'AED'].includes(String(initialCurrency || '').toUpperCase())
+    ? String(initialCurrency).toUpperCase()
+    : 'EUR';
+  const [currency, setCurrency] = useState(normalizedInitCurrency);
   const [billing, setBilling] = useState('annual');
   const usdRate = FX_RATES_FROM_EUR.USD || 1.087;
   const toUsd = (eur, decimals = 0) => {
