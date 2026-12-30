@@ -23,6 +23,22 @@ const SCORE_BANDS = [
   { key: 'priority', range: '< 40', en: 'Priority', es: 'Prioritario', color: '#c2410c', bg: '#fff7ed', border: '#fed7aa' },
 ];
 
+const KEY_GENES = [
+  { gene: 'ACE', en: 'Blood pressure & endurance', es: 'Presión y resistencia' },
+  { gene: 'ACTN3', en: 'Power vs. endurance fibers', es: 'Fuerza vs. resistencia' },
+  { gene: 'AMY1C', en: 'Carb / starch digestion', es: 'Digestión de carbohidratos' },
+  { gene: 'APOE', en: 'Lipids & brain aging', es: 'Lípidos y cerebro' },
+  { gene: 'BCO1', en: 'Beta-carotene → Vit A', es: 'Conversión Vitamina A' },
+  { gene: 'BRCA1/2', en: 'DNA repair pathways', es: 'Reparación del ADN' },
+  { gene: 'CETP', en: 'HDL / LDL balance', es: 'Equilibrio HDL / LDL' },
+  { gene: 'COL1A1/5A1', en: 'Tendon & joint elasticity', es: 'Elasticidad tendinosa' },
+  { gene: 'CYP1A2', en: 'Caffeine metabolism', es: 'Metabolismo cafeína' },
+  { gene: 'FADS2', en: 'Omega-3 conversion', es: 'Conversión Omega-3' },
+  { gene: 'MTHFR', en: 'Folate & methylation', es: 'Folato y metilación' },
+  { gene: 'FOXO3', en: 'Cellular longevity', es: 'Longevidad celular' },
+  { gene: 'FTO', en: 'Appetite & weight regulation', es: 'Apetito y peso' },
+];
+
 const DOMAINS = [
   {
     id: 'prevention',
@@ -31,6 +47,8 @@ const DOMAINS = [
     score: 55,
     statusEn: 'Adequate',
     statusEs: 'Adecuado',
+    shortEn: 'Prevention',
+    shortEs: 'Prevención',
     en: 'Prevention',
     es: 'Prevención',
     countEn: '11 body systems + 8 drug classes',
@@ -58,6 +76,8 @@ const DOMAINS = [
     score: 47,
     statusEn: 'Under review',
     statusEs: 'En revisión',
+    shortEn: 'Nutrition',
+    shortEs: 'Nutrición',
     en: 'Nutrition',
     es: 'Nutrición',
     countEn: 'Intolerances, vitamins & weight',
@@ -87,6 +107,8 @@ const DOMAINS = [
     score: 54,
     statusEn: 'Under review',
     statusEs: 'En revisión',
+    shortEn: 'Sports',
+    shortEs: 'Deporte',
     en: 'Sports',
     es: 'Deporte',
     countEn: 'Cardio, force, injuries & recovery',
@@ -114,6 +136,8 @@ const DOMAINS = [
     score: 46,
     statusEn: 'Under review',
     statusEs: 'En revisión',
+    shortEn: 'Longevity',
+    shortEs: 'Longevidad',
     en: 'Longevity',
     es: 'Longevidad',
     countEn: 'Aesthetics + 13 key genes',
@@ -141,6 +165,8 @@ const DOMAINS = [
     score: 45,
     statusEn: 'Under review',
     statusEs: 'En revisión',
+    shortEn: 'Social',
+    shortEs: 'Social',
     en: 'Social',
     es: 'Social',
     countEn: 'Behavior, stress & habits',
@@ -163,28 +189,28 @@ const DOMAINS = [
   },
 ];
 
-function SampleRadarSvg({ isEs }) {
-  // 5 vertices clockwise starting at top: Sports, Longevity, Nutrition, Prevention, Social
-  const cx = 130;
-  const cy = 112;
-  const maxR = 72;
-  const scores = [
-    { label: isEs ? 'Deporte' : 'Sports', val: 54 },
-    { label: isEs ? 'Longevidad' : 'Longevity', val: 46 },
-    { label: isEs ? 'Nutrición' : 'Nutrition', val: 47 },
-    { label: isEs ? 'Prevención' : 'Prevention', val: 55 },
-    { label: isEs ? 'Social' : 'Social', val: 45 },
-  ];
+function SampleRadarSvg({ isEs, activeId, onSelect }) {
+  const cx = 140;
+  const cy = 114;
+  const maxR = 70;
+  const order = ['sports', 'longevity', 'nutrition', 'prevention', 'social'];
+  const scores = order.map((id) => DOMAINS.find((d) => d.id === id)).filter(Boolean);
+
   const point = (idx, pct) => {
     const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / 5;
     const r = (pct / 100) * maxR;
     return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
   };
   const poly = (pct) => scores.map((_, i) => point(i, pct).join(',')).join(' ');
-  const dataPoly = scores.map((s, i) => point(i, s.val).join(',')).join(' ');
+  const dataPoly = scores.map((s, i) => point(i, s.score).join(',')).join(' ');
 
   return (
-    <svg viewBox="0 0 260 226" style={{ width: '100%', maxWidth: '250px', height: 'auto', display: 'block', margin: '0 auto' }} role="img" aria-label={isEs ? 'Gráfico radar de ejemplo ProGen' : 'ProGen sample 5-domain radar chart'}>
+    <svg
+      viewBox="0 0 280 228"
+      style={{ width: '100%', maxWidth: '270px', height: 'auto', display: 'block', margin: '0 auto' }}
+      role="img"
+      aria-label={isEs ? 'Gráfico radar interactivo ProGen' : 'ProGen interactive 5-domain radar chart'}
+    >
       {[20, 40, 60, 80, 100].map((ring) => (
         <polygon key={ring} points={poly(ring)} fill="none" stroke="#e2e8f0" strokeWidth="1" />
       ))}
@@ -194,16 +220,21 @@ function SampleRadarSvg({ isEs }) {
       })}
       <polygon points={dataPoly} fill="rgba(14, 165, 233, 0.20)" stroke="#0284c7" strokeWidth="2" />
       {scores.map((s, i) => {
-        const [dx, dy] = point(i, s.val);
-        const [lx, ly] = point(i, 126);
+        const [dx, dy] = point(i, s.score);
+        const [lx, ly] = point(i, 128);
+        const isActive = s.id === activeId;
         return (
-          <g key={s.label}>
-            <circle cx={dx} cy={dy} r="3.5" fill="#003666" />
-            <text x={lx} y={ly - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a">
-              {s.label}
+          <g
+            key={s.id}
+            style={{ cursor: 'pointer' }}
+            onClick={() => onSelect(s.id)}
+          >
+            <circle cx={dx} cy={dy} r={isActive ? '5.5' : '3.8'} fill={isActive ? s.color : '#003666'} stroke="#ffffff" strokeWidth="1.5" />
+            <text x={lx} y={ly - 4} textAnchor="middle" fontSize="10" fontWeight={isActive ? '800' : '700'} fill={isActive ? s.color : '#0f172a'}>
+              {isEs ? s.shortEs : s.shortEn}
             </text>
-            <text x={lx} y={ly + 8} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0284c7">
-              {s.val}/100
+            <text x={lx} y={ly + 8} textAnchor="middle" fontSize="9.5" fontWeight="800" fill={isActive ? s.color : '#0284c7'}>
+              {s.score}/100
             </text>
           </g>
         );
@@ -213,7 +244,6 @@ function SampleRadarSvg({ isEs }) {
 }
 
 function RiskProtectionBar({ label, pct, isEs }) {
-  // pdf scale: left = +100% (higher risk/predisposition), center = 0%, right = -100% (protection)
   const clamped = Math.max(-100, Math.min(100, pct));
   const leftPercent = ((100 - clamped) / 200) * 100;
   return (
@@ -224,8 +254,8 @@ function RiskProtectionBar({ label, pct, isEs }) {
           {pct > 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
         </span>
       </div>
-      <div style={{ position: 'relative', height: '12px', borderRadius: '999px', background: 'linear-gradient(90deg, #ea580c 0%, #f59e0b 32%, #cbd5e1 50%, #34d399 72%, #0d9488 100%)' }}>
-        <span aria-hidden="true" style={{ position: 'absolute', top: '-2px', bottom: '-2px', left: '50%', width: '1.5px', backgroundColor: '#334155', opacity: 0.6 }} />
+      <div style={{ position: 'relative', height: '11px', borderRadius: '999px', background: 'linear-gradient(90deg, #ea580c 0%, #f59e0b 32%, #cbd5e1 50%, #34d399 72%, #0d9488 100%)' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', top: '-2px', bottom: '-2px', left: '50%', width: '1.5px', backgroundColor: '#334155', opacity: 0.55 }} />
         <span
           title={`${label}: ${pct}%`}
           style={{
@@ -233,7 +263,7 @@ function RiskProtectionBar({ label, pct, isEs }) {
             top: '-3px',
             left: `calc(${leftPercent}% - 2px)`,
             width: '4px',
-            height: '18px',
+            height: '17px',
             borderRadius: '2px',
             backgroundColor: '#0f172a',
             boxShadow: '0 0 0 1.5px #ffffff',
@@ -241,7 +271,7 @@ function RiskProtectionBar({ label, pct, isEs }) {
         />
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.62rem', color: '#64748b' }}>
-        <span>{isEs ? '+100% Mayor predisposición' : '+100% Higher predisposition'}</span>
+        <span>{isEs ? '+100% Predisposición' : '+100% Predisposition'}</span>
         <span>0%</span>
         <span>{isEs ? '-100% Protección' : '-100% Protection'}</span>
       </div>
@@ -274,14 +304,58 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
         gap: '14px',
       }}
     >
+      <style>{`
+        .progen-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .progen-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .progen-pdf-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          min-height: 38px;
+          padding: 0 14px;
+          border-radius: 8px;
+          background-color: #003666;
+          color: #ffffff;
+          font-size: 0.78rem;
+          font-weight: 700;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+        @media (max-width: 768px) {
+          .progen-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 4px;
+          }
+          .progen-pdf-btn {
+            width: 100%;
+          }
+        }
+        @media (max-width: 640px) {
+          .progen-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+      `}</style>
+
       {/* Header + direct 34-page PDF CTA */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '560px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '580px' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: 800, color: '#0369a1', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
             <Dna size={13} />
             {isEs ? 'QUÉ INCLUYE TU INFORME REAL · PROGEN / GEN AGE' : 'INSIDE YOUR REAL REPORT · PROGEN / GEN AGE'}
           </span>
-          <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#003666' }}>
+          <h2 style={{ margin: 0, fontSize: '1.06rem', fontWeight: 800, color: '#003666' }}>
             {isEs ? 'Más de 200 rasgos biológicos explicados con gráficos claros' : '200+ biological traits translated into clear visual scores'}
           </h2>
           <p style={{ margin: 0, fontSize: '0.78rem', color: '#5f6368', lineHeight: 1.45 }}>
@@ -291,60 +365,79 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
           </p>
         </div>
 
-        <a
-          href={PROGEN_SAMPLE_PDF_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            minHeight: '38px',
-            padding: '0 14px',
-            borderRadius: '8px',
-            backgroundColor: '#003666',
-            color: '#ffffff',
-            fontSize: '0.78rem',
-            fontWeight: 700,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
+        <a href={PROGEN_SAMPLE_PDF_URL} target="_blank" rel="noopener noreferrer" className="progen-pdf-btn">
           <FileText size={14} />
           <span>{isEs ? 'Ver informe real (PDF · 34 págs)' : 'View Sample Report (PDF · 34p)'}</span>
           <ExternalLink size={12} />
         </a>
       </div>
 
-      {/* 4 Buyer-Friendly KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+      {/* 4 Buyer-Friendly KPIs (2x2 on mobile) */}
+      <div className="progen-kpi-grid">
         {[
-          { val: '~700,000', label: isEs ? 'Variantes ADN (SNPs)' : 'DNA variants (SNPs)', sub: isEs ? '1 sola vez en la vida' : 'Once in a lifetime' },
+          { val: '~700,000', label: isEs ? 'Variantes ADN' : 'DNA variants (SNPs)', sub: isEs ? '1 sola vez en la vida' : 'Once in a lifetime' },
           { val: '200+', label: isEs ? 'Rasgos biológicos' : 'Biological traits', sub: isEs ? 'En 5 grandes áreas' : 'Across 5 core domains' },
           { val: '11 + 8', label: isEs ? 'Sistemas y fármacos' : 'Systems & drug classes', sub: isEs ? 'Incluye farmacogenética' : 'Includes pharmacogenetics' },
-          { val: '.TXT + PDF', label: isEs ? 'Tus datos son tuyos' : 'Full raw data ownership', sub: isEs ? 'Informe 34 págs + crudo' : '34p report + raw file' },
+          { val: '.TXT + PDF', label: isEs ? 'Tus datos son tuyos' : 'Full data ownership', sub: isEs ? 'Informe 34 págs + crudo' : '34p report + raw file' },
         ].map((k) => (
           <div key={k.val} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '9px', padding: '10px 12px' }}>
-            <strong style={{ display: 'block', fontSize: '1.08rem', fontWeight: 850, color: '#003666' }}>{k.val}</strong>
-            <span style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#1e293b' }}>{k.label}</span>
-            <span style={{ fontSize: '0.68rem', color: '#64748b' }}>{k.sub}</span>
+            <strong style={{ display: 'block', fontSize: '1.05rem', fontWeight: 850, color: '#003666' }}>{k.val}</strong>
+            <span style={{ display: 'block', fontSize: '0.73rem', fontWeight: 700, color: '#1e293b' }}>{k.label}</span>
+            <span style={{ fontSize: '0.67rem', color: '#64748b' }}>{k.sub}</span>
           </div>
         ))}
       </div>
 
-      {/* Radar Preview + 5-Domain Interactive Explorer */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', alignItems: 'start' }}>
-        {/* Left: Real 5-axis Radar + 4 Score Bands */}
-        <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {/* All 5 Domains Quick Snapshot Strip */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '7px' }}>
+        {DOMAINS.map((d) => {
+          const Icon = d.icon;
+          const isSel = d.id === active.id;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setActiveId(d.id)}
+              style={{
+                textAlign: 'left',
+                padding: '8px 10px',
+                borderRadius: '9px',
+                border: isSel ? `1.5px solid ${d.color}` : '1px solid #e2e8f0',
+                backgroundColor: isSel ? '#f0f9ff' : '#f8fafc',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 750, color: '#0f172a' }}>
+                  <Icon size={12} color={d.color} />
+                  {isEs ? d.shortEs : d.shortEn}
+                </span>
+                <strong style={{ fontSize: '0.72rem', color: d.color }}>{d.score}</strong>
+              </div>
+              <div style={{ height: '5px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+                <div style={{ width: `${d.score}%`, height: '100%', backgroundColor: d.color, borderRadius: '999px' }} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Balanced Radar Preview + Interactive Domain Detail */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', alignItems: 'stretch' }}>
+        {/* Left: Clickable 5-axis Radar + 4 Score Bands */}
+        <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
             <strong style={{ fontSize: '0.78rem', color: '#003666' }}>
-              {isEs ? 'Vista resumen (Radar 5 áreas)' : 'Summary view (5-domain radar)'}
+              {isEs ? 'Radar interactivo (toca un área)' : 'Interactive radar (tap any area)'}
             </strong>
-            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#64748b', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '1px 7px' }}>
-              {isEs ? 'Datos ejemplo' : 'Sample data'}
+            <span style={{ fontSize: '0.62rem', fontWeight: 700, color: '#0369a1', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '1px 7px' }}>
+              PDF p.4
             </span>
           </div>
-          <SampleRadarSvg isEs={isEs} />
+          <SampleRadarSvg isEs={isEs} activeId={active.id} onSelect={setActiveId} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '5px' }}>
             {SCORE_BANDS.map((b) => (
               <div key={b.key} style={{ backgroundColor: b.bg, border: `1px solid ${b.border}`, borderRadius: '6px', padding: '4px 7px', fontSize: '0.66rem', color: b.color, fontWeight: 700 }}>
@@ -354,9 +447,9 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
           </div>
         </div>
 
-        {/* Right: Clickable 5 Domains + Risk-to-Protection Bars */}
+        {/* Right: Wrapped Tabs (desktop) / Scrollable (mobile) + Domain Detail */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div role="tablist" aria-label={isEs ? 'Dominios del informe ProGen' : 'ProGen report domains'} style={{ display: 'flex', flexWrap: 'nowrap', overflowX: 'auto', WebkitOverflowScrolling: 'touch', gap: '6px', paddingBottom: '2px' }}>
+          <div role="tablist" aria-label={isEs ? 'Dominios del informe ProGen' : 'ProGen report domains'} className="progen-tabs">
             {DOMAINS.map((d) => {
               const Icon = d.icon;
               const isSelected = d.id === active.id;
@@ -371,26 +464,26 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '5px',
-                    padding: '6px 10px',
+                    padding: '5px 10px',
                     borderRadius: '999px',
                     border: isSelected ? `1.5px solid ${d.color}` : '1px solid #cbd5e1',
                     backgroundColor: isSelected ? '#f0f9ff' : '#ffffff',
                     color: isSelected ? '#003666' : '#334155',
-                    fontSize: '0.74rem',
+                    fontSize: '0.72rem',
                     fontWeight: isSelected ? 800 : 600,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                     flexShrink: 0,
                   }}
                 >
-                  <Icon size={13} color={d.color} />
-                  <span>{isEs ? d.es : d.en}</span>
+                  <Icon size={12} color={d.color} />
+                  <span>{isEs ? d.shortEs : d.shortEn}</span>
                 </button>
               );
             })}
           </div>
 
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '9px', flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
               <div>
                 <strong style={{ fontSize: '0.9rem', color: '#003666' }}>{isEs ? active.es : active.en}</strong>
@@ -401,29 +494,45 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
               </span>
             </div>
 
-            <p style={{ margin: 0, fontSize: '0.75rem', color: '#334155', lineHeight: 1.45 }}>
+            <p style={{ margin: 0, fontSize: '0.74rem', color: '#334155', lineHeight: 1.42 }}>
               {isEs ? active.descEs : active.descEn}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {(isEs ? active.groupsEs : active.groupsEn).map((g) => (
-                <div key={g.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                  <strong style={{ display: 'block', fontSize: '0.73rem', color: '#003666', marginBottom: '2px' }}>{g.title}</strong>
-                  <span style={{ fontSize: '0.71rem', color: '#475569', lineHeight: 1.4 }}>{g.items}</span>
+                <div key={g.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '7px 10px' }}>
+                  <strong style={{ display: 'block', fontSize: '0.72rem', color: '#003666', marginBottom: '2px' }}>{g.title}</strong>
+                  <span style={{ fontSize: '0.70rem', color: '#475569', lineHeight: 1.38 }}>{g.items}</span>
                 </div>
               ))}
             </div>
 
-            {/* Real-style Risk-to-Protection Gradient Bars from PDF p.2 */}
-            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? 'Cómo se leen tus resultados (ejemplo real del PDF)' : 'How your results look (sample bars from the PDF)'}
+            <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+              <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {isEs ? 'Cómo se leen tus barras (PDF pág. 2)' : 'How your bars read (sample from PDF p.2)'}
               </span>
               {active.sampleBars.map((bar) => (
                 <RiskProtectionBar key={bar.labelEn} label={isEs ? bar.labelEs : bar.labelEn} pct={bar.pct} isEs={isEs} />
               ))}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* 13 Key Polymorphisms Compact Grid */}
+      <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+          <strong style={{ fontSize: '0.8rem', color: '#003666' }}>
+            {isEs ? '13 genes clave analizados en profundidad (págs. 25–30 del PDF)' : '13 key polymorphisms profiled in depth (PDF pp. 25–30)'}
+          </strong>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '6px' }}>
+          {KEY_GENES.map((g) => (
+            <div key={g.gene} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '7px', padding: '6px 8px' }}>
+              <strong style={{ display: 'block', fontSize: '0.73rem', color: '#0284c7' }}>{g.gene}</strong>
+              <span style={{ fontSize: '0.67rem', color: '#475569', lineHeight: 1.3 }}>{isEs ? g.es : g.en}</span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -440,7 +549,7 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
         </div>
       </div>
 
-      {/* Bottom Trust / Raw Data Strip */}
+      {/* Bottom Trust / PDF Strip */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', padding: '9px 12px', borderRadius: '8px', backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', fontSize: '0.72rem', color: '#0c4a6e' }}>
         <span>
           <strong>{isEs ? 'Informacional (18+):' : 'Informational only (18+):'}</strong>{' '}
