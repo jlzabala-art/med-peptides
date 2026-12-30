@@ -50,6 +50,7 @@ import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
 import EternaB2bMockup from './EternaB2bMockup';
+import EternaPricingSection from './EternaPricingSection';
 
 const HERO_IMAGES = {
   ecosystem: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
@@ -1677,6 +1678,12 @@ export default function EternaEcosystemHub({
                 </div>
               </section>
 
+              <EternaPricingSection
+                mode="b2c"
+                lang={lang}
+                onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+              />
+
               <EternaFriendlySections
                 lang={lang}
                 section="trust"
@@ -2671,6 +2678,15 @@ export default function EternaEcosystemHub({
                       ))}
                     </div>
                   </section>
+
+                  <EternaPricingSection
+                    mode="b2b"
+                    lang={lang}
+                    onRequestBeta={() => {
+                      trackEvent('eterna_demo_request', { source: 'b2b_pricing', lang });
+                      setIsInquiryOpen(true);
+                    }}
+                  />
 
                   {/* Compact B2B2C Pitch Kit (Clinic Value + Patient WhatsApp Script) */}
                   {(() => {
