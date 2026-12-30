@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { usePublicWorkspace } from '../context/PublicWorkspaceContext';
@@ -35,15 +35,17 @@ export function useSyncedLanguage(initialLang = '') {
 
   const explicit = urlLang;
   const lang = localOverride || explicit || workspaceLang || propLang || i18nLang || 'en';
+  const lastSyncedExplicitRef = useRef('');
 
   useEffect(() => {
-    if (explicit) {
-      if (workspace?.setLang && workspaceLang !== explicit) {
-        workspace.setLang(explicit);
-      }
-      if (i18n?.language && !i18n.language.toLowerCase().startsWith(explicit)) {
-        i18n.changeLanguage?.(explicit);
-      }
+    if (!explicit) return;
+    if (lastSyncedExplicitRef.current === explicit) return;
+    lastSyncedExplicitRef.current = explicit;
+    if (workspace?.setLang && workspaceLang !== explicit) {
+      workspace.setLang(explicit);
+    }
+    if (i18n?.language && !i18n.language.toLowerCase().startsWith(explicit)) {
+      i18n.changeLanguage?.(explicit);
     }
   }, [explicit, workspace, workspaceLang, i18n]);
 

@@ -203,7 +203,12 @@ export function PublicWorkspaceProvider({ children }) {
           }
         } else if (state.lang === 'es') {
           url.searchParams.set('lang', 'es');
-          window.history.replaceState({}, '', url.toString());
+          const nextUrl = url.toString();
+          if (nextUrl !== window.location.href) {
+            try {
+              window.history.replaceState(window.history.state || {}, '', nextUrl);
+            } catch { /* Safari rate-limit guard */ }
+          }
         }
       } catch {
         // ignore URL errors
@@ -227,7 +232,12 @@ export function PublicWorkspaceProvider({ children }) {
       if (!url.searchParams.get('lang')) {
         url.searchParams.set('lang', state.lang === 'es' ? 'es' : 'en');
       }
-      window.history.replaceState({}, '', url.toString());
+      const nextUrl = url.toString();
+      if (nextUrl !== window.location.href) {
+        try {
+          window.history.replaceState(window.history.state || {}, '', nextUrl);
+        } catch { /* Safari rate-limit guard */ }
+      }
       window.dispatchEvent(new CustomEvent('atlas-currency-changed', { detail: upper }));
     }
   }, [state.lang]);
@@ -248,7 +258,12 @@ export function PublicWorkspaceProvider({ children }) {
       if (state.currency && !url.searchParams.get('currency')) {
         url.searchParams.set('currency', state.currency);
       }
-      window.history.replaceState({}, '', url.toString());
+      const nextUrl = url.toString();
+      if (nextUrl !== window.location.href) {
+        try {
+          window.history.replaceState(window.history.state || {}, '', nextUrl);
+        } catch { /* Safari rate-limit guard */ }
+      }
       window.dispatchEvent(new CustomEvent('atlas-language-changed', { detail: { lang: lower } }));
     }
   }, [state.currency]);

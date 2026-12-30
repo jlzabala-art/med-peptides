@@ -360,6 +360,7 @@ export default function EternaEcosystemHub({
 
   const syncUrl = (nextView, modId = null, varId = null, nextAudience = audience) => {
     if (typeof window === 'undefined' || !window.history?.replaceState) return;
+    const current = new URL(window.location.href);
     const params = new URLSearchParams();
     if (nextAudience === 'b2b' || nextAudience === 'b2c') {
       params.set('audience', nextAudience);
@@ -370,8 +371,20 @@ export default function EternaEcosystemHub({
     } else if (nextView && nextView !== 'overview') {
       params.set('view', nextView);
     }
+    // Preserve active lang & currency params so PublicWorkspaceContext never fights syncUrl
+    const keepLang = current.searchParams.get('lang');
+    if (keepLang) params.set('lang', keepLang);
+    const keepCurrency = current.searchParams.get('currency');
+    if (keepCurrency) params.set('currency', keepCurrency);
     const qs = params.toString();
-    window.history.replaceState(null, '', qs ? `/eterna?${qs}` : '/eterna');
+    const nextHref = qs ? `/eterna?${qs}` : '/eterna';
+    const currentHref = `${current.pathname}${current.search}`;
+    if (nextHref === currentHref) return;
+    try {
+      window.history.replaceState(window.history.state || {}, '', nextHref);
+    } catch {
+      // Safari rate-limit guard
+    }
   };
 
   const goToJourneyStep = (step, nextAudience = audience) => {
