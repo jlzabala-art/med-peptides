@@ -55,6 +55,7 @@ import EternaPricingSection from './EternaPricingSection';
 import EternaProGenShowcase from './EternaProGenShowcase';
 import EternaProAgeShowcase from './EternaProAgeShowcase';
 import EternaComparisonCards from './EternaComparisonCards';
+import EternaProGenVsProAgeCard from './EternaProGenVsProAgeCard';
 import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const HERO_IMAGES = {
@@ -1768,6 +1769,10 @@ export default function EternaEcosystemHub({
           {activeView === 'compare' && (
             <>
               <EternaEcosystemInfographics lang={lang} section="stats" />
+              <EternaProGenVsProAgeCard
+                lang={lang}
+                onSelectModule={(target) => (target === 'pricing' ? switchView('pricing') : selectModule(target))}
+              />
               <EternaEcosystemInfographics
                 lang={lang}
                 section="map"
@@ -1951,11 +1956,25 @@ export default function EternaEcosystemHub({
                 </div>
 
                 {activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom') && (
-                  <EternaProGenShowcase lang={lang} />
+                  <>
+                    <EternaProGenShowcase lang={lang} />
+                    <EternaProGenVsProAgeCard
+                      lang={lang}
+                      currentTest="progen"
+                      onSelectModule={(target) => (target === 'pricing' ? switchView('pricing') : selectModule(target))}
+                    />
+                  </>
                 )}
 
                 {activeModule.id === 'proage' && (
-                  <EternaProAgeShowcase lang={lang} />
+                  <>
+                    <EternaProAgeShowcase lang={lang} />
+                    <EternaProGenVsProAgeCard
+                      lang={lang}
+                      currentTest="proage"
+                      onSelectModule={(target) => (target === 'pricing' ? switchView('pricing') : selectModule(target))}
+                    />
+                  </>
                 )}
 
                 <EternaComparisonCards moduleId={activeModule.id} lang={lang} />
