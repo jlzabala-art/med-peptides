@@ -120,3 +120,90 @@ export async function renderInstagramCardBuffer({
     .jpeg({ quality: 90, mozjpeg: true })
     .toBuffer();
 }
+
+/**
+ * Generates a 3-slide educational 1080x1350 (4:5) carousel for Instagram B2C posts:
+ *   Slide 1: Cover card (photo + headline + "Swipe →")
+ *   Slide 2: 3 Key Takeaways (clean, scannable typographic card)
+ *   Slide 3: Call-to-Action (save, follow @handle & link in bio)
+ */
+export async function renderInstagramCarouselBuffers({
+  imageBuffer,
+  title = 'Atlas Wellness',
+  category = 'LONGEVITY',
+  bullets = [],
+  handle = 'mediluxegulf',
+}) {
+  const { default: sharp } = await import('sharp');
+  const W = 1080;
+  const H = 1350;
+
+  const cleanBullets = (Array.isArray(bullets) ? bullets : [])
+    .map((b) => String(b || '').trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const items = cleanBullets.length
+    ? cleanBullets
+    : [
+        'Evidence-informed preventive wellness (18+)',
+        'Clear, simple visual breakdown',
+        'Full guide linked in bio',
+      ];
+
+  const coverBuf = await renderInstagramCardBuffer({
+    imageBuffer,
+    title,
+    category,
+    bullets: items,
+    handle,
+  });
+
+  const takeawaysSvg = `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <rect width="${W}" height="${H}" fill="#f8fafc"/>
+      <rect width="${W}" height="18" fill="#00274c"/>
+      <text x="80" y="130" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="800" letter-spacing="2" fill="#0d9488">KEY TAKEAWAYS</text>
+      <text x="80" y="205" font-family="Helvetica, Arial, sans-serif" font-size="48" font-weight="800" fill="#00274c">What matters most</text>
+      ${items
+        .map((item, i) => {
+          const y = 320 + i * 270;
+          const lines = wrapLines(item, 30, 2);
+          return `
+            <rect x="80" y="${y}" width="920" height="220" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+            <circle cx="152" cy="${y + 110}" r="36" fill="#00274c"/>
+            <text x="152" y="${y + 122}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="#ffffff">0${i + 1}</text>
+            ${lines
+              .map(
+                (ln, li) =>
+                  `<text x="220" y="${y + 98 + li * 48}" font-family="Helvetica, Arial, sans-serif" font-size="36" font-weight="700" fill="#0f172a">${escapeXml(ln)}</text>`
+              )
+              .join('')}
+          `;
+        })
+        .join('')}
+      <text x="80" y="${H - 64}" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#0284c7">@${escapeXml(handle)}</text>
+      <text x="${W - 80}" y="${H - 64}" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="600" fill="#64748b">2 / 3  ·  Swipe →</text>
+    </svg>
+  `;
+
+  const ctaSvg = `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <rect width="${W}" height="${H}" fill="#00274c"/>
+      <rect x="80" y="390" width="920" height="540" rx="30" fill="#003666" stroke="#0d9488" stroke-width="3"/>
+      <text x="540" y="510" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="800" letter-spacing="2" fill="#5eead4">SAVE FOR LATER</text>
+      <text x="540" y="610" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="54" font-weight="800" fill="#ffffff">Want the full guide?</text>
+      <text x="540" y="695" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="34" font-weight="500" fill="#e2e8f0">Tap the link in our bio</text>
+      <rect x="330" y="760" width="420" height="82" rx="41" fill="#0d9488"/>
+      <text x="540" y="812" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="#ffffff">Follow @${escapeXml(handle)}</text>
+      <text x="540" y="${H - 80}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="500" fill="#94a3b8">18+ Informational Preventive Wellness Only · Not Diagnostic</text>
+    </svg>
+  `;
+
+  const [slide2, slide3] = await Promise.all([
+    sharp(Buffer.from(takeawaysSvg)).jpeg({ quality: 90, mozjpeg: true }).toBuffer(),
+    sharp(Buffer.from(ctaSvg)).jpeg({ quality: 90, mozjpeg: true }).toBuffer(),
+  ]);
+
+  return [coverBuf, slide2, slide3];
+}
+
