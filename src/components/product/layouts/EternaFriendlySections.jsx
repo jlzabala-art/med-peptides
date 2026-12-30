@@ -4,12 +4,15 @@ import React from 'react';
 import {
   Activity,
   ArrowRight,
+  BookOpen,
   Calendar,
   Check,
   Compass,
+  FileText,
   HeartPulse,
   Mic,
   Minus,
+  Monitor,
   Moon,
   RefreshCw,
   Smartphone,
@@ -58,6 +61,7 @@ function DexcomBadge() {
 export default function EternaFriendlySections({ lang = 'en', onSelectModule = null, section = 'all' }) {
   const isEs = lang === 'es';
   const [wearableFilter, setWearableFilter] = React.useState('all');
+  const [appDeviceView, setAppDeviceView] = React.useState('all');
   const filteredWearables = wearableFilter === 'all'
     ? WEARABLE_LOGOS
     : WEARABLE_LOGOS.filter((w) => w.cats.includes(wearableFilter));
@@ -188,51 +192,203 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
           }
         }
       `}</style>
-      {/* 1. Real Bilingual App & Dashboard Screenshots */}
+      {/* 1. Real Bilingual App & Dashboard Screenshots (Laptop Web + Mobile iOS/Android) */}
       {show('app') && (
-      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '10px', padding: '1.15rem 1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={16} color="#7c3aed" />
-            <h2 style={{ margin: 0, fontSize: '1.04rem', fontWeight: 800, color: '#003666' }}>
-              {isEs ? 'Capturas reales de la App y Panel Web' : 'Inside the Real App & Web Dashboard'}
-            </h2>
+      <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.15rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <Sparkles size={16} color="#003666" />
+              <h2 style={{ margin: 0, fontSize: '1.04rem', fontWeight: 800, color: '#003666' }}>
+                {isEs ? 'Tu App Móvil y Panel Web (Laptop)' : 'Your Mobile App & Web Dashboard (Laptop)'}
+              </h2>
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0d9488', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 9px' }}>
+                {isEs ? 'Español · Datos de ejemplo' : 'English · Sample Data'}
+              </span>
+            </div>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b' }}>
+              {isEs
+                ? 'Cada usuario recibe acceso sincronizado en ordenador (web) y móvil (iOS / Android) con su cuenta.'
+                : 'Every user gets synced access on both laptop (web browser) and mobile (iOS / Android) under one account.'}
+            </p>
           </div>
-          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#0d9488', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 9px' }}>
-            {isEs ? 'Vista previa en Español · Datos de ejemplo' : 'English Preview · Sample Data'}
-          </span>
+
+          {/* Device View Segmented Switcher */}
+          <div
+            role="tablist"
+            aria-label={isEs ? 'Filtrar vista por dispositivo' : 'Filter view by device'}
+            style={{
+              display: 'inline-flex',
+              padding: '3px',
+              borderRadius: '8px',
+              backgroundColor: '#f1f5f9',
+              border: '1px solid #e2e8f0',
+              gap: '2px',
+            }}
+          >
+            {[
+              { id: 'all', en: 'All Views', es: 'Todo' },
+              { id: 'laptop', en: 'Laptop Web', es: 'Web Laptop' },
+              { id: 'mobile', en: 'Mobile App', es: 'App Móvil' },
+            ].map((tab) => {
+              const active = appDeviceView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setAppDeviceView(tab.id)}
+                  style={{
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '5px 10px',
+                    fontSize: '0.73rem',
+                    fontWeight: active ? 750 : 600,
+                    backgroundColor: active ? '#003666' : 'transparent',
+                    color: active ? '#ffffff' : '#475569',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {isEs ? tab.es : tab.en}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Full-width bilingual dashboard screenshot */}
-        <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#0f172a', marginBottom: '14px' }}>
-          <img
-            src={dashboardScreenshot}
-            alt={isEs ? 'Panel web ETERNA en español' : 'ETERNA Web Dashboard in English'}
-            style={{ width: '100%', height: 'auto', display: 'block' }}
-          />
-        </div>
-
-        {/* 3 Real bilingual mobile app screenshots */}
-        <div className="eterna-mobile-shots-grid">
-          {mobileScreenshots.map((shot) => (
-            <figure key={shot.src} style={{ margin: 0, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a' }}>
-                <img
-                  src={shot.src}
-                  alt={shot.title}
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
+        {/* LAPTOP / WEB DASHBOARD BLOCK */}
+        {(appDeviceView === 'all' || appDeviceView === 'laptop') && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: 800, color: '#003666', backgroundColor: '#e0f2fe', border: '1px solid #bae6fd', borderRadius: '999px', padding: '3px 9px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                  <Monitor size={12} />
+                  {isEs ? 'PANEL WEB · LAPTOP / DESKTOP' : 'WEB DASHBOARD · LAPTOP / DESKTOP'}
+                </span>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155' }}>
+                  {isEs ? 'Análisis profundo en pantalla grande' : 'Deep multiomic exploration on a full screen'}
+                </span>
               </div>
-              <figcaption style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a' }}>{shot.title}</div>
-                <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{shot.sub}</div>
-              </figcaption>
-            </figure>
-          ))}
+              <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                {isEs ? 'Navegador web · sin instalar nada' : 'Web browser · nothing to install'}
+              </span>
+            </div>
+
+            {/* Minimal Browser / Laptop Frame */}
+            <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a', boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#cbd5e1' }} />
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#cbd5e1' }} />
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#cbd5e1' }} />
+                </div>
+                <div style={{ flex: 1, maxWidth: '300px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '5px', padding: '2px 8px', fontSize: '0.66rem', color: '#64748b', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
+                  app.eternadx.com
+                </div>
+              </div>
+              <img
+                src={dashboardScreenshot}
+                alt={isEs ? 'Panel web ETERNA en portátil (Español)' : 'ETERNA Web Dashboard on laptop (English)'}
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+              />
+            </div>
+
+            {/* 4 Key Web Dashboard Capabilities */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
+              {[
+                { title: isEs ? '4 pilares multiómicos' : '4 multiomic pillars', desc: isEs ? 'Genética, Biometría, Bioquímica y Proteómica.' : 'Genetics, Biometrics, Biochemistry & Proteomics.' },
+                { title: isEs ? 'Comparativa poblacional' : 'Population benchmarks', desc: isEs ? 'Mira cómo te sitúas frente a tu grupo de edad.' : 'Compare your baseline against demographic peers.' },
+                { title: isEs ? 'Archivo de analíticas PDF' : 'Lab & PDF vault', desc: isEs ? 'Sube y ordena ADN, sangre y microbiota por fecha.' : 'Upload & organize DNA, blood & gut PDFs by date.' },
+                { title: isEs ? 'Compartir en 1 clic' : '1-click specialist share', desc: isEs ? 'Envía tendencias cifradas a tu médico o coach.' : 'Share encrypted trends with your doctor or coach.' },
+              ].map((item) => (
+                <div key={item.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
+                  <strong style={{ display: 'block', fontSize: '0.76rem', color: '#003666' }}>{item.title}</strong>
+                  <span style={{ fontSize: '0.70rem', color: '#64748b', lineHeight: 1.35 }}>{item.desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* MOBILE APP BLOCK (iOS & Android) */}
+        {(appDeviceView === 'all' || appDeviceView === 'mobile') && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: 800, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '3px 9px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                  <Smartphone size={12} />
+                  {isEs ? 'APP MÓVIL · iOS & ANDROID' : 'MOBILE APP · iOS & ANDROID'}
+                </span>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155' }}>
+                  {isEs ? 'Seguimiento diario desde tu bolsillo' : 'Daily wellness tracking in your pocket'}
+                </span>
+              </div>
+              <span style={{ fontSize: '0.70rem', fontWeight: 700, color: '#475569' }}>
+                Apple Health · Health Connect
+              </span>
+            </div>
+
+            {/* 3 Real bilingual mobile app screenshots inside subtle phone bezels */}
+            <div className="eterna-mobile-shots-grid">
+              {mobileScreenshots.map((shot) => (
+                <figure key={shot.src} style={{ margin: 0, backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ borderRadius: '14px', overflow: 'hidden', border: '2px solid #cbd5e1', backgroundColor: '#0f172a', maxWidth: '240px', width: '100%', margin: '0 auto', boxShadow: '0 4px 14px rgba(15, 23, 42, 0.08)' }}>
+                    <img
+                      src={shot.src}
+                      alt={shot.title}
+                      style={{ width: '100%', height: 'auto', display: 'block' }}
+                    />
+                  </div>
+                  <figcaption style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '0.80rem', fontWeight: 750, color: '#0f172a' }}>{shot.title}</div>
+                    <div style={{ fontSize: '0.70rem', color: '#64748b' }}>{shot.sub}</div>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            {/* 4 Key Mobile App Capabilities */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
+              {[
+                { title: isEs ? 'Morning Briefing diario' : 'Morning Briefing', desc: isEs ? 'Resumen de sueño, recuperación y actividad sugerida.' : 'Daily overview of sleep, readiness & suggested activity.' },
+                { title: isEs ? 'Registro rápido de hábitos' : 'Quick habit log', desc: isEs ? 'Anota estrés, energía, descanso y rutinas en segundos.' : 'Log stress, energy, sleep quality & routines in seconds.' },
+                { title: isEs ? 'GPS y carga de entreno' : 'GPS & training load', desc: isEs ? 'Rutas y carga semanal automática con tu reloj.' : 'Route mapping & week-by-week load from your watch.' },
+                { title: isEs ? 'Tendencias 1S / 1M / 1A' : '1W / 1M / 1Y trends', desc: isEs ? 'Pulso, HRV, SpO2 y envejecimiento biológico estimado.' : 'HR, HRV, SpO2 & estimated biological aging pace.' },
+              ].map((item) => (
+                <div key={item.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
+                  <strong style={{ display: 'block', fontSize: '0.76rem', color: '#003666' }}>{item.title}</strong>
+                  <span style={{ fontSize: '0.70rem', color: '#64748b', lineHeight: 1.35 }}>{item.desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Included Ecosystem Capabilities (verified from eternadx.com / App Store / Google Play) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
+          {[
+            { icon: Sparkles, color: '#7c3aed', title: isEs ? 'Asistente IA “Eternity”' : '“Eternity” AI Assistant', desc: isEs ? 'Resuelve dudas sobre tus métricas y admite notas de voz (ETERNAi Ring).' : 'Answers questions on your metrics & supports voice notes (ETERNAi Ring).' },
+            { icon: BookOpen, color: '#0284c7', title: isEs ? 'Píldoras de expertos' : 'Expert knowledge pills', desc: isEs ? 'Vídeos breves y guías de sueño, nutrición, epigenética y suplementación.' : 'Short videos & guides on sleep, nutrition, epigenetics & supplementation.' },
+            { icon: FileText, color: '#0f766e', title: isEs ? 'Histórico unificado' : 'Unified lab vault', desc: isEs ? 'Guarda PDFs y fotos de AgeScan, ADN y microbiota ordenados por fecha.' : 'Store AgeScan, DNA & microbiota PDFs organized by date and category.' },
+            { icon: RefreshCw, color: '#003666', title: isEs ? 'Incluida en tu plan' : 'Included in your plan', desc: isEs ? 'iOS y Android · €59/año (€5.90/mes) con 8 wearables sincronizados.' : 'iOS & Android · €59/yr (€5.90/mo) with 8 synced wearable platforms.' },
+          ].map((feat) => {
+            const FeatIcon = feat.icon;
+            return (
+              <div key={feat.title} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '9px', padding: '10px 12px', display: 'flex', gap: '9px', alignItems: 'flex-start' }}>
+                <FeatIcon size={16} color={feat.color} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div>
+                  <strong style={{ display: 'block', fontSize: '0.78rem', color: '#003666', marginBottom: '2px' }}>{feat.title}</strong>
+                  <span style={{ fontSize: '0.71rem', color: '#475569', lineHeight: 1.35 }}>{feat.desc}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* Visual "A Day With ETERNA®" Bilingual Storyboard */}
-        <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
+        <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
             {isEs ? 'Un día normal con ETERNA®' : 'A Typical Day With ETERNA®'}
           </div>
@@ -244,31 +400,6 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
             />
           </div>
         </div>
-
-        {/* Extra Authentic Original Portal Screenshots (Spanish only until EN counterparts are added) */}
-        {isEs && (
-          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
-              Vistas originales del módulo Genética (Portal Web + App)
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)', gap: '12px', alignItems: 'start' }}>
-              <figure style={{ margin: 0, borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a' }}>
-                <img
-                  src="/images/products/eterna/eterna-portal-genetics_es.jpg"
-                  alt="Portal Web ETERNA — Módulo Genética y Deporte"
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
-              </figure>
-              <figure style={{ margin: 0, borderRadius: '10px', overflow: 'hidden', border: '1px solid #cbd5e1', backgroundColor: '#0f172a', maxWidth: '240px', justifySelf: 'center', width: '100%' }}>
-                <img
-                  src="/images/products/eterna/eterna-mobile-genetics_es.jpg"
-                  alt="App Móvil ETERNA — Indicadores de deporte"
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
-              </figure>
-            </div>
-          </div>
-        )}
       </section>
       )}
 
