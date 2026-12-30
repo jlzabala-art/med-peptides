@@ -1163,9 +1163,14 @@ export default function EternaEcosystemHub({
         </div>
       )}
 
-      {/* Main Docked Left Rail + Content Shell */}
-      <div className="eterna-shell">
-        <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
+      {/* Main Docked Left Rail + Content Shell (sidebar hidden on neutral landing for focus) */}
+      <div
+        className="eterna-shell"
+        style={activeView === 'overview' && !audience ? { gridTemplateColumns: 'minmax(0, 1fr)', maxWidth: '1040px' } : undefined}
+      >
+        {!(activeView === 'overview' && !audience) && (
+          <aside className="eterna-sidebar">{renderSidebarContent()}</aside>
+        )}
 
         <main className="eterna-main">
           {/* NEUTRAL INDEPENDENT LANDING (before choosing B2B or B2C) */}

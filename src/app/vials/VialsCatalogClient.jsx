@@ -6,6 +6,7 @@ import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { BookOpen, FlaskConical, Droplets, Sparkles, Leaf, Microscope, RotateCcw } from 'lucide-react';
 import { Search, ShoppingCart, Package, Check, CheckCircle2, ShieldCheck, ArrowRight, X, Plus, Minus, Globe, QrCode, SlidersHorizontal } from '@/lib/icons';
 import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import CopyableId from '@/components/ui/CopyableId';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
 import InternationalPhoneInput from '@/components/ui/InternationalPhoneInput';
@@ -153,7 +154,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
         url.searchParams.set('collection', slug);
-        window.history.replaceState({}, '', url.toString());
+        safeReplaceState(url.toString());
       }
     } catch (err) {
       console.error('Error switching collection:', err);
@@ -689,7 +690,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
                         if (typeof window !== 'undefined') {
                           const url = new URL(window.location.href);
                           url.searchParams.delete('specialty');
-                          window.history.replaceState({}, '', url.toString());
+                          safeReplaceState(url.toString());
                         }
                       },
                     }]
@@ -725,7 +726,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
                     if (typeof window !== 'undefined') {
                       const url = new URL(window.location.href);
                       url.searchParams.delete('specialty');
-                      window.history.replaceState({}, '', url.toString());
+                      safeReplaceState(url.toString());
                     }
                   }}
                   style={{
@@ -783,7 +784,7 @@ export default function VialsCatalogClient({ initialVials = [], initialCollectio
                       const url = new URL(window.location.href);
                       if (val) url.searchParams.set('specialty', val);
                       else url.searchParams.delete('specialty');
-                      window.history.replaceState({}, '', url.toString());
+                      safeReplaceState(url.toString());
                     }
                   }}
                   style={{

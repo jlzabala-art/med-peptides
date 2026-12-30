@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import {
   CATEGORY_MAP,
   DOSAGE_STRENGTHS,
@@ -128,7 +129,7 @@ export function usePeptidesFilters({
       url.searchParams.set('lang', resolvedLang);
       url.searchParams.set('currency', resolvedCurr);
       url.searchParams.set('dest', resolvedDest);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, [initialProducts]);
 
@@ -141,7 +142,7 @@ export function usePeptidesFilters({
         const url = new URL(window.location.href);
         if (url.searchParams.get('lang') !== wsLang) {
           url.searchParams.set('lang', wsLang);
-          window.history.replaceState({}, '', url.toString());
+          safeReplaceState(url.toString());
         }
       }
     }
@@ -188,7 +189,7 @@ export function usePeptidesFilters({
     } else {
       url.searchParams.delete('q');
     }
-    window.history.replaceState({}, '', url.toString());
+    safeReplaceState(url.toString());
   }, [selectedCategory, selectedFdaStatus, selectedStrength, selectedSpecialty, debouncedSearchQuery]);
 
   const isEs = lang === 'es';
@@ -250,7 +251,7 @@ export function usePeptidesFilters({
       url.searchParams.set('lang', nextLang);
       url.searchParams.set('currency', currency);
       url.searchParams.set('dest', shippingDest);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 
@@ -261,7 +262,7 @@ export function usePeptidesFilters({
       url.searchParams.set('lang', lang);
       url.searchParams.set('currency', nextCurrency);
       url.searchParams.set('dest', shippingDest);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 
@@ -280,7 +281,7 @@ export function usePeptidesFilters({
       url.searchParams.set('lang', lang);
       url.searchParams.set('currency', currency);
       url.searchParams.set('dest', nextDest);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 
