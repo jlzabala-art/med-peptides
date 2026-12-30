@@ -30,10 +30,12 @@ const FN_BASE = 'https://us-central1-med-peptides-app.cloudfunctions.net';
 
 const STATUS_FILTERS = [
   { id: 'all', label: 'All' },
+  { id: 'missing_channel', label: 'Missing channel (1–2/3)' },
   { id: 'queued', label: 'Queued LinkedIn' },
   { id: 'ig_queued', label: 'Queued Instagram' },
   { id: 'shared', label: 'Shared LinkedIn' },
   { id: 'ig_shared', label: 'Shared Instagram' },
+  { id: 'fb_shared', label: 'Shared Facebook' },
   { id: 'failed', label: 'Needs attention' },
   { id: 'blog_hidden', label: 'Blog drafts' },
 ];
@@ -200,11 +202,16 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const filterCounts = useMemo(
     () => ({
       all: posts.length,
+      missing_channel: posts.filter((p) => {
+        const count = (p.linkedInShared ? 1 : 0) + (p.instagramShared ? 1 : 0) + (p.facebookShared ? 1 : 0);
+        return count > 0 && count < 3;
+      }).length,
       queued: posts.filter((p) => !p.linkedInShared).length,
       ig_queued: posts.filter((p) => p.publishToBlog && !p.instagramShared && Boolean(p.heroImageUrl)).length,
       shared: posts.filter((p) => p.linkedInShared).length,
       ig_shared: posts.filter((p) => p.instagramShared).length,
-      failed: posts.filter((p) => p.linkedInPublishStatus === 'failed' || p.instagramPublishStatus === 'failed').length,
+      fb_shared: posts.filter((p) => p.facebookShared).length,
+      failed: posts.filter((p) => p.linkedInPublishStatus === 'failed' || p.instagramPublishStatus === 'failed' || p.facebookPublishStatus === 'failed').length,
       blog_hidden: posts.filter((p) => !p.publishToBlog).length,
     }),
     [posts]
@@ -213,11 +220,16 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return posts.filter((p) => {
+      if (activeFilter === 'missing_channel') {
+        const count = (p.linkedInShared ? 1 : 0) + (p.instagramShared ? 1 : 0) + (p.facebookShared ? 1 : 0);
+        if (!(count > 0 && count < 3)) return false;
+      }
       if (activeFilter === 'queued' && p.linkedInShared) return false;
       if (activeFilter === 'ig_queued' && !(p.publishToBlog && !p.instagramShared && Boolean(p.heroImageUrl))) return false;
       if (activeFilter === 'shared' && !p.linkedInShared) return false;
       if (activeFilter === 'ig_shared' && !p.instagramShared) return false;
-      if (activeFilter === 'failed' && p.linkedInPublishStatus !== 'failed' && p.instagramPublishStatus !== 'failed') return false;
+      if (activeFilter === 'fb_shared' && !p.facebookShared) return false;
+      if (activeFilter === 'failed' && p.linkedInPublishStatus !== 'failed' && p.instagramPublishStatus !== 'failed' && p.facebookPublishStatus !== 'failed') return false;
       if (activeFilter === 'blog_hidden' && p.publishToBlog) return false;
       if (!q) return true;
       return (
@@ -375,11 +387,23 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     },
     {
       key: 'publishToBlog',
-      header: 'Blog',
-      width: '105px',
+      header: 'Coverage',
+      width: '96px',
       render: (_val, post) => {
         if (!post) return null;
-        return <StatusBadge status={post.publishToBlog ? 'published' : 'draft'} customLabel={post.publishToBlog ? 'Live' : 'Draft'} />;
+        const done = (post.linkedInShared ? 1 : 0) + (post.instagramShared ? 1 : 0) + (post.facebookShared ? 1 : 0);
+        const color = done === 3 ? '#15803d' : done > 0 ? '#b45309' : '#64748b';
+        const bg = done === 3 ? '#dcfce7' : done > 0 ? '#fef3c7' : '#f1f5f9';
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 800, color, background: bg, padding: '2px 8px', borderRadius: 999 }}>
+              {done}/3
+            </span>
+            <span style={{ fontSize: '0.66rem', color: '#64748b' }}>
+              {post.publishToBlog ? 'Blog live' : 'Draft'}
+            </span>
+          </div>
+        );
       },
     },
   ];
@@ -870,12 +894,12 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           </form>
         )}
 
-        {/* KPIs (Rule #22) */}
+        {/* KPIs aligned cleanly by channel (Rule #22) */}
         <div className="smx-kpis">
           <MetricCard title="Total Articles" value={kpis.total} subtitle={`${kpis.publishedBlog ?? 0} live on blog`} icon={FileText} color="#003666" loading={loading} onClick={() => setActiveFilter('all')} />
-          <MetricCard title="Queued (LI / IG)" value={`${kpis.readyInQueue ?? 0} / ${kpis.readyInstagramQueue ?? 0}`} subtitle={`${kpis.copyReady ?? 0} LI · ${kpis.instagramCopyReady ?? 0} IG drafts`} icon={Layers} color="#d97706" loading={loading} onClick={() => setActiveFilter('queued')} />
-          <MetricCard title="Shared on LinkedIn" value={kpis.sharedLinkedIn ?? 0} subtitle="Tue/Thu 09:00 CET autopilot" icon={Share2} color="#0a66c2" loading={loading} onClick={() => setActiveFilter('shared')} />
-          <MetricCard title="Shared on Instagram" value={kpis.sharedInstagram ?? 0} subtitle={`@${igHandle} · Tue/Thu 09:15`} icon={Camera} color="#be185d" loading={loading} onClick={() => setActiveFilter('ig_shared')} />
+          <MetricCard title="LinkedIn (B2B)" value={kpis.sharedLinkedIn ?? 0} subtitle={`${kpis.readyInQueue ?? 0} queued · Tue/Thu 09:00`} icon={Share2} color="#0a66c2" loading={loading} onClick={() => setActiveFilter('shared')} />
+          <MetricCard title={`Instagram @${igHandle}`} value={kpis.sharedInstagram ?? 0} subtitle={`${kpis.readyInstagramQueue ?? 0} ready · 4:5 card`} icon={Camera} color="#be185d" loading={loading} onClick={() => setActiveFilter('ig_shared')} />
+          <MetricCard title="Facebook · Mediluxe" value={filterCounts.fb_shared ?? 0} subtitle={`${filterCounts.missing_channel ?? 0} posts missing a channel`} icon={Layers} color="#1d4ed8" loading={loading} onClick={() => setActiveFilter('missing_channel')} />
         </div>
 
         {/* Search + filters (Rules #7, #24) */}

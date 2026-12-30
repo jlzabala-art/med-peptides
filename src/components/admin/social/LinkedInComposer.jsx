@@ -118,6 +118,45 @@ export default function LinkedInComposer({
   const [tone, setTone] = useState(post?.linkedinTone || DEFAULT_TONE);
   const [igStyle, setIgStyle] = useState(post?.instagramStyle || DEFAULT_IG_STYLE);
   const [checksOpen, setChecksOpen] = useState(false);
+  const [igCardHeadline, setIgCardHeadline] = useState(post?.instagramCardHeadline || post?.title || '');
+  const [igCardBullets, setIgCardBullets] = useState(
+    Array.isArray(post?.instagramCardBullets) && post.instagramCardBullets.length
+      ? [post.instagramCardBullets[0] || '', post.instagramCardBullets[1] || '', post.instagramCardBullets[2] || '']
+      : Array.isArray(post?.takeaways) && post.takeaways.length
+        ? [post.takeaways[0] || '', post.takeaways[1] || '', post.takeaways[2] || '']
+        : ['', '', '']
+  );
+  const [igCardPreviewUrl, setIgCardPreviewUrl] = useState(null);
+  const [igCardPreviewLoading, setIgCardPreviewLoading] = useState(false);
+  const [igCardPreviewError, setIgCardPreviewError] = useState(null);
+  const [fbCopied, setFbCopied] = useState(false);
+
+  const previewIgCard = async () => {
+    setIgCardPreviewLoading(true);
+    setIgCardPreviewError(null);
+    try {
+      const data = await fetchJson('/api/admin/social-media/instagram-card-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId: post.id,
+          title: igCardHeadline,
+          category: post.category,
+          bullets: igCardBullets,
+          handle: igUsername,
+        }),
+      });
+      if (data?.dataUrl) setIgCardPreviewUrl(data.dataUrl);
+      else setIgCardPreviewError(data?.error || 'Could not render 4:5 card preview');
+    } catch (err) {
+      setIgCardPreviewError(err?.message || 'Could not render 4:5 card preview');
+    } finally {
+      setIgCardPreviewLoading(false);
+    }
+  };
+
+  const facebookUrl = `${PUBLIC_BASE_URL}/blog/${post.slug}?utm_source=facebook&utm_medium=social&utm_campaign=atlas_journal`;
+  const facebookCopyText = `${post?.title || 'Atlas Clinical Journal'}\n\n${post?.excerpt || post?.summary || ''}\n\n${facebookUrl}`;
   // Always include the direct Atlas article link in the LinkedIn post body by default.
   const [linkInFirstComment, setLinkInFirstComment] = useState(false);
   const [ogLang, setOgLang] = useState('en');
@@ -212,6 +251,15 @@ export default function LinkedInComposer({
             onClick={() => setChannel('instagram')}
           >
             <Camera size={13} /> Instagram @{igUsername}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={channel === 'facebook'}
+            className={channel === 'facebook' ? 'is-active' : ''}
+            onClick={() => setChannel('facebook')}
+          >
+            <Globe size={13} /> Facebook · Mediluxe
           </button>
           <button
             type="button"
@@ -485,15 +533,109 @@ export default function LinkedInComposer({
                   </ul>
                 )}
               </div>
+
+              {/* Self-explanatory 4:5 Card Editor & Live Preview */}
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: '1px solid #cbd5e1', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: '0.8rem', color: '#003666' }}>4:5 Self-Explanatory Card (1080×1350)</strong>
+                  <button
+                    type="button"
+                    className="gcp-btn-secondary"
+                    disabled={igCardPreviewLoading || !hasCoverImage}
+                    onClick={previewIgCard}
+                    style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }}
+                  >
+                    {igCardPreviewLoading ? 'Rendering…' : 'Preview 4:5 Card'}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={igCardHeadline}
+                  onChange={(e) => setIgCardHeadline(e.target.value)}
+                  placeholder="Card headline (≤ 7 words works best)"
+                  style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.8rem' }}
+                />
+                {igCardBullets.map((val, idx) => (
+                  <input
+                    key={idx}
+                    type="text"
+                    value={val}
+                    onChange={(e) =>
+                      setIgCardBullets((prev) => prev.map((item, i) => (i === idx ? e.target.value : item)))
+                    }
+                    placeholder={`Bullet ${idx + 1} (short B2C takeaway)`}
+                    style={{ padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: 6, fontSize: '0.78rem' }}
+                  />
+                ))}
+                {igCardPreviewError && (
+                  <div style={{ fontSize: '0.74rem', color: '#b91c1c' }}>{igCardPreviewError}</div>
+                )}
+              </div>
             </div>
 
             {/* ── Instagram Preview ───────────────────────────────────────── */}
-            <InstagramFeedPreview
-              post={post}
-              caption={igText}
-              username={igUsername}
-              generating={generatingInstagram}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {igCardPreviewUrl && (
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: 10, overflow: 'hidden', background: '#fff' }}>
+                  <div style={{ padding: '6px 10px', fontSize: '0.72rem', fontWeight: 700, color: '#003666', borderBottom: '1px solid #e2e8f0' }}>
+                    Rendered 4:5 Card Preview (1080×1350)
+                  </div>
+                  <img src={igCardPreviewUrl} alt="Rendered 4:5 Instagram card preview" style={{ width: '100%', height: 'auto', display: 'block' }} />
+                </div>
+              )}
+              <InstagramFeedPreview
+                post={post}
+                caption={igText}
+                username={igUsername}
+                generating={generatingInstagram}
+              />
+            </div>
+          </>
+        ) : channel === 'facebook' ? (
+          <>
+            <div className="smx-editor" style={{ gap: 12 }}>
+              <div className="smx-editor-toolbar">
+                <span className="smx-section-title">Facebook Page · Mediluxe (16:9 + direct link)</span>
+                <button
+                  type="button"
+                  className="gcp-btn-primary"
+                  onClick={() => {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                      navigator.clipboard.writeText(facebookCopyText);
+                      setFbCopied(true);
+                      setTimeout(() => setFbCopied(false), 2000);
+                    }
+                  }}
+                >
+                  {fbCopied ? '✓ Copied for Meta Business' : 'Copy text for Meta Business'}
+                </button>
+              </div>
+              <textarea
+                readOnly
+                rows={7}
+                value={facebookCopyText}
+                style={{ width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: '0.84rem', lineHeight: 1.5, background: '#f8fafc', color: '#0f172a' }}
+              />
+              <div style={{ fontSize: '0.74rem', color: '#475569' }}>
+                Direct UTM link included. Paste into Meta Business Suite while <code>pages_manage_posts</code> is not enabled on the Meta App.
+              </div>
+            </div>
+            <div className="smx-preview">
+              <div className="smx-preview-toolbar">
+                <span className="smx-section-title">Facebook Page cover preview (16:9)</span>
+              </div>
+              {hasCoverImage ? (
+                <img
+                  src={resolvePreviewImage(post)}
+                  alt={post.title || ''}
+                  style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 8, border: '1px solid #cbd5e1' }}
+                />
+              ) : (
+                <div style={{ padding: 20, borderRadius: 8, border: '1px dashed #cbd5e1', fontSize: '0.78rem', color: '#64748b' }}>
+                  No cover image set for this article.
+                </div>
+              )}
+            </div>
           </>
         ) : (
           <>
