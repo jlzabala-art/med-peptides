@@ -364,84 +364,112 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     />
   );
 
-  // ── Header status cluster ───────────────────────────────────────────────────
+  // ── Clean Google Cloud UX Header (single primary CTA, zero squished subtitle) ──
   const chipClass = !linkedInStatus.connected ? 'is-off' : linkedInStatus.isExpiringSoon ? 'is-warn' : '';
   const igChipClass = !instagramStatus.connected ? 'is-off' : instagramStatus.isExpiringSoon ? 'is-warn' : '';
   const igHandle = instagramStatus.username || 'mediluxegulf';
   const headerActions = (
-    <div className="smx-header-actions">
-      <span className={`smx-li-chip ${chipClass}`} title={linkedInStatus.expiresAt ? `LinkedIn token expires ${new Date(linkedInStatus.expiresAt).toLocaleDateString()}` : undefined}>
-        <span className="dot" />
-        {linkedInStatus.connected ? (
-          <>
-            LinkedIn{linkedInStatus.memberName ? ` · ${linkedInStatus.memberName}` : ''}
-            <small>{linkedInStatus.daysRemaining != null ? `${linkedInStatus.daysRemaining}d` : ''}</small>
-          </>
-        ) : (
-          <>LinkedIn {linkedInStatus.isExpired ? 'expired' : 'not connected'}</>
-        )}
-      </span>
-      <button
-        type="button"
-        className="smx-switch"
-        role="switch"
-        aria-checked={linkedInStatus.autopilot}
-        disabled={ws.savingSettings}
-        onClick={ws.toggleAutopilot}
-        title="Automatically publish the #1 queued article on LinkedIn every Tue & Thu at 09:00 CET"
-      >
-        <span className="smx-switch-track" />
-        LI Auto <small>{linkedInStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
-      </button>
-
-      <span className={`smx-li-chip ${igChipClass}`} title={instagramStatus.expiresAt ? `Meta token expires ${new Date(instagramStatus.expiresAt).toLocaleDateString()}` : undefined}>
-        <span className="dot" />
-        {instagramStatus.connected ? (
-          <>
-            IG @{igHandle}
-            <small>{instagramStatus.daysRemaining != null ? `${instagramStatus.daysRemaining}d` : ''}</small>
-          </>
-        ) : (
-          <>IG @{igHandle} {instagramStatus.isExpired ? 'expired' : 'not connected'}</>
-        )}
-      </span>
-      <button
-        type="button"
-        className="smx-switch"
-        role="switch"
-        aria-checked={instagramStatus.autopilot}
-        disabled={savingIgSettings}
-        onClick={ws.toggleInstagramAutopilot}
-        title={`Automatically publish the #1 queued article with a cover image to @${igHandle} every Tue & Thu at 09:15 CET`}
-      >
-        <span className="smx-switch-track" />
-        IG Auto <small>{instagramStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
-      </button>
-      <button
-        type="button"
-        className="gcp-btn-secondary"
-        onClick={() => setBlogEditorOpen(true)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-      >
-        <FileText size={14} />
-        Draft Article (Tiptap)
-      </button>
+    <div className="smx-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
       <button
         type="button"
         className="gcp-btn-secondary"
         onClick={openIgSetup}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
       >
-        {instagramStatus.connected ? <Settings2 size={14} /> : <Camera size={14} />}
-        {instagramStatus.connected ? 'IG Settings' : 'Connect IG'}
+        <Settings2 size={14} />
+        Channels
       </button>
+      <button
+        type="button"
+        className="gcp-btn-primary"
+        onClick={() => setBlogEditorOpen(true)}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
+      >
+        <FileText size={14} />
+        Draft Article
+      </button>
+    </div>
+  );
 
-      {(!linkedInStatus.connected || linkedInStatus.isExpiringSoon) && (
-        <button type="button" className="gcp-btn-primary" disabled={authLoading} onClick={handleConnectLinkedIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          {authLoading ? <Loader2 size={14} className="smx-spin" /> : <Share2 size={14} />}
-          {authLoading ? 'Connecting…' : linkedInStatus.hasAccessToken ? 'Reconnect LinkedIn' : 'Connect LinkedIn'}
-        </button>
-      )}
+  const channelsStrip = (
+    <div className="smx-channels-bar" aria-label="Connected social channels">
+      <div className="smx-channel-card">
+        <div className="smx-channel-head">
+          <span className={`smx-li-chip ${chipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
+            <span className="dot" />
+            <strong>LinkedIn</strong>
+          </span>
+          <small>{linkedInStatus.connected && linkedInStatus.daysRemaining != null ? `${linkedInStatus.daysRemaining}d left` : linkedInStatus.isExpired ? 'Expired' : 'Offline'}</small>
+        </div>
+        <div className="smx-channel-sub">
+          {linkedInStatus.connected ? linkedInStatus.memberName || 'Connected account' : 'Connect to publish & schedule'}
+        </div>
+        <div className="smx-channel-foot">
+          <button
+            type="button"
+            className="smx-switch"
+            role="switch"
+            aria-checked={linkedInStatus.autopilot}
+            disabled={ws.savingSettings}
+            onClick={ws.toggleAutopilot}
+          >
+            <span className="smx-switch-track" />
+            Auto <small>{linkedInStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
+          </button>
+          {(!linkedInStatus.connected || linkedInStatus.isExpiringSoon) && (
+            <button type="button" className="gcp-btn-secondary" disabled={authLoading} onClick={handleConnectLinkedIn} style={{ minHeight: 30, padding: '0 10px', fontSize: '0.75rem' }}>
+              {authLoading ? '…' : linkedInStatus.hasAccessToken ? 'Reconnect' : 'Connect'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="smx-channel-card">
+        <div className="smx-channel-head">
+          <span className={`smx-li-chip ${igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
+            <span className="dot" />
+            <strong>Instagram @{igHandle}</strong>
+          </span>
+          <small>{instagramStatus.connected && instagramStatus.daysRemaining != null ? `${instagramStatus.daysRemaining}d left` : instagramStatus.isExpired ? 'Expired' : 'Offline'}</small>
+        </div>
+        <div className="smx-channel-sub">
+          {instagramStatus.connected ? 'Business API · 4:5 auto-resize' : 'Meta Graph API not connected'}
+        </div>
+        <div className="smx-channel-foot">
+          <button
+            type="button"
+            className="smx-switch"
+            role="switch"
+            aria-checked={instagramStatus.autopilot}
+            disabled={savingIgSettings}
+            onClick={ws.toggleInstagramAutopilot}
+          >
+            <span className="smx-switch-track" />
+            Auto <small>{instagramStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
+          </button>
+          <button type="button" className="gcp-btn-secondary" onClick={openIgSetup} style={{ minHeight: 30, padding: '0 10px', fontSize: '0.75rem' }}>
+            {instagramStatus.connected ? 'Settings' : 'Connect'}
+          </button>
+        </div>
+      </div>
+
+      <div className="smx-channel-card">
+        <div className="smx-channel-head">
+          <span className={`smx-li-chip ${igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
+            <span className="dot" />
+            <strong>Facebook · Mediluxe</strong>
+          </span>
+          <small>{instagramStatus.connected ? 'Ready' : 'Offline'}</small>
+        </div>
+        <div className="smx-channel-sub">
+          {instagramStatus.connected ? 'Page ID 110754161447905 · Via Meta token' : 'Links via Instagram Meta token'}
+        </div>
+        <div className="smx-channel-foot">
+          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: instagramStatus.connected ? '#15803d' : '#64748b' }}>
+            {instagramStatus.connected ? 'API ready (single-click publish)' : 'Connect Instagram first'}
+          </span>
+        </div>
+      </div>
     </div>
   );
 
@@ -652,6 +680,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       </GcpSideDrawer>
 
       <div className="smx-body" style={{ padding: isSubTab ? 0 : '0 24px' }}>
+        {channelsStrip}
         {/* Alerts only when action is required */}
         {!loading && !linkedInStatus.connected && (
           <div className={`smx-alert ${linkedInStatus.isExpired ? 'smx-alert--error' : 'smx-alert--info'} smx-alert-row`} role="alert">

@@ -8,6 +8,29 @@
 
 /* Header status cluster */
 .smx-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.smx-channels-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+.smx-channel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 10px;
+}
+.smx-channel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.smx-channel-head small { font-size: 0.72rem; font-weight: 600; color: #5f6368; white-space: nowrap; }
+.smx-channel-sub { font-size: 0.75rem; color: #5f6368; line-height: 1.35; }
+.smx-channel-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 .smx-li-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
