@@ -1672,20 +1672,22 @@ export default function EternaEcosystemHub({
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                   {[
                     {
-                      tag: isEs ? 'INICIO · 100% CASA' : 'STARTER · AT HOME',
+                      tag: isEs ? 'PASO 1 RECOMENDADO · €199' : 'RECOMMENDED FIRST STEP · €199',
                       title: 'GEN age (DNA)',
                       desc: isEs ? 'Test de saliva una sola vez en la vida (~700k variantes).' : 'Once-in-a-lifetime saliva baseline (~700k variants).',
                       mod: 'dna',
                       varId: 'gen-age',
-                      accent: '#64748b',
+                      accent: '#0284c7',
+                      highlight: true,
                     },
                     {
-                      tag: isEs ? 'MÁS POPULAR' : 'MOST POPULAR',
-                      title: 'AgeScan + ProAge™',
-                      desc: isEs ? 'Analítica completa (35/48 biomarcadores) + edad biológica.' : 'Full blood panel (35/48 markers) + biological age.',
+                      tag: isEs ? 'AÑADE SANGRE · DESDE €54' : 'ADD BLOOD SNAPSHOT · FROM €54',
+                      title: 'AgeScan (35 / 48)',
+                      desc: isEs ? 'Analítica completa para medir cómo evolucionan tus hábitos.' : 'Blood panel to track how your habits perform over time.',
                       mod: 'agescan',
                       varId: '48',
-                      accent: '#0284c7',
+                      accent: '#64748b',
+                      highlight: false,
                     },
                     {
                       tag: isEs ? 'AÑO COMPLETO' : 'ALL-IN-ONE YEAR',
@@ -1694,6 +1696,7 @@ export default function EternaEcosystemHub({
                       mod: '360',
                       varId: null,
                       accent: '#003666',
+                      highlight: false,
                     },
                   ].map((plan) => (
                     <button
@@ -1702,8 +1705,8 @@ export default function EternaEcosystemHub({
                       onClick={() => selectModule(plan.mod, plan.varId)}
                       style={{
                         textAlign: 'left',
-                        backgroundColor: '#f8fafc',
-                        border: plan.mod === 'agescan' ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
+                        backgroundColor: plan.highlight ? '#f0f9ff' : '#f8fafc',
+                        border: plan.highlight ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
                         borderRadius: '10px',
                         padding: '12px',
                         cursor: 'pointer',
@@ -1746,7 +1749,7 @@ export default function EternaEcosystemHub({
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                   <Tag size={15} color="#0f766e" style={{ flexShrink: 0 }} />
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#115e59' }}>
-                    {isEs ? 'Ver precios en EUR / AED (desde €54 · GEN age €199)' : 'View indicative pricing in EUR / AED (from €54 · GEN age €199)'}
+                    {isEs ? 'Configurar mi plan paso a paso (desde €199 · GEN age + suscripción)' : 'Configure my plan step by step (from €199 · GEN age + subscription)'}
                   </span>
                 </span>
                 <ArrowRight size={15} color="#0f766e" style={{ flexShrink: 0 }} />
@@ -3116,7 +3119,10 @@ export default function EternaEcosystemHub({
                 <EternaPricingSection
                   mode="b2c"
                   lang={lang}
-                  onSelectModule={(modId, varId = null) => selectModule(modId, varId)}
+                  onRequestBeta={() => {
+                    trackEvent('eterna_demo_request', { source: 'pricing_configurator_b2c', lang });
+                    setIsInquiryOpen(true);
+                  }}
                 />
               )}
             </div>
