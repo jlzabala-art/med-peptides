@@ -3,18 +3,37 @@
 import { useCallback } from 'react';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 
+const REPLACE_STATE_WINDOW_MS = 10_000;
+const REPLACE_STATE_MAX_PER_WINDOW = 25;
+let _replaceStateTimestamps = [];
+
 /**
  * safeReplaceState
- * Safely updates window.location without erasing Next.js internal router state.
- * Never passes null or raw empty objects to replaceState.
+ * Safely updates window.location without erasing Next.js internal router state,
+ * triggering redundant writes when the URL is unchanged, or hitting Safari's
+ * 100 calls / 10s SecurityError limit.
  */
 export function safeReplaceState(newUrl) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !window.history?.replaceState || !newUrl) return false;
   try {
+    const target = new URL(newUrl, window.location.origin);
+    const nextHref = `${target.pathname}${target.search}${target.hash}`;
+    const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextHref === currentHref) return false;
+
+    const now = Date.now();
+    _replaceStateTimestamps = _replaceStateTimestamps.filter((ts) => now - ts < REPLACE_STATE_WINDOW_MS);
+    if (_replaceStateTimestamps.length >= REPLACE_STATE_MAX_PER_WINDOW) {
+      return false;
+    }
+    _replaceStateTimestamps.push(now);
+
     const currentState = window.history.state || {};
-    window.history.replaceState({ ...currentState }, '', newUrl);
+    window.history.replaceState({ ...currentState }, '', nextHref);
+    return true;
   } catch (err) {
     console.warn('[safeReplaceState] Failed to replace state safely:', err);
+    return false;
   }
 }
 

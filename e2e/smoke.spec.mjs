@@ -106,4 +106,29 @@ test.describe('Atlas Health Services — Public Smoke Suite', () => {
     expect(hasHorizontalOverflow).toBe(false);
     expect(pageErrors).toEqual([]);
   });
+
+  test('ETERNA hub loads cleanly without Safari history.replaceState loop or SecurityError', async ({ page }) => {
+    const pageErrors = [];
+    const securityErrors = [];
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+      if (/SecurityError|replaceState/i.test(err.message)) securityErrors.push(err.message);
+    });
+    await page.addInitScript(() => {
+      window.__atlasReplaceCount = 0;
+      const orig = window.history.replaceState.bind(window.history);
+      window.history.replaceState = (...args) => {
+        window.__atlasReplaceCount += 1;
+        return orig(...args);
+      };
+    });
+
+    const res = await page.goto('/eterna?audience=b2c&module=proage&lang=en&currency=USD');
+    expect(res?.status()).toBe(200);
+    await page.waitForTimeout(1500);
+    const replaceCount = await page.evaluate(() => window.__atlasReplaceCount || 0);
+    expect(replaceCount).toBeLessThan(15);
+    expect(securityErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

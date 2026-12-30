@@ -7,6 +7,7 @@ import {
   canInspectEntityType,
 } from '@/lib/entityInspector';
 import { useAuth } from '@/context/AuthContext';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const EntityInspectorContext = createContext({
   activeEntity: null,
@@ -47,7 +48,7 @@ export function EntityInspectorProvider({ children }) {
         if (param) {
           const url = new URL(window.location.href);
           url.searchParams.set('inspect', param);
-          window.history.replaceState({}, '', url.toString());
+          safeReplaceState(url.toString());
         }
       }
       return true;
@@ -61,7 +62,7 @@ export function EntityInspectorProvider({ children }) {
       const url = new URL(window.location.href);
       if (url.searchParams.has('inspect')) {
         url.searchParams.delete('inspect');
-        window.history.replaceState({}, '', url.toString());
+        safeReplaceState(url.toString());
       }
     }
   }, []);

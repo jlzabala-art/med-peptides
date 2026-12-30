@@ -245,6 +245,17 @@ const hotToastImports = srcFiles
   .filter((rel) => /['"]react-hot-toast['"]/.test(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 console.log(`react-hot-toast imports  : ${hotToastImports.length} (ratchet <= ${MAX_REACT_HOT_TOAST_IMPORTS})`);
 
+// 6c. Safari-safe replaceState ratchet (use safeReplaceState from src/hooks/useSafeUrlState.js)
+const MAX_RAW_REPLACE_STATE = 60;
+const rawReplaceStateFiles = srcFiles
+  .map((f) => path.relative(ROOT, f))
+  .filter((rel) => rel !== 'src/hooks/useSafeUrlState.js')
+  .reduce((acc, rel) => {
+    const matches = fs.readFileSync(path.join(ROOT, rel), 'utf8').match(/window\.history\.replaceState\s*\(/g);
+    return acc + (matches ? matches.length : 0);
+  }, 0);
+console.log(`Raw history.replaceState : ${rawReplaceStateFiles} (ratchet <= ${MAX_RAW_REPLACE_STATE})`);
+
 // 7. Enforced GcpSideDrawer CSS SSOT (no inline <style> in canonical drawer shells)
 const drawerStyleViolations = [
   'src/components/ui/GcpSideDrawer.jsx',
@@ -433,6 +444,11 @@ if (jspdfImports.length > MAX_JSPDF_IMPORTS) {
 
 if (hotToastImports.length > MAX_REACT_HOT_TOAST_IMPORTS) {
   console.error(`❌ react-hot-toast ratchet exceeded (${hotToastImports.length} > ${MAX_REACT_HOT_TOAST_IMPORTS}): use sonner (GcpToaster / NotificationService).`);
+  failed = true;
+}
+
+if (rawReplaceStateFiles > MAX_RAW_REPLACE_STATE) {
+  console.error(`❌ Raw window.history.replaceState ratchet exceeded (${rawReplaceStateFiles} > ${MAX_RAW_REPLACE_STATE}): use safeReplaceState() from src/hooks/useSafeUrlState.js.`);
   failed = true;
 }
 

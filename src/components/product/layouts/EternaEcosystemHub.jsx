@@ -55,6 +55,7 @@ import EternaPricingSection from './EternaPricingSection';
 import EternaProGenShowcase from './EternaProGenShowcase';
 import EternaProAgeShowcase from './EternaProAgeShowcase';
 import EternaComparisonCards from './EternaComparisonCards';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const HERO_IMAGES = {
   ecosystem: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
@@ -359,7 +360,7 @@ export default function EternaEcosystemHub({
   }), [activeSlug, fallbackEntry, isEs, liveDoc]);
 
   const syncUrl = (nextView, modId = null, varId = null, nextAudience = audience) => {
-    if (typeof window === 'undefined' || !window.history?.replaceState) return;
+    if (typeof window === 'undefined') return;
     const current = new URL(window.location.href);
     const params = new URLSearchParams();
     if (nextAudience === 'b2b' || nextAudience === 'b2c') {
@@ -377,14 +378,7 @@ export default function EternaEcosystemHub({
     const keepCurrency = current.searchParams.get('currency');
     if (keepCurrency) params.set('currency', keepCurrency);
     const qs = params.toString();
-    const nextHref = qs ? `/eterna?${qs}` : '/eterna';
-    const currentHref = `${current.pathname}${current.search}`;
-    if (nextHref === currentHref) return;
-    try {
-      window.history.replaceState(window.history.state || {}, '', nextHref);
-    } catch {
-      // Safari rate-limit guard
-    }
+    safeReplaceState(qs ? `/eterna?${qs}` : '/eterna');
   };
 
   const goToJourneyStep = (step, nextAudience = audience) => {

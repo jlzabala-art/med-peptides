@@ -100,4 +100,8 @@ test('/eterna uses dynamic 16:9 OG metadata (never square og-eterna.jpg or dead 
   const pricingSrc = fs.readFileSync('src/components/product/layouts/EternaPricingSection.jsx', 'utf8');
   assert.ok(pricingSrc.includes('FX_RATES_FROM_EUR'), 'Pricing must use canonical FX_RATES_FROM_EUR SSOT');
   assert.ok(pricingSrc.includes('ETERNAi 360'), 'Pricing must include ETERNAi 360 mode');
+  const langHookSrc = fs.readFileSync('src/hooks/useSyncedLanguage.js', 'utf8');
+  assert.ok(langHookSrc.includes('lastSyncedExplicitRef'), 'useSyncedLanguage must guard URL->workspace sync with ref');
+  assert.ok(!/window\.history\.replaceState\s*\(\s*null/.test(hubSrc), 'EternaEcosystemHub must never call replaceState(null, ...)');
+  assert.ok(hubSrc.includes('safeReplaceState('), 'EternaEcosystemHub must use safeReplaceState()');
 });

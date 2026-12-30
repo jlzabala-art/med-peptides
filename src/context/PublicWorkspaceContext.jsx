@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const STORAGE_KEY = 'atlas_public_workspace_v1';
 
@@ -203,12 +204,7 @@ export function PublicWorkspaceProvider({ children }) {
           }
         } else if (state.lang === 'es') {
           url.searchParams.set('lang', 'es');
-          const nextUrl = url.toString();
-          if (nextUrl !== window.location.href) {
-            try {
-              window.history.replaceState(window.history.state || {}, '', nextUrl);
-            } catch { /* Safari rate-limit guard */ }
-          }
+          safeReplaceState(url.toString());
         }
       } catch {
         // ignore URL errors
@@ -232,12 +228,7 @@ export function PublicWorkspaceProvider({ children }) {
       if (!url.searchParams.get('lang')) {
         url.searchParams.set('lang', state.lang === 'es' ? 'es' : 'en');
       }
-      const nextUrl = url.toString();
-      if (nextUrl !== window.location.href) {
-        try {
-          window.history.replaceState(window.history.state || {}, '', nextUrl);
-        } catch { /* Safari rate-limit guard */ }
-      }
+      safeReplaceState(url.toString());
       window.dispatchEvent(new CustomEvent('atlas-currency-changed', { detail: upper }));
     }
   }, [state.lang]);
@@ -258,12 +249,7 @@ export function PublicWorkspaceProvider({ children }) {
       if (state.currency && !url.searchParams.get('currency')) {
         url.searchParams.set('currency', state.currency);
       }
-      const nextUrl = url.toString();
-      if (nextUrl !== window.location.href) {
-        try {
-          window.history.replaceState(window.history.state || {}, '', nextUrl);
-        } catch { /* Safari rate-limit guard */ }
-      }
+      safeReplaceState(url.toString());
       window.dispatchEvent(new CustomEvent('atlas-language-changed', { detail: { lang: lower } }));
     }
   }, [state.currency]);
