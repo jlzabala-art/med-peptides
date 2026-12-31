@@ -43,3 +43,59 @@ export async function updateBlogSocialStateServer(postId, updates = {}, { collec
     .doc(String(postId))
     .set({ ...updates, updatedAt: new Date() }, { merge: true });
 }
+
+export async function listPublishedBlogIndexServer({ maxLimit = 150, db = adminDb } = {}) {
+  if (!db) return [];
+  const safeLimit = Math.min(Math.max(Number(maxLimit) || 150, 1), 200);
+  const snap = await db
+    .collection('blogPosts')
+    .select(
+      'title',
+      'slug',
+      'excerpt',
+      'summary',
+      'category',
+      'readTime',
+      'publishDate',
+      'createdAt',
+      'heroImageUrl',
+      'imageUrl',
+      'imageAlt',
+      'tags',
+      'status',
+      'author',
+      'translations'
+    )
+    .limit(safeLimit)
+    .get();
+
+  return snap.docs
+    .map((doc) => {
+      const d = doc.data() || {};
+      return {
+        id: doc.id,
+        slug: d.slug || doc.id,
+        title: d.title || '',
+        excerpt: d.excerpt || d.summary || '',
+        category: d.category || 'Longevity & Anti-Aging',
+        readTime: Number(d.readTime) || 6,
+        publishDate: d.publishDate || (typeof d.createdAt === 'string' ? d.createdAt : ''),
+        heroImageUrl: d.heroImageUrl || d.imageUrl || '',
+        imageUrl: d.imageUrl || d.heroImageUrl || '',
+        imageAlt: d.imageAlt || d.title || '',
+        tags: Array.isArray(d.tags) ? d.tags : [],
+        status: d.status || 'published',
+        author: d.author || 'Atlas',
+        translations: d.translations?.es
+          ? {
+              es: {
+                title: d.translations.es.title || '',
+                excerpt: d.translations.es.excerpt || '',
+              },
+            }
+          : undefined,
+      };
+    })
+    .filter((p) => p.status !== 'draft')
+    .sort((a, b) => new Date(b.publishDate || 0) - new Date(a.publishDate || 0));
+}

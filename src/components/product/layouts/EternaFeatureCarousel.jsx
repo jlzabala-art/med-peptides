@@ -33,6 +33,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'ecosystem',
       tabLabel: isEs ? 'Ecosistema' : 'Ecosystem',
+      tabMeta: isEs ? 'Vista general' : 'Overview',
       badge: isEs ? 'ECOSISTEMA MULTIÓMICO · 18+' : 'MULTIOMIC ECOSYSTEM · 18+',
       icon: Sparkles,
       title: isEs
@@ -52,6 +53,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'dna',
       tabLabel: isEs ? 'ADN (GEN age)' : 'DNA (GEN age)',
+      tabMeta: isEs ? '~700K SNPs · 34p' : '~700K SNPs · 34p',
       badge: isEs ? '1. MAPA FIJO · 1 VEZ EN LA VIDA' : '1. FIXED MAP · ONCE IN A LIFETIME',
       icon: Dna,
       title: isEs
@@ -67,6 +69,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'proage',
       tabLabel: 'ProAge™',
+      tabMeta: 'GrimAge · 12p',
       badge: isEs ? '2. EDAD BIOLÓGICA REAL · >1.000 PROTEÍNAS' : '2. TRUE BIOLOGICAL AGE · >1,000 PROTEINS',
       icon: Activity,
       title: isEs
@@ -82,6 +85,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'app',
       tabLabel: isEs ? 'App + Wearables' : 'App + Wearables',
+      tabMeta: isEs ? '8 wearables' : '8 wearables',
       badge: isEs ? '3. BRÚJULA DIARIA · SIN BLOQUEO DE MARCA' : '3. DAILY COMPASS · ZERO LOCK-IN',
       icon: Smartphone,
       title: isEs
@@ -99,6 +103,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'b2b',
       tabLabel: isEs ? 'Portal B2B' : 'B2B Portal',
+      tabMeta: isEs ? 'Beta gratis €0' : 'Free Beta',
       badge: isEs ? 'CLÍNICAS Y PROFESIONALES · BETA €0' : 'CLINICS & PROFESSIONALS · FREE BETA',
       icon: Building2,
       title: isEs
@@ -140,62 +145,149 @@ export default function EternaFeatureCarousel({
         boxShadow: '0 6px 24px rgba(0, 54, 102, 0.08)',
       }}
     >
-      {/* Top clean tab strip (5 slides) */}
-      <div
-        role="tablist"
-        aria-label={isEs ? 'Diapositivas de ETERNA' : 'ETERNA feature slides'}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '10px 12px',
-          backgroundColor: '#f8fafc',
-          borderBottom: '1px solid #e2e8f0',
-          overflowX: 'auto',
-        }}
-      >
-        {slides.map((s, idx) => {
-          const active = idx === index;
-          const TabIcon = s.icon;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setIndex(idx)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                minHeight: '34px',
-                padding: '0 11px',
-                borderRadius: '999px',
-                border: active ? '1px solid #003666' : '1px solid #cbd5e1',
-                backgroundColor: active ? '#003666' : '#ffffff',
-                color: active ? '#ffffff' : '#334155',
-                fontSize: '0.75rem',
-                fontWeight: active ? 750 : 600,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                flexShrink: 0,
-              }}
-            >
-              <TabIcon size={13} />
-              <span>{s.tabLabel}</span>
-            </button>
-          );
-        })}
-      </div>
+      <style>{`
+        .eterna-fc-shell {
+          display: grid;
+          grid-template-columns: 212px minmax(0, 1fr);
+          align-items: stretch;
+        }
+        .eterna-fc-rail {
+          display: flex;
+          flex-direction: column;
+          background-color: #f8fafc;
+          border-right: 1px solid #e2e8f0;
+          padding: 8px 0;
+        }
+        .eterna-fc-tab {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          width: 100%;
+          padding: 11px 14px;
+          border: none;
+          border-left: 3px solid transparent;
+          background: transparent;
+          color: #334155;
+          text-align: left;
+          cursor: pointer;
+          box-sizing: border-box;
+        }
+        .eterna-fc-tab:hover {
+          background-color: #f1f5f9;
+        }
+        .eterna-fc-tab[aria-selected="true"] {
+          background-color: #ffffff;
+          border-left-color: #003666;
+          color: #003666;
+        }
+        .eterna-fc-tab-meta {
+          display: block;
+          font-size: 0.68rem;
+          color: #64748b;
+          font-weight: 500;
+          margin-top: 1px;
+        }
+        .eterna-fc-slide {
+          display: grid;
+          grid-template-columns: minmax(240px, 46%) minmax(0, 1fr);
+          align-items: stretch;
+        }
+        @media (max-width: 900px) {
+          .eterna-fc-shell {
+            grid-template-columns: 1fr;
+          }
+          .eterna-fc-rail {
+            flex-direction: row;
+            overflow-x: auto;
+            border-right: none;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            gap: 6px;
+          }
+          .eterna-fc-tab {
+            width: auto;
+            min-height: 36px;
+            padding: 0 11px;
+            border-left: none;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            background-color: #ffffff;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .eterna-fc-tab[aria-selected="true"] {
+            background-color: #003666;
+            border-color: #003666;
+            color: #ffffff;
+          }
+          .eterna-fc-tab-meta {
+            display: none;
+          }
+          .eterna-fc-slide {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
 
-      {/* Main Split Hero Slide (image + clear copy + CTAs) */}
       <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          alignItems: 'stretch',
+        className="eterna-fc-shell"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            next();
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            prev();
+          }
         }}
       >
+        {/* Left Vertical Rail (desktop) / Compact Scroll Strip (mobile) */}
+        <div
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label={isEs ? 'Diapositivas de ETERNA' : 'ETERNA feature slides'}
+          className="eterna-fc-rail"
+        >
+          {slides.map((s, idx) => {
+            const active = idx === index;
+            const TabIcon = s.icon;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setIndex(idx)}
+                className="eterna-fc-tab"
+              >
+                <span
+                  style={{
+                    width: '26px',
+                    height: '26px',
+                    borderRadius: '7px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    backgroundColor: active ? 'rgba(0, 54, 102, 0.08)' : 'rgba(148, 163, 184, 0.14)',
+                    color: active ? 'inherit' : '#475569',
+                  }}
+                >
+                  <TabIcon size={14} />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: '0.78rem', fontWeight: active ? 800 : 650, lineHeight: 1.2 }}>
+                    {s.tabLabel}
+                  </span>
+                  <span className="eterna-fc-tab-meta">{s.tabMeta}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Split Hero Slide (image + clear copy + CTAs) */}
+        <div className="eterna-fc-slide">
         <div
           style={{
             position: 'relative',
@@ -361,6 +453,7 @@ export default function EternaFeatureCarousel({
               </button>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </section>

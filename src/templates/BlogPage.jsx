@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { FileText, Layers, Clock, Calendar, LayoutGrid, List, Zap, Flame, Sparkles, Activity, ShieldCheck, Brain, Moon, Building2, Bookmark, ArrowRight } from '@/lib/icons';
+import { FileText, LayoutGrid, List, Zap, Flame, Sparkles, Activity, ShieldCheck, Brain, Moon, Building2, Bookmark, ArrowRight } from '@/lib/icons';
 
 const CATEGORY_ICONS = {
   recovery: Zap,
@@ -22,12 +22,11 @@ import BlogCard from '../components/blog/BlogCard';
 import BriefsSubscribeBar from '../components/blog/BriefsSubscribeBar';
 import BlogPagination, { BLOG_PAGE_SIZES } from '../components/blog/BlogPagination';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { BLOG_CATEGORIES, normalizeBlogCategory } from '../config/blogCategories';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import PageHeroCard from '@/components/ui/PageHeroCard';
 import GlobalSearchBar from '@/components/ui/GlobalSearchBar';
-import MetricCard from '@/components/ui/MetricCard';
-import KpiScopeBar from '@/components/ui/KpiScopeBar';
 import EmptyState from '@/components/ui/EmptyState';
 import GcpSideDrawer from '@/components/ui/GcpSideDrawer';
 import { extractClinicalTakeaways } from '@/utils/exportBlogBriefPdf';
@@ -59,7 +58,6 @@ export default function BlogPage({ initialPosts = null }) {
   const [viewLayout, setViewLayout] = useState('grid');
   const [sortBy, setSortBy] = useState('newest');
   const [quickPreviewPost, setQuickPreviewPost] = useState(null);
-  const [scopeMode, setScopeMode] = useState('filtered');
   const { posts: blogPosts, loading } = useBlogPosts(false, initialPosts);
 
   // ── Pagination (GCP pager on desktop, progressive "Load more" on mobile) ──
@@ -74,12 +72,16 @@ export default function BlogPage({ initialPosts = null }) {
     const sp = new URLSearchParams(window.location.search);
     const cat = sp.get('category');
     const q = sp.get('q');
+    const focus = sp.get('focus');
+    const sort = sp.get('sort');
     const pg = parseInt(sp.get('page') || '', 10);
     const size = parseInt(sp.get('size') || '', 10);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (cat) setActiveCategory(normalizeBlogCategory(cat).id);
      
     if (q) setSearchQuery(q);
+    if (focus && ['all', 'wellness', 'longevity', 'research'].includes(focus)) setAudienceLevel(focus);
+    if (sort && ['newest', 'shortest'].includes(sort)) setSortBy(sort);
      
     if (BLOG_PAGE_SIZES.includes(size)) { setPageSize(size); setMobileVisible(size); }
      
@@ -146,16 +148,24 @@ export default function BlogPage({ initialPosts = null }) {
     return filteredPosts.slice(start, start + pageSize);
   }, [filteredPosts, isMobile, mobileVisible, safePage, pageSize]);
 
-  // Sync page/size to URL (shareable, survives reload) without adding history entries
+  // Sync filter/page/size to URL (shareable, Safari-safe) without adding history entries
   useEffect(() => {
     if (!urlHydrated.current || typeof window === 'undefined') return;
     const url = new URL(window.location.href);
+    if (activeCategory && activeCategory !== 'All') url.searchParams.set('category', activeCategory);
+    else url.searchParams.delete('category');
+    if (searchQuery.trim()) url.searchParams.set('q', searchQuery.trim());
+    else url.searchParams.delete('q');
+    if (audienceLevel !== 'all') url.searchParams.set('focus', audienceLevel);
+    else url.searchParams.delete('focus');
+    if (sortBy !== 'newest') url.searchParams.set('sort', sortBy);
+    else url.searchParams.delete('sort');
     if (!isMobile && safePage > 1) url.searchParams.set('page', String(safePage));
     else url.searchParams.delete('page');
     if (pageSize !== BLOG_PAGE_SIZES[0]) url.searchParams.set('size', String(pageSize));
     else url.searchParams.delete('size');
-    window.history.replaceState(window.history.state, '', url.toString());
-  }, [safePage, pageSize, isMobile]);
+    safeReplaceState(url.toString());
+  }, [activeCategory, searchQuery, audienceLevel, sortBy, safePage, pageSize, isMobile]);
 
   const goToPage = useCallback((p) => {
     setPage(Math.max(1, Math.min(p, totalPages)));
@@ -167,29 +177,38 @@ export default function BlogPage({ initialPosts = null }) {
   }, [totalPages]);
 
   const activeChips = useMemo(() => {
-    if (activeCategory === 'All') return [];
+    const chips = [];
     if (activeCategory === 'saved') {
-      return [{ key: 'category', label: isEs ? 'Filtro' : 'Filter', value: isEs ? 'Guardados' : 'Saved', onRemove: () => setActiveCategory('All') }];
+      chips.push({ key: 'category', label: isEs ? 'Filtro' : 'Filter', value: isEs ? 'Guardados' : 'Saved', onRemove: () => setActiveCategory('All') });
+    } else if (activeCategory !== 'All') {
+      const found = BLOG_CATEGORIES.find((c) => c.id === activeCategory);
+      if (found) {
+        chips.push({ key: 'category', label: isEs ? 'Tema' : 'Topic', value: isEs && found.labelEs ? found.labelEs : found.label, onRemove: () => setActiveCategory('All') });
+      }
     }
-    const found = BLOG_CATEGORIES.find((c) => c.id === activeCategory);
-    return found ? [{ key: 'category', label: isEs ? 'Categoría' : 'Category', value: isEs && found.labelEs ? found.labelEs : found.label, onRemove: () => setActiveCategory('All') }] : [];
-  }, [activeCategory, isEs]);
+    if (audienceLevel !== 'all') {
+      const labels = {
+        wellness: isEs ? 'Bienestar Diario' : 'Everyday Wellness',
+        longevity: isEs ? 'Longevidad' : 'Longevity & Biohacking',
+        research: isEs ? 'Investigación' : 'Research Depth',
+      };
+      chips.push({ key: 'focus', label: isEs ? 'Perfil' : 'Focus', value: labels[audienceLevel] || audienceLevel, onRemove: () => setAudienceLevel('all') });
+    }
+    if (searchQuery.trim()) {
+      chips.push({ key: 'q', label: isEs ? 'Búsqueda' : 'Query', value: searchQuery.trim(), onRemove: () => setSearchQuery('') });
+    }
+    return chips;
+  }, [activeCategory, audienceLevel, searchQuery, isEs]);
 
-  const kpiPool = scopeMode === 'filtered' ? filteredPosts : blogPosts;
-  const avgRead = useMemo(() => {
-    if (!kpiPool.length) return 0;
-    const sum = kpiPool.reduce((acc, p) => acc + (Number(p.readTime) || 6), 0);
-    return Math.round(sum / kpiPool.length);
-  }, [kpiPool]);
-
-  const latestDate = useMemo(() => {
-    if (!kpiPool.length) return '—';
-    const d = new Date(kpiPool[0].publishDate || kpiPool[0].createdAt || Date.now());
-    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  }, [kpiPool]);
+  const hasActiveFilters = activeCategory !== 'All' || audienceLevel !== 'all' || Boolean(searchQuery.trim()) || sortBy !== 'newest';
+  const resetAllFilters = useCallback(() => {
+    setActiveCategory('All');
+    setAudienceLevel('all');
+    setSearchQuery('');
+    setSortBy('newest');
+  }, []);
 
   const activeCatObj = BLOG_CATEGORIES.find((c) => c.id === activeCategory) || null;
-  const activeCatCount = Object.values(categoryCounts).filter((n) => n > 0).length;
 
   const navItems = useMemo(
     () => [
@@ -209,30 +228,24 @@ export default function BlogPage({ initialPosts = null }) {
     <AtlasLeftRailLayout
       title="Atlas Blog"
       status="published"
-      statusLabel={`${blogPosts.length} ${isEs ? 'Artículos' : 'Articles'}`}
+      statusLabel={isEs ? 'Actualizado' : 'Live'}
       entityId="ATLAS-BLOG"
       storageKey="atlas_rail_atlas_blog"
       navTitle={isEs ? 'Temas' : 'Topics'}
       navItems={navItems}
       activeNavId={activeCategory}
       onSelectNav={(id) => setActiveCategory(id)}
-      propertiesTitle={isEs ? 'Resumen del Blog' : 'Blog Summary'}
-      properties={[
-        { label: isEs ? 'Artículos' : 'Articles', value: String(blogPosts.length) },
-        { label: isEs ? 'Temas' : 'Topics', value: String(activeCatCount) },
-        { label: isEs ? 'Último' : 'Latest', value: latestDate },
-      ]}
       mobileTriggerLabel={isEs ? 'Temas y Filtros' : 'Topics & Blog Filters'}
     >
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          gap: 24,
+          gap: 14,
           width: '100%',
-          maxWidth: '1240px',
+          maxWidth: '1280px',
           margin: '0 auto',
-          padding: 'clamp(8px, 1.5vw, 16px) clamp(12px, 2.5vw, 28px) 32px',
+          padding: 'clamp(6px, 1vw, 12px) clamp(12px, 2vw, 24px) 28px',
           boxSizing: 'border-box',
           minWidth: 0,
         }}
@@ -363,6 +376,24 @@ export default function BlogPage({ initialPosts = null }) {
           </div>
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#1a73e8',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  padding: '4px 6px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {isEs ? 'Limpiar filtros' : 'Reset filters'}
+              </button>
+            )}
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -435,8 +466,8 @@ export default function BlogPage({ initialPosts = null }) {
             className={viewLayout === 'grid' ? 'blog-grid' : undefined}
             style={
               viewLayout === 'list'
-                ? { display: 'flex', flexDirection: 'column', gap: 16, padding: 0 }
-                : { padding: 0, gap: 24 }
+                ? { display: 'flex', flexDirection: 'column', gap: 14, padding: 0 }
+                : { padding: 0, gap: 20 }
             }
           >
             {pagedPosts.map((post) => (
