@@ -16,7 +16,7 @@ import LinkedInComposer from './social/LinkedInComposer';
 import { linkedInStatusOf, instagramStatusOf, resolvePreviewImage } from './social/socialHelpers';
 import GcpSideDrawer from '../ui/GcpSideDrawer';
 import AtlasBlogEditor from '../blog/AtlasBlogEditor';
-import { setDocByPath } from '@/repositories/uiDataRepository';
+import { saveBlogPost } from '@/repositories/blogRepository';
 import { auth } from '@/firebase';
 import {
   slugifyHeading,
@@ -793,8 +793,8 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                     }
                     const readTime = estimateReadingTimeMinutes(bodyMdx || blogDraftPayload?.html || blogDraftMdx || title);
                     const today = new Date().toISOString().slice(0, 10);
-                    await setDocByPath(
-                      ['blogPosts', slug],
+                    await saveBlogPost(
+                      slug,
                       {
                         id: slug,
                         slug,
@@ -991,6 +991,53 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           <MetricCard title={`Instagram @${igHandle}`} value={kpis.sharedInstagram ?? 0} subtitle={`${kpis.readyInstagramQueue ?? 0} ready · 4:5 card`} icon={Camera} color="#be185d" loading={loading} onClick={() => { setChannelFilter('instagram'); setStatusFilter('published'); }} />
           <MetricCard title="Facebook · Mediluxe" value={filterCounts.fb_shared ?? 0} subtitle={`${filterCounts.missing_channel ?? 0} posts missing a channel`} icon={Layers} color="#1d4ed8" loading={loading} onClick={() => { setChannelFilter('all'); setStatusFilter('missing'); }} />
         </div>
+
+        {/* Compact Upcoming Schedule Bar (next 6 LinkedIn / Instagram slots) */}
+        {(() => {
+          const upcoming = [];
+          for (const p of posts) {
+            if (!p.linkedInShared && p.linkedInScheduledAt) {
+              upcoming.push({ id: `li-${p.id}`, postId: p.id, channel: 'LI', color: '#0a66c2', when: p.linkedInScheduledAt, title: p.title });
+            }
+            if (!p.instagramShared && p.instagramScheduledAt) {
+              upcoming.push({ id: `ig-${p.id}`, postId: p.id, channel: 'IG', color: '#be185d', when: p.instagramScheduledAt, title: p.title });
+            }
+          }
+          upcoming.sort((a, b) => new Date(a.when).getTime() - new Date(b.when).getTime());
+          const top6 = upcoming.slice(0, 6);
+          if (!top6.length) return null;
+          return (
+            <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: 10, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <strong style={{ fontSize: '0.78rem', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Upcoming Schedule (Next {top6.length} Slots)
+                </strong>
+                <span style={{ fontSize: '0.71rem', color: '#64748b' }}>Auto-cadence: LinkedIn Tue/Thu · Instagram Tue/Thu/Sat</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
+                {top6.map((slot) => (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() => {
+                      setChannelFilter('all');
+                      setStatusFilter('all');
+                      setSearchQuery(slot.title.slice(0, 24));
+                    }}
+                    style={{ textAlign: 'left', padding: '7px 10px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 }}
+                  >
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: slot.color }}>
+                      ● {slot.channel} · {new Date(slot.when).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    </span>
+                    <span style={{ fontSize: '0.73rem', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {slot.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Search + filters (Rules #7, #24) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

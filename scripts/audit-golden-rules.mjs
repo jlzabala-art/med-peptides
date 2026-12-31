@@ -210,7 +210,7 @@ const firestoreUiImports = srcFiles
 console.log(`Firestore-in-UI imports  : ${firestoreUiImports.length} (ratchet <= ${MAX_FIRESTORE_UI_IMPORTS})`);
 
 // 6a. Enforced uiDataRepository Ratchet (encourage domain repositories over low-level pass-through)
-const MAX_UI_DATA_REPO_IMPORTS = 196;
+const MAX_UI_DATA_REPO_IMPORTS = 195;
 const uiDataRepoImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => !rel.startsWith('src/repositories/') && !rel.includes('__tests__/') && !/\.test\.[jt]sx?$/.test(rel))

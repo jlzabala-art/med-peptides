@@ -5,7 +5,7 @@
  * 4-layer cache (Golden Rule #2): RAM → localStorage (30 min) → Firestore.
  */
 
-import { collection, getDocs, query, limit } from 'firebase/firestore';
+import { collection, doc, getDocs, query, limit, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
 const COLLECTION = 'blogPosts';
@@ -90,8 +90,18 @@ export async function getAllBlogPosts(limitCount = 50, { forceRefresh = false, s
   return inflight;
 }
 
+export async function saveBlogPost(slug, data, { merge = true } = {}) {
+  if (!slug || typeof slug !== 'string') {
+    throw new Error('saveBlogPost requires a valid slug');
+  }
+  await setDoc(doc(db, COLLECTION, slug), data, { merge });
+  invalidateBlogCache();
+  return slug;
+}
+
 const blogRepository = {
   getAllBlogPosts,
+  saveBlogPost,
   invalidateBlogCache,
 };
 
