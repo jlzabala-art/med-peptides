@@ -6,6 +6,7 @@ import './PeptideAnalyticalSpecsCard.css';
 import React, { useState, useEffect, useTransition, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import {
   FileText,
   Download,
@@ -183,7 +184,7 @@ export default function PublicDatasheetView({
     setActiveSection(targetId);
     if (typeof window !== 'undefined') {
       if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
       // Instant reset + smooth settle to top of page without requiring user to scroll up
       window.scrollTo(0, 0);
@@ -1089,7 +1090,7 @@ export default function PublicDatasheetView({
       const url = new URL(window.location.href);
       url.searchParams.set('presentation', formatId);
       url.searchParams.delete('dose');
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 
@@ -1617,7 +1618,7 @@ export default function PublicDatasheetView({
         const currentPathAndQuery = window.location.pathname + window.location.search;
         const targetPathAndQuery = urlObj.pathname + urlObj.search;
         if (currentPathAndQuery !== targetPathAndQuery) {
-          window.history.replaceState({}, '', targetPathAndQuery);
+          safeReplaceState(targetPathAndQuery);
         }
       } catch (_err) {
         // Ignore URL parsing errors

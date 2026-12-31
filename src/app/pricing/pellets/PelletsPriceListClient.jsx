@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const PelletPricePdfPreviewModal = dynamic(() => import('@/components/pricing/PelletPricePdfPreviewModal'), { ssr: false });
 import {
@@ -1269,7 +1270,7 @@ export default function PelletsPriceListClient({
                         const url = new URL(window.location.href);
                         if (next === 'all') url.searchParams.delete('profile');
                         else url.searchParams.set('profile', next);
-                        window.history.replaceState({}, '', url.toString());
+                        safeReplaceState(url.toString());
                       }
                     },
                     options: [
@@ -1289,7 +1290,7 @@ export default function PelletsPriceListClient({
                       if (typeof window !== 'undefined') {
                         const url = new URL(window.location.href);
                         url.searchParams.delete('profile');
-                        window.history.replaceState({}, '', url.toString());
+                        safeReplaceState(url.toString());
                       }
                     },
                   },
@@ -1368,7 +1369,7 @@ export default function PelletsPriceListClient({
                         url.searchParams.delete('profile');
                         url.searchParams.delete('category');
                         url.searchParams.delete('q');
-                        window.history.replaceState({}, '', url.toString());
+                        safeReplaceState(url.toString());
                       }
                     }}
                     style={{

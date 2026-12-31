@@ -8,6 +8,7 @@ import { useRegisterAtlasContext } from '@/context/AtlasContextProvider';
 import { usePublicWorkspace } from '@/context/PublicWorkspaceContext';
 import { useHidePricing } from '@/context/PricingVisibilityContext';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { resolveProtocolClinicalEvidence } from '@/constants/protocolClinicalEvidence';
 import PublicClinicalJsonLd from '@/components/shared/PublicClinicalJsonLd';
 import { 
@@ -153,7 +154,7 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
     if (typeof window !== 'undefined' && window.history) {
       const url = new URL(window.location.href);
       ['calibrated_by', 'doctor_name', 'calibrated_api', 'calibrated_dose', 'standard_dose', 'patient', 'rx', 'status'].forEach((k) => url.searchParams.delete(k));
-      window.history.replaceState({}, '', url.pathname + (url.search ? url.search : ''));
+      safeReplaceState(url.pathname + (url.search ? url.search : ''));
     }
     toast.success(lang === 'es' ? 'Restablecido a la vista estándar de farmacopea' : 'Reset to standard pharmacopeia protocol view');
   };
@@ -162,7 +163,7 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
     setBiomarkerCalibration(null);
     if (typeof window !== 'undefined' && window.history) {
       const newUrl = window.location.pathname;
-      window.history.replaceState({}, '', newUrl);
+      safeReplaceState(newUrl);
     }
     toast.success(lang === 'es' ? 'Vista restablecida al protocolo general' : 'Reset to general protocol view');
   };
@@ -345,7 +346,7 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
       }
       const url = new URL(window.location.href);
       url.searchParams.set('lang', nextLang);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 
@@ -788,7 +789,7 @@ export default function PublicProtocolPage({ protocol, slug, baseUrl, similarPro
     setActiveSection(targetId);
     if (typeof window !== 'undefined') {
       if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }

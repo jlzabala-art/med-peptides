@@ -19,6 +19,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import DocumentPreviewModal from '@/components/ui/DocumentPreviewModal';
 import { useEntityInspector } from '@/context/EntityInspectorContext';
 import SupplierQuotationDetailDrawer from './SupplierQuotationDetailDrawer';
+import SupplierQuoteComparisonPanel from './SupplierQuoteComparisonPanel';
 
 /**
  * AdminSupplierQuotationsTab
@@ -287,6 +288,8 @@ export default function AdminSupplierQuotationsTab() {
         <MetricCard title="Price Improvements" value={kpis.improved} subtitle="Negotiated reductions" icon={TrendingDown} color="#059669" />
         <MetricCard title="Cloud PDFs" value={kpis.cloudPdfs} subtitle="Archived originals" icon={ShieldCheck} color="#0284c7" />
       </div>
+
+      <SupplierQuoteComparisonPanel quotations={quotations} />
 
       <GlobalSearchBar
         size="lg"
