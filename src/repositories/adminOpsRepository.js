@@ -95,6 +95,81 @@ export async function saveSidebarGroupPreferences(uid, storageKey, payload) {
   await setDoc(doc(db, 'users', uid, 'preferences', storageKey), payload, { merge: true });
 }
 
+export async function createPhysicianRecord(formData = {}) {
+  if (!db) throw new Error('Database not initialized');
+  const newDoc = {
+    ...formData,
+    role: 'doctor',
+    createdAt: new Date(),
+    status: 'active',
+    approved: true,
+    prescriptionCount: 0,
+  };
+  await addDoc(collection(db, 'users'), newDoc);
+  return newDoc;
+}
+
+export async function draftPhysicianPrescription(actionDoctor, formData = {}) {
+  if (!db || !actionDoctor?.id) throw new Error('Invalid physician');
+  await addDoc(collection(db, 'prescriptions'), {
+    ...formData,
+    physicianId: actionDoctor.id,
+    doctorName: actionDoctor.displayName || `${actionDoctor.firstName} ${actionDoctor.lastName}`,
+    clinic: actionDoctor.clinicName || 'Atlas Clinic',
+    status: 'draft',
+    createdAt: new Date(),
+    sourceType: 'Manual Entry',
+  });
+  await updateDoc(doc(db, 'users', actionDoctor.id), {
+    prescriptionCount: (actionDoctor.prescriptionCount || 0) + 1,
+  });
+}
+
+export async function assignPatientToDoctor(actionDoctor, formData = {}) {
+  if (!db || !actionDoctor?.id) throw new Error('Invalid physician');
+  await addDoc(collection(db, 'doctor_patient_relationships'), {
+    ...formData,
+    doctorId: actionDoctor.id,
+    doctorName: actionDoctor.displayName || `${actionDoctor.firstName} ${actionDoctor.lastName}`,
+    createdAt: new Date(),
+    status: 'active',
+  });
+}
+
+export async function assignDoctorAccountManager(doctorId, { amEmail, notes = '' }) {
+  if (!db || !doctorId) throw new Error('Invalid physician');
+  await updateDoc(doc(db, 'users', doctorId), {
+    accountManagerEmail: amEmail,
+    accountManagerNotes: notes || '',
+    updatedAt: new Date(),
+  });
+}
+
+export async function findUserByEmail(email) {
+  if (!db || !email) return null;
+  const q = query(collection(db, 'users'), where('email', '==', email), limit(1));
+  const snap = await getDocs(q);
+  return snap.empty ? null : snap.docs[0].data();
+}
+
+export async function getPhysicianGlobalStats() {
+  if (!db) return null;
+  const snap = await getDoc(doc(db, 'meta', 'physician_stats'));
+  if (!snap.exists()) return null;
+  const data = snap.data() || {};
+  return {
+    totalPhysicians: data.totalPhysicians || 0,
+    totalPrescriptions: data.totalPrescriptions || 0,
+    totalPatients: data.totalPatients || 0,
+    totalRevenue: data.totalRevenue || 0,
+  };
+}
+
+export async function updatePhysicianFields(userId, fields = {}) {
+  if (!db || !userId) throw new Error('Invalid physician ID');
+  await updateDoc(doc(db, 'users', userId), fields);
+}
+
 export async function getActiveSuppliedWholesellers(limitCount = 50) {
   if (!db) return [];
   const q = query(

@@ -2,7 +2,15 @@
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, limit, doc, updateDoc, addDoc } from '@/repositories/uiDataRepository';
+import {
+  createPhysicianRecord,
+  draftPhysicianPrescription,
+  assignPatientToDoctor,
+  assignDoctorAccountManager,
+  findUserByEmail,
+  getPhysicianGlobalStats,
+  updatePhysicianFields,
+} from '@/repositories/adminOpsRepository';
 import { Search, Users, Plus, Archive, CheckCircle2, Trash2, FilePlus, UserPlus, ClipboardList, Activity, Mail, Wand2, ScanText, Download, RefreshCw } from 'lucide-react';
 import * as fb from '../../../firebase';
 const db = fb?.db;
@@ -223,43 +231,16 @@ export default function AdminPhysiciansTab() {
   const handleActionSubmit = async (formData) => {
     try {
       if (activeAction === 'create_physician') {
-        const newDoc = {
-          ...formData,
-          role: 'doctor',
-          createdAt: new Date(),
-          status: 'active',
-          approved: true,
-          prescriptionCount: 0
-        };
-        await addDoc(collection(db, 'users'), newDoc);
+        await createPhysicianRecord(formData);
         notifier.success('Physician created successfully');
       } else if (activeAction === 'create_prescription') {
-        await addDoc(collection(db, 'prescriptions'), {
-          ...formData,
-          physicianId: actionDoctor.id,
-          doctorName: actionDoctor.displayName || `${actionDoctor.firstName} ${actionDoctor.lastName}`,
-          clinic: actionDoctor.clinicName || 'Atlas Clinic',
-          status: 'draft',
-          createdAt: new Date(),
-          sourceType: 'Manual Entry'
-        });
-        await updateDoc(doc(db, 'users', actionDoctor.id), { prescriptionCount: (actionDoctor.prescriptionCount || 0) + 1 });
+        await draftPhysicianPrescription(actionDoctor, formData);
         notifier.success('Prescription drafted successfully');
       } else if (activeAction === 'assign_patient') {
-        await addDoc(collection(db, 'doctor_patient_relationships'), {
-          ...formData,
-          doctorId: actionDoctor.id,
-          doctorName: actionDoctor.displayName || `${actionDoctor.firstName} ${actionDoctor.lastName}`,
-          createdAt: new Date(),
-          status: 'active'
-        });
+        await assignPatientToDoctor(actionDoctor, formData);
         notifier.success('Patient assigned successfully');
       } else if (activeAction === 'assign_am') {
-        await updateDoc(doc(db, 'users', actionDoctor.id), {
-          accountManagerEmail: formData.amEmail,
-          accountManagerNotes: formData.notes || '',
-          updatedAt: new Date()
-        });
+        await assignDoctorAccountManager(actionDoctor.id, { amEmail: formData.amEmail, notes: formData.notes });
         notifier.success('Account Manager assigned');
       }
       setActiveAction(null);
@@ -274,13 +255,9 @@ export default function AdminPhysiciansTab() {
   const handleValuesChange = async (newData) => {
     if (activeAction === 'create_physician' && newData.email && newData.email.includes('@') && newData.email.length > 5) {
       try {
-        const q = query(collection(db, 'users'), where('email', '==', newData.email), limit(1));
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          const found = snap.docs[0].data();
-          if (found.email === newData.email && duplicateFound?.email !== found.email) {
-            setDuplicateFound(found);
-          }
+        const found = await findUserByEmail(newData.email);
+        if (found && found.email === newData.email && duplicateFound?.email !== found.email) {
+          setDuplicateFound(found);
         }
       } catch (err) {
         console.error("Error checking duplicate:", err);
@@ -342,17 +319,8 @@ export default function AdminPhysiciansTab() {
 
   const fetchGlobalStats = async () => {
     try {
-      const metaSnap = await getDocs(query(collection(db, 'meta')));
-      const metaDoc = metaSnap.docs.find(d => d.id === 'physician_stats');
-      if (metaDoc) {
-        const data = metaDoc.data();
-        setGlobalStats({
-          totalPhysicians:    data.totalPhysicians    || 0,
-          totalPrescriptions: data.totalPrescriptions || 0,
-          totalPatients:      data.totalPatients      || 0,
-          totalRevenue:       data.totalRevenue       || 0,
-        });
-      }
+      const stats = await getPhysicianGlobalStats();
+      if (stats) setGlobalStats(stats);
     } catch (err) {
       console.error("Error fetching physician meta stats:", err);
     }
@@ -461,11 +429,10 @@ export default function AdminPhysiciansTab() {
     notifier.confirmCritical(msg, async () => {
       try {
         for (const uid of selectedIds) {
-          const userRef = doc(db, 'users', uid);
-          if (action === 'approve') await updateDoc(userRef, { status: 'active', approved: true });
-          if (action === 'revoke') await updateDoc(userRef, { status: 'pending', approved: false });
-          if (action === 'archive') await updateDoc(userRef, { isArchived: true });
-          if (action === 'delete') await updateDoc(userRef, { isDeleted: true });
+          if (action === 'approve') await updatePhysicianFields(uid, { status: 'active', approved: true });
+          if (action === 'revoke') await updatePhysicianFields(uid, { status: 'pending', approved: false });
+          if (action === 'archive') await updatePhysicianFields(uid, { isArchived: true });
+          if (action === 'delete') await updatePhysicianFields(uid, { isDeleted: true });
         }
         setSelectedIds([]);
         fetchPhysicianData();
@@ -686,7 +653,7 @@ export default function AdminPhysiciansTab() {
                 e.stopPropagation();
                 const nextTier = isPro ? 'basic' : 'advanced';
                 try {
-                  await updateDoc(doc(db, 'users', d.id), {
+                  await updatePhysicianFields(d.id, {
                     subscriptionTier: nextTier,
                     planUpdatedAt: new Date()
                   });
@@ -812,7 +779,7 @@ export default function AdminPhysiciansTab() {
             onClick: async () => {
               const nextTier = isPro ? 'basic' : 'advanced';
               try {
-                await updateDoc(doc(db, 'users', d.id), {
+                await updatePhysicianFields(d.id, {
                   subscriptionTier: nextTier,
                   planUpdatedAt: new Date()
                 });
@@ -1099,7 +1066,7 @@ export default function AdminPhysiciansTab() {
             onClick: async () => {
               if (!mobileActionDoctor) return;
               try {
-                await updateDoc(doc(db, 'users', mobileActionDoctor.id), { status: 'approved' });
+                await updatePhysicianFields(mobileActionDoctor.id, { status: 'approved' });
                 toast.success('Physician approved');
                 refresh();
               } catch (e) {
@@ -1115,7 +1082,7 @@ export default function AdminPhysiciansTab() {
               notifier.confirmCritical(
                 `Archive physician ${mobileActionDoctor?.email}?`,
                 async () => {
-                  await updateDoc(doc(db, 'users', mobileActionDoctor.id), { isArchived: true, status: 'inactive' });
+                  await updatePhysicianFields(mobileActionDoctor.id, { isArchived: true, status: 'inactive' });
                   toast.success('Physician archived');
                   refresh();
                 }
