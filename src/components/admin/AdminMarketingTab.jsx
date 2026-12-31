@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { Share2, FileText, Layers, AlertTriangle, Loader2, Camera, X, Settings2, ChevronDown } from '@/lib/icons';
 import PageHeader from '../ui/PageHeader';
+import FacebookSettingsPanel from './social/FacebookSettingsPanel';
 import MetricCard from '../ui/MetricCard';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
 import DataTable from '../ui/DataTable';
@@ -135,6 +136,8 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const [authLoading, setAuthLoading] = useState(false);
   const [igSetupOpen, setIgSetupOpen] = useState(false);
   const [igAdvancedOpen, setIgAdvancedOpen] = useState(false);
+  const [showFbSettings, setShowFbSettings] = useState(false);
+  const [fbLiveStatus, setFbLiveStatus] = useState(null);
   const [igForm, setIgForm] = useState({
     igUserId: '',
     accessToken: '',
@@ -563,6 +566,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   );
 
   const channelsStrip = (
+    <>
     <div className="smx-channels-bar" aria-label="Connected social channels">
       <div className="smx-channel-card">
         <div className="smx-channel-head">
@@ -626,22 +630,34 @@ export default function AdminMarketingTab({ isSubTab = false }) {
 
       <div className="smx-channel-card">
         <div className="smx-channel-head">
-          <span className={`smx-li-chip ${igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
+          <span className={`smx-li-chip ${fbLiveStatus?.hasManagePosts ? 'is-connected' : igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
             <span className="dot" />
-            <strong>Facebook · Mediluxe</strong>
+            <strong>Facebook · {fbLiveStatus?.pageName || 'Mediluxe'}</strong>
           </span>
-          <small>{instagramStatus.connected ? 'Ready' : 'Offline'}</small>
+          <small>{fbLiveStatus?.hasManagePosts ? 'Ready' : (fbLiveStatus?.hasSeparateToken ? 'Missing scope' : (instagramStatus.connected ? 'Shared token' : 'Offline'))}</small>
         </div>
         <div className="smx-channel-sub">
-          {instagramStatus.connected ? 'Page ID 110754161447905 · Via Meta token' : 'Links via Instagram Meta token'}
+          Page ID {fbLiveStatus?.pageId || '110754161447905'} · {fbLiveStatus?.hasSeparateToken ? 'Separate FB token' : 'Fallback to IG token'}
         </div>
         <div className="smx-channel-foot">
-          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: instagramStatus.connected ? '#15803d' : '#64748b' }}>
-            {instagramStatus.connected ? 'API ready (single-click publish)' : 'Connect Instagram first'}
+          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: fbLiveStatus?.hasManagePosts ? '#15803d' : '#b45309' }}>
+            {fbLiveStatus?.hasManagePosts ? 'API ready (pages_manage_posts)' : 'Needs pages_manage_posts'}
           </span>
+          <button type="button" className="gcp-btn-secondary" onClick={() => setShowFbSettings((v) => !v)} style={{ height: '30px', padding: '0 10px', fontSize: '0.74rem' }}>
+            Settings
+          </button>
         </div>
       </div>
     </div>
+    {showFbSettings && (
+      <div style={{ marginTop: '10px' }}>
+        <FacebookSettingsPanel
+          onClose={() => setShowFbSettings(false)}
+          onSaved={(s) => setFbLiveStatus(s)}
+        />
+      </div>
+    )}
+    </>
   );
 
   const scopeLabel =
