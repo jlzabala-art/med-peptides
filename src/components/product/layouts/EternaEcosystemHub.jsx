@@ -52,6 +52,7 @@ import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
 import EternaB2bMockup from './EternaB2bMockup';
 import EternaPricingSection from './EternaPricingSection';
+import EternaB2bEstimatorCard from './EternaB2bEstimatorCard';
 import EternaProGenShowcase from './EternaProGenShowcase';
 import EternaProAgeShowcase from './EternaProAgeShowcase';
 import EternaComparisonCards from './EternaComparisonCards';
@@ -3033,16 +3034,26 @@ export default function EternaEcosystemHub({
           {activeView === 'pricing' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {audience !== 'b2c' && (
-                <EternaPricingSection
-                  mode="b2b"
-                  lang={lang}
-                  initialCurrency={initialCurrency}
-                  onInspectItem={(target, varId = null) => (target === 'app' ? switchView('app') : selectModule(target, varId))}
-                  onRequestBeta={() => {
-                    trackEvent('eterna_demo_request', { source: 'pricing_view_b2b', lang });
-                    setIsInquiryOpen(true);
-                  }}
-                />
+                <>
+                  <EternaB2bEstimatorCard
+                    lang={lang}
+                    initialCurrency={initialCurrency}
+                    onOpenDemo={() => selectModule('b2b')}
+                    onRequestProposal={(cfg) => {
+                      trackEvent('eterna_demo_request', { source: 'b2b_estimator', tier: cfg?.tier, lang });
+                    }}
+                  />
+                  <EternaPricingSection
+                    mode="b2b"
+                    lang={lang}
+                    initialCurrency={initialCurrency}
+                    onInspectItem={(target, varId = null) => (target === 'app' ? switchView('app') : selectModule(target, varId))}
+                    onRequestBeta={() => {
+                      trackEvent('eterna_demo_request', { source: 'pricing_view_b2b', lang });
+                      setIsInquiryOpen(true);
+                    }}
+                  />
+                </>
               )}
               {audience !== 'b2b' && (
                 <EternaPricingSection

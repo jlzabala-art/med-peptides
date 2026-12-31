@@ -234,28 +234,48 @@ export default function EternaNeutralLanding({
             </ul>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSelectAudience('b2b')}
-            style={{
-              width: '100%',
-              minHeight: '44px',
-              borderRadius: '9px',
-              border: 'none',
-              backgroundColor: '#003666',
-              color: '#ffffff',
-              fontSize: '0.84rem',
-              fontWeight: 750,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-            }}
-          >
-            <span>{isEs ? 'Entrar al espacio B2B' : 'Enter Clinic Platform (B2B)'}</span>
-            <ArrowRight size={15} />
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => onSelectAudience('b2b')}
+              style={{
+                flex: '1 1 180px',
+                minHeight: '44px',
+                borderRadius: '9px',
+                border: 'none',
+                backgroundColor: '#003666',
+                color: '#ffffff',
+                fontSize: '0.84rem',
+                fontWeight: 750,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+              }}
+            >
+              <span>{isEs ? 'Entrar al espacio B2B' : 'Enter Clinic Platform (B2B)'}</span>
+              <ArrowRight size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenView('b2b', 'pricing')}
+              style={{
+                minHeight: '44px',
+                padding: '0 14px',
+                borderRadius: '9px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#f8fafc',
+                color: '#334155',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {isEs ? 'Configurar plan →' : 'Configure plan →'}
+            </button>
+          </div>
         </div>
 
         {/* B2C Individual Door */}
