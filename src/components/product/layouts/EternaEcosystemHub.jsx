@@ -1010,6 +1010,30 @@ export default function EternaEcosystemHub({
                 </button>
               ))}
             </div>
+            <a
+              href="https://app.eternadx.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="eterna-hide-xs-flex"
+              aria-label={isEs ? 'Abrir Portal Live de ETERNA' : 'Open Live ETERNA Portal'}
+              style={{
+                alignItems: 'center',
+                gap: '5px',
+                minHeight: '34px',
+                padding: '0 10px',
+                borderRadius: '6px',
+                border: '1px solid rgba(125,211,252,0.55)',
+                backgroundColor: 'rgba(2,132,199,0.28)',
+                color: '#ffffff',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span>{isEs ? 'Portal Live' : 'Live Portal'}</span>
+              <ExternalLink size={12} />
+            </a>
             <button
               type="button"
               onClick={() => setIsAiOpen(true)}

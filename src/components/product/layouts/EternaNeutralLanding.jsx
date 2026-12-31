@@ -12,9 +12,9 @@ import {
   HelpCircle,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Watch,
 } from 'lucide-react';
+import EternaFeatureCarousel from './EternaFeatureCarousel';
 
 /**
  * EternaNeutralLanding
@@ -172,109 +172,15 @@ export default function EternaNeutralLanding({
     },
   ];
 
-  const beforeAfterImg = isEs
-    ? '/images/products/eterna/eterna-before-after_es.jpg'
-    : '/images/products/eterna/eterna-before-after_en.jpg';
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', width: '100%' }}>
-      {/* Centered Neutral Editorial Hero */}
-      <section
-        style={{
-          position: 'relative',
-          borderRadius: '16px',
-          overflow: 'hidden',
-          minHeight: '260px',
-          backgroundColor: '#00274c',
-          border: '1px solid #cbd5e1',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          textAlign: 'center',
-          boxShadow: '0 6px 24px rgba(0, 54, 102, 0.10)',
-        }}
-      >
-        <img
-          src="/images/products/eterna/hero_bg_epigenetic.webp"
-          alt="ETERNA Precision Health Ecosystem"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            objectPosition: 'center',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(180deg, rgba(0,39,76,0.52) 0%, rgba(0,39,76,0.88) 100%)',
-          }}
-        />
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            padding: '2.1rem 1.4rem',
-            color: '#ffffff',
-            maxWidth: '760px',
-            width: '100%',
-            margin: '0 auto',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              backgroundColor: 'rgba(13,148,136,0.95)',
-              color: '#ffffff',
-              fontSize: '0.68rem',
-              fontWeight: 800,
-              padding: '4px 12px',
-              borderRadius: '999px',
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
-            }}
-          >
-            <Sparkles size={12} />
-            {isEs ? 'ECOSISTEMA MULTIÓMICO · BIENESTAR 18+' : 'MULTIOMIC ECOSYSTEM · 18+ WELLNESS'}
-          </span>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 'clamp(1.6rem, 3.4vw, 2.4rem)',
-              fontWeight: 850,
-              lineHeight: 1.12,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {isEs
-              ? 'Tu ADN es tu mapa. Tu reloj, tu brújula.'
-              : 'Your DNA is your map. Your watch, your compass.'}
-          </h1>
-          <p
-            style={{
-              margin: 0,
-              fontSize: 'clamp(0.9rem, 1.4vw, 1rem)',
-              color: 'rgba(255,255,255,0.93)',
-              lineHeight: 1.48,
-              maxWidth: '610px',
-            }}
-          >
-            {isEs
-              ? 'Una sola plataforma que conecta genética, analíticas, proteómica y wearables. Elige tu perfil para explorar sin información duplicada.'
-              : 'One unified platform bridging DNA, blood labs, proteomics & wearables. Pick your path below to explore without duplicate information.'}
-          </p>
-        </div>
-      </section>
+      {/* Interactive 5-Slide Feature Carousel Hero (zero auto-play, zero blinking) */}
+      <EternaFeatureCarousel
+        lang={lang}
+        onOpenModule={handleOpenModule}
+        onOpenView={handleOpenView}
+        onSelectAudience={onSelectAudience}
+      />
 
       {/* Two Symmetrical Entry Doors: B2B Clinics vs B2C Individual */}
       <section
@@ -464,57 +370,49 @@ export default function EternaNeutralLanding({
         </div>
       </section>
 
-      {/* Visual Product Overview (Before vs After Infographic) */}
-      <section
-        aria-label={isEs ? 'Antes y después con ETERNA' : 'Before and after with ETERNA'}
+      {/* Direct Live Portal Access Strip */}
+      <div
         style={{
-          backgroundColor: '#ffffff',
-          border: '1px solid #dadce0',
-          borderRadius: '14px',
-          overflow: 'hidden',
+          backgroundColor: '#f8fafc',
+          border: '1px solid #cbd5e1',
+          borderRadius: '12px',
+          padding: '10px 16px',
           display: 'flex',
-          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
         }}
       >
-        <div
+        <span style={{ fontSize: '0.8rem', color: '#334155', fontWeight: 600 }}>
+          {isEs
+            ? '¿Ya tienes cuenta en ETERNA®? Accede directamente a la plataforma real (móvil o laptop).'
+            : 'Already have an ETERNA® account? Sign in directly to the live platform (mobile or laptop).'}
+        </span>
+        <a
+          href="https://app.eternadx.com"
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
-            padding: '14px 18px 10px',
-            display: 'flex',
+            minHeight: '34px',
+            padding: '0 12px',
+            borderRadius: '8px',
+            border: '1px solid #0284c7',
+            backgroundColor: '#ffffff',
+            color: '#003666',
+            fontSize: '0.76rem',
+            fontWeight: 800,
+            textDecoration: 'none',
+            display: 'inline-flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '8px',
-            borderBottom: '1px solid #e2e8f0',
+            gap: '5px',
+            whiteSpace: 'nowrap',
           }}
         >
-          <div>
-            <strong style={{ fontSize: '0.96rem', color: '#003666', display: 'block' }}>
-              {isEs
-                ? 'Antes: PDFs sueltos · Después: un solo ecosistema conectado'
-                : 'Before: scattered PDFs · After: one connected ecosystem'}
-            </strong>
-            <span style={{ fontSize: '0.76rem', color: '#475569' }}>
-              {isEs
-                ? 'Misma cuenta sincronizada entre la clínica, la web y el móvil.'
-                : 'Same account synced across the clinic dashboard, web browser & mobile app.'}
-            </span>
-          </div>
-          <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#0f766e', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <ShieldCheck size={14} />
-            {isEs ? '18+ · No diagnóstico' : '18+ · Non-diagnostic'}
-          </span>
-        </div>
-        <img
-          src={beforeAfterImg}
-          alt={
-            isEs
-              ? 'Comparativa visual antes y después de usar el ecosistema ETERNA'
-              : 'Visual comparison before and after using the ETERNA ecosystem'
-          }
-          loading="lazy"
-          style={{ width: '100%', height: 'auto', display: 'block', backgroundColor: '#f8fafc' }}
-        />
-      </section>
+          <span>{isEs ? 'Abrir app.eternadx.com' : 'Open app.eternadx.com'}</span>
+          <ExternalLink size={12} />
+        </a>
+      </div>
 
       {/* Scientific Credibility Strip */}
       <section
