@@ -5,8 +5,12 @@ import Send from "lucide-react/dist/esm/icons/send";
 import CheckCircle from "lucide-react/dist/esm/icons/check-circle";
 import Package from "lucide-react/dist/esm/icons/package";
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, getDocs, orderBy, limit, onSnapshot, addDoc, serverTimestamp, doc, updateDoc, increment } from '@/repositories/uiDataRepository';
-import { db } from '../../firebase';
+import {
+  subscribeB2bSalesOrders,
+  closeB2bSalesOrder,
+  convertB2bSalesOrderToInvoice,
+  createDropshipPoFromSalesOrder,
+} from '@/repositories/orderRepository';
 
 import B2BDocumentsLayout from './B2BDocumentsLayout';
 import ZohoPaperPreview from './ZohoPaperPreview';
@@ -23,22 +27,18 @@ export default function SalesOrdersModule() {
 
   // 1. Subscribe to Sales Orders
   useEffect(() => {
-    const q = query(collection(db, 'b2b_sales_orders'), orderBy('createdAt', 'desc'), limit(50));
-    const unsub = onSnapshot(q, (snap) => {
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const unsub = subscribeB2bSalesOrders((docs) => {
       setDocuments(docs);
-      if (!selectedDoc && docs.length > 0) {
-        setSelectedDoc(docs[0]);
-      }
+      setSelectedDoc((prev) => prev || (docs.length > 0 ? docs[0] : null));
       setLoading(false);
     });
     return unsub;
-  }, [selectedDoc]);
+  }, []);
 
   const markAsClosed = async () => {
     if (!selectedDoc) return;
     try {
-      await updateDoc(doc(db, 'b2b_sales_orders', selectedDoc.id), { status: 'Closed' });
+      await closeB2bSalesOrder(selectedDoc.id);
       notifier.info("Pedido marcado como Cerrado");
     } catch (e) {
       console.error(e);
@@ -48,39 +48,7 @@ export default function SalesOrdersModule() {
   const convertToInvoice = async () => {
     if (!selectedDoc) return;
     try {
-      const payload = {
-        documentNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
-        customerName: selectedDoc.customerName,
-        customerEmail: selectedDoc.customerEmail,
-        items: selectedDoc.items,
-        subTotal: selectedDoc.subTotal,
-        taxTotal: selectedDoc.taxTotal,
-        grandTotal: selectedDoc.grandTotal,
-        notes: selectedDoc.notes,
-        status: 'Draft',
-        linkedDocumentId: selectedDoc.id,
-        linkedDocumentNumber: selectedDoc.documentNumber,
-        createdAt: serverTimestamp()
-      };
-      await addDoc(collection(db, 'b2b_invoices'), payload);
-      await updateDoc(doc(db, 'b2b_sales_orders', selectedDoc.id), { status: 'Invoiced' });
-
-      // 3. Decrement Inventory ONLY if it's not a dropship order
-      if (!selectedDoc.isDropship && selectedDoc.items && selectedDoc.items.length > 0) {
-        for (const item of selectedDoc.items) {
-          const itemName = item.name || item.itemName;
-          if (!itemName) continue;
-          const q = query(collection(db, 'products'), where('name', '==', itemName));
-          const snap = await getDocs(q);
-          if (!snap.empty) {
-            const productDoc = snap.docs[0];
-            await updateDoc(doc(db, 'products', productDoc.id), {
-              stock: increment(-parseInt(item.quantity || 1))
-            });
-          }
-        }
-      }
-
+      await convertB2bSalesOrderToInvoice(selectedDoc);
       notifier.info(selectedDoc.isDropship ? "Factura generada con éxito (Stock no modificado por ser Dropship)." : "Factura generada con éxito y stock actualizado.");
     } catch (e) {
       console.error(e);
@@ -105,25 +73,7 @@ export default function SalesOrdersModule() {
       async () => {
         if (!supplier.trim()) { notifier.info('Please enter a supplier name.'); return; }
         try {
-          const items = selectedDoc.items.map(i => ({
-            itemName: i.name || i.itemName,
-            quantity: i.quantity || 1,
-            unit: i.unit || 'vial',
-            unitPrice: 0
-          }));
-          const payload = {
-            supplierName: supplier.trim(),
-            poNumber: `PO-DROP-${Date.now().toString().slice(-6)}`,
-            status: 'open',
-            items,
-            totalAmount: 0,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-            linkedSalesOrderId: selectedDoc.id,
-            notes: `Envío Directo a Cliente: ${selectedDoc.customerName}`
-          };
-          await addDoc(collection(db, 'purchaseOrders'), payload);
-          await updateDoc(doc(db, 'b2b_sales_orders', selectedDoc.id), { poGenerated: true });
+          await createDropshipPoFromSalesOrder(selectedDoc, supplier);
           notifier.info('Purchase Order (Dropship) generado con éxito.');
         } catch (e) {
           console.error(e);

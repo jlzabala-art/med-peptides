@@ -22,6 +22,7 @@ import {
   serverTimestamp,
   onSnapshot,
   deleteDoc,
+  increment,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { validateOrderWrite } from './orderWriteGuard';
@@ -237,12 +238,85 @@ export async function generateOrderPaymentLink({ orderId, currency = 'usd', send
   }
 }
 
+export function subscribeB2bSalesOrders(onData, onError, maxLimit = 50) {
+  const q = query(collection(db, 'b2b_sales_orders'), orderBy('createdAt', 'desc'), limit(maxLimit));
+  return onSnapshot(
+    q,
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    onError
+  );
+}
+
+export async function closeB2bSalesOrder(orderId) {
+  await updateDoc(doc(db, 'b2b_sales_orders', orderId), { status: 'Closed' });
+}
+
+export async function convertB2bSalesOrderToInvoice(selectedDoc) {
+  const payload = {
+    documentNumber: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+    customerName: selectedDoc.customerName,
+    customerEmail: selectedDoc.customerEmail,
+    items: selectedDoc.items,
+    subTotal: selectedDoc.subTotal,
+    taxTotal: selectedDoc.taxTotal,
+    grandTotal: selectedDoc.grandTotal,
+    notes: selectedDoc.notes,
+    status: 'Draft',
+    linkedDocumentId: selectedDoc.id,
+    linkedDocumentNumber: selectedDoc.documentNumber,
+    createdAt: serverTimestamp(),
+  };
+  await addDoc(collection(db, 'b2b_invoices'), payload);
+  await updateDoc(doc(db, 'b2b_sales_orders', selectedDoc.id), { status: 'Invoiced' });
+
+  if (!selectedDoc.isDropship && selectedDoc.items && selectedDoc.items.length > 0) {
+    for (const item of selectedDoc.items) {
+      const itemName = item.name || item.itemName;
+      if (!itemName) continue;
+      const q = query(collection(db, 'products'), where('name', '==', itemName), limit(1));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const productDoc = snap.docs[0];
+        await updateDoc(doc(db, 'products', productDoc.id), {
+          stock: increment(-parseInt(item.quantity || 1, 10)),
+        });
+      }
+    }
+  }
+}
+
+export async function createDropshipPoFromSalesOrder(selectedDoc, supplierName) {
+  const items = (selectedDoc.items || []).map((i) => ({
+    itemName: i.name || i.itemName,
+    quantity: i.quantity || 1,
+    unit: i.unit || 'vial',
+    unitPrice: 0,
+  }));
+  const payload = {
+    supplierName: supplierName.trim(),
+    poNumber: `PO-DROP-${Date.now().toString().slice(-6)}`,
+    status: 'open',
+    items,
+    totalAmount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    linkedSalesOrderId: selectedDoc.id,
+    notes: `Envío Directo a Cliente: ${selectedDoc.customerName}`,
+  };
+  await addDoc(collection(db, 'purchaseOrders'), payload);
+  await updateDoc(doc(db, 'b2b_sales_orders', selectedDoc.id), { poGenerated: true });
+}
+
 const orderRepository = {
   converter: orderConverter,
   getOrderById,
   getOrdersByUser,
   getAllOrders,
   getB2BSalesOrders,
+  subscribeB2bSalesOrders,
+  closeB2bSalesOrder,
+  convertB2bSalesOrderToInvoice,
+  createDropshipPoFromSalesOrder,
   createOrder,
   updateOrder,
   updateOrderStatus,

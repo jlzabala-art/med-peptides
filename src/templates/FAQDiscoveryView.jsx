@@ -13,9 +13,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 
 
 
-import * as fb from '../firebase';
-const db = fb?.db;
-import { collection, getDocs, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
+import { faqRepository } from '@/repositories/faqRepository';
 import { useAuth } from '../context/AuthContext';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
 import DiscoverySearchBar from '../components/discovery/DiscoverySearchBar';
@@ -194,17 +192,10 @@ export default function FAQDiscoveryView({ onBack, onSelectProduct, products = [
     let cancelled = false;
     async function fetchData() {
       try {
-        const [faqSnap, catSnap, engineSnap, compareSnap, configSnap] = await Promise.all([
-          getDocs(collection(db, 'peptide_faq')),
-          getDocs(collection(db, 'faq_categories')),
-          getDocs(collection(db, 'peptide_related_engine')),
-          getDocs(collection(db, 'peptide_compare_blocks')),
-          getDocs(collection(db, 'faq_landing_config')),
-        ]);
+        const bundle = await faqRepository.getFaqDiscoveryBundle();
         if (cancelled) return;
         // Merge Firestore FAQs with Legacy defaults if not already present
-        const dbFaqs = faqSnap.docs.map((d) => ({ ...d.data(), faqId: d.id }));
-        const mergedFaqs = [...dbFaqs];
+        const mergedFaqs = [...bundle.faqs];
         LEGACY_FAQS.forEach(legacy => {
           if (!mergedFaqs.some(f => f.question.toLowerCase() === legacy.question.toLowerCase())) {
             mergedFaqs.push({ ...legacy, faqId: `legacy_${legacy.categoryId}_${Math.random().toString(36).substr(2, 5)}` });
@@ -212,11 +203,10 @@ export default function FAQDiscoveryView({ onBack, onSelectProduct, products = [
         });
 
         setFaqItems(mergedFaqs);
-        setCategories(catSnap.docs.map((d) => d.data()).sort((a, b) => a.order - b.order));
-        setRelatedEngine(engineSnap.docs.map((d) => d.data()));
-        setCompareBlocks(compareSnap?.docs.map((d) => d.data()) || []);
-        const config = configSnap.docs[0]?.data();
-        if (config) setLandingConfig(config);
+        setCategories(bundle.categories);
+        setRelatedEngine(bundle.relatedEngine);
+        setCompareBlocks(bundle.compareBlocks);
+        if (bundle.landingConfig) setLandingConfig(bundle.landingConfig);
       } catch (err) {
         console.error('FAQ Discovery fetch error:', err);
       } finally {
@@ -244,9 +234,8 @@ export default function FAQDiscoveryView({ onBack, onSelectProduct, products = [
     if (searchQuery.trim().length > 2 && displayedFaqs.length === 0 && !loading) {
       const logInquiry = async () => {
         try {
-          await addDoc(collection(db, 'search_inquiry_logs'), {
+          await faqRepository.logSearchInquiry({
             query: searchQuery,
-            timestamp: serverTimestamp(),
             userId: user?.uid || 'guest',
             userEmail: user?.email || 'guest',
             source: 'research_academy'

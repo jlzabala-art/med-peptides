@@ -1,5 +1,5 @@
  
-import { collection, getDocs, doc, getDoc, query, limit } from 'firebase/firestore';
+import { collection, getDocs, addDoc, doc, getDoc, query, limit, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 
@@ -49,5 +49,36 @@ export const faqRepository = {
       console.error(`Error fetching FAQs for product ${productId}:`, error);
       throw error;
     }
+  },
+
+  /**
+   * Bounded read bundle for the public FAQ Discovery screen.
+   */
+  async getFaqDiscoveryBundle({ maxLimit = 150 } = {}) {
+    const [faqSnap, catSnap, engineSnap, compareSnap, configSnap] = await Promise.all([
+      getDocs(query(collection(db, 'peptide_faq'), limit(maxLimit))),
+      getDocs(query(collection(db, 'faq_categories'), limit(50))),
+      getDocs(query(collection(db, 'peptide_related_engine'), limit(100))),
+      getDocs(query(collection(db, 'peptide_compare_blocks'), limit(100))),
+      getDocs(query(collection(db, 'faq_landing_config'), limit(5))),
+    ]);
+    return {
+      faqs: faqSnap.docs.map((d) => ({ ...d.data(), faqId: d.id })),
+      categories: catSnap.docs.map((d) => d.data()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+      relatedEngine: engineSnap.docs.map((d) => d.data()),
+      compareBlocks: compareSnap?.docs.map((d) => d.data()) || [],
+      landingConfig: configSnap.docs[0]?.data() || null,
+    };
+  },
+
+  async logSearchInquiry({ query: q, userId = 'guest', userEmail = 'guest', source = 'research_academy' }) {
+    if (!q || !String(q).trim()) return;
+    await addDoc(collection(db, 'search_inquiry_logs'), {
+      query: String(q).trim(),
+      timestamp: serverTimestamp(),
+      userId,
+      userEmail,
+      source,
+    });
   }
 };
