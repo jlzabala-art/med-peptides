@@ -132,13 +132,16 @@ test('Social Admin Hub & Blog Footer wire preview-og, AtlasSocialShareBar, trans
   assert.ok(mdx.includes('| BPC-157 | 10 mg |'));
 
   const mktSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
-  assert.ok(mktSrc.includes("['blogPosts', slug]"), 'Tiptap author drawer must write to canonical blogPosts collection');
+  assert.ok(mktSrc.includes('saveBlogPost('), 'Tiptap author drawer must persist via canonical blogRepository.saveBlogPost');
+  const blogRepoSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/repositories/blogRepository.js'), 'utf8');
+  assert.ok(blogRepoSrc.includes("const COLLECTION = 'blogPosts'"), 'blogRepository must target canonical blogPosts collection');
   assert.equal(mktSrc.includes("['blog_posts', slug]"), false, 'Tiptap author drawer must not orphan drafts in blog_posts');
   assert.ok(mktSrc.includes('convertBlogBlocksToMdx'), 'Tiptap author drawer must persist bodyMdx');
 
   const composerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/social/LinkedInComposer.jsx'), 'utf8');
+  const shareOgSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/social/ShareOgTab.jsx'), 'utf8');
   assert.ok(composerSrc.includes('/api/admin/social-media/preview-og'), 'LinkedInComposer must wire live preview-og scraper');
-  assert.ok(composerSrc.includes('<AtlasSocialShareBar') && composerSrc.includes('<AtlasSocialPreviewCard'));
+  assert.ok(composerSrc.includes('<ShareOgTab') && shareOgSrc.includes('<AtlasSocialShareBar') && shareOgSrc.includes('<AtlasSocialPreviewCard'));
 
   const footerSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/blog/ArticleContextualFooter.jsx'), 'utf8');
   assert.ok(footerSrc.includes('<AtlasSocialShareBar'), 'Public article dock must use AtlasSocialShareBar');

@@ -155,7 +155,7 @@ test('Ola 1-3 integrations are wired into production routes and UI primitives', 
 
   const adminMkt = fs.readFileSync(path.join(ROOT, 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
   assert.ok(adminMkt.includes('AtlasBlogEditor'));
-  assert.ok(adminMkt.includes('setDocByPath'));
+  assert.ok(adminMkt.includes('saveBlogPost'));
 
   const rxPreview = fs.readFileSync(path.join(ROOT, 'src/components/prescription/preview/PrescriptionPreview.jsx'), 'utf8');
   assert.ok(rxPreview.includes('/api/fhir/export'));
