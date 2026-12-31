@@ -643,7 +643,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           <span style={{ fontSize: '0.74rem', fontWeight: 600, color: fbLiveStatus?.hasManagePosts ? '#15803d' : '#b45309' }}>
             {fbLiveStatus?.hasManagePosts ? 'API ready (pages_manage_posts)' : 'Needs pages_manage_posts'}
           </span>
-          <button type="button" className="gcp-btn-secondary" onClick={() => setShowFbSettings((v) => !v)} style={{ height: '30px', padding: '0 10px', fontSize: '0.74rem' }}>
+          <button type="button" className="gcp-btn-secondary" onClick={() => setShowFbSettings((v) => !v)} style={{ padding: '0 12px', fontSize: '0.74rem' }}>
             Settings
           </button>
         </div>

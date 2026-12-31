@@ -315,6 +315,17 @@ tr.smx-row-selected { background-color: #e8f0fe !important; border-left: 4px sol
   .smx-header-actions { width: 100%; }
   .smx-tone-row { flex-direction: column; align-items: stretch; }
   .smx-segmented { width: 100%; }
-  .smx-segmented button { flex: 1; justify-content: center; }
+  .smx-segmented button { flex: 1; justify-content: center; min-height: 44px; }
   .smx-ig-panel { padding: 12px; }
+  .smx-channel-head { flex-wrap: wrap; row-gap: 4px; }
+  .smx-li-chip { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .smx-switch { min-height: 44px; padding: 4px 12px 4px 8px; }
+  .smx-channel-foot button { min-height: 44px; padding: 0 14px; font-size: 0.82rem; }
+  .smx-ig-field input { min-height: 44px; font-size: 16px; }
+  .smx-fb-actions { flex-direction: column-reverse; align-items: stretch; }
+  .smx-fb-actions button { width: 100%; min-height: 44px; justify-content: center; }
+  .smx-schedule-card { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .smx-schedule-grid .smx-schedule-card:nth-child(n+4) { display: none; }
 }

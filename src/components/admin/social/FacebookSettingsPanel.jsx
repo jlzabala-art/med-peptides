@@ -135,40 +135,38 @@ export default function FacebookSettingsPanel({ onClose, onSaved }) {
         )
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', fontWeight: 600, color: '#334155' }}>
+      <div className="smx-ig-form-grid">
+        <label className="smx-ig-field">
           Facebook Page ID
           <input
             type="text"
+            inputMode="numeric"
             value={pageId}
             onChange={(e) => setPageId(e.target.value)}
             placeholder="110754161447905"
-            style={{ height: '36px', padding: '0 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
           />
         </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', fontWeight: 600, color: '#334155' }}>
+        <label className="smx-ig-field">
           Facebook Access Token
           <input
             type="password"
             value={accessToken}
             onChange={(e) => setAccessToken(e.target.value)}
             placeholder="EAAG..."
-            style={{ height: '36px', padding: '0 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
           />
         </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', fontWeight: 600, color: '#334155' }}>
+        <label className="smx-ig-field">
           Page Name
           <input
             type="text"
             value={pageName}
             onChange={(e) => setPageName(e.target.value)}
             placeholder="Mediluxe"
-            style={{ height: '36px', padding: '0 10px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
           />
         </label>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+      <div className="smx-fb-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
         <button type="button" className="gcp-btn-secondary" onClick={onClose}>
           Cancel
         </button>
