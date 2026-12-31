@@ -224,6 +224,55 @@ export default function BlogPage({ initialPosts = null }) {
     [blogPosts.length, categoryCounts, isEs, savedSlugs.length]
   );
 
+  const readerFocusRailContent = (
+    <div style={{ padding: '12px 12px 8px', borderTop: '1px solid #e2e8f0', marginTop: 8 }}>
+      <div
+        style={{
+          fontSize: '0.66rem',
+          fontWeight: 700,
+          letterSpacing: '0.06em',
+          textTransform: 'uppercase',
+          color: '#64748b',
+          padding: '0 6px 6px',
+        }}
+      >
+        {isEs ? 'Perfil de Lectura' : 'Reader Focus'}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {[
+          { id: 'all', label: isEs ? 'Todos los perfiles' : 'All Profiles' },
+          { id: 'wellness', label: isEs ? 'Bienestar Diario' : 'Everyday Wellness' },
+          { id: 'research', label: isEs ? 'Investigación' : 'Research Depth' },
+        ].map((lvl) => {
+          const active = audienceLevel === lvl.id;
+          return (
+            <button
+              key={lvl.id}
+              type="button"
+              onClick={() => setAudienceLevel(lvl.id)}
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '7px 10px',
+                borderRadius: 8,
+                border: 'none',
+                borderLeft: active ? '3px solid #1a73e8' : '3px solid transparent',
+                background: active ? '#e8f0fe' : 'transparent',
+                color: active ? '#1a73e8' : '#334155',
+                fontSize: '0.78rem',
+                fontWeight: active ? 700 : 500,
+                cursor: 'pointer',
+                boxSizing: 'border-box',
+              }}
+            >
+              {lvl.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <AtlasLeftRailLayout
       title="Atlas Blog"
@@ -235,6 +284,7 @@ export default function BlogPage({ initialPosts = null }) {
       navItems={navItems}
       activeNavId={activeCategory}
       onSelectNav={(id) => setActiveCategory(id)}
+      extraRailContent={readerFocusRailContent}
       mobileTriggerLabel={isEs ? 'Temas y Filtros' : 'Topics & Blog Filters'}
     >
       <div
@@ -331,7 +381,7 @@ export default function BlogPage({ initialPosts = null }) {
           })}
         </div>
 
-        {/* GCP Toolbar: Audience Profile + Sort + Grid/List View */}
+        {/* Minimalist borderless scope + sort + layout bar (filters live in left rail) */}
         <div
           style={{
             display: 'flex',
@@ -339,43 +389,15 @@ export default function BlogPage({ initialPosts = null }) {
             justifyContent: 'space-between',
             gap: 12,
             flexWrap: 'wrap',
-            padding: '10px 16px',
-            background: '#fff',
-            border: '1px solid #e2e8f0',
-            borderRadius: 10,
+            padding: '2px 2px 0',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.73rem', fontWeight: 700, color: '#5f6368', marginRight: 2 }}>
-              {isEs ? 'Perfil:' : 'Reader Focus:'}
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: '0.78rem', color: '#5f6368' }}>
+            <span>
+              {hasActiveFilters
+                ? (isEs ? `Mostrando ${filteredPosts.length} de ${blogPosts.length} artículos` : `Showing ${filteredPosts.length} of ${blogPosts.length} articles`)
+                : (isEs ? `${blogPosts.length} artículos` : `${blogPosts.length} articles`)}
             </span>
-            {[
-              { id: 'all', label: isEs ? 'Todos' : 'All Profiles' },
-              { id: 'wellness', label: isEs ? 'Bienestar Diario' : 'Everyday Wellness' },
-              { id: 'longevity', label: isEs ? 'Longevidad' : 'Longevity & Biohacking' },
-              { id: 'research', label: isEs ? 'Investigación' : 'Research Depth' },
-            ].map((lvl) => (
-              <button
-                key={lvl.id}
-                type="button"
-                onClick={() => setAudienceLevel(lvl.id)}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: '0.74rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: audienceLevel === lvl.id ? '1px solid #1a73e8' : '1px solid #dadce0',
-                  background: audienceLevel === lvl.id ? '#e8f0fe' : '#fff',
-                  color: audienceLevel === lvl.id ? '#1a73e8' : '#5f6368',
-                }}
-              >
-                {lvl.label}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             {hasActiveFilters && (
               <button
                 type="button"
@@ -384,16 +406,19 @@ export default function BlogPage({ initialPosts = null }) {
                   border: 'none',
                   background: 'transparent',
                   color: '#1a73e8',
-                  fontSize: '0.74rem',
+                  fontSize: '0.76rem',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  padding: '4px 6px',
+                  padding: '2px 4px',
                   whiteSpace: 'nowrap',
                 }}
               >
                 {isEs ? 'Limpiar filtros' : 'Reset filters'}
               </button>
             )}
+          </div>
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
