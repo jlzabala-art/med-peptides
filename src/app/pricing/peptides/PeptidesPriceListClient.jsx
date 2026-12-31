@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import dynamic from 'next/dynamic';
 import {
   FileText,
@@ -93,7 +94,7 @@ export default function PeptidesPriceListClient({
       const url = new URL(window.location.href);
       if (normalized === 'cards') url.searchParams.set('view', 'cards');
       else url.searchParams.delete('view');
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, []);
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 /**
  * Shared hook for unified Cards | B2B Table view toggle across all /pricing/* pages.
@@ -42,7 +43,7 @@ export function usePricingViewMode(initialMode = 'table') {
       const url = new URL(window.location.href);
       if (normalized === 'cards') url.searchParams.set('view', 'cards');
       else url.searchParams.set('view', 'table');
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, []);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import {
   FlaskConical,
@@ -106,7 +107,7 @@ export default function PublicLabResultClient({ initialData, code }) {
   const scrollToSection = (id) => {
     setActiveSection(id);
     if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#${id}`);
+      safeReplaceState(`#${id}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };

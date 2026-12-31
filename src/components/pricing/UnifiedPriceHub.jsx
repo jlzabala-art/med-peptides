@@ -23,6 +23,7 @@
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -136,7 +137,7 @@ export default function UnifiedPriceHub({
         url.searchParams.set(k, String(v));
       }
     });
-    window.history.replaceState(null, '', url.toString());
+    safeReplaceState(url.toString());
   }, []);
 
   // Hydrate initial state from URL once

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import dynamic from 'next/dynamic';
 import GenomicsPriceListClient from './GenomicsPriceListClient';
 import PricingMarketSwitcherBar from '@/components/pricing/shared/PricingMarketSwitcherBar';
@@ -40,7 +41,7 @@ export default function GenomicsUnifiedClient({
       const url = new URL(window.location.href);
       if (normalized === 'qatar') url.searchParams.set('market', 'qatar');
       else url.searchParams.delete('market');
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, []);
 

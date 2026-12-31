@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { FX_RATES_FROM_AED, CURRENCY_SYMBOLS } from '@/constants/fxRates';
 
 const DEFAULT_RATES_FROM_AED = FX_RATES_FROM_AED;
@@ -19,7 +20,7 @@ export function useCurrencyConverter({
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('cur', normalized);
-        window.history.replaceState(null, '', url.toString());
+        safeReplaceState(url.toString());
       } catch {
         // ignore history error
       }

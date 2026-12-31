@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
@@ -200,9 +201,7 @@ export default function CalculatorClient() {
   // Sync full configuration cleanly into browser address bar once user interacts or opened with params
   useEffect(() => {
     if (!hasUserInteracted) return;
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      window.history.replaceState(null, '', fullSharePath);
-    }
+    safeReplaceState(fullSharePath);
   }, [fullSharePath, hasUserInteracted]);
 
   const fullShareUrl = useMemo(() => {

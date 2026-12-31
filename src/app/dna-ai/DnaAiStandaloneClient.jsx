@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { useDnaGroceryList } from '@/hooks/useDnaGroceryList';
 import { isRtlLanguage } from '@/utils/genomics/dnaPortalI18n';
 import DnaAtlasAiWorkspace from '@/components/patient/dna/ai/DnaAtlasAiWorkspace';
@@ -43,7 +44,7 @@ export default function DnaAiStandaloneClient({
         } else {
           url.searchParams.set('lang', nextLang);
         }
-        window.history.replaceState({}, '', url.toString());
+        safeReplaceState(url.toString());
       } catch {
         // Ignore URL history errors
       }

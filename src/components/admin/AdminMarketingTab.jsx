@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { Share2, FileText, Layers, AlertTriangle, Loader2, Camera, X, Settings2, ChevronDown } from '@/lib/icons';
 import PageHeader from '../ui/PageHeader';
 import MetricCard from '../ui/MetricCard';
@@ -175,7 +176,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     const code = params.get('code');
     const oauthError = params.get('error_description') || params.get('error');
     if (!code && !oauthError) return;
-    window.history.replaceState({}, document.title, window.location.pathname);
+    safeReplaceState(window.location.pathname);
     if (oauthError) {
       notifier.error(`LinkedIn authorization cancelled: ${oauthError}`);
       return;
