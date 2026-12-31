@@ -217,20 +217,41 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     [posts]
   );
 
+  const [channelFilter, setChannelFilter] = useState('all'); // 'all' | 'linkedin' | 'instagram' | 'facebook'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'missing' | 'queued' | 'published' | 'failed' | 'drafts'
+
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return posts.filter((p) => {
-      if (activeFilter === 'missing_channel') {
-        const count = (p.linkedInShared ? 1 : 0) + (p.instagramShared ? 1 : 0) + (p.facebookShared ? 1 : 0);
-        if (!(count > 0 && count < 3)) return false;
+      const done = (p.linkedInShared ? 1 : 0) + (p.instagramShared ? 1 : 0) + (p.facebookShared ? 1 : 0);
+      if (statusFilter === 'missing' && !(done > 0 && done < 3)) return false;
+      if (statusFilter === 'drafts' && p.publishToBlog) return false;
+      if (statusFilter === 'failed') {
+        const failLi = p.linkedInPublishStatus === 'failed';
+        const failIg = p.instagramPublishStatus === 'failed';
+        const failFb = p.facebookPublishStatus === 'failed';
+        if (channelFilter === 'linkedin' && !failLi) return false;
+        if (channelFilter === 'instagram' && !failIg) return false;
+        if (channelFilter === 'facebook' && !failFb) return false;
+        if (channelFilter === 'all' && !(failLi || failIg || failFb)) return false;
       }
-      if (activeFilter === 'queued' && p.linkedInShared) return false;
-      if (activeFilter === 'ig_queued' && !(p.publishToBlog && !p.instagramShared && Boolean(p.heroImageUrl))) return false;
-      if (activeFilter === 'shared' && !p.linkedInShared) return false;
-      if (activeFilter === 'ig_shared' && !p.instagramShared) return false;
-      if (activeFilter === 'fb_shared' && !p.facebookShared) return false;
-      if (activeFilter === 'failed' && p.linkedInPublishStatus !== 'failed' && p.instagramPublishStatus !== 'failed' && p.facebookPublishStatus !== 'failed') return false;
-      if (activeFilter === 'blog_hidden' && p.publishToBlog) return false;
+      if (statusFilter === 'queued') {
+        if (channelFilter === 'linkedin' && p.linkedInShared) return false;
+        if (channelFilter === 'instagram' && (p.instagramShared || !p.heroImageUrl)) return false;
+        if (channelFilter === 'facebook' && p.facebookShared) return false;
+        if (channelFilter === 'all' && done === 3) return false;
+      }
+      if (statusFilter === 'published') {
+        if (channelFilter === 'linkedin' && !p.linkedInShared) return false;
+        if (channelFilter === 'instagram' && !p.instagramShared) return false;
+        if (channelFilter === 'facebook' && !p.facebookShared) return false;
+        if (channelFilter === 'all' && done === 0) return false;
+      }
+      if (statusFilter === 'all' && channelFilter !== 'all') {
+        if (channelFilter === 'linkedin' && p.linkedInShared) return false;
+        if (channelFilter === 'instagram' && p.instagramShared) return false;
+        if (channelFilter === 'facebook' && p.facebookShared) return false;
+      }
       if (!q) return true;
       return (
         p.title.toLowerCase().includes(q) ||
@@ -239,13 +260,18 @@ export default function AdminMarketingTab({ isSubTab = false }) {
         (p.tags || []).some((t) => String(t).toLowerCase().includes(q))
       );
     });
-  }, [posts, searchQuery, activeFilter]);
+  }, [posts, searchQuery, channelFilter, statusFilter]);
 
   const activeFilterChips = useMemo(() => {
-    if (activeFilter === 'all') return [];
-    const found = STATUS_FILTERS.find((f) => f.id === activeFilter);
-    return found ? [{ key: 'channel', label: 'Status', value: found.label, onRemove: () => setActiveFilter('all') }] : [];
-  }, [activeFilter]);
+    const chips = [];
+    if (channelFilter !== 'all') {
+      chips.push({ key: 'ch', label: 'Channel', value: channelFilter.toUpperCase(), onRemove: () => setChannelFilter('all') });
+    }
+    if (statusFilter !== 'all') {
+      chips.push({ key: 'st', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') });
+    }
+    return chips;
+  }, [channelFilter, statusFilter]);
 
   // Default selection: the article that will be posted next (or the first visible).
   useEffect(() => {
@@ -294,7 +320,51 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     }
   };
 
-  // ── Full-width Table (fixes DataTable render(value, row) bug so real photos & titles show) ──
+  // ── Full-width GCP Table (fits comfortably on laptop, zero clipped badges, 1-click Publish) ──
+  const renderChannelCell = (post, ch, isLive, isFailed, statusObj, busy) => {
+    const canQuickPublish = (ch === 'linkedin' || ch === 'instagram') && !isLive;
+    const shortLabel = statusObj
+      ? String(statusObj.label || '').replace(/^Scheduled\s+/i, 'Sched. ')
+      : isLive
+        ? 'Published'
+        : isFailed
+          ? 'Failed'
+          : 'Pending';
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+        <StatusBadge
+          status={isLive ? 'published' : isFailed ? 'error' : statusObj?.status || 'pending'}
+          customLabel={isLive ? 'Published' : shortLabel}
+        />
+        {canQuickPublish && (
+          <button
+            type="button"
+            disabled={busy || (ch === 'instagram' && !post.heroImageUrl)}
+            onClick={(e) => {
+              e.stopPropagation();
+              ws.publish(post, ch);
+            }}
+            style={{
+              minHeight: 22,
+              padding: '0 7px',
+              borderRadius: 5,
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#003666',
+              fontSize: '0.67rem',
+              fontWeight: 700,
+              cursor: busy || (ch === 'instagram' && !post.heroImageUrl) ? 'not-allowed' : 'pointer',
+              opacity: busy || (ch === 'instagram' && !post.heroImageUrl) ? 0.55 : 1,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {busy ? 'Publishing…' : 'Publish →'}
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const columns = [
     {
       key: 'title',
@@ -304,34 +374,35 @@ export default function AdminMarketingTab({ isSubTab = false }) {
         const img = resolvePreviewImage(post);
         const hasCopy = Boolean(String(drafts[post.id] ?? post.linkedinPost ?? '').trim());
         return (
-          <div className="smx-row">
+          <div className="smx-row" style={{ gap: 10 }}>
             {img ? (
               <img
                 className="smx-thumb"
                 src={img}
                 alt={post.title || ''}
                 loading="lazy"
-                style={{ width: 76, height: 44, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' }}
+                style={{ width: 64, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' }}
               />
             ) : (
               <div
                 className="smx-thumb"
                 aria-hidden="true"
-                style={{ width: 76, height: 44, borderRadius: 6, flexShrink: 0, background: '#f1f5f9', border: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.62rem', color: '#64748b' }}
+                style={{ width: 64, height: 38, borderRadius: 6, flexShrink: 0, background: '#f1f5f9', border: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.6rem', color: '#64748b' }}
               >
                 No img
               </div>
             )}
             <div style={{ minWidth: 0 }}>
-              <div className="smx-row-title" style={{ fontWeight: 700, color: '#0f172a' }}>{post.title || post.id}</div>
-              <div className="smx-row-meta">
-                <span>{post.slug || post.id}</span>
+              <div className="smx-row-title" style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.84rem', lineHeight: 1.28 }}>
+                {post.title || post.id}
+              </div>
+              <div className="smx-row-meta" style={{ marginTop: 2 }}>
                 {!post.linkedInShared && post.id === nextQueuedId && <span className="smx-tag smx-tag--next">#1 Next</span>}
                 {!post.linkedInShared &&
                   (generatingIds.has(post.id) ? (
                     <span className="smx-tag smx-tag--drafting">Drafting…</span>
                   ) : hasCopy ? (
-                    <span className="smx-tag smx-tag--ready">Copy ready</span>
+                    <span style={{ fontSize: '0.67rem', fontWeight: 600, color: '#15803d' }}>● Copy ready</span>
                   ) : null)}
               </div>
             </div>
@@ -341,15 +412,15 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     },
     {
       key: 'category',
-      header: 'Category / Date',
-      width: '180px',
+      header: 'Category',
+      width: '138px',
       render: (_val, post) => {
         if (!post) return null;
         const dateLabel = post.publishDate || (post.createdAt ? new Date(post.createdAt).toLocaleDateString() : '—');
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: '0.78rem' }}>
-            <span style={{ fontWeight: 600, color: '#334155' }}>{post.category || 'Clinical'}</span>
-            <span style={{ color: '#64748b', fontSize: '0.72rem' }}>{dateLabel}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: '0.75rem' }}>
+            <span style={{ fontWeight: 600, color: '#334155', lineHeight: 1.25 }}>{post.category || 'Clinical'}</span>
+            <span style={{ color: '#64748b', fontSize: '0.69rem' }}>{dateLabel}</span>
           </div>
         );
       },
@@ -357,38 +428,57 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     {
       key: 'linkedInShared',
       header: 'LinkedIn',
-      width: '128px',
+      width: '142px',
       render: (_val, post) => {
         if (!post) return null;
         const li = linkedInStatusOf(post, { publishingId });
-        return <StatusBadge status={li.status} customLabel={li.label} />;
+        return renderChannelCell(
+          post,
+          'linkedin',
+          Boolean(post.linkedInShared),
+          post.linkedInPublishStatus === 'failed',
+          li,
+          publishingId === post.id || post.linkedInPublishStatus === 'publishing'
+        );
       },
     },
     {
       key: 'instagramShared',
       header: 'Instagram',
-      width: '128px',
+      width: '112px',
       render: (_val, post) => {
         if (!post) return null;
         const ig = instagramStatusOf(post, { publishingId: publishingIgId });
-        return <StatusBadge status={ig.status} customLabel={ig.label} />;
+        return renderChannelCell(
+          post,
+          'instagram',
+          Boolean(post.instagramShared),
+          post.instagramPublishStatus === 'failed',
+          ig,
+          publishingIgId === post.id || post.instagramPublishStatus === 'publishing'
+        );
       },
     },
     {
       key: 'facebookShared',
       header: 'Facebook',
-      width: '120px',
+      width: '100px',
       render: (_val, post) => {
         if (!post) return null;
-        const fbStatus = post.facebookShared ? 'published' : post.facebookPublishStatus === 'failed' ? 'error' : 'pending';
-        const fbLabel = post.facebookShared ? 'Published' : post.facebookPublishStatus === 'failed' ? 'Failed' : 'Pending';
-        return <StatusBadge status={fbStatus} customLabel={fbLabel} />;
+        return renderChannelCell(
+          post,
+          'facebook',
+          Boolean(post.facebookShared),
+          post.facebookPublishStatus === 'failed',
+          null,
+          false
+        );
       },
     },
     {
       key: 'publishToBlog',
       header: 'Coverage',
-      width: '96px',
+      width: '84px',
       render: (_val, post) => {
         if (!post) return null;
         const done = (post.linkedInShared ? 1 : 0) + (post.instagramShared ? 1 : 0) + (post.facebookShared ? 1 : 0);
@@ -399,8 +489,8 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             <span style={{ fontSize: '0.72rem', fontWeight: 800, color, background: bg, padding: '2px 8px', borderRadius: 999 }}>
               {done}/3
             </span>
-            <span style={{ fontSize: '0.66rem', color: '#64748b' }}>
-              {post.publishToBlog ? 'Blog live' : 'Draft'}
+            <span style={{ fontSize: '0.65rem', color: '#64748b' }}>
+              {post.publishToBlog ? 'Live' : 'Draft'}
             </span>
           </div>
         );
@@ -552,7 +642,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   );
 
   const scopeLabel =
-    activeFilter === 'all' && !searchQuery
+    channelFilter === 'all' && statusFilter === 'all' && !searchQuery
       ? `Entire Database (${kpis.total ?? 0} items)`
       : `Matching Active Filters (${filteredPosts.length} of ${kpis.total ?? 0})`;
 
@@ -896,10 +986,10 @@ export default function AdminMarketingTab({ isSubTab = false }) {
 
         {/* KPIs aligned cleanly by channel (Rule #22) */}
         <div className="smx-kpis">
-          <MetricCard title="Total Articles" value={kpis.total} subtitle={`${kpis.publishedBlog ?? 0} live on blog`} icon={FileText} color="#003666" loading={loading} onClick={() => setActiveFilter('all')} />
-          <MetricCard title="LinkedIn (B2B)" value={kpis.sharedLinkedIn ?? 0} subtitle={`${kpis.readyInQueue ?? 0} queued · Tue/Thu 09:00`} icon={Share2} color="#0a66c2" loading={loading} onClick={() => setActiveFilter('shared')} />
-          <MetricCard title={`Instagram @${igHandle}`} value={kpis.sharedInstagram ?? 0} subtitle={`${kpis.readyInstagramQueue ?? 0} ready · 4:5 card`} icon={Camera} color="#be185d" loading={loading} onClick={() => setActiveFilter('ig_shared')} />
-          <MetricCard title="Facebook · Mediluxe" value={filterCounts.fb_shared ?? 0} subtitle={`${filterCounts.missing_channel ?? 0} posts missing a channel`} icon={Layers} color="#1d4ed8" loading={loading} onClick={() => setActiveFilter('missing_channel')} />
+          <MetricCard title="Total Articles" value={kpis.total} subtitle={`${kpis.publishedBlog ?? 0} live on blog`} icon={FileText} color="#003666" loading={loading} onClick={() => { setChannelFilter('all'); setStatusFilter('all'); }} />
+          <MetricCard title="LinkedIn (B2B)" value={kpis.sharedLinkedIn ?? 0} subtitle={`${kpis.readyInQueue ?? 0} queued · Tue/Thu 09:00`} icon={Share2} color="#0a66c2" loading={loading} onClick={() => { setChannelFilter('linkedin'); setStatusFilter('published'); }} />
+          <MetricCard title={`Instagram @${igHandle}`} value={kpis.sharedInstagram ?? 0} subtitle={`${kpis.readyInstagramQueue ?? 0} ready · 4:5 card`} icon={Camera} color="#be185d" loading={loading} onClick={() => { setChannelFilter('instagram'); setStatusFilter('published'); }} />
+          <MetricCard title="Facebook · Mediluxe" value={filterCounts.fb_shared ?? 0} subtitle={`${filterCounts.missing_channel ?? 0} posts missing a channel`} icon={Layers} color="#1d4ed8" loading={loading} onClick={() => { setChannelFilter('all'); setStatusFilter('missing'); }} />
         </div>
 
         {/* Search + filters (Rules #7, #24) */}
@@ -914,13 +1004,49 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             size="lg"
             filters={activeFilterChips}
           />
-          <div className="smx-filter-row">
-            {STATUS_FILTERS.filter((f) => f.id !== 'failed' || filterCounts.failed > 0).map((f) => (
-              <button key={f.id} type="button" className={`smx-pill ${activeFilter === f.id ? 'is-active' : ''}`} onClick={() => setActiveFilter(f.id)}>
-                {f.label}
-                <span className="count">{filterCounts[f.id]}</span>
-              </button>
-            ))}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: '1 1 320px' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                <span>Channel</span>
+                <select
+                  value={channelFilter}
+                  onChange={(e) => setChannelFilter(e.target.value)}
+                  style={{ minHeight: 36, padding: '0 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: '0.8rem', fontWeight: 600 }}
+                >
+                  <option value="all">All channels ({posts.length})</option>
+                  <option value="linkedin">LinkedIn (B2B)</option>
+                  <option value="instagram">Instagram (@{igHandle})</option>
+                  <option value="facebook">Facebook (Mediluxe)</option>
+                </select>
+              </label>
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+                <span>Status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  style={{ minHeight: 36, padding: '0 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: '0.8rem', fontWeight: 600 }}
+                >
+                  <option value="all">All statuses</option>
+                  <option value="missing">Missing channel (1–2/3 · {filterCounts.missing_channel})</option>
+                  <option value="queued">Not published yet</option>
+                  <option value="published">Published</option>
+                  <option value="failed">Needs attention ({filterCounts.failed})</option>
+                  <option value="drafts">Blog drafts ({filterCounts.blog_hidden})</option>
+                </select>
+              </label>
+
+              {(channelFilter !== 'all' || statusFilter !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  className="gcp-btn-secondary"
+                  onClick={() => { setChannelFilter('all'); setStatusFilter('all'); setSearchQuery(''); }}
+                  style={{ minHeight: 36, padding: '0 10px', fontSize: '0.76rem' }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
             <span className="smx-scope">{scopeLabel}</span>
           </div>
         </div>
@@ -933,8 +1059,8 @@ export default function AdminMarketingTab({ isSubTab = false }) {
               title="No matching articles"
               subtitle="Clear your search or status filter to see every article."
               action={
-                activeFilter !== 'all' || searchQuery
-                  ? { label: 'Reset filters', onClick: () => { setActiveFilter('all'); setSearchQuery(''); } }
+                channelFilter !== 'all' || statusFilter !== 'all' || searchQuery
+                  ? { label: 'Reset filters', onClick: () => { setChannelFilter('all'); setStatusFilter('all'); setSearchQuery(''); } }
                   : undefined
               }
             />
