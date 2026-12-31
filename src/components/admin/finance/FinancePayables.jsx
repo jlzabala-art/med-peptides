@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import PayoutManagerWidget from '../gadgets/PayoutManagerWidget';
+import PayablesDueAlertsBanner from './PayablesDueAlertsBanner';
 import { subscribeCollectionBounded, updateDocByPath } from '../../../repositories/uiDataRepository';
 
 
@@ -58,6 +59,7 @@ export default function FinancePayables({ dashboardData }) {
 
   return (
     <div className="anim-fade-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+      <PayablesDueAlertsBanner daysAhead={7} />
       {/* Compliance Audit Section */}
       <div className="glass-card-premium" style={{ borderTop: '4px solid var(--error)', position: 'relative', overflow: 'hidden' }}>
         <div style={{ padding: '1.5rem' }}>

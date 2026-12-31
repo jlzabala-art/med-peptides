@@ -697,32 +697,20 @@ export function WholesalerOverviewTab({ uid, onNavigate }) {
   // Live Rx assigned to this wholesaler
   useEffect(() => {
     if (!uid) return;
-    const q = query(
-      collection(db, 'prescriptions'),
-      where('wholesalerId', '==', uid),
-      orderBy('createdAt', 'desc'),
-      limit(40)
+    return wholesalerRepository.subscribeToPrescriptions(
+      uid,
+      40,
+      (items) => { setRxList(items); setLoading(false); },
+      () => setLoading(false)
     );
-    const unsub = onSnapshot(q, snap => {
-      setRxList(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
   }, [uid]);
 
   // Live bulk orders from this wholesaler
   useEffect(() => {
     if (!uid) return;
-    const q = query(
-      collection(db, 'bulk_orders'),
-      where('wholesalerId', '==', uid),
-      orderBy('createdAt', 'desc'),
-      limit(10)
-    );
-    const unsub = onSnapshot(q, snap => {
-      setBulkOrders(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    }, () => {});
-    return () => unsub();
+    return wholesalerRepository.subscribeToBulkOrders(uid, (items) => {
+      setBulkOrders(items);
+    });
   }, [uid]);
 
   const assigned  = rxList.filter(r => r.status === 'assigned_to_wholesaler').length;
@@ -987,27 +975,22 @@ export function WholesalerRxInboxTab({ uid }) {
   const [catalogProducts, setCatalogProducts] = useState([]);
   const [catalogProtocols, setCatalogProtocols] = useState([]);
   useEffect(() => {
-    getDocs(query(collection(db, 'products'), limit(150)))
-      .then(snap => setCatalogProducts(snap.docs.map(d => ({ id: d.id, ...d.data() }))))
-      .catch(() => {});
-    getDocs(query(collection(db, 'protocols'), limit(100)))
-      .then(snap => setCatalogProtocols(snap.docs.map(d => ({ id: d.id, ...d.data() }))))
+    wholesalerRepository.getCatalogForRxInbox()
+      .then(({ products, protocols }) => {
+        setCatalogProducts(products || []);
+        setCatalogProtocols(protocols || []);
+      })
       .catch(() => {});
   }, []);
 
   useEffect(() => {
     if (!uid) return;
-    const q = query(
-      collection(db, 'prescriptions'),
-      where('wholesalerId', '==', uid),
-      orderBy('createdAt', 'desc'),
-      limit(50)
+    return wholesalerRepository.subscribeToPrescriptions(
+      uid,
+      50,
+      (items) => { setRxList(items); setLoading(false); },
+      () => setLoading(false)
     );
-    const unsub = onSnapshot(q, snap => {
-      setRxList(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      setLoading(false);
-    }, () => setLoading(false));
-    return () => unsub();
   }, [uid]);
 
   return (
