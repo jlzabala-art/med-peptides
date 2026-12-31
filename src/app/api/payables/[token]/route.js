@@ -70,6 +70,10 @@ async function autoSyncZohoBills(wholesalerId, force = false) {
       }
 
       const billDocRef = parentRef.collection('bills').doc(b.bill_id);
+      if (b.bill_number && b.bill_number !== b.bill_id) {
+        const legacyRef = parentRef.collection('bills').doc(String(b.bill_number).trim());
+        batch.delete(legacyRef);
+      }
       batch.set(billDocRef, {
         id: b.bill_id,
         billId: b.bill_id,
@@ -163,7 +167,23 @@ export async function GET(request, { params }) {
       .limit(MAX_BILLS)
       .get();
 
-    const allBills = billsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const rawBills = billsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Deduplicate by canonical billNumber, always preferring the authoritative numeric Zoho bill_id doc
+    const dedupedMap = new Map();
+    for (const bill of rawBills) {
+      const key = String(bill.billNumber || '').trim().toUpperCase() || bill.id;
+      const existing = dedupedMap.get(key);
+      if (!existing) {
+        dedupedMap.set(key, bill);
+        continue;
+      }
+      const isCurrentNumeric = /^\d+$/.test(String(bill.id || ''));
+      const isExistingNumeric = /^\d+$/.test(String(existing.id || ''));
+      if (isCurrentNumeric && !isExistingNumeric) {
+        dedupedMap.set(key, bill);
+      }
+    }
+    const allBills = Array.from(dedupedMap.values());
 
     // STRICT: Only include bills that have been APPROVED in Zoho Books (status: open, approved, overdue, partially_paid).
     // Under NO circumstance should 'draft' or 'void' bills be shown as outstanding.
