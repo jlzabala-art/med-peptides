@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useDoctorPortalAuth } from '@/hooks/useDoctorPortalAuth';
@@ -475,7 +476,7 @@ export default function DoctorPublicPortalClient({
         url.searchParams.delete('tab');
         const newSearch = url.searchParams.toString() ? `?${url.searchParams.toString()}` : '';
         const newHash = url.hash && url.hash !== '#services' ? url.hash : '';
-        window.history.replaceState({}, '', `${url.pathname}${newSearch}${newHash}`);
+        safeReplaceState(`${url.pathname}${newSearch}${newHash}`);
       }
     }
   };
@@ -4710,7 +4711,7 @@ export default function DoctorPublicPortalClient({
     }
     const url = new URL(window.location.href);
     url.searchParams.delete('represcribe');
-    window.history.replaceState({}, '', url.toString());
+    safeReplaceState(url.toString());
   });
 
   // Quick-actions palette entries (Cmd/Ctrl + /). Reuses existing navigation handlers.

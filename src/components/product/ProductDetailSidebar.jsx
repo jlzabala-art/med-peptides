@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import { 
   List, 
@@ -186,7 +187,7 @@ export default function ProductDetailSidebar({
       setActiveId(targetId);
       setIsMobileDrawerOpen(false);
       if (typeof window !== 'undefined' && window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
       onSelectSection(targetId);
       window.scrollTo(0, 0);
@@ -208,7 +209,7 @@ export default function ProductDetailSidebar({
       window.scrollTo({ top: y, behavior: 'smooth' });
 
       if (typeof window !== 'undefined' && window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
       return;
     }

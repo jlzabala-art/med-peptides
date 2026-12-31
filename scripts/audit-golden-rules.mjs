@@ -246,7 +246,7 @@ const hotToastImports = srcFiles
 console.log(`react-hot-toast imports  : ${hotToastImports.length} (ratchet <= ${MAX_REACT_HOT_TOAST_IMPORTS})`);
 
 // 6c. Safari-safe replaceState ratchet (use safeReplaceState from src/hooks/useSafeUrlState.js)
-const MAX_RAW_REPLACE_STATE = 27;
+const MAX_RAW_REPLACE_STATE = 0;
 const rawReplaceStateFiles = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => rel !== 'src/hooks/useSafeUrlState.js')

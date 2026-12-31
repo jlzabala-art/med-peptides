@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -491,7 +492,7 @@ export default function PublicUnifiedHeader({
       targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       // Update hash in URL without jump
       if (typeof window !== 'undefined' && window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
     }
   };

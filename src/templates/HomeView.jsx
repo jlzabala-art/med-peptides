@@ -2,6 +2,7 @@
 
  
 import React, { useMemo, useEffect, useState, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { usePageMeta } from '../hooks/usePageMeta';
 import app from '../firebase';
 import { useAuth } from '../context/AuthContext';
@@ -110,7 +111,7 @@ export default function HomeView({
       const url = new URL(window.location.href);
       if (!nextAudience) url.searchParams.delete('audience');
       else url.searchParams.set('audience', nextAudience);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, []);
 

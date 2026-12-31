@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -251,7 +252,7 @@ export default function CompendiumHubClient({
     const nextSearch = params.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
     if (nextUrl !== `${window.location.pathname}${window.location.search}`) {
-      window.history.replaceState(null, '', nextUrl);
+      safeReplaceState(nextUrl);
     }
   }, [isWorkspaceHydrated, lang, currency, activeVolume, activeSpecialty, recipientName, includePricingParam]);
 

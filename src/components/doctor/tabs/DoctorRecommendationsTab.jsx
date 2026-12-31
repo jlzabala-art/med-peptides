@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import {
   Sparkles,
   Users,
@@ -191,7 +192,7 @@ export default function DoctorRecommendationsTab({
       } else {
         url.searchParams.set('cat', catKey);
       }
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 

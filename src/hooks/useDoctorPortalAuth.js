@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { useAuth } from '@/context/AuthContext';
 
@@ -79,7 +80,7 @@ export function useDoctorPortalAuth({ slug, propSlug, data, initialData, isCusto
             }
             if (magicToken || authToken) {
               const cleanUrl = window.location.pathname;
-              window.history.replaceState({}, '', cleanUrl);
+              safeReplaceState(cleanUrl);
               toast.success('Clinical practice verified! Nominal patient records unlocked.');
             }
           }

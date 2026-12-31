@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { loadPrescriptionLabels } from '@/repositories/labelsRepository';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { doc, updateDoc } from '@/repositories/uiDataRepository';
@@ -108,10 +109,10 @@ export function useLabelsQueue({
           ? codesStr
           : [activeP?.code, ...queue.filter((_, i) => i !== activeIdx).map(p => p.code)].filter(Boolean).join(',');
         const newUrl = `/labels?rx=${encodeURIComponent(rxQuery)}&phase=${partIdx + 1}&lang=${lang}`;
-        window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, '', newUrl);
+        safeReplaceState(newUrl);
       } else {
         const newUrl = `/labels?lang=${lang}`;
-        window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, '', newUrl);
+        safeReplaceState(newUrl);
       }
     } catch { /* ignore */ }
   }, [lang]);

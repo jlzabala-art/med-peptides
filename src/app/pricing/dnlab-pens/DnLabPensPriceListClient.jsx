@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
@@ -447,7 +448,7 @@ export default function DnLabPensClient({
       const url = new URL(window.location.href);
       if (normalized === 'table') url.searchParams.set('view', 'table');
       else url.searchParams.delete('view');
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, []);
 

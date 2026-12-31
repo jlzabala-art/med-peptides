@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { Award, FlaskConical } from '@/lib/icons';
 import { searchAlgolia } from '@/services/algoliaSearch';
 import { algoliaConfig } from '@/services/algolia/config';
@@ -148,7 +149,7 @@ export function useProtocolCatalogFilters(initialProtocols = []) {
     setOrDelete('view', viewMode, 'list');
     url.searchParams.set('lang', VALID_LANGS.includes(lang) ? lang : 'en');
 
-    window.history.replaceState({}, '', url.toString());
+    safeReplaceState(url.toString());
   }, [
     isUrlHydrated,
     searchQuery,

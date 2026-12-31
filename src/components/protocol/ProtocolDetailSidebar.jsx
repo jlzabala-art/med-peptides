@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { 
   List, 
   Menu, 
@@ -174,7 +175,7 @@ export default function ProtocolDetailSidebar({
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
       if (typeof window !== 'undefined' && window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
     }
   };

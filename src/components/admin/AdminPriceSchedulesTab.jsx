@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import {
   FileSpreadsheet,
@@ -206,7 +207,7 @@ export default function AdminPriceSchedulesTab() {
       } else {
         url.searchParams.delete('view');
       }
-      window.history.replaceState(null, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 

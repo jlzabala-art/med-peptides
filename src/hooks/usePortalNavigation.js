@@ -1,6 +1,7 @@
 'use client';
 
 import { useTransition, useCallback, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { useRouter, usePathname } from 'next/navigation';
 import { ROUTE_ALIASES } from '../config/navigationRegistry';
 
@@ -44,7 +45,7 @@ export function usePortalNavigation() {
     if (pathname === targetPathOnly && !options.force) {
       if (typeof window !== 'undefined' && window.location.search) {
         // Clear lingering query params if clicking the same tab link (e.g. catalog?supplier=... -> catalog)
-        window.history.replaceState({ ...(window.history.state || {}) }, '', targetPathOnly);
+        safeReplaceState(targetPathOnly);
         window.location.assign(targetPathOnly);
       }
       return;

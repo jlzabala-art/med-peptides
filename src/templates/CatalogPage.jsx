@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import Search from "lucide-react/dist/esm/icons/search";
 import Microscope from "lucide-react/dist/esm/icons/microscope";
@@ -198,7 +199,7 @@ function CatalogPage({ onOpenSearch }) {
       } catch {}
       const url = new URL(window.location.href);
       url.searchParams.set('lang', nextLang);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   };
 

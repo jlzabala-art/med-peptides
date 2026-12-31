@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import { QRCodeSVG } from 'qrcode.react';
@@ -405,7 +406,7 @@ export default function MediluxeCompanyProfile() {
       const url = new URL(window.location.href);
       if (tabId === 'overview') url.searchParams.delete('tab');
       else url.searchParams.set('tab', tabId);
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, []);
 

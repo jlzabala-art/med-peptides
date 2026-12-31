@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import DataTable from '@/components/ui/DataTable';
 import './InteractiveReconstitutionGuide.css';
@@ -658,7 +659,7 @@ export default function InteractiveReconstitutionGuide({
       } else {
         url.searchParams.delete('targetDose');
       }
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     } catch {
       // Safe fallback
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { triggerHaptic } from '@/utils/haptics';
 
 /**
@@ -72,7 +73,7 @@ export default function PublicLocalQuickNav({
       setActiveId(targetId);
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       if (typeof window !== 'undefined' && window.history?.replaceState) {
-        window.history.replaceState(null, '', targetHref);
+        safeReplaceState(targetHref);
       }
     }
   };

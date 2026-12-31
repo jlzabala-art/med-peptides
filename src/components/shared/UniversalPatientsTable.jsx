@@ -1,6 +1,7 @@
 "use client";
 
 import Users from "lucide-react/dist/esm/icons/users";
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import UserPlus from "lucide-react/dist/esm/icons/user-plus";
 import Download from "lucide-react/dist/esm/icons/download";
 import RefreshCw from "lucide-react/dist/esm/icons/refresh-cw";
@@ -167,7 +168,7 @@ export default function UniversalPatientsTable({ doctorId, accountManagerId, rea
     if (patientId) {
       const url = new URL(window.location.href);
       url.searchParams.delete('patientId');
-      window.history.replaceState({}, '', url.toString());
+      safeReplaceState(url.toString());
     }
   }, [searchParams]);
 
@@ -769,7 +770,7 @@ export default function UniversalPatientsTable({ doctorId, accountManagerId, rea
                 url.searchParams.delete('search');
                 url.searchParams.delete('status');
                 url.searchParams.delete('ids');
-                window.history.replaceState({}, '', url.toString());
+                safeReplaceState(url.toString());
               }
             }
           }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import {
   ShieldCheck, Sparkles, FlaskConical, Leaf,
@@ -814,7 +815,7 @@ export default function CosmeticsDetail({
     setActiveSection(targetId);
     if (typeof window !== 'undefined') {
       if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }

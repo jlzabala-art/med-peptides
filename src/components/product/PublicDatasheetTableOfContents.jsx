@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { 
   List, 
   Menu, 
@@ -154,7 +155,7 @@ export default function PublicDatasheetTableOfContents({
 
       // Update URL hash safely without jumping
       if (typeof window !== 'undefined' && window.history?.replaceState) {
-        window.history.replaceState(null, '', `#${targetId}`);
+        safeReplaceState(`#${targetId}`);
       }
     }
   };

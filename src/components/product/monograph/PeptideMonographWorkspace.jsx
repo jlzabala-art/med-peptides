@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { useSearchParams } from 'next/navigation';
 import PeptideMonographHeader from './PeptideMonographHeader';
 import AtlasLeftRailLayout from '@/components/shared/layouts/AtlasLeftRailLayout';
@@ -129,7 +130,7 @@ export default function PeptideMonographWorkspace({
       } else {
         url.searchParams.delete('tab');
       }
-      window.history.replaceState(null, '', url.toString());
+      safeReplaceState(url.toString());
     }
 
     // Only scroll accordion on mobile viewports (<1024px); desktop behaves as an independent navigation track

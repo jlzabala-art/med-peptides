@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import dynamic from 'next/dynamic';
 import {
   Download,
@@ -383,7 +384,7 @@ export default function PatientDnaPortalClient({
       url.searchParams.set('chapter', activeChapter);
       url.searchParams.set('modality', prescriptionModality);
       url.searchParams.set('lang', selectedLanguage);
-      window.history.replaceState({}, '', `${url.pathname}?${url.searchParams.toString()}`);
+      safeReplaceState(`${url.pathname}?${url.searchParams.toString()}`);
     } catch {
       // Ignore history restrictions
     }

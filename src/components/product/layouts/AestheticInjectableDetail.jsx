@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import Link from 'next/link';
 import {
   Syringe, ShieldCheck, Sparkles, MapPin, Activity, Layers,
@@ -136,7 +137,7 @@ export default function AestheticInjectableDetail({
   const handleSelectTab = (tabId) => {
     setActiveTab(tabId);
     if (typeof window !== 'undefined' && window.history?.replaceState) {
-      window.history.replaceState(null, '', `#${tabId}`);
+      safeReplaceState(`#${tabId}`);
     }
   };
   const [isInquiryDrawerOpen, setIsInquiryDrawerOpen] = useState(false);
