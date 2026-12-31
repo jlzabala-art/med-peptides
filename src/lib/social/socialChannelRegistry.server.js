@@ -19,8 +19,8 @@ export const SOCIAL_CHANNEL_REGISTRY = {
     aspectRatio: '4:5',
     utmSource: 'instagram',
     ErrorClass: InstagramPublishError,
-    publish: ({ db, postId, instagramCaption }) =>
-      publishBlogPostToInstagram({ db, postId, instagramCaption }),
+    publish: ({ db, postId, instagramCaption, instagramMode }) =>
+      publishBlogPostToInstagram({ db, postId, instagramCaption, instagramMode: instagramMode || 'single' }),
   },
   facebook: {
     id: 'facebook',

@@ -304,7 +304,7 @@ export function useSocialMediaWorkspace() {
 
   // ── Publish ─────────────────────────────────────────────────────────────────
   const publish = useCallback(
-    async (post, { channel = 'linkedin', linkInFirstComment = false } = {}) => {
+    async (post, { channel = 'linkedin', linkInFirstComment = false, instagramMode = 'single' } = {}) => {
       const isLi = channel === 'linkedin' || channel === 'both';
       const isIg = channel === 'instagram' || channel === 'both';
 
@@ -352,6 +352,7 @@ export function useSocialMediaWorkspace() {
             channel,
             linkedinPost: drafts[post.id] ?? post.linkedinPost ?? '',
             instagramCaption: instagramDrafts[post.id] ?? post.instagramCaption ?? '',
+            instagramMode,
             linkInFirstComment: Boolean(linkInFirstComment),
           }),
         });

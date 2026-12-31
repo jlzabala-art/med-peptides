@@ -13,6 +13,7 @@ export const POST = withApiHandler(
       channel = 'linkedin',
       linkedinPost,
       instagramCaption,
+      instagramMode = 'single',
       facebookMessage,
       linkInFirstComment = false,
     } = body || {};
@@ -25,7 +26,7 @@ export const POST = withApiHandler(
         db,
         postId,
         channel,
-        payload: { linkedinPost, instagramCaption, facebookMessage, linkInFirstComment },
+        payload: { linkedinPost, instagramCaption, instagramMode, facebookMessage, linkInFirstComment },
       });
 
       if (outcome.single) {

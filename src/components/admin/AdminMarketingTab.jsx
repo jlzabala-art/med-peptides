@@ -342,7 +342,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             disabled={busy || (ch === 'instagram' && !post.heroImageUrl)}
             onClick={(e) => {
               e.stopPropagation();
-              ws.publish(post, ch);
+              ws.publish(post, { channel: ch });
             }}
             style={{
               minHeight: 22,

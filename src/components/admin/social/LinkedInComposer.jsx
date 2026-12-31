@@ -132,6 +132,7 @@ export default function LinkedInComposer({
   const [igCardSavedUrl, setIgCardSavedUrl] = useState(post?.instagramImageUrl || null);
   const [igCardPreviewLoading, setIgCardPreviewLoading] = useState(false);
   const [igCardPreviewError, setIgCardPreviewError] = useState(null);
+  const [igMode, setIgMode] = useState('single'); // 'single' | 'carousel'
   const [fbCopied, setFbCopied] = useState(false);
 
   const previewIgCard = async (persist = false) => {
@@ -546,6 +547,25 @@ export default function LinkedInComposer({
               {/* Self-explanatory 4:5 Card Editor & Live Preview */}
               <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: '1px solid #cbd5e1', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <div className="smx-segmented" role="radiogroup" aria-label="Instagram format">
+                    {[
+                      { id: 'single', label: 'Single 4:5' },
+                      { id: 'carousel', label: '3-Slide Carousel' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={igMode === opt.id}
+                        className={igMode === opt.id ? 'is-active' : ''}
+                        onClick={() => setIgMode(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                   <strong style={{ fontSize: '0.8rem', color: '#003666' }}>
                     4:5 Self-Explanatory Card (1080×1350)
                     {igCardPreviewBytes ? ` · ${(igCardPreviewBytes / 1024).toFixed(0)} KB` : ''}
@@ -688,7 +708,7 @@ export default function LinkedInComposer({
                   type="button"
                   className="gcp-btn-secondary smx-icon-btn"
                   disabled={publishing || publishingInstagram}
-                  onClick={() => onPublish(post, { channel: 'both', linkInFirstComment })}
+                  onClick={() => onPublish(post, { channel: 'both', linkInFirstComment, instagramMode: igMode })}
                 >
                   <Send size={14} /> <span>Publish Both</span>
                 </button>
@@ -721,7 +741,7 @@ export default function LinkedInComposer({
                   type="button"
                   className="gcp-btn-secondary smx-icon-btn"
                   disabled={publishing || publishingInstagram}
-                  onClick={() => onPublish(post, { channel: 'both', linkInFirstComment })}
+                  onClick={() => onPublish(post, { channel: 'both', linkInFirstComment, instagramMode: igMode })}
                 >
                   <Send size={14} /> <span>Publish Both</span>
                 </button>
@@ -731,7 +751,7 @@ export default function LinkedInComposer({
                   type="button"
                   className="gcp-btn-primary smx-publish-btn"
                   disabled={!canPublishIg}
-                  onClick={() => onPublish(post, { channel: 'instagram' })}
+                  onClick={() => onPublish(post, { channel: 'instagram', instagramMode: igMode })}
                 >
                   {publishingInstagram ? <Loader2 size={15} className="smx-spin" /> : <Camera size={15} />}
                   {publishingInstagram ? 'Publishing…' : post.instagramShared ? 'Repost to Instagram' : 'Publish to Instagram'}

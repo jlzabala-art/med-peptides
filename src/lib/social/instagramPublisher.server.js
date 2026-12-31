@@ -1,7 +1,7 @@
 // Server-only module (Instagram Graph API v21.0 + optional 4:5 sharp resize). Never import from client components.
 import { getStorage } from 'firebase-admin/storage';
 import { formatInstagramCaption } from './instagramCopy';
-import { renderInstagramCardBuffer } from './instagramCardGenerator.server';
+import { renderInstagramCardBuffer, renderInstagramCarouselBuffers } from './instagramCardGenerator.server';
 
 export const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.atlashealth-services.com';
 const GRAPH_API_BASE = 'https://graph.facebook.com/v21.0';
@@ -106,7 +106,13 @@ async function waitForContainerReady(creationId, accessToken, maxAttempts = 6) {
   return true;
 }
 
-export async function publishBlogPostToInstagram({ db, postId, instagramCaption = null, lang = null }) {
+export async function publishBlogPostToInstagram({
+  db,
+  postId,
+  instagramCaption = null,
+  lang = null,
+  instagramMode = 'single',
+}) {
   const igSettingsSnap = await db.collection('settings').doc('instagram').get();
   let postSnap = await db.collection('blogPosts').doc(postId).get();
   if (!postSnap.exists) {
@@ -158,45 +164,100 @@ export async function publishBlogPostToInstagram({ db, postId, instagramCaption 
   );
 
   try {
-    const mediaUrl = await prepareInstagramImageUrl({
-      imageUrl: rawImage,
-      postId,
-      existingIgImageUrl: post.instagramImageUrl || null,
-      title: post.title,
-      category: post.category,
-      bullets: Array.isArray(post.takeaways)
-        ? post.takeaways
-        : Array.isArray(post.keyTakeaways)
-          ? post.keyTakeaways
-          : [],
-      handle: username,
-    });
+    let creationId = null;
 
-    // Step 1: Create IG media container (send caption in form body + Bearer token header to avoid HTTP 414 & query-string token exposure)
-    const createBody = new URLSearchParams({
-      image_url: mediaUrl,
-      caption,
-    });
-    const createResp = await fetch(
-      `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: createBody.toString(),
-        signal: AbortSignal.timeout(15000),
+    if (instagramMode === 'carousel') {
+      const heroResp = await fetch(resolveAbsoluteImageUrl(rawImage), { signal: AbortSignal.timeout(10000) });
+      if (!heroResp.ok) throw new InstagramPublishError('Could not fetch article cover for carousel.', { code: 'MISSING_IMAGE', status: 422 });
+      const heroBuf = Buffer.from(await heroResp.arrayBuffer());
+      const slides = await renderInstagramCarouselBuffers({
+        imageBuffer: heroBuf,
+        title: post.instagramCardHeadline || post.title,
+        category: post.category || 'LONGEVITY',
+        bullets: Array.isArray(post.instagramCardBullets) && post.instagramCardBullets.length
+          ? post.instagramCardBullets
+          : Array.isArray(post.takeaways)
+            ? post.takeaways
+            : [],
+        handle: username,
+      });
+
+      const bucket = getStorage().bucket(DEFAULT_STORAGE_BUCKET);
+      const childIds = [];
+      for (let i = 0; i < slides.length; i++) {
+        const dest = `social/instagram/${postId}_carousel_${i + 1}.jpg`;
+        const file = bucket.file(dest);
+        await file.save(slides[i], { metadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000' } });
+        await file.makePublic();
+        const slideUrl = `https://storage.googleapis.com/${bucket.name}/${dest}`;
+        const childRes = await fetch(`${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ image_url: slideUrl, is_carousel_item: 'true' }).toString(),
+          signal: AbortSignal.timeout(15000),
+        });
+        const childJson = await childRes.json().catch(() => ({}));
+        if (!childRes.ok || !childJson?.id) {
+          throw new InstagramPublishError(childJson?.error?.message || `Carousel slide ${i + 1} failed.`, { code: 'IG_CAROUSEL_ITEM_ERROR', status: 502 });
+        }
+        childIds.push(childJson.id);
       }
-    );
-    const createJson = await createResp.json().catch(() => ({}));
-    if (!createResp.ok) {
-      const err = new Error(createJson?.error?.message || `Instagram media error (${createResp.status})`);
-      err.response = { status: createResp.status, data: createJson };
-      throw err;
+
+      const parentRes = await fetch(`${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ media_type: 'CAROUSEL', children: childIds.join(','), caption }).toString(),
+        signal: AbortSignal.timeout(15000),
+      });
+      const parentJson = await parentRes.json().catch(() => ({}));
+      if (!parentRes.ok || !parentJson?.id) {
+        throw new InstagramPublishError(parentJson?.error?.message || 'Carousel parent container failed.', { code: 'IG_CAROUSEL_ERROR', status: 502 });
+      }
+      creationId = parentJson.id;
+    } else {
+      const mediaUrl = await prepareInstagramImageUrl({
+        imageUrl: rawImage,
+        postId,
+        existingIgImageUrl: post.instagramImageUrl || null,
+        title: post.instagramCardHeadline || post.title,
+        category: post.category,
+        bullets: Array.isArray(post.instagramCardBullets) && post.instagramCardBullets.length
+          ? post.instagramCardBullets
+          : Array.isArray(post.takeaways)
+            ? post.takeaways
+            : Array.isArray(post.keyTakeaways)
+              ? post.keyTakeaways
+              : [],
+        handle: username,
+      });
+
+      // Step 1: Create IG media container (send caption in form body + Bearer token header to avoid HTTP 414 & query-string token exposure)
+      const createBody = new URLSearchParams({
+        image_url: mediaUrl,
+        caption,
+      });
+      const createResp = await fetch(
+        `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: createBody.toString(),
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+      const createJson = await createResp.json().catch(() => ({}));
+      if (!createResp.ok) {
+        const err = new Error(createJson?.error?.message || `Instagram media error (${createResp.status})`);
+        err.response = { status: createResp.status, data: createJson };
+        throw err;
+      }
+
+      creationId = createJson?.id;
     }
 
-    const creationId = createJson?.id;
     if (!creationId) {
       throw new InstagramPublishError('Instagram did not return a media container ID.', {
         code: 'IG_CONTAINER_EMPTY',
