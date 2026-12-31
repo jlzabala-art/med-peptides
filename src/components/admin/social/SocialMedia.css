@@ -31,6 +31,45 @@
 .smx-channel-head small { font-size: 0.72rem; font-weight: 600; color: #5f6368; white-space: nowrap; }
 .smx-channel-sub { font-size: 0.75rem; color: #5f6368; line-height: 1.35; }
 .smx-channel-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+
+/* Symmetrical 3x2 Upcoming Schedule Grid (Google Cloud UX) */
+.smx-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.smx-schedule-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  cursor: pointer;
+  min-width: 0;
+}
+.smx-schedule-card:hover {
+  border-color: #93c5fd;
+  background: #f0f9ff;
+}
+.smx-schedule-title {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #0f172a;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 1024px) {
+  .smx-schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .smx-schedule-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .smx-li-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
   padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
