@@ -374,26 +374,44 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const columns = [
     {
       key: 'title',
-      header: 'Article',
+      header: channelFilter === 'instagram' ? 'Article · IG 4:5' : channelFilter === 'facebook' ? 'Article · FB' : 'Article',
       render: (_val, post) => {
         if (!post) return null;
-        const img = resolvePreviewImage(post);
+        const isIgView = channelFilter === 'instagram';
+        const isFbView = channelFilter === 'facebook';
+        const hasIgCard = Boolean(post.instagramImageUrl);
+        const hasFbImg = Boolean(post.facebookImageUrl);
+        const img = isIgView
+          ? (post.instagramImageUrl || resolvePreviewImage(post))
+          : isFbView
+            ? (post.facebookImageUrl || resolvePreviewImage(post))
+            : resolvePreviewImage(post);
+        const thumbStyle = isIgView
+          ? { width: 48, height: 60, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: hasIgCard ? '1px solid #c4b5fd' : '1px dashed #f59e0b' }
+          : { width: 64, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' };
+        const badgeLabel = isIgView ? (hasIgCard ? '4:5' : '16:9') : isFbView && hasFbImg ? 'FB' : null;
+        const badgeStyle = isIgView
+          ? { position: 'absolute', bottom: 2, right: 2, fontSize: '0.52rem', fontWeight: 800, padding: '1px 3px', borderRadius: 3, background: hasIgCard ? 'rgba(15,23,42,0.82)' : 'rgba(217,119,6,0.92)', color: '#fff', lineHeight: 1.1 }
+          : { position: 'absolute', bottom: 2, right: 2, fontSize: '0.52rem', fontWeight: 800, padding: '1px 3px', borderRadius: 3, background: 'rgba(24,119,242,0.9)', color: '#fff', lineHeight: 1.1 };
         const hasCopy = Boolean(String(drafts[post.id] ?? post.linkedinPost ?? '').trim());
         return (
           <div className="smx-row" style={{ gap: 10 }}>
             {img ? (
-              <img
-                className="smx-thumb"
-                src={img}
-                alt={post.title || ''}
-                loading="lazy"
-                style={{ width: 64, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' }}
-              />
+              <div style={{ position: 'relative', flexShrink: 0, lineHeight: 0 }}>
+                <img
+                  className="smx-thumb"
+                  src={img}
+                  alt={post.title || ''}
+                  loading="lazy"
+                  style={thumbStyle}
+                />
+                {badgeLabel && <span style={badgeStyle}>{badgeLabel}</span>}
+              </div>
             ) : (
               <div
                 className="smx-thumb"
                 aria-hidden="true"
-                style={{ width: 64, height: 38, borderRadius: 6, flexShrink: 0, background: '#f1f5f9', border: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.6rem', color: '#64748b' }}
+                style={{ width: isIgView ? 48 : 64, height: isIgView ? 60 : 38, borderRadius: 6, flexShrink: 0, background: '#f1f5f9', border: '1px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.6rem', color: '#64748b' }}
               >
                 No img
               </div>
@@ -451,7 +469,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     {
       key: 'instagramShared',
       header: 'Instagram',
-      width: '112px',
+      width: '134px',
       render: (_val, post) => {
         if (!post) return null;
         const ig = instagramStatusOf(post, { publishingId: publishingIgId });
@@ -506,8 +524,9 @@ export default function AdminMarketingTab({ isSubTab = false }) {
 
   const renderComposer = (post) => (
     <LinkedInComposer
-      key={post.id}
+      key={`${post.id}-${channelFilter}`}
       post={post}
+      defaultChannel={channelFilter === 'instagram' ? 'instagram' : channelFilter === 'facebook' ? 'facebook' : 'linkedin'}
       draft={drafts[post.id] ?? post.linkedinPost ?? ''}
       instagramDraft={instagramDrafts[post.id] ?? post.instagramCaption ?? ''}
       hooks={ws.hooksByPost?.[post.id] || []}

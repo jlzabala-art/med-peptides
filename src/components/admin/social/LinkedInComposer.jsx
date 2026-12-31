@@ -85,6 +85,7 @@ function InstagramLengthMeter({ length }) {
  * and faithful feed previews.
  */
 export default function LinkedInComposer({
+  defaultChannel = 'linkedin',
   post,
   draft,
   instagramDraft = '',
@@ -115,7 +116,7 @@ export default function LinkedInComposer({
   onConnectInstagram,
 }) {
   // Parent remounts this component per article (key={post.id}), so initial state is enough.
-  const [channel, setChannel] = useState('linkedin');
+  const [channel, setChannel] = useState(defaultChannel || 'linkedin');
   const [tone, setTone] = useState(post?.linkedinTone || DEFAULT_TONE);
   const [igStyle, setIgStyle] = useState(post?.instagramStyle || DEFAULT_IG_STYLE);
   const [checksOpen, setChecksOpen] = useState(false);
