@@ -42,10 +42,12 @@ export default function EternaFeatureCarousel({
         ? 'Una sola plataforma RGPD (UE) que conecta genética, analíticas, proteómica y wearables. Elige tu recorrido B2B o Individual.'
         : 'One EU-GDPR platform bridging DNA, blood labs, proteomics & wearables. Pick your B2B or Individual path below.',
       image: '/images/products/eterna/hero_bg_epigenetic.webp',
-      ctaLabel: isEs ? 'Ver cómo encaja todo' : 'Explore Individual',
-      onCta: () => onSelectAudience?.('b2c'),
-      secondaryLabel: isEs ? 'Espacio Clínicas (B2B)' : 'Clinic Platform (B2B)',
-      onSecondary: () => onSelectAudience?.('b2b'),
+      ctaLabel: isEs ? '¿Qué kit elijo? (15s) ↓' : 'Which kit fits me? (15s) ↓',
+      onCta: () => {
+        const el = typeof document !== 'undefined' ? document.getElementById('eterna-kit-selector') : null;
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        else onSelectAudience?.('b2c');
+      },
     },
     {
       id: 'dna',

@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Compass,
   Dna,
-  ExternalLink,
   HelpCircle,
   ShieldCheck,
   Smartphone,
@@ -28,6 +27,8 @@ export default function EternaNeutralLanding({
   onSelectAudience,
   onNavigateView,
   onNavigateModule,
+  minB2cPriceLabel = '€54',
+  insightsCount = 0,
 }) {
   const isEs = lang === 'es';
   const [hasDna, setHasDna] = useState(null); // 'yes' | 'no'
@@ -233,54 +234,28 @@ export default function EternaNeutralLanding({
             </ul>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <button
-              type="button"
-              onClick={() => onSelectAudience('b2b')}
-              style={{
-                flex: '1 1 180px',
-                minHeight: '44px',
-                borderRadius: '9px',
-                border: 'none',
-                backgroundColor: '#003666',
-                color: '#ffffff',
-                fontSize: '0.84rem',
-                fontWeight: 750,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
-            >
-              <span>{isEs ? 'Entrar al espacio B2B' : 'Enter Clinic Platform (B2B)'}</span>
-              <ArrowRight size={15} />
-            </button>
-            <a
-              href="https://app.eternadx.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                minHeight: '44px',
-                padding: '0 14px',
-                borderRadius: '9px',
-                border: '1px solid #0284c7',
-                backgroundColor: '#ffffff',
-                color: '#003666',
-                fontSize: '0.78rem',
-                fontWeight: 750,
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '5px',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span>{isEs ? 'Portal Live' : 'Live Portal'}</span>
-              <ExternalLink size={13} />
-            </a>
-          </div>
+          <button
+            type="button"
+            onClick={() => onSelectAudience('b2b')}
+            style={{
+              width: '100%',
+              minHeight: '44px',
+              borderRadius: '9px',
+              border: 'none',
+              backgroundColor: '#003666',
+              color: '#ffffff',
+              fontSize: '0.84rem',
+              fontWeight: 750,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>{isEs ? 'Entrar al espacio B2B' : 'Enter Clinic Platform (B2B)'}</span>
+            <ArrowRight size={15} />
+          </button>
         </div>
 
         {/* B2C Individual Door */}
@@ -303,7 +278,7 @@ export default function EternaNeutralLanding({
                 {isEs ? 'Bienestar Individual (18+)' : 'Individual Wellness (18+)'}
               </span>
               <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 8px', whiteSpace: 'nowrap' }}>
-                {isEs ? 'DESDE €54' : 'FROM €54'}
+                {isEs ? `DESDE ${minB2cPriceLabel}` : `FROM ${minB2cPriceLabel}`}
               </span>
             </div>
             <p style={{ margin: 0, fontSize: '0.84rem', color: '#334155', lineHeight: 1.46 }}>
@@ -370,51 +345,7 @@ export default function EternaNeutralLanding({
         </div>
       </section>
 
-      {/* Direct Live Portal Access Strip */}
-      <div
-        style={{
-          backgroundColor: '#f8fafc',
-          border: '1px solid #cbd5e1',
-          borderRadius: '12px',
-          padding: '10px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <span style={{ fontSize: '0.8rem', color: '#334155', fontWeight: 600 }}>
-          {isEs
-            ? '¿Ya tienes cuenta en ETERNA®? Accede directamente a la plataforma real (móvil o laptop).'
-            : 'Already have an ETERNA® account? Sign in directly to the live platform (mobile or laptop).'}
-        </span>
-        <a
-          href="https://app.eternadx.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            minHeight: '34px',
-            padding: '0 12px',
-            borderRadius: '8px',
-            border: '1px solid #0284c7',
-            backgroundColor: '#ffffff',
-            color: '#003666',
-            fontSize: '0.76rem',
-            fontWeight: 800,
-            textDecoration: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '5px',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span>{isEs ? 'Abrir app.eternadx.com' : 'Open app.eternadx.com'}</span>
-          <ExternalLink size={12} />
-        </a>
-      </div>
-
-      {/* Scientific Credibility Strip */}
+      {/* Scientific Credibility Strip (fits completely above the fold on laptop) */}
       <section
         aria-label={isEs ? 'Respaldo científico y estándares' : 'Scientific backing and standards'}
         style={{
@@ -504,6 +435,7 @@ export default function EternaNeutralLanding({
       {/* 3 Universal Quick FAQs */}
       {/* 15-Second Kit Selector */}
       <section
+        id="eterna-kit-selector"
         aria-label={isEs ? 'Selector rápido en 15 segundos' : '15-second kit selector'}
         style={{
           backgroundColor: '#f0f9ff',
@@ -695,7 +627,9 @@ export default function EternaNeutralLanding({
             {isEs ? 'Precios orientativos (EUR · USD · AED):' : 'Indicative pricing (EUR · USD · AED):'}
           </span>
           <span style={{ fontSize: '0.76rem', color: '#475569' }}>
-            {isEs ? 'B2B Beta €0 · B2C desde €54 (GEN age €199)' : 'B2B Beta €0 · B2C from €54 (GEN age €199)'}
+            {isEs
+              ? `B2B Beta €0 · B2C desde ${minB2cPriceLabel}${insightsCount > 0 ? ` · ${insightsCount} guías clínicas` : ''}`
+              : `B2B Beta €0 · B2C from ${minB2cPriceLabel}${insightsCount > 0 ? ` · ${insightsCount} clinical guides` : ''}`}
           </span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>

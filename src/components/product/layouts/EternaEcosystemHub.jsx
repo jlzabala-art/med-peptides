@@ -1236,6 +1236,8 @@ export default function EternaEcosystemHub({
           {activeView === 'overview' && !audience && (
             <EternaNeutralLanding
               lang={lang}
+              minB2cPriceLabel="€54"
+              insightsCount={relatedPosts.length}
               onSelectAudience={(mode) => activateAudience(mode, true)}
               onNavigateView={(targetAudience, targetView) => {
                 setAudience(targetAudience);
