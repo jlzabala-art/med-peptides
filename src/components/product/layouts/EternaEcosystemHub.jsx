@@ -57,6 +57,7 @@ import EternaProAgeShowcase from './EternaProAgeShowcase';
 import EternaComparisonCards from './EternaComparisonCards';
 import EternaProGenVsProAgeCard from './EternaProGenVsProAgeCard';
 import EternaNeutralLanding from './EternaNeutralLanding';
+import { ETERNA_SIDEBAR_GROUP_LABELS } from '@/data/eternaNavigationHints';
 import { safeReplaceState } from '@/hooks/useSafeUrlState';
 
 const HERO_IMAGES = {
@@ -598,11 +599,7 @@ export default function EternaEcosystemHub({
 
       <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
-          {audience === 'b2b'
-            ? (isEs ? 'Recursos B2B' : 'Clinic Resources')
-            : audience === 'b2c'
-              ? (isEs ? 'Tu recorrido de bienestar' : 'Your Wellness Journey')
-              : (isEs ? 'Resumen visual' : 'Visual Overview')}
+          {(ETERNA_SIDEBAR_GROUP_LABELS[audience] || ETERNA_SIDEBAR_GROUP_LABELS.neutral).primary[isEs ? 'es' : 'en']}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {(audience === 'b2b'
@@ -712,11 +709,7 @@ export default function EternaEcosystemHub({
 
       <div>
         <div style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '0 10px 6px' }}>
-          {audience === 'b2b'
-            ? (isEs ? 'Tests que prescriben (6)' : 'Tests You Prescribe (6)')
-            : audience === 'b2c'
-              ? (isEs ? 'Elige tu Kit (6)' : 'Choose Your Kit (6)')
-              : (isEs ? 'Pruebas y Kits (6)' : 'Tests & Kits (6)')}
+          {(ETERNA_SIDEBAR_GROUP_LABELS[audience] || ETERNA_SIDEBAR_GROUP_LABELS.neutral).kits[isEs ? 'es' : 'en']}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
           {ETERNA_HUB_MODULES.filter((mod) => mod.id !== 'b2b').map((mod) => {
@@ -3232,7 +3225,7 @@ export default function EternaEcosystemHub({
         </div>
       </footer>
 
-      {/* Sticky Mobile Bottom Action Bar (< 640px) — 44px touch targets */}
+      {/* Sticky Mobile Bottom Action Bar (< 640px) — 2 spacious 44px primary actions */}
       <div
         className="eterna-mobile-bottom-bar"
         role="region"
@@ -3244,9 +3237,9 @@ export default function EternaEcosystemHub({
           right: 0,
           bottom: 0,
           zIndex: 45,
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: '6px',
-          padding: '8px 10px calc(8px + env(safe-area-inset-bottom, 0px))',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          gap: '8px',
+          padding: '8px 12px calc(8px + env(safe-area-inset-bottom, 0px))',
           backgroundColor: '#ffffff',
           borderTop: '1px solid #cbd5e1',
           boxShadow: '0 -4px 16px rgba(15, 23, 42, 0.08)',
@@ -3255,23 +3248,16 @@ export default function EternaEcosystemHub({
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(true)}
-          style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', color: '#003666', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+          style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', color: '#003666', fontSize: '0.8rem', fontWeight: 750, cursor: 'pointer' }}
         >
-          {isEs ? 'Menú' : 'Menu'}
+          {isEs ? 'Elegir Kit' : 'Choose Kit'}
         </button>
         <button
           type="button"
           onClick={() => switchView('pricing')}
-          style={{ minHeight: '44px', borderRadius: '8px', border: '1px solid #0d9488', backgroundColor: '#f0fdfa', color: '#0f766e', fontSize: '0.76rem', fontWeight: 750, cursor: 'pointer' }}
+          style={{ minHeight: '44px', borderRadius: '8px', border: 'none', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.8rem', fontWeight: 750, cursor: 'pointer' }}
         >
-          {isEs ? 'Precios' : 'Pricing'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsInquiryOpen(true)}
-          style={{ minHeight: '44px', borderRadius: '8px', border: 'none', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.76rem', fontWeight: 750, cursor: 'pointer' }}
-        >
-          {isEs ? 'Solicitar' : 'Request'}
+          {isEs ? 'Precios y Plan' : 'Pricing & Plan'}
         </button>
       </div>
 
