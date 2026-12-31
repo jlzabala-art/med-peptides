@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -30,6 +30,56 @@ export default function EternaNeutralLanding({
   onNavigateModule,
 }) {
   const isEs = lang === 'es';
+  const [hasDna, setHasDna] = useState(null); // 'yes' | 'no'
+  const [goal, setGoal] = useState(null); // 'baseline' | 'progress' | 'full'
+
+  const getRecommendation = () => {
+    if (!hasDna || !goal) return null;
+    if (goal === 'full') {
+      return {
+        title: 'ETERNAi 360 (1-Year Guided)',
+        tag: isEs ? 'TODO EN 1 AÑO' : 'ALL-IN-ONE YEAR',
+        desc: isEs
+          ? 'ADN + 2 analíticas AgeScan Advanced + 2 Microbiota + anillo ETERNAi y 4 revisiones trimestrales.'
+          : 'DNA + 2× AgeScan Advanced + 2× Microbiota + ETERNAi smart ring & 4 quarterly reviews.',
+        cta: isEs ? 'Ver ETERNAi 360' : 'View ETERNAi 360',
+        action: () => handleOpenModule('b2c', 'eternai360'),
+      };
+    }
+    if (goal === 'progress') {
+      return {
+        title: 'ProAge™ (Organ Biological Age)',
+        tag: isEs ? 'EDAD BIOLÓGICA' : 'BIOLOGICAL AGE',
+        desc: isEs
+          ? 'Mide >1.000 proteínas (GrimAge) en 5 sistemas para saber si envejeces más lento o más rápido — ideal para repetir cada 6–12 meses.'
+          : 'Measures >1,000 proteins (GrimAge) across 5 organ systems — ideal to retest every 6–12 months and prove progress.',
+        cta: isEs ? 'Ver ProAge™ (12p PDF)' : 'View ProAge™ (12p PDF)',
+        action: () => handleOpenModule('b2c', 'proage'),
+      };
+    }
+    if (hasDna === 'yes') {
+      return {
+        title: isEs ? 'Importa tu ADN + AgeScan (35/48)' : 'Import Raw DNA + AgeScan (35/48)',
+        tag: isEs ? 'SIN REPETIR SALIVA' : 'NO RE-TEST NEEDED',
+        desc: isEs
+          ? 'Sube tu archivo .TXT/.CSV de 23andMe/AncestryDNA/MyHeritage/TellmeGen y añade una analítica AgeScan hoy.'
+          : 'Upload your .TXT/.CSV from 23andMe/AncestryDNA/MyHeritage/TellmeGen & pair it with an AgeScan blood snapshot today.',
+        cta: isEs ? 'Configurar plan' : 'Configure plan',
+        action: () => handleOpenView('b2c', 'pricing'),
+      };
+    }
+    return {
+      title: 'GEN age / ProGen (DNA)',
+      tag: isEs ? 'MEJOR PUNTO DE PARTIDA' : 'BEST STARTING POINT',
+      desc: isEs
+        ? 'Tu mapa genético de por vida (1 sola vez en saliva): nutrición, deporte, longevidad y farmacogenética (>400 fármacos).'
+        : 'Your lifetime genetic map (once in a lifetime saliva kit): nutrition, sport, longevity & pharmacogenetics (>400 drugs).',
+      cta: isEs ? 'Ver GEN age (34p PDF)' : 'View GEN age (34p PDF)',
+      action: () => handleOpenModule('b2c', 'dna'),
+    };
+  };
+
+  const recommendation = getRecommendation();
 
   const handleOpenModule = (targetAudience, modId) => {
     if (onNavigateModule) onNavigateModule(targetAudience, modId);
@@ -554,6 +604,145 @@ export default function EternaNeutralLanding({
       </section>
 
       {/* 3 Universal Quick FAQs */}
+      {/* 15-Second Kit Selector */}
+      <section
+        aria-label={isEs ? 'Selector rápido en 15 segundos' : '15-second kit selector'}
+        style={{
+          backgroundColor: '#f0f9ff',
+          border: '1px solid #bae6fd',
+          borderRadius: '14px',
+          padding: '18px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+          <strong style={{ fontSize: '0.96rem', color: '#003666' }}>
+            {isEs ? '¿Qué kit elijo? (15 segundos)' : 'Which kit fits me? (15 seconds)'}
+          </strong>
+          {(hasDna || goal) && (
+            <button
+              type="button"
+              onClick={() => { setHasDna(null); setGoal(null); }}
+              style={{ border: 'none', background: 'transparent', color: '#0369a1', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+            >
+              {isEs ? 'Reiniciar' : 'Reset'}
+            </button>
+          )}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
+              {isEs ? '1. ¿Ya tienes un test de ADN (.TXT/.CSV)?' : '1. Do you already have raw DNA (.TXT/.CSV)?'}
+            </span>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {[
+                { id: 'no', label: isEs ? 'No, empezar de cero' : 'No, starting fresh' },
+                { id: 'yes', label: isEs ? 'Sí, ya lo tengo' : 'Yes, I have it' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setHasDna(opt.id)}
+                  style={{
+                    minHeight: '38px',
+                    padding: '0 12px',
+                    borderRadius: '8px',
+                    border: hasDna === opt.id ? '1.5px solid #003666' : '1px solid #cbd5e1',
+                    backgroundColor: hasDna === opt.id ? '#003666' : '#ffffff',
+                    color: hasDna === opt.id ? '#ffffff' : '#334155',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
+              {isEs ? '2. ¿Qué buscas ahora?' : '2. What is your main goal right now?'}
+            </span>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {[
+                { id: 'baseline', label: isEs ? 'Punto de partida' : 'Baseline map' },
+                { id: 'progress', label: isEs ? 'Medir edad biológica' : 'Track aging pace' },
+                { id: 'full', label: isEs ? 'Año completo' : 'Full guided year' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setGoal(opt.id)}
+                  style={{
+                    minHeight: '38px',
+                    padding: '0 12px',
+                    borderRadius: '8px',
+                    border: goal === opt.id ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
+                    backgroundColor: goal === opt.id ? '#0d9488' : '#ffffff',
+                    color: goal === opt.id ? '#ffffff' : '#334155',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {recommendation && (
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1.5px solid #0284c7',
+              borderRadius: '10px',
+              padding: '12px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: '1 1 260px' }}>
+              <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#0284c7', letterSpacing: '0.04em' }}>
+                {isEs ? 'RECOMENDADO · ' : 'RECOMMENDED · '}{recommendation.tag}
+              </span>
+              <strong style={{ fontSize: '0.92rem', color: '#003666' }}>{recommendation.title}</strong>
+              <span style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.4 }}>{recommendation.desc}</span>
+            </div>
+            <button
+              type="button"
+              onClick={recommendation.action}
+              style={{
+                minHeight: '40px',
+                padding: '0 14px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: '#003666',
+                color: '#ffffff',
+                fontSize: '0.8rem',
+                fontWeight: 750,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span>{recommendation.cta}</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        )}
+      </section>
+
       <section
         aria-label={isEs ? 'Preguntas frecuentes rápidas' : 'Quick universal FAQs'}
         style={{
