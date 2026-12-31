@@ -133,6 +133,7 @@ export const GET = withApiHandler(
         instagramMediaId: b.instagramMediaId || null,
         instagramImageUrl: b.instagramImageUrl || '',
         instagramSharedAt: toIso(b.instagramSharedAt),
+        instagramScheduledAt: toIso(b.instagramScheduledAt),
         instagramCaption: b.instagramCaption || '',
         instagramStyle: b.instagramStyle || null,
         instagramPublishStatus: b.instagramPublishStatus || (instagramShared ? 'published' : null),

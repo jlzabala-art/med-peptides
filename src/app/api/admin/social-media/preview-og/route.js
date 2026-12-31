@@ -11,8 +11,7 @@ const ALLOWED_HOST = new URL(ATLAS_PUBLIC_BASE_URL).hostname;
  * with a WhatsApp crawler User-Agent and checks PNG/JPG & <300 KB WhatsApp rules.
  */
 export const POST = withApiHandler(
-  async ({ req }) => {
-    const body = await req.json().catch(() => ({}));
+  async ({ body }) => {
     const rawTarget = String(body?.url || '').trim();
     if (!rawTarget) {
       return NextResponse.json({ error: 'url is required' }, { status: 400 });

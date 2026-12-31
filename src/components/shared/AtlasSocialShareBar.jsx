@@ -193,7 +193,7 @@ export function AtlasSocialPreviewCard({
       </div>
 
       {imageUrl && (
-        <div style={{ width: '100%', aspectRatio: '1200 / 630', maxHeight: '170px', overflow: 'hidden', background: '#071426' }}>
+        <div style={{ width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: '#071426' }}>
           <img
             src={imageUrl}
             alt={title || domainLabel}

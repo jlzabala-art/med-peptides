@@ -42,5 +42,12 @@ export function instagramStatusOf(post, { publishingId } = {}) {
   if (post.instagramShared) return { status: 'active', label: 'Shared' };
   if (post.instagramPublishStatus === 'failed') return { status: 'failed', label: 'Failed' };
   if (!resolvePreviewImage(post)) return { status: 'inactive', label: 'No cover' };
+  if (post.instagramScheduledAt) {
+    const d = new Date(post.instagramScheduledAt);
+    const label = Number.isNaN(d.getTime())
+      ? 'Scheduled'
+      : `Scheduled ${d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`;
+    return { status: 'pending', label };
+  }
   return { status: 'pending', label: 'Queued' };
 }

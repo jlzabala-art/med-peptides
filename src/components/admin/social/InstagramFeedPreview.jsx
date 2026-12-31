@@ -42,13 +42,16 @@ export default function InstagramFeedPreview({
     ? displayCaption
     : displayCaption.slice(0, IG_FOLD_CHARS).replace(/\s+\S*$/, '');
 
+  const hasDistinctCard = Boolean(post?.instagramImageUrl);
   const imageUrl = post?.instagramImageUrl || resolvePreviewImage(post);
 
   return (
     <div className="smx-preview">
       <div className="smx-preview-toolbar">
         <span className="smx-section-title">Instagram feed preview (@{handle})</span>
-        <span style={{ fontSize: '0.72rem', color: '#5f6368', fontWeight: 600 }}>4:5 Portrait</span>
+        <span style={{ fontSize: '0.72rem', color: hasDistinctCard ? '#15803d' : '#b45309', fontWeight: 700 }}>
+          {hasDistinctCard ? '✓ Distinct 4:5 Card' : 'Raw 16:9 cover — click Preview 4:5 Card'}
+        </span>
       </div>
 
       <article className="smx-ig-card" aria-label="Instagram feed post preview">
