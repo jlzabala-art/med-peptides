@@ -448,8 +448,11 @@ export default function EternaEcosystemHub({
   const handleCopyShareLink = async () => {
     if (typeof window === 'undefined') return;
     try {
-      const shareUrl = new URL(window.location.href);
-      if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '7');
+      const shareUrl =
+        activeView === 'overview' && !audience
+          ? new URL(lang === 'es' ? '/eterna?lang=es' : '/eterna', window.location.origin)
+          : new URL(window.location.href);
+      if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '8');
       await navigator.clipboard.writeText(shareUrl.toString());
       toast.success(isEs ? 'Enlace listo para compartir copiado' : 'Shareable link copied');
     } catch {
@@ -459,8 +462,11 @@ export default function EternaEcosystemHub({
 
   const handleWhatsAppShare = () => {
     if (typeof window === 'undefined') return;
-    const shareUrl = new URL(window.location.href);
-    if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '7');
+    const shareUrl =
+      activeView === 'overview' && !audience
+        ? new URL(lang === 'es' ? '/eterna?lang=es' : '/eterna', window.location.origin)
+        : new URL(window.location.href);
+    if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '8');
     if (!shareUrl.searchParams.has('utm_source')) {
       shareUrl.searchParams.set('utm_source', 'whatsapp');
       shareUrl.searchParams.set('utm_medium', 'share');
@@ -950,10 +956,16 @@ export default function EternaEcosystemHub({
                 setActiveView('overview');
                 setActiveModuleId(null);
                 setActiveVariantId(null);
-                syncUrl('overview', null, null, null);
+                const cleanPath = isEs ? '/eterna?lang=es' : '/eterna';
+                safeReplaceState(cleanPath);
+                if (typeof document !== 'undefined') {
+                  document.title = isEs
+                    ? 'ETERNA® — Tu ADN es tu mapa. Tu reloj, tu brújula.'
+                    : 'ETERNA® — Your DNA Is Your Map. Your Watch, Your Compass.';
+                }
                 if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              aria-label={isEs ? 'Volver al inicio común de ETERNA' : 'Back to ETERNA overview home'}
+              aria-label={isEs ? 'Volver al inicio común de ETERNA' : 'Back to ETERNA general home'}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',

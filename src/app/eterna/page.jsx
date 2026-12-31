@@ -26,13 +26,19 @@ export async function generateMetadata({ searchParams }) {
   const view = typeof sp.view === 'string' ? sp.view.toLowerCase() : '';
   const audience = typeof sp.audience === 'string' ? sp.audience.toLowerCase() : '';
 
-  let title = 'ETERNA® — Wellness & Longevity Ecosystem (18+)';
-  let description =
-    'Informational wellness & longevity insights: GEN age DNA (~700k variants), ProAge™ biological age, AgeScan 35/48 panels, gut microbiota & smart rings. Not for medical diagnosis.';
+  const reqLang = typeof sp.lang === 'string' && sp.lang.toLowerCase().startsWith('es') ? 'es' : 'en';
+  const isEsMeta = reqLang === 'es';
+
+  let title = isEsMeta
+    ? 'ETERNA® — Tu ADN es tu mapa. Tu reloj, tu brújula.'
+    : 'ETERNA® — Your DNA Is Your Map. Your Watch, Your Compass.';
+  let description = isEsMeta
+    ? 'Un ecosistema de longevidad RGPD (UE) que une ADN (GEN age), edad biológica (ProAge™), analíticas (AgeScan 35/48), microbiota y 8 wearables. Para Clínicas (B2B) e Individual (18+).'
+    : 'One EU-GDPR longevity ecosystem bridging DNA (GEN age), biological age (ProAge™), blood labs (AgeScan 35/48), gut microbiota & 8 wearables. For Clinics (B2B) & Individuals (18+).';
   let imageUrl =
     'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg';
   let imageAlt = 'ETERNA® Wellness & Longevity Ecosystem';
-  let canonicalPath = '/eterna';
+  let canonicalPath = isEsMeta ? '/eterna?lang=es' : '/eterna';
 
   if (mod === 'b2b' || (audience === 'b2b' && !view && !mod)) {
     title = 'ETERNA® B2B Clinic Platform — 7-Step Interactive Demo';
