@@ -127,11 +127,13 @@ export default function LinkedInComposer({
         : ['', '', '']
   );
   const [igCardPreviewUrl, setIgCardPreviewUrl] = useState(null);
+  const [igCardPreviewBytes, setIgCardPreviewBytes] = useState(null);
+  const [igCardSavedUrl, setIgCardSavedUrl] = useState(post?.instagramImageUrl || null);
   const [igCardPreviewLoading, setIgCardPreviewLoading] = useState(false);
   const [igCardPreviewError, setIgCardPreviewError] = useState(null);
   const [fbCopied, setFbCopied] = useState(false);
 
-  const previewIgCard = async () => {
+  const previewIgCard = async (persist = false) => {
     setIgCardPreviewLoading(true);
     setIgCardPreviewError(null);
     try {
@@ -144,10 +146,16 @@ export default function LinkedInComposer({
           category: post.category,
           bullets: igCardBullets,
           handle: igUsername,
+          persist,
         }),
       });
-      if (data?.dataUrl) setIgCardPreviewUrl(data.dataUrl);
-      else setIgCardPreviewError(data?.error || 'Could not render 4:5 card preview');
+      if (data?.dataUrl) {
+        setIgCardPreviewUrl(data.dataUrl);
+        if (data.bytes) setIgCardPreviewBytes(data.bytes);
+        if (data.savedUrl) setIgCardSavedUrl(data.savedUrl);
+      } else {
+        setIgCardPreviewError(data?.error || 'Could not render 4:5 card preview');
+      }
     } catch (err) {
       setIgCardPreviewError(err?.message || 'Could not render 4:5 card preview');
     } finally {
@@ -537,16 +545,30 @@ export default function LinkedInComposer({
               {/* Self-explanatory 4:5 Card Editor & Live Preview */}
               <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: '1px solid #cbd5e1', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '0.8rem', color: '#003666' }}>4:5 Self-Explanatory Card (1080×1350)</strong>
-                  <button
-                    type="button"
-                    className="gcp-btn-secondary"
-                    disabled={igCardPreviewLoading || !hasCoverImage}
-                    onClick={previewIgCard}
-                    style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }}
-                  >
-                    {igCardPreviewLoading ? 'Rendering…' : 'Preview 4:5 Card'}
-                  </button>
+                  <strong style={{ fontSize: '0.8rem', color: '#003666' }}>
+                    4:5 Self-Explanatory Card (1080×1350)
+                    {igCardPreviewBytes ? ` · ${(igCardPreviewBytes / 1024).toFixed(0)} KB` : ''}
+                  </strong>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="gcp-btn-secondary"
+                      disabled={igCardPreviewLoading || !hasCoverImage}
+                      onClick={() => previewIgCard(false)}
+                      style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }}
+                    >
+                      {igCardPreviewLoading ? 'Rendering…' : 'Preview 4:5 Card'}
+                    </button>
+                    <button
+                      type="button"
+                      className="gcp-btn-primary"
+                      disabled={igCardPreviewLoading || !hasCoverImage}
+                      onClick={() => previewIgCard(true)}
+                      style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }}
+                    >
+                      {igCardSavedUrl ? 'Update 4:5 Card' : 'Save 4:5 Card'}
+                    </button>
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -682,25 +704,13 @@ export default function LinkedInComposer({
                 }}
               />
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="gcp-btn-secondary"
-                  disabled={ogLoading}
-                  onClick={() => inspectLiveOg(ogLang)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  {ogLoading ? <Loader2 size={14} className="smx-spin" /> : <Globe size={14} />}
-                  <span>{ogLoading ? 'Scraping live HTML…' : `Verify Live OG Card (${ogLang.toUpperCase()})`}</span>
-                </button>
-                {ogResult?.ok && (
-                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: (ogResult.warnings || []).length === 0 ? '#166534' : '#b45309' }}>
-                    {(ogResult.warnings || []).length === 0
-                      ? `✓ WhatsApp & LinkedIn Ready · ${ogResult.ogLocale || ogLang}${ogResult.imageBytes ? ` · ${(ogResult.imageBytes / 1024).toFixed(0)} KB` : ''}`
-                      : `⚠ ${ogResult.warnings.join(' · ')}`}
-                  </span>
-                )}
-              </div>
+              {ogResult?.ok && (
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: (ogResult.warnings || []).length === 0 ? '#166534' : '#b45309' }}>
+                  {(ogResult.warnings || []).length === 0
+                    ? `✓ WhatsApp & LinkedIn Ready · 16:9 · ${ogResult.ogLocale || ogLang}${ogResult.imageBytes ? ` · ${(ogResult.imageBytes / 1024).toFixed(0)} KB` : ''}`
+                    : `⚠ ${ogResult.warnings.join(' · ')}`}
+                </div>
+              )}
 
               {ogError && (
                 <div className="smx-alert smx-alert--error" role="alert">
