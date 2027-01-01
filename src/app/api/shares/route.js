@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { sharesRepo } from '@/repositories/sharesRepository.server';
 
 /**
  * GET /api/shares?q=term&recipientType=all&assetType=all&timeframe=all&limit=50
@@ -7,7 +7,7 @@ import { adminDb } from '@/lib/firebaseAdmin';
  */
 export async function GET(request) {
   try {
-    if (!adminDb) {
+    if (!sharesRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -21,7 +21,7 @@ export async function GET(request) {
     // 1. Query shared_records collection with composite index resilience
     let records = [];
     try {
-      let query = adminDb.collection('shared_records').orderBy('createdAt', 'desc').limit(limitNum);
+      let query = sharesRepo.sharedRecords().orderBy('createdAt', 'desc').limit(limitNum);
 
       if (recipientType && recipientType !== 'all') {
         query = query.where('recipient.type', '==', recipientType);
@@ -37,7 +37,7 @@ export async function GET(request) {
     } catch (queryErr) {
       console.warn('Firestore index missing or query failed, falling back to in-memory filter:', queryErr.message);
       // Fallback: fetch recent records without where clause and filter in memory
-      const fallbackSnap = await adminDb.collection('shared_records')
+      const fallbackSnap = await sharesRepo.sharedRecords()
         .orderBy('createdAt', 'desc')
         .limit(Math.max(limitNum * 2, 80))
         .get();
@@ -60,7 +60,7 @@ export async function GET(request) {
     // Also pull legacy catalog_generation_logs if shared_records is sparse or assetType allows it
     if (records.length < limitNum && (assetType === 'all' || assetType === 'catalog_pdf' || assetType === 'pricelist')) {
       try {
-        const legacySnap = await adminDb.collection('catalog_generation_logs')
+        const legacySnap = await sharesRepo.catalogLogs()
           .orderBy('generatedAt', 'desc')
           .limit(limitNum - records.length)
           .get();
@@ -163,7 +163,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    if (!adminDb) {
+    if (!sharesRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -233,12 +233,12 @@ export async function POST(request) {
       views: [],
     };
 
-    const docRef = await adminDb.collection('shared_records').add(docData);
+    const docRef = await sharesRepo.sharedRecords().add(docData);
 
     // Also persist lightweight record into shared_catalog_links so /c/[shareCode] resolves instantly
     const isProto = assetType === 'protocols_catalog' || assetType === 'protocol';
     try {
-      await adminDb.collection('shared_catalog_links').doc(shareCode).set({
+      await sharesRepo.sharedCatalogLinks().doc(shareCode).set({
         catalogId: shareCode,
         catalogCode: shareCode,
         catalogType: isProto ? 'protocols' : (assetType === 'catalog' || assetType === 'catalog_pdf' ? 'products' : assetType),
@@ -266,7 +266,7 @@ export async function POST(request) {
     let resolvedUserId = recipient.id || null;
     try {
       if (resolvedUserId) {
-        const userRef = adminDb.collection('users').doc(resolvedUserId);
+        const userRef = sharesRepo.users().doc(resolvedUserId);
         const userSnap = await userRef.get();
         const existingData = userSnap.exists ? userSnap.data() : {};
 
@@ -310,7 +310,7 @@ export async function POST(request) {
         // Recipient ID not provided: find existing user by email or phone, or create new user
         let matchedDoc = null;
         if (recipient.email) {
-          const emailSnap = await adminDb.collection('users')
+          const emailSnap = await sharesRepo.users()
             .where('email', '==', recipient.email.toLowerCase().trim())
             .limit(1)
             .get();
@@ -321,7 +321,7 @@ export async function POST(request) {
 
         if (!matchedDoc && recipient.phone) {
           const cleanPhone = recipient.phone.replace(/[^\d+]/g, '');
-          const phoneSnap = await adminDb.collection('users')
+          const phoneSnap = await sharesRepo.users()
             .where('phone', '==', cleanPhone)
             .limit(1)
             .get();
@@ -338,7 +338,7 @@ export async function POST(request) {
             : (existingData.role ? [existingData.role] : []);
           const updatedRoles = Array.from(new Set([...existingRoles, targetRole]));
 
-          await adminDb.collection('users').doc(resolvedUserId).set({
+          await sharesRepo.users().doc(resolvedUserId).set({
             role: existingData.role || targetRole,
             roles: updatedRoles,
             lastAssetSharedAt: new Date().toISOString(),
@@ -348,7 +348,7 @@ export async function POST(request) {
           }, { merge: true });
 
           const subcoll = isProto ? 'shared_protocols' : 'shared_assets';
-          await adminDb.collection('users').doc(resolvedUserId).collection(subcoll).doc(shareCode).set({
+          await sharesRepo.users().doc(resolvedUserId).collection(subcoll).doc(shareCode).set({
             shareCode,
             shortUrl,
             assetType,
@@ -362,7 +362,7 @@ export async function POST(request) {
           });
         } else {
           // Register new user record in `users`
-          const newUserRef = adminDb.collection('users').doc();
+          const newUserRef = sharesRepo.users().doc();
           resolvedUserId = newUserRef.id;
           await newUserRef.set({
             role: targetRole,

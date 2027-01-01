@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { draftOrderRepo } from '@/repositories/draftOrderRepository.server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendOrderCreatedNotificationEmail } from '@/lib/orderNotificationMailer';
 
@@ -137,7 +137,7 @@ export async function POST(request) {
       );
     }
 
-    if (!adminDb) {
+    if (!draftOrderRepo.isReady()) {
       return NextResponse.json(
         { error: 'Database service temporarily unavailable.' },
         { status: 503 }
@@ -153,9 +153,9 @@ export async function POST(request) {
     let effectiveWholesalerEmail = wholesalerEmail ? String(wholesalerEmail).trim() : null;
     let effectiveReferralCode = referralCode ? String(referralCode).trim() : (effectiveWholesalerId || null);
 
-    if (!effectiveWholesalerId && catalogId && adminDb) {
+    if (!effectiveWholesalerId && catalogId && draftOrderRepo.isReady()) {
       try {
-        const linkSnap = await adminDb.collection('shared_catalog_links').doc(String(catalogId).trim()).get();
+        const linkSnap = await draftOrderRepo.sharedCatalogLinks().doc(String(catalogId).trim()).get();
         if (linkSnap.exists) {
           const lData = linkSnap.data();
           const isWs = lData.recipientType === 'wholesaler' || lData.recipientType === 'wholeseller' || Boolean(lData.wholesalerId);
@@ -294,12 +294,12 @@ export async function POST(request) {
       updatedAt: now.toISOString()
     };
 
-    const orderRef = await adminDb.collection('orders').add(orderDocData);
+    const orderRef = await draftOrderRepo.orders().add(orderDocData);
 
     // Update Wholesaler Referral analytics and commission ledger in Firestore if attributed
     if (orderDocData.wholesalerId) {
       try {
-        const refDocRef = adminDb.collection('wholesaler_referrals').doc(orderDocData.wholesalerId);
+        const refDocRef = draftOrderRepo.wholesalerReferrals().doc(orderDocData.wholesalerId);
         const colKey = orderDocData.collection;
         const orderCommission = Number(orderDocData.commissionAmount || 0);
 
@@ -349,9 +349,9 @@ export async function POST(request) {
 
     // Update Shared Catalog Link tracking & conversion ledger if linked
     const trackingCodeCandidate = body.trackingCode || catalogId || referralCode;
-    if (trackingCodeCandidate && adminDb) {
+    if (trackingCodeCandidate && draftOrderRepo.isReady()) {
       try {
-        const linkDocRef = adminDb.collection('shared_catalog_links').doc(String(trackingCodeCandidate).trim());
+        const linkDocRef = draftOrderRepo.sharedCatalogLinks().doc(String(trackingCodeCandidate).trim());
         const linkSnap = await linkDocRef.get();
         if (linkSnap.exists) {
           const lData = linkSnap.data();
@@ -372,7 +372,7 @@ export async function POST(request) {
           }, { merge: true });
 
           if (lData.recipientUserId) {
-            await adminDb.collection('users').doc(lData.recipientUserId).collection('shared_assets').doc(String(trackingCodeCandidate).trim()).set({
+            await draftOrderRepo.users().doc(lData.recipientUserId).collection('shared_assets').doc(String(trackingCodeCandidate).trim()).set({
               status: 'converted',
               orderPlaced: true,
               orderCount: FieldValue.increment(1),
@@ -389,12 +389,12 @@ export async function POST(request) {
     }
 
     // Auto-register or upsert customer profile into Firestore `users` collection
-    if (orderDocData.customerEmail && adminDb) {
+    if (orderDocData.customerEmail && draftOrderRepo.isReady()) {
       try {
         const cleanEmail = String(orderDocData.customerEmail).toLowerCase().trim();
-        const usersSnap = await adminDb.collection('users').where('email', '==', cleanEmail).limit(1).get();
+        const usersSnap = await draftOrderRepo.users().where('email', '==', cleanEmail).limit(1).get();
         if (usersSnap.empty) {
-          await adminDb.collection('users').add({
+          await draftOrderRepo.users().add({
             email: cleanEmail,
             name: clientDisplayName,
             displayName: clientDisplayName,
@@ -457,12 +457,12 @@ export async function POST(request) {
       createdAt: now.toISOString()
     };
 
-    await adminDb.collection('notifications').add(notifData);
+    await draftOrderRepo.notifications().add(notifData);
 
     // Dedicated In-App Notification for Wholesaler Partner
     if (isWholesalerOrder) {
       const sym = orderDocData.currency === 'EUR' ? '€' : '$';
-      await adminDb.collection('notifications').add({
+      await draftOrderRepo.notifications().add({
         title: `🎉 Referral Commission Earned: +${sym}${Number(orderDocData.commissionAmount || 0).toFixed(2)}`,
         message: `Order #${orderCode} from ${clientDisplayName} (${orderDocData.totalUnits} units) attributed to code ${orderDocData.referralCode || orderDocData.wholesalerId}. Credited to your monthly payout ledger.`,
         type: 'commission_earned',
@@ -482,7 +482,7 @@ export async function POST(request) {
     // Update catalog_generation_logs conversion status if order originated from a catalog link
     const targetCatId = orderDocData.catalogId || (isNikolasOrder ? 'CAT-RX-7482' : null);
     if (targetCatId) {
-      adminDb.collection('catalog_generation_logs').doc(targetCatId).set({
+      draftOrderRepo.catalogLogs().doc(targetCatId).set({
         status: 'converted_to_order',
         lastOrderCode: orderCode,
         lastOrderAt: now.toISOString(),

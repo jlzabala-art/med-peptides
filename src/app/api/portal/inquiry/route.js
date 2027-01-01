@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { portalInquiryRepo } from '@/repositories/portalInquiryRepository.server';
 import { sendSingleEmail } from '@/lib/orderNotificationMailer';
 import { biginRequest } from '@/lib/zoho/zohoClient';
 
@@ -101,15 +101,15 @@ export async function POST(request) {
       metadata: { inquiryRef: refId },
     }).catch(() => {});
 
-    if (adminDb) {
+    if (portalInquiryRepo.isReady()) {
       try {
-        const docRef = await adminDb.collection('institutional_inquiries').add(inquiryRecord);
+        const docRef = await portalInquiryRepo.inquiries().add(inquiryRecord);
         const inquiryId = docRef.id;
 
         // Auto-subscribe to clinical newsletter if opted in
         if (body.subscribeNewsletter) {
           try {
-            const subscriberRef = adminDb.collection('newsletter_subscribers').doc(inquiryRecord.email.replace(/[/.]/g, '_'));
+            const subscriberRef = portalInquiryRepo.subscribers().doc(inquiryRecord.email.replace(/[/.]/g, '_'));
             await subscriberRef.set({
               email: inquiryRecord.email,
               name: inquiryRecord.name,
@@ -147,7 +147,7 @@ export async function POST(request) {
         const trackingCode = body.trackingCode || body.shortCode || body.tc || body.code || '';
         if (trackingCode) {
           try {
-            const shortSnap = await adminDb.collection('datasheet_short_links').doc(trackingCode).get();
+            const shortSnap = await portalInquiryRepo.shortLinks().doc(trackingCode).get();
             if (shortSnap.exists) {
               const shortData = shortSnap.data();
               const updatePayload = {
@@ -156,9 +156,9 @@ export async function POST(request) {
                 newsletterSubscribed: Boolean(body.subscribeNewsletter),
                 lastInquiryAt: new Date().toISOString()
               };
-              await adminDb.collection('datasheet_short_links').doc(trackingCode).update(updatePayload);
-              await adminDb.collection('shared_records').doc(trackingCode).update(updatePayload).catch(() => {});
-              await adminDb.collection('shared_catalog_links').doc(trackingCode).update({
+              await portalInquiryRepo.shortLinks().doc(trackingCode).update(updatePayload);
+              await portalInquiryRepo.sharedRecords().doc(trackingCode).update(updatePayload).catch(() => {});
+              await portalInquiryRepo.sharedCatalogLinks().doc(trackingCode).update({
                 status: 'engaged',
                 inquirySubmitted: true,
                 inquiryId,
@@ -166,8 +166,8 @@ export async function POST(request) {
               }).catch(() => {});
 
               if (shortData.recipient?.id) {
-                await adminDb.collection('users').doc(shortData.recipient.id).collection('shared_datasheets').doc(trackingCode).update(updatePayload).catch(() => {});
-                await adminDb.collection('users').doc(shortData.recipient.id).set({
+                await portalInquiryRepo.users().doc(shortData.recipient.id).collection('shared_datasheets').doc(trackingCode).update(updatePayload).catch(() => {});
+                await portalInquiryRepo.users().doc(shortData.recipient.id).set({
                   lastInquiryAt: new Date().toISOString(),
                   newsletterSubscribed: Boolean(body.subscribeNewsletter),
                 }, { merge: true }).catch(() => {});
@@ -316,9 +316,9 @@ async function syncInquiryToZohoBigin(inquiry, inquiryId) {
   }
 
   // 5. Update Firestore institutional_inquiries with Zoho IDs
-  if (adminDb && inquiryId && (contactId || dealId)) {
+  if (portalInquiryRepo.isReady() && inquiryId && (contactId || dealId)) {
     try {
-      await adminDb.collection('institutional_inquiries').doc(inquiryId).set({
+      await portalInquiryRepo.inquiries().doc(inquiryId).set({
         zohoBiginContactId: contactId || null,
         zohoBiginDealId: dealId || null,
         zohoSyncedAt: new Date().toISOString()
@@ -334,7 +334,7 @@ async function syncInquiryToZohoBigin(inquiry, inquiryId) {
  * collected during clinical inquiries.
  */
 async function enrichPatientFromInquiry({ rxCode, patientId, patientName, email, phone }) {
-  if (!adminDb) return;
+  if (!portalInquiryRepo.isReady()) return;
   const isPlaceholderEmail = !email || email.includes('paciente@atlas-rx.com') || email.includes('ejemplo@email.com');
   const validEmail = isPlaceholderEmail ? null : email.toLowerCase().trim();
   const validPhone = phone && phone.trim().length >= 7 ? phone.trim() : null;
@@ -358,14 +358,14 @@ async function enrichPatientFromInquiry({ rxCode, patientId, patientName, email,
   // 1. Enrich Prescription doc if rxCode provided
   if (rxCode) {
     try {
-      const rxDoc = await adminDb.collection('prescriptions').doc(rxCode).get();
+      const rxDoc = await portalInquiryRepo.prescriptions().doc(rxCode).get();
       if (rxDoc.exists) {
         await rxDoc.ref.set(enrichment, { merge: true });
         if (!resolvedPatientId && rxDoc.data()?.patientId) {
           resolvedPatientId = rxDoc.data().patientId;
         }
       } else {
-        const qSnap = await adminDb.collection('prescriptions')
+        const qSnap = await portalInquiryRepo.prescriptions()
           .where('code', '==', rxCode)
           .limit(1)
           .get();
@@ -391,7 +391,7 @@ async function enrichPatientFromInquiry({ rxCode, patientId, patientName, email,
 
   if (resolvedPatientId) {
     try {
-      await adminDb.collection('patients').doc(resolvedPatientId).set(patientUpdates, { merge: true });
+      await portalInquiryRepo.patients().doc(resolvedPatientId).set(patientUpdates, { merge: true });
       return;
     } catch (pErr) {
       console.warn('[enrichPatientFromInquiry] Patient doc direct update warning:', pErr.message);
@@ -401,7 +401,7 @@ async function enrichPatientFromInquiry({ rxCode, patientId, patientName, email,
   // 3. Fallback: search patient by name if available and not generic
   if (patientName && !patientName.toLowerCase().startsWith('patient pt-') && patientName !== 'Paciente') {
     try {
-      const pSnap = await adminDb.collection('patients')
+      const pSnap = await portalInquiryRepo.patients()
         .where('name', '==', patientName)
         .limit(1)
         .get();
