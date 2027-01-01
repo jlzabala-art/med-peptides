@@ -77,10 +77,39 @@ export const POST = withApiHandler(
       publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(storagePath)}?alt=media&token=${token}`;
     }
 
+    // Optional single-call 4:5 portrait crop for Instagram & Facebook feed cards
+    let social4x5Url = null;
+    let social4x5Path = null;
+    if (body?.includeSocial4x5 === true) {
+      const portraitBuffer = await sharp(generated.buffer)
+        .resize(1080, 1350, { fit: 'cover', position: 'centre' })
+        .jpeg({ quality: 86, mozjpeg: true })
+        .toBuffer();
+      social4x5Path = `social/instagram/${cleanSlug}_4x5_card.jpg`;
+      const socialFile = bucket.file(social4x5Path);
+      const socialToken = crypto.randomUUID();
+      await socialFile.save(portraitBuffer, {
+        resumable: false,
+        contentType: 'image/jpeg',
+        metadata: {
+          cacheControl: 'public, max-age=31536000, immutable',
+          metadata: { firebaseStorageDownloadTokens: socialToken },
+        },
+      });
+      social4x5Url = `https://storage.googleapis.com/${bucketName}/${social4x5Path}`;
+      try {
+        await socialFile.makePublic();
+      } catch {
+        social4x5Url = `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(social4x5Path)}?alt=media&token=${socialToken}`;
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       imageUrl: publicUrl,
       storagePath,
+      social4x5Url,
+      social4x5Path,
       modelUsed: generated.modelUsed,
       styleIndex: styleIndex ?? 0,
     });

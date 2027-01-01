@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import './EternaShowcases.css';
 import {
   Activity,
   ArrowRight,
@@ -141,96 +142,6 @@ export default function EternaFeatureCarousel({
         boxShadow: '0 6px 24px rgba(0, 54, 102, 0.08)',
       }}
     >
-      <style>{`
-        .eterna-fc-shell {
-          display: grid;
-          grid-template-columns: 212px minmax(0, 1fr);
-          align-items: stretch;
-        }
-        .eterna-fc-rail {
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          background-color: #f8fafc;
-          border-right: 1px solid #e2e8f0;
-          padding: 4px 0;
-        }
-        .eterna-fc-tab {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          flex: 1;
-          width: 100%;
-          padding: 10px 14px;
-          border: none;
-          border-left: 3px solid transparent;
-          border-bottom: 1px solid #f1f5f9;
-          background: transparent;
-          color: #334155;
-          text-align: left;
-          cursor: pointer;
-          box-sizing: border-box;
-        }
-        .eterna-fc-tab:last-child {
-          border-bottom: none;
-        }
-        .eterna-fc-tab:hover {
-          background-color: #f1f5f9;
-        }
-        .eterna-fc-tab[aria-selected="true"] {
-          background-color: #eff6ff;
-          border-left-color: #003666;
-          color: #003666;
-        }
-        .eterna-fc-tab-meta {
-          display: block;
-          font-size: 0.68rem;
-          color: #64748b;
-          font-weight: 500;
-          margin-top: 1px;
-        }
-        .eterna-fc-slide {
-          display: grid;
-          grid-template-columns: minmax(280px, 50%) minmax(0, 1fr);
-          align-items: stretch;
-        }
-        @media (max-width: 900px) {
-          .eterna-fc-shell {
-            grid-template-columns: 1fr;
-          }
-          .eterna-fc-rail {
-            flex-direction: row;
-            overflow-x: auto;
-            border-right: none;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 8px 10px;
-            gap: 6px;
-          }
-          .eterna-fc-tab {
-            width: auto;
-            min-height: 36px;
-            padding: 0 11px;
-            border-left: none;
-            border: 1px solid #cbd5e1;
-            border-radius: 999px;
-            background-color: #ffffff;
-            white-space: nowrap;
-            flex-shrink: 0;
-          }
-          .eterna-fc-tab[aria-selected="true"] {
-            background-color: #003666;
-            border-color: #003666;
-            color: #ffffff;
-          }
-          .eterna-fc-tab-meta {
-            display: none;
-          }
-          .eterna-fc-slide {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-
       <div
         className="eterna-fc-shell"
         onKeyDown={(e) => {

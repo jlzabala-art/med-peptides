@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import './EternaShowcases.css';
 import {
   Activity,
   ArrowRight,
@@ -157,41 +158,6 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <style>{`
-        .eterna-goals-grid {
-          display: grid;
-          grid-template-columns: repeat(5, minmax(0, 1fr));
-          gap: 8px;
-        }
-        .eterna-wearables-grid {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 8px;
-        }
-        .eterna-mobile-shots-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 12px;
-        }
-        @media (max-width: 1080px) {
-          .eterna-goals-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-        @media (max-width: 900px) {
-          .eterna-wearables-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-        @media (max-width: 640px) {
-          .eterna-goals-grid {
-            grid-template-columns: minmax(0, 1fr);
-          }
-          .eterna-mobile-shots-grid {
-            grid-template-columns: minmax(0, 1fr);
-          }
-        }
-      `}</style>
       {/* 1. Real Bilingual App & Dashboard Screenshots (Laptop Web + Mobile iOS/Android) */}
       {show('app') && (
       <section style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderRadius: '12px', padding: '1.15rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '16px' }}>

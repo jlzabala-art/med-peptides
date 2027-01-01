@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import './EternaShowcases.css';
 import {
   Activity,
   ArrowDown,
@@ -280,47 +281,6 @@ export default function EternaEcosystemInfographics({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <style>{`
-        .eterna-kpi-strip {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 10px;
-        }
-        .eterna-flow-strip {
-          display: grid;
-          grid-template-columns: 1fr auto 1fr auto 1fr;
-          gap: 8px;
-          align-items: center;
-        }
-        .eterna-ba-grid {
-          display: grid;
-          grid-template-columns: 1fr auto 1fr;
-          gap: 12px;
-          align-items: stretch;
-        }
-        .eterna-profiles-grid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
-        }
-        @media (max-width: 780px) {
-          .eterna-kpi-strip {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-          .eterna-flow-strip,
-          .eterna-ba-grid {
-            grid-template-columns: minmax(0, 1fr);
-          }
-          .eterna-profiles-grid {
-            grid-template-columns: minmax(0, 1fr);
-          }
-          .eterna-flow-arrow {
-            transform: rotate(90deg);
-            justify-self: center;
-          }
-        }
-      `}</style>
-
       {/* 0A. 4-Metric Visual KPI Strip */}
       {showStats && (
         <section className="eterna-kpi-strip">
