@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Inbox, ArrowUp, ArrowDown, Search, X, Calendar, Zap } from '@/lib/icons';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { Virtuoso } from 'react-virtuoso';
 import { DataTableSearchEngine } from '@/utils/DataTableSearchEngine';
 import { AlertTriangle } from 'lucide-react';
 
@@ -581,71 +582,86 @@ export default function DataTable({
           </div>
         )}
 
-        {/* Card list */}
-        {!isLoading && !isSearching && paginatedData.length > 0 && (
-          <div
-            className="data-table-mobile-cards"
-            style={forceCardsView && !isMobileViewport ? {
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
-              gap: '12px',
-              padding: '12px'
-            } : undefined}
-          >
-            {paginatedData.map((row, idx) => {
-              const rowKey = row[keyField] ?? idx;
-              const cardReactKey = `${rowKey}_${idx}`;
-              const CardComponent = mobileCardComponent || MobileRecordCard;
-              const isMobileSelected = mobileSelectedIds.includes(rowKey);
+        {/* Card list (virtualized with react-virtuoso on mobile when >= 25 items) */}
+        {!isLoading && !isSearching && paginatedData.length > 0 && (() => {
+          const renderMobileCard = (row, idx) => {
+            const rowKey = row[keyField] ?? idx;
+            const cardReactKey = `${rowKey}_${idx}`;
+            const CardComponent = mobileCardComponent || MobileRecordCard;
+            const isMobileSelected = mobileSelectedIds.includes(rowKey);
 
-              const showGroupBanner =
-                groupByKey &&
-                renderGroupHeader &&
-                !sortConfig.key &&
-                (idx === 0 || row[groupByKey] !== paginatedData[idx - 1]?.[groupByKey]);
+            const showGroupBanner =
+              groupByKey &&
+              renderGroupHeader &&
+              !sortConfig.key &&
+              (idx === 0 || row[groupByKey] !== paginatedData[idx - 1]?.[groupByKey]);
 
-              const groupCount = showGroupBanner
-                ? sortedData.filter(r => r[groupByKey] === row[groupByKey]).length
-                : 0;
+            const groupCount = showGroupBanner
+              ? sortedData.filter(r => r[groupByKey] === row[groupByKey]).length
+              : 0;
 
-              const cardEl = (
-                <CardComponent
-                  key={cardReactKey}
-                  row={row}
-                  columns={activeColumns}
-                  onRowClick={onRowClick}
-                  expandableRender={expandableRender}
-                  isSelected={isMobileSelected}
-                  onSelectionChange={onSelectionChange}
-                  selectionMode={mobileSelectionMode}
-                  onToggleSelect={() => handleMobileToggleSelect(rowKey)}
-                  onLongPress={() => handleMobileLongPress(row, rowKey)}
-                  {...mobileCardProps}
+            const cardEl = (
+              <CardComponent
+                key={cardReactKey}
+                row={row}
+                columns={activeColumns}
+                onRowClick={onRowClick}
+                expandableRender={expandableRender}
+                isSelected={isMobileSelected}
+                onSelectionChange={onSelectionChange}
+                selectionMode={mobileSelectionMode}
+                onToggleSelect={() => handleMobileToggleSelect(rowKey)}
+                onLongPress={() => handleMobileLongPress(row, rowKey)}
+                {...mobileCardProps}
+              />
+            );
+            const wrappedCard = (swipeActions && !mobileSelectionMode) ? (
+              <SwipeableCard
+                key={cardReactKey}
+                leftAction={(swipeActions(row) || {}).leftAction}
+                rightActions={(swipeActions(row) || {}).rightActions || []}
+              >
+                {cardEl}
+              </SwipeableCard>
+            ) : React.cloneElement(cardEl, { key: cardReactKey });
+
+            if (!showGroupBanner) return wrappedCard;
+
+            return (
+              <React.Fragment key={`grp-mob-${cardReactKey}`}>
+                <div style={{ margin: idx === 0 ? '0 0 8px 0' : '14px 0 8px 0' }}>
+                  {renderGroupHeader(row[groupByKey], row, groupCount)}
+                </div>
+                {wrappedCard}
+              </React.Fragment>
+            );
+          };
+
+          const shouldVirtualizeMobile = isMobileViewport && paginatedData.length >= 25;
+
+          return (
+            <div
+              className="data-table-mobile-cards"
+              style={forceCardsView && !isMobileViewport ? {
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
+                gap: '12px',
+                padding: '12px'
+              } : undefined}
+            >
+              {shouldVirtualizeMobile ? (
+                <Virtuoso
+                  useWindowScroll
+                  data={paginatedData}
+                  overscan={240}
+                  itemContent={(idx, row) => renderMobileCard(row, idx)}
                 />
-              );
-              const wrappedCard = (swipeActions && !mobileSelectionMode) ? (
-                <SwipeableCard
-                  key={cardReactKey}
-                  leftAction={(swipeActions(row) || {}).leftAction}
-                  rightActions={(swipeActions(row) || {}).rightActions || []}
-                >
-                  {cardEl}
-                </SwipeableCard>
-              ) : React.cloneElement(cardEl, { key: cardReactKey });
-
-              if (!showGroupBanner) return wrappedCard;
-
-              return (
-                <React.Fragment key={`grp-mob-${cardReactKey}`}>
-                  <div style={{ margin: idx === 0 ? '0 0 8px 0' : '14px 0 8px 0' }}>
-                    {renderGroupHeader(row[groupByKey], row, groupCount)}
-                  </div>
-                  {wrappedCard}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        )}
+              ) : (
+                paginatedData.map((row, idx) => renderMobileCard(row, idx))
+              )}
+            </div>
+          );
+        })()}
 
         {/* Mobile selection bar — Portal-rendered floating bottom bar */}
         <MobileContextualActionBar
