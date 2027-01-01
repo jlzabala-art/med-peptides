@@ -193,7 +193,7 @@ export async function POST(req) {
           updatedAt: now
         }, { merge: true });
       } else {
-        await shortUrlRepo.shortLinks().doc(code).set(docPayload);
+        await shortUrlRepo.saveShortLink(code, docPayload);
       }
 
       // 2. Central cross-platform audit record (for CRM and User360Drawer tracking)

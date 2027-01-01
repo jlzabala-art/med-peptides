@@ -96,18 +96,18 @@ async function handleSaveAnnotation(request, { params }) {
         })).filter(s => s.id || s.name)
       : [];
 
-    const billRef = payableAnnotationRepo.statements().doc(wholesalerId).collection('bills').doc(billId);
-
-    const updatePayload = {
-      adminDescription: description,
-      adminDescriptionUpdatedAt: nowIso,
-      adminDescriptionUpdatedBy: callerEmail || 'admin@atlashealth-services.com',
-      associatedProducts,
-      associatedSuppliers,
-      updatedAt: nowIso
-    };
-
-    await billRef.set(updatePayload, { merge: true });
+    const updatePayload = await payableAnnotationRepo.saveBillAnnotation({
+      wholesalerId,
+      billId,
+      payload: {
+        adminDescription: description,
+        adminDescriptionUpdatedAt: nowIso,
+        adminDescriptionUpdatedBy: callerEmail || 'admin@atlashealth-services.com',
+        associatedProducts,
+        associatedSuppliers,
+        updatedAt: nowIso,
+      },
+    });
 
     return NextResponse.json({
       success: true,

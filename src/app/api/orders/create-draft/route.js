@@ -294,7 +294,7 @@ export async function POST(request) {
       updatedAt: now.toISOString()
     };
 
-    const orderRef = await draftOrderRepo.orders().add(orderDocData);
+    const orderRef = await draftOrderRepo.createDraftOrder(orderDocData);
 
     // Update Wholesaler Referral analytics and commission ledger in Firestore if attributed
     if (orderDocData.wholesalerId) {
