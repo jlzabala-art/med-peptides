@@ -1,6 +1,13 @@
 import { cache } from 'react';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { RX_RAM_CACHE, CACHE_TTL_MS, invalidateRxCache } from '@/lib/rxCache';
+import {
+  getPrescriptionDocById,
+  findPrescriptionByFieldIn,
+  findPrescriptionByArrayContainsAny,
+  findPrescriptionByIdPrefix,
+  listPrescriptionsByFieldEquals,
+} from '@/repositories/prescriptionServerRepository.server';
 
 export { invalidateRxCache };
 export {
@@ -25,17 +32,17 @@ export const getPrescriptionData = cache(async (code) => {
   let rxDoc = null;
 
   // 2. Direct ID (try rawCode, upperCode, RX- prefixed, and RX- stripped)
-  let docSnap = await adminDb.collection('prescriptions').doc(rawCode).get().catch(() => null);
+  let docSnap = await getPrescriptionDocById(rawCode);
   if (!docSnap?.exists && rawCode !== upperCode) {
-    docSnap = await adminDb.collection('prescriptions').doc(upperCode).get().catch(() => null);
+    docSnap = await getPrescriptionDocById(upperCode);
   }
   if (!docSnap?.exists) {
     const prefixedCode = upperCode.startsWith('RX-') ? upperCode : `RX-${upperCode}`;
-    docSnap = await adminDb.collection('prescriptions').doc(prefixedCode).get().catch(() => null);
+    docSnap = await getPrescriptionDocById(prefixedCode);
   }
   if (!docSnap?.exists && upperCode.startsWith('RX-')) {
     const strippedCode = upperCode.replace(/^RX-/, '');
-    docSnap = await adminDb.collection('prescriptions').doc(strippedCode).get().catch(() => null);
+    docSnap = await getPrescriptionDocById(strippedCode);
   }
   if (docSnap && docSnap.exists) {
     rxDoc = { id: docSnap.id, ...docSnap.data() };
@@ -78,135 +85,70 @@ export const getPrescriptionData = cache(async (code) => {
 
   // 3. Prescription Number lookup
   if (!rxDoc) {
-    const qSnap = await adminDb.collection('prescriptions')
-      .where('prescriptionNumber', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnap && !qSnap.empty) {
-      rxDoc = { id: qSnap.docs[0].id, ...qSnap.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('prescriptionNumber', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   // 4. Fallback search by prescriptionCode, rxCode, code, or fileNumber
   if (!rxDoc) {
-    const qSnap2 = await adminDb.collection('prescriptions')
-      .where('prescriptionCode', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnap2 && !qSnap2.empty) {
-      rxDoc = { id: qSnap2.docs[0].id, ...qSnap2.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('prescriptionCode', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   if (!rxDoc) {
-    const qSnapRxCode = await adminDb.collection('prescriptions')
-      .where('rxCode', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnapRxCode && !qSnapRxCode.empty) {
-      rxDoc = { id: qSnapRxCode.docs[0].id, ...qSnapRxCode.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('rxCode', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   if (!rxDoc) {
-    const qSnap3 = await adminDb.collection('prescriptions')
-      .where('code', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnap3 && !qSnap3.empty) {
-      rxDoc = { id: qSnap3.docs[0].id, ...qSnap3.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('code', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   if (!rxDoc) {
-    const qSnap4 = await adminDb.collection('prescriptions')
-      .where('fileNumber', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnap4 && !qSnap4.empty) {
-      rxDoc = { id: qSnap4.docs[0].id, ...qSnap4.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('fileNumber', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   // 5. Fallback search by Fagron sample code / boxId / aliases
   if (!rxDoc) {
-    const qSnap5 = await adminDb.collection('prescriptions')
-      .where('fagron.boxId', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnap5 && !qSnap5.empty) {
-      rxDoc = { id: qSnap5.docs[0].id, ...qSnap5.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('fagron.boxId', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   if (!rxDoc) {
-    const qSnapSample = await adminDb.collection('prescriptions')
-      .where('sampleCode', 'in', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnapSample && !qSnapSample.empty) {
-      rxDoc = { id: qSnapSample.docs[0].id, ...qSnapSample.docs[0].data() };
-    }
+    const match = await findPrescriptionByFieldIn('sampleCode', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   if (!rxDoc) {
-    const qSnapAliases = await adminDb.collection('prescriptions')
-      .where('aliases', 'array-contains-any', codesToSearch.slice(0, 10))
-      .limit(1)
-      .get()
-      .catch(() => null);
-    if (qSnapAliases && !qSnapAliases.empty) {
-      rxDoc = { id: qSnapAliases.docs[0].id, ...qSnapAliases.docs[0].data() };
-    }
+    const match = await findPrescriptionByArrayContainsAny('aliases', codesToSearch, 1);
+    if (match) rxDoc = { id: match.id, ...match.data() };
   }
 
   // 6. Fallback search by document ID prefix (e.g. RX-KSA-INV112 matching RX-KSA-INV112-jumanah-khayat or #RX-6F8QZC)
   if (!rxDoc && (upperCode.length >= 4 || cleanCodeNoPrefix.length >= 4)) {
     try {
-      const { FieldPath } = await import('firebase-admin/firestore');
-      
       // Try exact uppercase prefix first (e.g. RX-KSA-INV112)
-      let prefixSnap = await adminDb.collection('prescriptions')
-        .where(FieldPath.documentId(), '>=', upperCode)
-        .where(FieldPath.documentId(), '<=', upperCode + '\uf8ff')
-        .limit(1)
-        .get()
-        .catch(() => null);
-      if (prefixSnap && !prefixSnap.empty) {
-        rxDoc = { id: prefixSnap.docs[0].id, ...prefixSnap.docs[0].data() };
+      let prefixMatch = await findPrescriptionByIdPrefix(upperCode, 1);
+      if (prefixMatch) {
+        rxDoc = { id: prefixMatch.id, ...prefixMatch.data() };
       }
 
       // Try rawCode prefix if different
       if (!rxDoc && rawCode !== upperCode) {
-        prefixSnap = await adminDb.collection('prescriptions')
-          .where(FieldPath.documentId(), '>=', rawCode)
-          .where(FieldPath.documentId(), '<=', rawCode + '\uf8ff')
-          .limit(1)
-          .get()
-          .catch(() => null);
-        if (prefixSnap && !prefixSnap.empty) {
-          rxDoc = { id: prefixSnap.docs[0].id, ...prefixSnap.docs[0].data() };
+        prefixMatch = await findPrescriptionByIdPrefix(rawCode, 1);
+        if (prefixMatch) {
+          rxDoc = { id: prefixMatch.id, ...prefixMatch.data() };
         }
       }
 
       // Try lower-case prefix
       if (!rxDoc && cleanCodeNoPrefix.length >= 5) {
         const lower = cleanCodeNoPrefix.toLowerCase();
-        prefixSnap = await adminDb.collection('prescriptions')
-          .where(FieldPath.documentId(), '>=', lower)
-          .where(FieldPath.documentId(), '<=', lower + '\uf8ff')
-          .limit(1)
-          .get()
-          .catch(() => null);
-        if (prefixSnap && !prefixSnap.empty) {
-          rxDoc = { id: prefixSnap.docs[0].id, ...prefixSnap.docs[0].data() };
+        prefixMatch = await findPrescriptionByIdPrefix(lower, 1);
+        if (prefixMatch) {
+          rxDoc = { id: prefixMatch.id, ...prefixMatch.data() };
         }
       }
     } catch (e) {
@@ -221,10 +163,9 @@ export const getPrescriptionData = cache(async (code) => {
   const rxGroupId = rxDoc.rxGroupId;
   if (boxId || rxGroupId) {
     try {
-      const partsQuery = rxGroupId
-        ? adminDb.collection('prescriptions').where('rxGroupId', '==', rxGroupId).limit(10)
-        : adminDb.collection('prescriptions').where('fagron.boxId', '==', boxId).limit(10);
-      const partsSnap = await partsQuery.get().catch(() => null);
+      const partsSnap = rxGroupId
+        ? await listPrescriptionsByFieldEquals('rxGroupId', rxGroupId, 10)
+        : await listPrescriptionsByFieldEquals('fagron.boxId', boxId, 10);
       if (partsSnap && partsSnap.size > 1) {
         const parts = partsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         // Deduplicate parts by partNumber (e.g. parent alias RX-51857 and part RX-51857-A)

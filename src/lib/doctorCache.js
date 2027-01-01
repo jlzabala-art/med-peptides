@@ -1,4 +1,13 @@
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  listUsersForDoctorDirectory,
+  listPrescriptionsForDoctorCache,
+  listActiveProductsBySupplier,
+  listProductsBySupplierId,
+  listProtocolsForDoctorCache,
+  listLabResultsForDoctorCache,
+  upsertDoctorProfile,
+} from '@/repositories/doctorCacheRepository.server';
 import { KNOWN_DOCTORS_DIRECTORY } from '@/services/doctorDirectoryService';
 import { classifyPrescriptionRegimen } from '@/utils/prescriptionRegimenTaxonomy';
 import { resolveDoctorSpecialtyIntelligence } from '@/services/specialtyBlueprintsEngine';
@@ -291,7 +300,7 @@ async function getCachedDoctorDirectory() {
 
   if (!adminDb) return [];
 
-  const usersSnap = await adminDb.collection('users').get();
+  const usersSnap = await listUsersForDoctorDirectory();
   const doctors = [];
 
   usersSnap.forEach((doc) => {
@@ -364,7 +373,7 @@ export async function getDoctorsWithPrescriptions({ forceRefresh = false } = {})
   if (!adminDb) return [];
 
   const directory = await getCachedDoctorDirectory();
-  const rxSnap = await adminDb.collection('prescriptions').limit(500).get();
+  const rxSnap = await listPrescriptionsForDoctorCache(500);
 
   // Aggregate prescriptions by doctor
   const docCounts = new Map(); // key -> { count, docId, docName, clinic }
@@ -490,7 +499,7 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
 
   // Fallback probe in prescriptions if not found in users collection
   if (!doctorDoc && adminDb) {
-    const rxProbe = await adminDb.collection('prescriptions').limit(200).get();
+    const rxProbe = await listPrescriptionsForDoctorCache(200);
     rxProbe.forEach((doc) => {
       const d = doc.data();
       const dName = d.doctorName || d.treatingDoctor?.name || d.prescribingDoctor || '';
@@ -516,7 +525,7 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
   if (!opaqueCode) opaqueCode = getDoctorOpaqueCode(doctorId, doctorDoc);
 
   // 2. Fetch prescriptions for this doctor
-  const rxSnap = await adminDb.collection('prescriptions').limit(500).get();
+  const rxSnap = await listPrescriptionsForDoctorCache(500);
   const rawPrescriptionsList = [];
   const patientMap = new Map();
 
@@ -1165,18 +1174,8 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
     const formulary = [];
     try {
       const [snap1, snap2] = await Promise.all([
-        adminDb.collection('products')
-          .where('supplierIds', 'array-contains', 'supplier-lotusland')
-          .where('status', 'in', ['active', 'published'])
-          .limit(100)
-          .get()
-          .catch(() => ({ docs: [] })),
-        adminDb.collection('products')
-          .where('supplierId', '==', 'supplier-lotusland')
-          .where('status', 'in', ['active', 'published'])
-          .limit(100)
-          .get()
-          .catch(() => ({ docs: [] }))
+        listActiveProductsBySupplier('supplier-lotusland', { arrayField: true, limitCount: 100 }),
+        listActiveProductsBySupplier('supplier-lotusland', { arrayField: false, limitCount: 100 }),
       ]);
 
       const docMap = new Map();
@@ -1281,9 +1280,7 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
     // 6. Fetch Certified Bloodo™ Diagnostic Panels (All 6 CE-IVDR products)
     const bloodoPanels = [];
     try {
-      const bloodoSnap = await adminDb.collection('products')
-        .where('supplierId', '==', 'supplier-bloodo')
-        .get();
+      const bloodoSnap = await listProductsBySupplierId('supplier-bloodo', 100);
 
       bloodoSnap.forEach(d => {
         const bp = d.data();
@@ -1344,16 +1341,8 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
     // 7. Fetch Evidence-Based Clinical Protocols Directory (protocols collection)
     const protocols = [];
     try {
-      const pSnap = await adminDb.collection('protocols')
-        .where('status', 'in', ['active', 'published'])
-        .limit(30)
-        .get();
-
-      let pDocs = pSnap.docs;
-      if (!pDocs || pDocs.length < 6) {
-        const fallbackSnap = await adminDb.collection('protocols').limit(30).get();
-        pDocs = fallbackSnap.docs;
-      }
+      const pSnap = await listProtocolsForDoctorCache(30);
+      const pDocs = pSnap.docs;
 
       pDocs.forEach(d => {
         const p = d.data();
@@ -1383,7 +1372,7 @@ export async function getDoctorPortalData(slug, { forceRefresh = false } = {}) {
     const isDoctorSobia = (doctorId === 'dr-sobia') || cleanSlug.includes('sobia') || cleanDoctorQuery.includes('sobia') || (doctorDoc?.displayName || '').toLowerCase().includes('sobia');
 
     try {
-      const labSnap = await adminDb.collection('lab_results').limit(150).get();
+      const labSnap = await listLabResultsForDoctorCache(150);
       labSnap.forEach(doc => {
         const ld = doc.data();
         const lDocId = (ld.doctorId || ld.doctor?.id || '').toLowerCase();
@@ -2365,15 +2354,8 @@ export async function updateDoctorProfile(slug, updates = {}) {
     if (updates.whiteLabelEnabled !== undefined) payload.whiteLabelEnabled = updates.whiteLabelEnabled;
     if (updates.tier !== undefined) payload.tier = updates.tier;
 
-    // Update in Firestore users collection
-    await adminDb.collection('users').doc(docId).set(payload, { merge: true });
-
-    // Also update doctors collection if present
-    try {
-      await adminDb.collection('doctors').doc(docId).set(payload, { merge: true });
-    } catch {
-      // Non-critical if doctors collection doc doesn't exist
-    }
+    // Update in Firestore users & doctors collections via Zod-validated repository
+    await upsertDoctorProfile(docId, payload);
 
     // Invalidate caches
     invalidateDoctorCache();

@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { getZohoAccessToken } from '@/lib/zoho/zohoClient';
 import { authorize } from '@/lib/access/payablesAccessGuard';
+import {
+  getPayableStatementRef,
+  findSharedStatementByTokenOrId,
+  listPayableBills,
+  recordStatementAccessAudit,
+} from '@/repositories/payablesStatementRepository.server';
 
 // Golden Rule #1: never read unbounded collections.
 const MAX_BILLS = 1000;
@@ -10,7 +16,7 @@ const DEFAULT_CYCLE_START = process.env.PAYABLES_CYCLE_START || '2026-11-01';
 
 async function autoSyncZohoBills(wholesalerId, force = false) {
   try {
-    const parentRef = adminDb.collection('payables_statements').doc(wholesalerId);
+    const parentRef = getPayableStatementRef(wholesalerId);
     const parentSnap = await parentRef.get();
     const parentData = parentSnap.exists ? parentSnap.data() : {};
 
@@ -131,24 +137,7 @@ export async function GET(request, { params }) {
     }
 
     // 1. Resolve share record by token or wholesaler ID
-    let shareDoc = null;
-    let wholesalerId = null;
-
-    const tokenQuery = await adminDb.collection('shared_payable_statements')
-      .where('token', '==', token)
-      .limit(1)
-      .get();
-
-    if (!tokenQuery.empty) {
-      shareDoc = tokenQuery.docs[0].data();
-      wholesalerId = shareDoc.wholesalerId || tokenQuery.docs[0].id;
-    } else {
-      const directDoc = await adminDb.collection('shared_payable_statements').doc(token).get();
-      if (directDoc.exists) {
-        shareDoc = directDoc.data();
-        wholesalerId = shareDoc.wholesalerId || directDoc.id;
-      }
-    }
+    const { docRef: shareDocRef, data: shareDoc, wholesalerId } = await findSharedStatementByTokenOrId(token);
 
     if (!shareDoc || !wholesalerId) {
       return NextResponse.json({ error: 'Payables statement not found or expired' }, { status: 404 });
@@ -159,15 +148,7 @@ export async function GET(request, { params }) {
     await autoSyncZohoBills(wholesalerId, forceSync);
 
     // 2. Fetch bills from Firestore payables cache
-    const billsSnap = await adminDb
-      .collection('payables_statements')
-      .doc(wholesalerId)
-      .collection('bills')
-      .orderBy('date', 'desc')
-      .limit(MAX_BILLS)
-      .get();
-
-    const rawBills = billsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const rawBills = await listPayableBills(wholesalerId, MAX_BILLS);
     // Deduplicate by canonical billNumber, always preferring the authoritative numeric Zoho bill_id doc
     const dedupedMap = new Map();
     for (const bill of rawBills) {
@@ -371,15 +352,14 @@ export async function GET(request, { params }) {
 
     // 🔓 UNLOCKED / AUTHORIZED STATE
     // Record non-blocking audit trail for authorized statement access
-    if (adminDb && shareDoc) {
+    if (shareDocRef && shareDoc) {
       const nowIso = new Date().toISOString();
-      const docRef = (!tokenQuery.empty) ? tokenQuery.docs[0].ref : adminDb.collection('shared_payable_statements').doc(token);
-      docRef.set({
+      recordStatementAccessAudit(shareDocRef, {
         lastAccessedAt: nowIso,
         accessCount: (shareDoc.accessCount || 0) + 1,
         lastAccessEmail: providedEmail || 'quicklink_verified',
         lastAccessKind: access.kind
-      }, { merge: true }).catch(e => console.warn('Audit access write skipped:', e));
+      }).catch(e => console.warn('Audit access write skipped:', e));
     }
 
     return NextResponse.json({

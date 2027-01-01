@@ -73,11 +73,13 @@ test('setPngDpi injects a valid pHYs chunk for 300 DPI after IHDR', () => {
 
 test('Labels Studio loader prevents stale 404 caching, supports rxCode/#-prefix/numeric codes, and auto-retries', () => {
   const fetcherSrc = fs.readFileSync(path.join(ROOT, 'src/lib/prescriptionFetcher.js'), 'utf8');
+  const rxRepoSrc = fs.readFileSync(path.join(ROOT, 'src/repositories/prescriptionServerRepository.server.js'), 'utf8');
   const routeSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/labels/load/route.js'), 'utf8');
   const queueSrc = fs.readFileSync(path.join(ROOT, 'src/app/labels/hooks/useLabelsQueue.js'), 'utf8');
 
   assert.match(fetcherSrc, /replace\(\/\^#\+\//);
-  assert.match(fetcherSrc, /where\('rxCode',\s*'in',\s*codesToSearch\.slice\(0,\s*10\)\)/);
+  assert.match(fetcherSrc, /findPrescriptionByFieldIn\('rxCode',\s*codesToSearch,\s*1\)/);
+  assert.match(rxRepoSrc, /where\(field,\s*'in',\s*values\.slice\(0,\s*10\)\)/);
   assert.match(fetcherSrc, /typeof cleanRx\.clinic === 'string'/);
 
   assert.match(routeSrc, /Cache-Control':\s*'no-store/);

@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
 import { invalidateRxCache } from '@/lib/rxCache';
 import { revalidatePath } from 'next/cache';
+import {
+  getPrescriptionDocById,
+  findPrescriptionByFieldEquals,
+  updatePrescriptionDoc,
+} from '@/repositories/prescriptionServerRepository.server';
 
 /**
  * POST /api/prescriptions/update-treating-doctor
@@ -36,43 +40,34 @@ export async function POST(request) {
     let docSnap = null;
 
     if (prescriptionId) {
-      docRef = adminDb.collection('prescriptions').doc(prescriptionId);
-      docSnap = await docRef.get();
+      docSnap = await getPrescriptionDocById(prescriptionId);
+      if (docSnap) docRef = docSnap.ref;
     }
 
     if (!docSnap || !docSnap.exists) {
       // Try by prescriptionNumber
-      const qSnap = await adminDb.collection('prescriptions')
-        .where('prescriptionNumber', '==', lookupCode)
-        .limit(1)
-        .get();
-      if (!qSnap.empty) {
-        docRef = qSnap.docs[0].ref;
-        docSnap = qSnap.docs[0];
+      const found = await findPrescriptionByFieldEquals('prescriptionNumber', lookupCode, 1);
+      if (found) {
+        docRef = found.ref;
+        docSnap = found;
       }
     }
 
     if (!docSnap || !docSnap.exists) {
       // Try by prescriptionCode
-      const qSnap2 = await adminDb.collection('prescriptions')
-        .where('prescriptionCode', '==', lookupCode)
-        .limit(1)
-        .get();
-      if (!qSnap2.empty) {
-        docRef = qSnap2.docs[0].ref;
-        docSnap = qSnap2.docs[0];
+      const found = await findPrescriptionByFieldEquals('prescriptionCode', lookupCode, 1);
+      if (found) {
+        docRef = found.ref;
+        docSnap = found;
       }
     }
 
     if (!docSnap || !docSnap.exists) {
       // Try by fagronDetails.boxId
-      const qSnap3 = await adminDb.collection('prescriptions')
-        .where('fagronDetails.boxId', '==', lookupCode)
-        .limit(1)
-        .get();
-      if (!qSnap3.empty) {
-        docRef = qSnap3.docs[0].ref;
-        docSnap = qSnap3.docs[0];
+      const found = await findPrescriptionByFieldEquals('fagronDetails.boxId', lookupCode, 1);
+      if (found) {
+        docRef = found.ref;
+        docSnap = found;
       }
     }
 
@@ -121,7 +116,7 @@ export async function POST(request) {
       updatePayload.hasInternalProductionDoctor = true;
     }
 
-    await docRef.update(updatePayload);
+    await updatePrescriptionDoc(docRef, updatePayload, 'treatingDoctor');
 
     // Invalidate caches
     try {

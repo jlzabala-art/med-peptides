@@ -1,8 +1,12 @@
 import { useCallback } from 'react';
-import { collection, addDoc, serverTimestamp } from '@/repositories/uiDataRepository';
+import {
+  createOrderRecord,
+  createClinicCommissionRecord,
+  createPurchaseOrderRecord,
+  createUserPrescriptionRecord,
+} from '@/repositories/orderSubmitRepository';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import * as fb from '../../firebase';
-const db = fb?.db;
 const storage = fb?.storage;
 // import { trackEvent } from '../../utils/analytics';
 import { EXCHANGE_RATES } from '../../utils/currencies';
@@ -173,7 +177,7 @@ export function useOrderSubmit({
         setOrderId(rfqId);
       } else {
         // Standard B2C Order creation (Matched exactly to Checkout.jsx)
-        const orderRef = await addDoc(collection(db, 'orders'), {
+        await createOrderRecord({
           source: isProfessional ? 'b2b_portal' : 'b2c_home',
           customerType: isProfessional ? 'professional' : 'retail',
           // ── Identity & ownership ──
@@ -199,7 +203,7 @@ export function useOrderSubmit({
           currency,
           region: activeRegion, paymentMethod: formData.paymentMethod ?? 'credit_card',
           orderNotes: formData.orderNotes || null,
-          isProfessional: isProfessional || false, pricingTier, pricingRole, status: 'pending', createdAt: serverTimestamp(),
+          isProfessional: isProfessional || false, pricingTier, pricingRole, status: 'pending',
           prescription: prescriptionSpecs ? {
             fileName: prescriptionName,
             fileUrl,
@@ -216,7 +220,7 @@ export function useOrderSubmit({
           try {
             const commissionRate = 0.15; // 15% standard practitioner referral margin
             const commissionAmount = Math.round(subtotal * commissionRate * 100) / 100;
-            await addDoc(collection(db, 'clinic_commissions'), {
+            await createClinicCommissionRecord({
               doctorId: activeDoctorOrClinicId,
               clinicId: cartOwnership?.tenantId || null,
               b2cOrderId: newId,
@@ -225,7 +229,6 @@ export function useOrderSubmit({
               commissionAmount,
               currency,
               status: 'pending',
-              createdAt: serverTimestamp()
             });
           } catch (commErr) {
             console.warn('[B2C->B2B] Clinic commission recording error:', commErr);
@@ -245,7 +248,7 @@ export function useOrderSubmit({
           for (let idx = 0; idx < supplierEntries.length; idx++) {
             const [sId, sItems] = supplierEntries[idx];
             const sSubtotal = sItems.reduce((acc, it) => acc + (it.lineTotal || 0), 0);
-            await addDoc(collection(db, 'purchase_orders'), {
+            await createPurchaseOrderRecord({
               poNumber: `PO-${newId}-${idx + 1}`,
               b2cOrderId: newId,
               supplierId: sId,
@@ -257,7 +260,6 @@ export function useOrderSubmit({
               shippingAddress: shippingAddressData,
               customerName: customerData.fullName,
               customerEmail: customerData.email,
-              createdAt: serverTimestamp()
             });
           }
         } catch (poErr) {
@@ -267,14 +269,13 @@ export function useOrderSubmit({
 
       if (currentUid && prescriptionSpecs) {
         try {
-          await addDoc(collection(db, 'users', currentUid, 'prescriptions'), {
+          await createUserPrescriptionRecord(currentUid, {
             fileName: prescriptionName,
             fileUrl,
             dosage: prescriptionSpecs.dosage,
             frequency: prescriptionSpecs.frequency,
             match: prescriptionSpecs.match,
             orderId: newId,
-            uploadedAt: serverTimestamp()
           });
         } catch (dbErr) {
           console.error('Failed to save prescription document:', dbErr);

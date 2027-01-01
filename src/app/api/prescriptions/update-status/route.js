@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { invalidateRxCache } from '@/app/rx/[code]/page';
 import { invalidateDoctorCache } from '@/lib/doctorCache';
 import { canEnterProduction, resolvePrescriptionAxes } from '@/utils/prescriptions/statusWorkflow';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
+import {
+  getPrescriptionDocById,
+  findPrescriptionByFieldEquals,
+  updatePrescriptionDoc,
+} from '@/repositories/prescriptionServerRepository.server';
 
 export const PRE_DISPENSED_STATUSES = [
   'draft',
@@ -83,8 +87,8 @@ export async function POST(request) {
     // 1. Direct document ID lookups
     const idCandidates = [prescriptionId, cleanId, noRxId, withRxId].filter(Boolean);
     for (const cand of idCandidates) {
-      const snap = await adminDb.collection('prescriptions').doc(cand).get();
-      if (snap.exists) {
+      const snap = await getPrescriptionDocById(cand);
+      if (snap && snap.exists) {
         docRef = snap.ref;
         docSnap = snap;
         break;
@@ -96,35 +100,26 @@ export async function POST(request) {
       const queryValues = [cleanId, noRxId, withRxId, resolvedPrescriptionNumber, prescriptionId].filter(Boolean);
       for (const val of queryValues) {
         // Match prescriptionNumber
-        let qSnap = await adminDb.collection('prescriptions')
-          .where('prescriptionNumber', '==', val)
-          .limit(1)
-          .get();
-        if (!qSnap.empty) {
-          docRef = qSnap.docs[0].ref;
-          docSnap = qSnap.docs[0];
+        let found = await findPrescriptionByFieldEquals('prescriptionNumber', val, 1);
+        if (found) {
+          docRef = found.ref;
+          docSnap = found;
           break;
         }
 
         // Match code
-        qSnap = await adminDb.collection('prescriptions')
-          .where('code', '==', val)
-          .limit(1)
-          .get();
-        if (!qSnap.empty) {
-          docRef = qSnap.docs[0].ref;
-          docSnap = qSnap.docs[0];
+        found = await findPrescriptionByFieldEquals('code', val, 1);
+        if (found) {
+          docRef = found.ref;
+          docSnap = found;
           break;
         }
 
         // Match fileNumber
-        qSnap = await adminDb.collection('prescriptions')
-          .where('fileNumber', '==', val)
-          .limit(1)
-          .get();
-        if (!qSnap.empty) {
-          docRef = qSnap.docs[0].ref;
-          docSnap = qSnap.docs[0];
+        found = await findPrescriptionByFieldEquals('fileNumber', val, 1);
+        if (found) {
+          docRef = found.ref;
+          docSnap = found;
           break;
         }
       }
@@ -248,7 +243,7 @@ export async function POST(request) {
       updatePayload.dispensedAt = new Date().toISOString();
     }
 
-    await docRef.update(updatePayload);
+    await updatePrescriptionDoc(docRef, updatePayload, 'status');
 
     // Invalidate Layer 1 in-memory server cache
     try {

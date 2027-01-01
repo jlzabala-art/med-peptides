@@ -1,7 +1,12 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { doc, setDoc, collection, query, where, limit, getDocs } from '@/repositories/uiDataRepository';
+import {
+  queryProductsBySupplier,
+  queryProductsByScheduleId,
+  queryProductsByCategoryId,
+  upsertScheduleProductDoc,
+} from '@/repositories/productLookupRepository';
 import { db } from '@/firebase';
 import { toProductViewModel } from '@/utils/productViewModel';
 import {
@@ -562,20 +567,14 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
   try {
     if (groupId === 'larimedical' || fetchGroup === 'larimedical') {
       if (isAdmin && db) {
-        const q = query(
-          collection(db, 'products'),
-          where('supplierId', '==', 'supplier-larimedical'),
-          limit(200)
-        );
-        const snap = await getDocs(q);
-        if (!snap.empty) {
+        const docs = await queryProductsBySupplier('supplier-larimedical', 200);
+        if (docs.length > 0) {
           const flat = [];
-          snap.docs.forEach((d) => {
-            const pdata = d.data();
+          docs.forEach((pdata) => {
             if (Array.isArray(pdata.variants) && pdata.variants.length > 0) {
-              pdata.variants.forEach((v) => flat.push({ ...v, parentId: d.id, catalogBrand: v.catalogBrand || pdata.catalogBrand }));
+              pdata.variants.forEach((v) => flat.push({ ...v, parentId: pdata.id, catalogBrand: v.catalogBrand || pdata.catalogBrand }));
             } else {
-              flat.push({ id: d.id, ...pdata });
+              flat.push(pdata);
             }
           });
           products = flat;
@@ -594,16 +593,9 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
 
     // Primary canonical SSOT query: direct `priceScheduleIds array-contains groupId` (zero mapping tables)
     if (products.length === 0 && isAdmin && db && groupId) {
-      const q = query(
-        collection(db, 'products'),
-        where('priceScheduleIds', 'array-contains', groupId),
-        limit(200)
-      );
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        products = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .filter((p) => !['draft', 'archived', 'disabled'].includes(p.status));
+      const docs = await queryProductsByScheduleId(groupId, 200);
+      if (docs.length > 0) {
+        products = docs.filter((p) => !['draft', 'archived', 'disabled'].includes(p.status));
       }
     }
 
@@ -618,14 +610,9 @@ export async function fetchGroupProductsWithCache(groupId, fetchGroup, { forceRe
     }
 
     if (products.length === 0 && isAdmin && db && fetchGroup) {
-      const q = query(
-        collection(db, 'products'),
-        where('categoryId', '==', fetchGroup),
-        limit(100)
-      );
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const docs = await queryProductsByCategoryId(fetchGroup, 100);
+      if (docs.length > 0) {
+        products = docs;
       }
     }
 
@@ -714,7 +701,7 @@ export async function updateScheduleProductCost(product, newCost, groupId) {
     currency
   };
 
-  await setDoc(doc(db, 'products', product.id), {
+  await upsertScheduleProductDoc(product.id, {
     id: product.id,
     name: product.name || product.canonicalName || product.id,
     canonicalName: product.canonicalName || product.name || product.id,
@@ -734,7 +721,7 @@ export async function updateScheduleProductCost(product, newCost, groupId) {
     currency,
     pricing: pricingPayload,
     updatedAt: new Date().toISOString()
-  }, { merge: true });
+  });
 
   invalidateGroupProductsCache(`${groupId}_admin`);
   invalidateGroupProductsCache(`${groupId}_public`);
@@ -743,14 +730,14 @@ export async function updateScheduleProductCost(product, newCost, groupId) {
 
 export async function updateScheduleProductStock(product, inStock, groupId) {
   if (!db || !product?.id) throw new Error('Database or product ID unavailable');
-  await setDoc(doc(db, 'products', product.id), {
+  await upsertScheduleProductDoc(product.id, {
     id: product.id,
     name: product.name || product.canonicalName || product.id,
     categoryId: product.categoryId || (groupId === 'aesthetic-injectables' ? 'dermal-fillers' : groupId),
     inStock: Boolean(inStock),
     status: inStock ? 'published' : 'draft',
     updatedAt: new Date().toISOString()
-  }, { merge: true });
+  });
 
   invalidateGroupProductsCache(`${groupId}_admin`);
   invalidateGroupProductsCache(`${groupId}_public`);
