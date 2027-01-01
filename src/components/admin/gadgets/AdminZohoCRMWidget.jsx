@@ -18,15 +18,17 @@ import AppActionGroup from '../../ui/AppActionGroup';
 import {
   doc,
   onSnapshot,
-  collection,
-  getDocs,
-  setDoc,
-  deleteDoc,
-  query,
-  where,
-  limit,
   serverTimestamp,
 } from '@/repositories/uiDataRepository';
+import {
+  subscribePendingZohoAssignments,
+  fetchAllUsersForCrmAssignment,
+  findUserByEmailForCrm,
+  generateNewUserUid,
+  upsertIncorporatedCrmUser,
+  ensureActiveDoctorPatientRelationship,
+  deletePendingZohoAssignment,
+} from '@/repositories/zohoCrmWidgetRepository';
 import { db, auth } from '../../../firebase';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 
@@ -394,9 +396,7 @@ export default function AdminZohoCRMWidget({
 
   // ── 2. Real-time listener for Zoho Webhook assignments ──
   useEffect(() => {
-    const q = collection(db, 'pending_zoho_assignments');
-    const unsub = onSnapshot(
-      q,
+    const unsub = subscribePendingZohoAssignments(
       (snap) => {
         const list = snap.docs
           .map((doc) => ({
@@ -423,8 +423,7 @@ export default function AdminZohoCRMWidget({
   useEffect(() => {
     async function loadRoles() {
       try {
-        const snap = await getDocs(collection(db, 'users'));
-        const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const allUsers = await fetchAllUsersForCrmAssignment();
 
         const docs = allUsers.filter(
           (u) =>
@@ -535,20 +534,14 @@ export default function AdminZohoCRMWidget({
         targetUid = searchResult.registeredUser.uid;
       } else {
         // Query to be absolutely sure there is no race condition
-        const querySnap = await getDocs(
-          query(collection(db, 'users'), where('email', '==', contact.email.toLowerCase()))
-        );
-        if (!querySnap.empty) {
-          targetUid = querySnap.docs[0].id;
-          existingUserObj = querySnap.docs[0].data();
+        const foundUser = await findUserByEmailForCrm(contact.email.toLowerCase());
+        if (foundUser) {
+          targetUid = foundUser.id;
+          existingUserObj = foundUser.data;
         } else {
-          // Generate a new random Firestore UID
-          const newDocRef = doc(collection(db, 'users'));
-          targetUid = newDocRef.id;
+          targetUid = generateNewUserUid();
         }
       }
-
-      const userDocRef = doc(db, 'users', targetUid);
 
       const userFields = {
         email: contact.email.toLowerCase(),
@@ -558,7 +551,6 @@ export default function AdminZohoCRMWidget({
         role: role,
         status: 'pending_approval', // Option 2: Created as pending_approval
         zohoContactId: contact.contact_id,
-        updatedAt: serverTimestamp(),
       };
 
       if (!existingUserObj) {
@@ -570,33 +562,15 @@ export default function AdminZohoCRMWidget({
         userFields.parentWholesalerId = assigneeId;
       }
 
-      await setDoc(userDocRef, userFields, { merge: true });
+      await upsertIncorporatedCrmUser({ targetUid, userFields });
 
       // If incorporating a patient linked to a doctor, set up relationship
       if (role === 'patient' && assigneeId) {
-        // Check if relationship already exists
-        const relSnap = await getDocs(
-          query(
-            collection(db, 'doctor_patient_relationships'),
-            where('patientId', '==', targetUid),
-            where('doctorId', '==', assigneeId)
-          )
-        );
-
-        if (relSnap.empty) {
-          const relDocRef = doc(collection(db, 'doctor_patient_relationships'));
-          await setDoc(relDocRef, {
-            patientId: targetUid,
-            doctorId: assigneeId,
-            status: 'active',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        }
+        await ensureActiveDoctorPatientRelationship({ patientId: targetUid, doctorId: assigneeId });
       }
 
       // Delete from pending collection if it was queued there
-      await deleteDoc(doc(db, 'pending_zoho_assignments', contact.contact_id));
+      await deletePendingZohoAssignment(contact.contact_id);
 
       setIncorporationSuccess(true);
       if (isFromPendingQueue) {

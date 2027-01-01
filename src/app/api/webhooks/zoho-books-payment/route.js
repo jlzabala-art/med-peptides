@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  getWebhookEvent,
+  upsertPatientFromZohoPayment,
+  findProductForZohoItem,
+  createSyncedZohoOrder,
+  createReconciliationAlertNotification,
+  recordWebhookDlqError,
+} from '@/repositories/zohoWebhookRepository.server';
 
 /**
  * ════════════════════════════════════════════════════════════════════════════════
@@ -82,10 +90,9 @@ export async function POST(request) {
     const eventKey = paymentId ? `payment_${paymentId}` : `invoice_${invoiceId}_${Date.now()}`;
 
     // 3. Idempotency Check (GCP Standard)
-    const eventRef = adminDb.collection('webhook_events').doc(eventKey);
-    const existingEvent = await eventRef.get();
+    const { ref: eventRef, exists: eventExists, data: eventData } = await getWebhookEvent(eventKey);
 
-    if (existingEvent.exists && existingEvent.data().status === 'completed') {
+    if (eventExists && eventData?.status === 'completed') {
       return NextResponse.json({
         status: 'skipped',
         message: 'Event already processed idempotently',
@@ -112,38 +119,12 @@ export async function POST(request) {
     const customerName = String(customer.customer_name || payment.customer_name || payload.customer_name || 'B2C Client').trim();
     const customerId = String(customer.customer_id || payment.customer_id || payload.customer_id || '').trim();
 
-    let patientRefId = null;
-
-    if (customerEmail) {
-      // Find or create in `patients` / `users`
-      const patientQuery = await adminDb.collection('patients')
-        .where('email', '==', customerEmail)
-        .limit(1)
-        .get();
-
-      if (!patientQuery.empty) {
-        patientRefId = patientQuery.docs[0].id;
-        await adminDb.collection('patients').doc(patientRefId).set({
-          clientType: 'b2c',
-          zohoCustomerId: customerId || undefined,
-          lastPaymentAt: now,
-          updatedAt: now
-        }, { merge: true });
-      } else {
-        const newPatient = await adminDb.collection('patients').add({
-          name: customerName,
-          email: customerEmail,
-          clientType: 'b2c',
-          role: 'patient',
-          status: 'active',
-          source: 'zoho_books_stripe',
-          zohoCustomerId: customerId || undefined,
-          createdAt: now,
-          updatedAt: now
-        });
-        patientRefId = newPatient.id;
-      }
-    }
+    const patientRefId = await upsertPatientFromZohoPayment({
+      customerEmail,
+      customerName,
+      customerId,
+      now,
+    });
 
     // 5. Check if Sales Order Line Items are present or need resolution
     // Note: In Zoho Books webhook, custom payload or secondary fetch retrieves SO items.
@@ -169,24 +150,7 @@ export async function POST(request) {
         const rate = Number(item.rate || item.price || 0);
 
         // Search in Firestore products by SKU or Name
-        let matchedProduct = null;
-
-        if (itemSku) {
-          const skuSnap = await adminDb.collection('products').where('sku', '==', itemSku).limit(1).get();
-          if (!skuSnap.empty) {
-            matchedProduct = { id: skuSnap.docs[0].id, ...skuSnap.docs[0].data() };
-          }
-        }
-
-        if (!matchedProduct && itemName) {
-          const nameSnap = await adminDb.collection('products')
-            .where('canonicalName', '==', itemName)
-            .limit(1)
-            .get();
-          if (!nameSnap.empty) {
-            matchedProduct = { id: nameSnap.docs[0].id, ...nameSnap.docs[0].data() };
-          }
-        }
+        const matchedProduct = await findProductForZohoItem({ itemSku, itemName });
 
         if (matchedProduct) {
           matchedItems.push({
@@ -234,18 +198,18 @@ export async function POST(request) {
       updatedAt: now
     };
 
-    const orderRef = await adminDb.collection('orders').add(orderData);
+    const orderId = await createSyncedZohoOrder(orderData);
 
     // 8. Trigger Notification Alert if unmatched items exist (Golden Rule #19)
     if (hasUnmatchedProducts) {
-      await adminDb.collection('notifications').add({
+      await createReconciliationAlertNotification({
         targetRole: ['admin'],
         type: 'catalog_reconciliation_alert',
         title: `⚠️ Pedido ${invoiceNumber || paymentId} contiene productos no reconocidos`,
         message: `El pago de ${customerName} ($${amount}) incluye ${unmatchedItems.length} producto(s) no mapeados en Atlas: ${unmatchedItems.map(u => u.name).join(', ')}.`,
-        link: `/admin/orders?orderId=${orderRef.id}`,
+        link: `/admin/orders?orderId=${orderId}`,
         severity: 'warning',
-        orderId: orderRef.id,
+        orderId,
         isRead: false,
         createdAt: now
       });
@@ -254,14 +218,14 @@ export async function POST(request) {
     // 9. Mark Event Completed
     await eventRef.set({
       status: 'completed',
-      orderId: orderRef.id,
+      orderId,
       completedAt: now,
       hasUnmatchedProducts
     }, { merge: true });
 
     return NextResponse.json({
       success: true,
-      orderId: orderRef.id,
+      orderId,
       paymentId,
       invoiceId,
       clientType: 'b2c',
@@ -274,15 +238,13 @@ export async function POST(request) {
     console.error('❌ Error processing Zoho Books payment webhook:', err);
 
     // Virtual Dead-Letter Queue (DLQ) storage for zero data loss
-    if (adminDb) {
-      await adminDb.collection('integrations_dlq').add({
-        source: 'zoho_books_payment',
-        error: err.message,
-        stack: err.stack,
-        timestamp: now,
-        status: 'pending_retry'
-      }).catch(() => null);
-    }
+    await recordWebhookDlqError({
+      source: 'zoho_books_payment',
+      error: err.message,
+      stack: err.stack,
+      timestamp: now,
+      status: 'pending_retry'
+    });
 
     return NextResponse.json({
       error: 'Internal Server Error while syncing Zoho payment',

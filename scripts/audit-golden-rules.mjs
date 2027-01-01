@@ -218,8 +218,8 @@ const uiDataRepoImports = srcFiles
 console.log(`uiDataRepository imports : ${uiDataRepoImports.length} (ratchet <= ${MAX_UI_DATA_REPO_IMPORTS})`);
 
 // 6a-2. Enforced direct collection(db,) & adminDb.collection( Ratchets outside src/repositories/
-const MAX_DIRECT_CLIENT_COLLECTIONS = 218;
-const MAX_DIRECT_ADMIN_COLLECTIONS = 737;
+const MAX_DIRECT_CLIENT_COLLECTIONS = 212;
+const MAX_DIRECT_ADMIN_COLLECTIONS = 728;
 let directClientCollectionCalls = 0;
 let directAdminCollectionCalls = 0;
 for (const f of srcFiles) {
