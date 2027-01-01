@@ -1,7 +1,9 @@
  
-import * as fb from '../firebase';
-const db = fb?.db;
-import { collection, getDocs, query, where, limit } from '@/repositories/uiDataRepository';
+import {
+  listPeptideFaqs,
+  listProtocolsLimited,
+  listActiveB2cSuppliersAndWholesellers,
+} from '@/repositories/firestoreLookupRepository';
 import { getActiveSupplements } from '../repositories/supplementRepository';
 import { buildProtocolIndex } from '../utils/searchEngine';
 import { useQuery } from '@tanstack/react-query';
@@ -24,10 +26,7 @@ export function useFirestoreData() {
   // ── FAQs (Firestore, cached 24h via React Query) ──────────────────────────
   const { data: allFaqs = [] } = useQuery({
     queryKey: ['faqs'],
-    queryFn: async () => {
-      const snap = await getDocs(collection(db, 'peptide_faq'));
-      return snap.docs.map((d) => ({ ...d.data(), faqId: d.id }));
-    },
+    queryFn: async () => listPeptideFaqs(),
     staleTime: 1000 * 60 * 60 * 24, // 24 hours
   });
 
@@ -47,15 +46,11 @@ export function useFirestoreData() {
     queryKey: ['protocolIndex'],
     queryFn: async () => {
       try {
-        const q = query(
-          collection(db, 'protocols'),
-          limit(200)
-        );
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          const templates = snap.docs
-            .map((d) => ({ ...d.data(), id: d.id }))
-            .filter((p) => p.status === 'active' || p.status === 'approved' || p.active === true || !p.status);
+        const docs = await listProtocolsLimited(200);
+        if (docs.length > 0) {
+          const templates = docs.filter(
+            (p) => p.status === 'active' || p.status === 'approved' || p.active === true || !p.status
+          );
           return buildProtocolIndex(templates);
         }
       } catch (err) {
@@ -72,20 +67,7 @@ export function useFirestoreData() {
     queryKey: ['activeB2cSuppliers'],
     queryFn: async () => {
       try {
-        const [supSnap, wholeSnap] = await Promise.all([
-          getDocs(query(collection(db, 'suppliers'), where('statusB2C', '==', 'active'))),
-          getDocs(query(collection(db, 'wholesellers'), where('statusB2C', '==', 'active')))
-        ]);
-        const list = [];
-        supSnap.forEach((d) => {
-          const data = d.data();
-          list.push(d.id, data.name, data.companyName, data.displayName, data.slug);
-        });
-        wholeSnap.forEach((d) => {
-          const data = d.data();
-          list.push(d.id, data.name, data.companyName, data.displayName, data.slug);
-        });
-        return [...new Set(list.filter(Boolean).map((s) => s.toLowerCase().trim()))];
+        return await listActiveB2cSuppliersAndWholesellers();
       } catch (err) {
         // Unauthenticated/public visitors can't read these collections — expected, stay silent.
         if (err?.code !== 'permission-denied') {

@@ -2,17 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  collection,
   doc,
-  query,
-  orderBy,
-  onSnapshot,
-  where,
-  getDocs,
-  addDoc,
   updateDoc,
-  serverTimestamp,
 } from '@/repositories/uiDataRepository';
+import {
+  listAllUsersForMessaging,
+  subscribeConversations,
+  createConversationDoc,
+} from '@/repositories/messagingWidgetRepository';
 import * as fb from '../../firebase';
 const db = fb?.db;
 import { useAuth } from '../../context/AuthContext';
@@ -65,8 +62,8 @@ export default function MessagingWidget({ role, ownerId }) {
   const [allUsers, setAllUsers] = useState([]);
   useEffect(() => {
     if (showNewChat && (isAdmin || effectiveRole === 'admin') && allUsers.length === 0) {
-      getDocs(query(collection(db, 'users'))).then((snap) => {
-        setAllUsers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      listAllUsersForMessaging().then((users) => {
+        setAllUsers(users);
       });
     }
   }, [showNewChat, isAdmin, effectiveRole, allUsers.length]);
@@ -76,26 +73,18 @@ export default function MessagingWidget({ role, ownerId }) {
       const t = setTimeout(() => setLoading(false), 2000);
       return () => clearTimeout(t);
     }
-    const q =
-      effectiveRole === 'admin' || isAdmin
-        ? query(collection(db, 'conversations'), orderBy('lastMessageAt', 'desc'))
-        : query(
-            collection(db, 'conversations'),
-            where('participants', 'array-contains', effectiveId),
-            orderBy('lastMessageAt', 'desc')
-          );
-
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
+    const unsub = subscribeConversations({
+      isAdminView: effectiveRole === 'admin' || isAdmin,
+      effectiveId,
+      onNext: (snap) => {
         setConversations(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         setLoading(false);
       },
-      (error) => {
+      onError: (error) => {
         console.error(error);
         setLoading(false);
-      }
-    );
+      },
+    });
     return () => unsub();
   }, [user, isAdmin, effectiveRole, effectiveId]);
 
@@ -112,15 +101,10 @@ export default function MessagingWidget({ role, ownerId }) {
     if (e && e.preventDefault) e.preventDefault();
     if (!newChatName.trim()) return;
     try {
-      const docRef = await addDoc(collection(db, 'conversations'), {
+      const docRef = await createConversationDoc({
         type: 'group',
         groupName: newChatName.trim(),
         participants: [effectiveId],
-        createdAt: serverTimestamp(),
-        lastMessage: 'Conversation started',
-        lastMessageAt: serverTimestamp(),
-        status: 'open',
-        unreadCount: {},
       });
       setActiveConvId(docRef.id);
       setShowNewChat(false);
@@ -134,7 +118,7 @@ export default function MessagingWidget({ role, ownerId }) {
     try {
       // Create new direct conversation
       const myName = user?.displayName || user?.email || 'Admin';
-      const docRef = await addDoc(collection(db, 'conversations'), {
+      const docRef = await createConversationDoc({
         type: 'direct',
         groupName: '', // Handled dynamically
         participants: [effectiveId, targetUser.id],
@@ -145,11 +129,6 @@ export default function MessagingWidget({ role, ownerId }) {
         participantRoles: {
           [targetUser.id]: targetUser.role || 'user',
         },
-        createdAt: serverTimestamp(),
-        lastMessage: 'Conversation started',
-        lastMessageAt: serverTimestamp(),
-        status: 'open',
-        unreadCount: {},
       });
       setActiveConvId(docRef.id);
       setShowNewChat(false);

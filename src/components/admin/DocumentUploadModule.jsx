@@ -30,7 +30,12 @@ import { db, storage, functions } from '../../firebase';
 
 
 
-import { collection, query, orderBy, getDocs, addDoc, serverTimestamp, updateDoc, doc, deleteDoc } from '@/repositories/uiDataRepository';
+import { updateDoc, doc, deleteDoc } from '@/repositories/uiDataRepository';
+import {
+  fetchUploadedDocumentsAndProducts,
+  fetchProductVariantsDocs,
+  createUploadedDocumentRecord,
+} from '@/repositories/documentUploadRepository';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { httpsCallable } from 'firebase/functions';
 import { useAuth } from '../../context/AuthContext';
@@ -94,14 +99,11 @@ export default function DocumentUploadModule() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [docsSnap, prodsSnap] = await Promise.all([
-          getDocs(query(collection(db, 'uploaded_documents'), orderBy('createdAt', 'desc'))),
-          getDocs(query(collection(db, 'products'), orderBy('name')))
-        ]);
+        const { docsSnap, prodsSnap } = await fetchUploadedDocumentsAndProducts();
         const prods = prodsSnap.docs.map(d => ({ id: d.id, ...d.data(), variants: [] }));
         await Promise.all(prods.map(async (prod) => {
           try {
-            const vSnap = await getDocs(collection(db, 'products', prod.id, 'variants'));
+            const vSnap = await fetchProductVariantsDocs(prod.id);
             prod.variants = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
           } catch(e) { logger.warn("[DocumentUploadModule] Failed to fetch product variants:", e); }
         }));
@@ -169,10 +171,9 @@ export default function DocumentUploadModule() {
             uploaderName: user.displayName || user.email,
             status: 'processing',
             documentType: documentType,
-            createdAt: serverTimestamp(),
             extractedData: null
           };
-          const docRef = await addDoc(collection(db, 'uploaded_documents'), newDocData);
+          const docRef = await createUploadedDocumentRecord(newDocData);
           setDocuments(prev => [{ id: docRef.id, ...newDocData, createdAt: { toDate: () => new Date() } }, ...prev]);
           // Trigger AI COA Parser if it's a PDF
           if (file.type === 'application/pdf' && documentType === 'COA') {

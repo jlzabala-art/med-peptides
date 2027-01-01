@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '../../../../lib/firebaseAdmin';
 import { verifyAdminAuth } from '../../../../lib/serverAuth';
+import { fetchDataAuditSnapshots } from '@/repositories/dataAuditRepository.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,13 +16,7 @@ export async function GET(request) {
       return NextResponse.json({ error: "Database not initialized" }, { status: 500 });
     }
 
-    const [productsSnap, protocolsSnap, prescriptionsSnap, quotationsSnap, suppliersSnap] = await Promise.all([
-      adminDb.collection('products').get(),
-      adminDb.collection('protocols').get(),
-      adminDb.collection('prescriptions').get(),
-      adminDb.collection('quotations').get(),
-      adminDb.collection('suppliers').get()
-    ]);
+    const [productsSnap, protocolsSnap, prescriptionsSnap, quotationsSnap, suppliersSnap] = await fetchDataAuditSnapshots();
 
     const supplierIds = new Set(suppliersSnap.docs.map(d => d.id.toLowerCase()));
     const productIds = new Set(productsSnap.docs.map(d => d.id.toLowerCase()));
