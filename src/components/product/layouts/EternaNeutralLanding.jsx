@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Compass,
   Dna,
   ShieldCheck,
@@ -32,8 +33,8 @@ export default function EternaNeutralLanding({
   insightsCount = 0,
 }) {
   const isEs = lang === 'es';
-  const [hasDna, setHasDna] = useState(null); // 'yes' | 'no'
-  const [goal, setGoal] = useState(null); // 'baseline' | 'progress' | 'full'
+  const [hasDna, setHasDna] = useState('no'); // 'yes' | 'no'
+  const [goal, setGoal] = useState('baseline'); // 'baseline' | 'progress' | 'full'
 
   const getRecommendation = () => {
     if (!hasDna || !goal) return null;
@@ -501,27 +502,27 @@ export default function EternaNeutralLanding({
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
           <strong style={{ fontSize: '0.96rem', color: '#003666' }}>
-            {isEs ? '¿Qué kit elijo? (15 segundos)' : 'Which kit fits me? (15 seconds)'}
+            {isEs ? '¿Qué kit me conviene?' : 'Which kit fits me?'}
           </strong>
-          {(hasDna || goal) && (
+          {(hasDna !== 'no' || goal !== 'baseline') && (
             <button
               type="button"
-              onClick={() => { setHasDna(null); setGoal(null); }}
-              style={{ border: 'none', background: 'transparent', color: '#0369a1', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+              onClick={() => { setHasDna('no'); setGoal('baseline'); }}
+              style={{ border: 'none', background: 'transparent', color: '#0369a1', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', minHeight: '32px' }}
             >
-              {isEs ? 'Reiniciar' : 'Reset'}
+              {isEs ? 'Restablecer' : 'Reset'}
             </button>
           )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '12px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
-              {isEs ? '1. ¿Ya tienes un test de ADN (.TXT/.CSV)?' : '1. Do you already have raw DNA (.TXT/.CSV)?'}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155' }}>
+              {isEs ? 'Paso 1 · ¿Ya te hiciste un test de ADN?' : 'Step 1 · Have you done a DNA test before?'}
             </span>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {[
                 { id: 'no', label: isEs ? 'No, empezar de cero' : 'No, starting fresh' },
-                { id: 'yes', label: isEs ? 'Sí, ya lo tengo' : 'Yes, I have it' },
+                { id: 'yes', label: isEs ? 'Sí, ya tengo mi archivo' : 'Yes, I have my file' },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -540,30 +541,34 @@ export default function EternaNeutralLanding({
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
-              {isEs ? '2. ¿Qué buscas ahora?' : '2. What is your main goal right now?'}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155' }}>
+              {isEs ? 'Paso 2 · ¿Qué buscas ahora?' : 'Step 2 · What is your main goal?'}
             </span>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {[
-                { id: 'baseline', label: isEs ? 'Punto de partida' : 'Baseline map' },
-                { id: 'progress', label: isEs ? 'Medir edad biológica' : 'Track aging pace' },
-                { id: 'full', label: isEs ? 'Año completo' : 'Full guided year' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setGoal(opt.id)}
-                  className="eterna-selector-chip"
-                  style={{
-                    border: goal === opt.id ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
-                    backgroundColor: goal === opt.id ? '#0d9488' : '#ffffff',
-                    color: goal === opt.id ? '#ffffff' : '#334155',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
+                { id: 'baseline', label: isEs ? 'Mapa inicial' : 'Baseline map', sub: isEs ? '1 vez · ADN' : '1× DNA' },
+                { id: 'progress', label: isEs ? 'Edad biológica' : 'Aging pace', sub: isEs ? 'Cada 6–12 m' : '6–12 mo' },
+                { id: 'full', label: isEs ? 'Año completo' : 'Full year', sub: isEs ? 'Todo incluido' : 'All-in-one' },
+              ].map((opt) => {
+                const active = goal === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setGoal(opt.id)}
+                    className="eterna-goal-chip"
+                    style={{
+                      border: active ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
+                      backgroundColor: active ? '#0d9488' : '#ffffff',
+                      color: active ? '#ffffff' : '#0f172a',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.78rem', fontWeight: 750, lineHeight: 1.15 }}>{opt.label}</span>
+                    <span style={{ fontSize: '0.66rem', fontWeight: 600, opacity: active ? 0.92 : 0.65, lineHeight: 1.1 }}>{opt.sub}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -624,33 +629,21 @@ export default function EternaNeutralLanding({
 
       <section
         aria-label={isEs ? 'Preguntas frecuentes rápidas' : 'Quick universal FAQs'}
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-          gap: '10px',
-        }}
+        className="eterna-faq-list"
       >
         {universalFaqs.map((faq) => {
           const Icon = faq.icon;
           return (
-            <div
-              key={faq.q}
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '13px 14px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '5px',
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 800, color: '#003666' }}>
-                <Icon size={14} color="#0284c7" style={{ flexShrink: 0 }} />
-                {faq.q}
-              </span>
-              <span style={{ fontSize: '0.75rem', color: '#475569', lineHeight: 1.42 }}>{faq.a}</span>
-            </div>
+            <details key={faq.q} className="eterna-faq-item">
+              <summary className="eterna-faq-summary">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <Icon size={15} color="#0284c7" style={{ flexShrink: 0 }} />
+                  {faq.q}
+                </span>
+                <ChevronDown size={15} className="eterna-faq-chevron" />
+              </summary>
+              <div className="eterna-faq-body">{faq.a}</div>
+            </details>
           );
         })}
       </section>
