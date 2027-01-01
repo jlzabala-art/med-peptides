@@ -14,6 +14,7 @@ import {
   Watch,
 } from 'lucide-react';
 import EternaFeatureCarousel from './EternaFeatureCarousel';
+import './EternaShowcases.css';
 
 /**
  * EternaNeutralLanding
@@ -193,21 +194,10 @@ export default function EternaNeutralLanding({
         }}
       >
         {/* B2B Clinics Door */}
-        <div
-          style={{
-            backgroundColor: '#f0f9ff',
-            border: '1.5px solid #0284c7',
-            borderRadius: '14px',
-            padding: '18px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '14px',
-          }}
-        >
+        <div className="eterna-audience-card eterna-audience-card--b2b">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 850, color: '#003666' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 850, color: '#0f172a' }}>
                 <Building2 size={19} color="#0284c7" />
                 {isEs ? 'Clínicas y Profesionales (B2B)' : 'Clinics & Professionals (B2B)'}
               </span>
@@ -238,21 +228,7 @@ export default function EternaNeutralLanding({
             <button
               type="button"
               onClick={() => onSelectAudience('b2b')}
-              style={{
-                flex: '1 1 180px',
-                minHeight: '44px',
-                borderRadius: '9px',
-                border: 'none',
-                backgroundColor: '#003666',
-                color: '#ffffff',
-                fontSize: '0.84rem',
-                fontWeight: 750,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
+              className="eterna-audience-cta eterna-audience-cta--b2b"
             >
               <span>{isEs ? 'Entrar al espacio B2B' : 'Enter Clinic Platform (B2B)'}</span>
               <ArrowRight size={15} />
@@ -279,18 +255,7 @@ export default function EternaNeutralLanding({
         </div>
 
         {/* B2C Individual Door */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1.5px solid #cbd5e1',
-            borderRadius: '14px',
-            padding: '18px 20px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '14px',
-          }}
-        >
+        <div className="eterna-audience-card eterna-audience-card--b2c">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '1rem', fontWeight: 850, color: '#0f172a' }}>
@@ -324,21 +289,7 @@ export default function EternaNeutralLanding({
             <button
               type="button"
               onClick={() => onSelectAudience('b2c')}
-              style={{
-                flex: '1 1 180px',
-                minHeight: '44px',
-                borderRadius: '9px',
-                border: '1px solid #003666',
-                backgroundColor: '#ffffff',
-                color: '#003666',
-                fontSize: '0.84rem',
-                fontWeight: 750,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
+              className="eterna-audience-cta eterna-audience-cta--b2c"
             >
               <span>{isEs ? 'Explorar como Individual' : 'Explore Individual Wellness'}</span>
               <ArrowRight size={15} />

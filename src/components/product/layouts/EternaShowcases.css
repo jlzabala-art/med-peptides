@@ -369,3 +369,60 @@
   flex: 0 0 100%;
   min-width: 0;
 }
+
+/* Symmetrical Audience Entry Cards (neutral at rest, semantic accent on hover/focus) */
+.eterna-audience-card {
+  background-color: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.eterna-audience-card--b2b:hover,
+.eterna-audience-card--b2b:focus-within {
+  border-color: #0284c7;
+  background-color: #f0f9ff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08);
+}
+.eterna-audience-card--b2c:hover,
+.eterna-audience-card--b2c:focus-within {
+  border-color: #0d9488;
+  background-color: #f0fdfa;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.08);
+}
+.eterna-audience-cta {
+  flex: 1 1 180px;
+  min-height: 44px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 750;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+.eterna-audience-card--b2b:hover .eterna-audience-cta--b2b,
+.eterna-audience-card--b2b:focus-within .eterna-audience-cta--b2b,
+.eterna-audience-cta--b2b:hover,
+.eterna-audience-cta--b2b:focus-visible {
+  background-color: #003666;
+  border-color: #003666;
+  color: #ffffff;
+}
+.eterna-audience-card--b2c:hover .eterna-audience-cta--b2c,
+.eterna-audience-card--b2c:focus-within .eterna-audience-cta--b2c,
+.eterna-audience-cta--b2c:hover,
+.eterna-audience-cta--b2c:focus-visible {
+  background-color: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
