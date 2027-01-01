@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { eternaRepository } from '@/repositories/eternaRepository';
 import { RotateCcw, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 import AtlasAiResponseCard, { AtlasAiShimmer } from '@/components/shared/ai/AtlasAiResponseCard';
 
@@ -90,16 +91,11 @@ export default function EternaAtlasAiDrawer({
     setLoading(true);
 
     try {
-      const res = await fetch('/api/eterna/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: q,
-          lang: isEs ? 'es' : 'en',
-          activeModule,
-        }),
+      const { data } = await eternaRepository.askEternaAi({
+        question: q,
+        lang: isEs ? 'es' : 'en',
+        activeModule,
       });
-      const data = await res.json().catch(() => ({}));
       setMessages((prev) => [
         ...prev,
         {

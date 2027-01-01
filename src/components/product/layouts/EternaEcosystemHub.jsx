@@ -47,12 +47,13 @@ import {
   ETERNA_HUB_MODULES,
   ETERNA_LEGAL_ENTITY,
 } from '@/data/eternaRegistry';
+import dynamic from 'next/dynamic';
 import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
 import EternaB2bMockup from './EternaB2bMockup';
-import EternaPricingSection from './EternaPricingSection';
-import EternaB2bEstimatorCard from './EternaB2bEstimatorCard';
+const EternaPricingSection = dynamic(() => import('./EternaPricingSection'), { ssr: true });
+const EternaB2bEstimatorCard = dynamic(() => import('./EternaB2bEstimatorCard'), { ssr: true });
 import EternaProGenShowcase from './EternaProGenShowcase';
 import EternaProAgeShowcase from './EternaProAgeShowcase';
 import EternaComparisonCards from './EternaComparisonCards';

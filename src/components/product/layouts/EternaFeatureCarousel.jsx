@@ -94,11 +94,7 @@ export default function EternaFeatureCarousel({
       subtitle: isEs
         ? 'Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings y Dexcom CGM con recomendaciones diarias e historial de 30 días.'
         : 'Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings & Dexcom CGM with daily actions & 30-day rolling history.',
-      image: isEs
-        ? '/images/products/eterna/eterna-day-rhythm_es.jpg'
-        : '/images/products/eterna/eterna-day-rhythm_en.jpg',
-      imageFit: 'contain',
-      imageBg: '#f8fafc',
+      image: '/images/products/eterna/eterna-hero-app-wearables.webp',
       ctaLabel: isEs ? 'Ver App y Wearables' : 'Preview App & Wearables',
       onCta: () => onOpenView?.('b2c', 'app'),
     },
@@ -114,11 +110,7 @@ export default function EternaFeatureCarousel({
       subtitle: isEs
         ? 'Un solo panel marca blanca con 7 vistas de paciente, alertas matinales y Free Beta hasta el 31 ene 2027.'
         : 'One white-label dashboard with 7 patient views, morning alerts & Free Beta access until 31 Jan 2027.',
-      image: isEs
-        ? '/images/products/eterna/eterna-before-after_es.jpg'
-        : '/images/products/eterna/eterna-before-after_en.jpg',
-      imageFit: 'contain',
-      imageBg: '#f8fafc',
+      image: '/images/products/eterna/eterna-hero-b2b-portal.webp',
       ctaLabel: isEs ? 'Ver demo B2B (7 pasos)' : 'Open B2B Demo (7 steps)',
       onCta: () => onSelectAudience?.('b2b'),
     },

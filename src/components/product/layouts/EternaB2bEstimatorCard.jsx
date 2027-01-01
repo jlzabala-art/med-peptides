@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Building2, CheckCircle2, MessageCircle } from 'lucide-react';
 import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
+import { ETERNA_B2B_TIERS } from '@/constants/eternaPlans';
 
 /**
  * EternaB2bEstimatorCard
@@ -45,22 +46,22 @@ export default function EternaB2bEstimatorCard({
 
   const tiers = {
     free: {
-      id: 'free',
-      label: isEs ? 'Free Beta' : 'Free Beta',
-      eurMo: 0,
-      note: isEs ? 'Hasta 31 ene 2027 · €0' : 'Until 31 Jan 2027 · €0',
+      id: ETERNA_B2B_TIERS.free.id,
+      label: ETERNA_B2B_TIERS.free.label,
+      eurMo: ETERNA_B2B_TIERS.free.eurMo,
+      note: isEs ? ETERNA_B2B_TIERS.free.noteEs : ETERNA_B2B_TIERS.free.noteEn,
     },
     starter: {
-      id: 'starter',
-      label: 'Starter',
-      eurMo: 39,
-      note: isEs ? 'Estándar post-beta' : 'Standard post-beta',
+      id: ETERNA_B2B_TIERS.starter.id,
+      label: ETERNA_B2B_TIERS.starter.label,
+      eurMo: ETERNA_B2B_TIERS.starter.eurMo,
+      note: isEs ? ETERNA_B2B_TIERS.starter.noteEs : ETERNA_B2B_TIERS.starter.noteEn,
     },
     growth: {
-      id: 'growth',
-      label: 'Growth',
-      eurMo: 199,
-      note: isEs ? 'Clínicas con volumen + marca blanca' : 'High-volume + white-label',
+      id: ETERNA_B2B_TIERS.growth.id,
+      label: ETERNA_B2B_TIERS.growth.label,
+      eurMo: ETERNA_B2B_TIERS.growth.eurMo,
+      note: isEs ? ETERNA_B2B_TIERS.growth.noteEs : ETERNA_B2B_TIERS.growth.noteEn,
     },
   };
 
