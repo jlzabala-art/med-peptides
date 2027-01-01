@@ -1033,7 +1033,6 @@ export async function batchCreateProducts(items, opts = {}) {
   return results;
 }
 
-import { collectionGroup } from 'firebase/firestore';
 
 /**
  * Obtiene productos y sus variantes aplanadas por un arreglo de IDs de productos.
