@@ -135,6 +135,7 @@ export default function LinkedInComposer({
   const [igCardPreviewError, setIgCardPreviewError] = useState(null);
   const [igMode, setIgMode] = useState('single'); // 'single' | 'carousel'
   const [fbCopied, setFbCopied] = useState(false);
+  const [mobilePane, setMobilePane] = useState('editor'); // 'editor' | 'preview' (mobile <=900px only)
 
   const previewIgCard = async (persist = false) => {
     setIgCardPreviewLoading(true);
@@ -337,7 +338,28 @@ export default function LinkedInComposer({
         </div>
       )}
 
-      <div className="smx-composer-grid">
+      <div className="smx-mobile-pane-tabs" role="tablist" aria-label="Composer mobile view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'editor'}
+          className={mobilePane === 'editor' ? 'is-active' : ''}
+          onClick={() => setMobilePane('editor')}
+        >
+          Edit Copy
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobilePane === 'preview'}
+          className={mobilePane === 'preview' ? 'is-active' : ''}
+          onClick={() => setMobilePane('preview')}
+        >
+          Preview Card
+        </button>
+      </div>
+
+      <div className={`smx-composer-grid smx-mobile-pane-${mobilePane}`}>
         {channel === 'linkedin' ? (
           <>
             {/* ── LinkedIn Editor ─────────────────────────────────────────── */}

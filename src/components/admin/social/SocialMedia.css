@@ -305,7 +305,38 @@ tr.smx-row-selected { background-color: #e8f0fe !important; border-left: 4px sol
 }
 .smx-ig-field input:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26,115,232,.12); }
 
+.smx-mobile-pane-tabs { display: none; }
+
 /* Mobile */
+@media (max-width: 900px) {
+  .smx-mobile-pane-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 10px;
+  }
+  .smx-mobile-pane-tabs button {
+    flex: 1;
+    min-height: 44px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #475569;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .smx-mobile-pane-tabs button.is-active {
+    background: #ffffff;
+    color: #003666;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  }
+  .smx-mobile-pane-editor > .smx-preview { display: none; }
+  .smx-mobile-pane-preview > .smx-editor { display: none; }
+}
 @media (max-width: 768px) {
   .smx-composer { padding: 14px 12px; }
   .smx-actionbar { margin: 0 -12px -14px; padding: 12px; box-shadow: 0 -4px 12px rgba(0,0,0,.06); }

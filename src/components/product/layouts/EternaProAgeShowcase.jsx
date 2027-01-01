@@ -13,15 +13,10 @@ import {
   Zap,
 } from 'lucide-react';
 
+import EternaRadarSplit from './EternaRadarSplit';
+
 export const PROAGE_SAMPLE_PDF_URL =
   'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/public-docs/eterna/eterna-proage-sample-report.pdf';
-
-const SCORE_BANDS = [
-  { key: 'excellent', range: '≥ 70', en: 'Excellent', es: 'Excelente', color: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' },
-  { key: 'adequate', range: '55–69', en: 'Adequate', es: 'Adecuado', color: '#0284c7', bg: '#f0f9ff', border: '#bae6fd' },
-  { key: 'review', range: '40–54', en: 'Under review', es: 'En revisión', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-  { key: 'priority', range: '< 40', en: 'Priority', es: 'Prioritario', color: '#c2410c', bg: '#fff7ed', border: '#fed7aa' },
-];
 
 const PROAGE_SYSTEMS = [
   {
@@ -129,162 +124,6 @@ const PROAGE_SYSTEMS = [
   },
 ];
 
-function ProAgeRadarSvg({ isEs, activeId, onSelect }) {
-  const cx = 210;
-  const cy = 180;
-  const maxR = 116;
-  const pt = (i, v) => {
-    const a = (-Math.PI / 2) + (i * 2 * Math.PI) / 5;
-    const r = (v / 100) * maxR;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-  };
-  const poly = (v) => PROAGE_SYSTEMS.map((_, i) => pt(i, v).join(',')).join(' ');
-
-  // Concentric semantic zones painted back-to-front (100 -> 70 -> 55 -> 40)
-  const zoneRings = [
-    { value: 100, fill: 'rgba(13, 148, 136, 0.06)', stroke: '#cbd5e1', strokeWidth: 1 },
-    { value: 70, fill: 'rgba(2, 132, 199, 0.05)', stroke: '#0d9488', strokeWidth: 1.25, dash: '4 3' },
-    { value: 55, fill: 'rgba(245, 158, 11, 0.05)', stroke: '#e2e8f0', strokeWidth: 1 },
-    { value: 40, fill: 'rgba(194, 65, 12, 0.06)', stroke: '#e2e8f0', strokeWidth: 1 },
-  ];
-
-  // Label anchor tweaks per vertex so nothing clips or crowds
-  const labelOffsets = [
-    { anchor: 'middle', dy: -8, radius: 130 },   // top (Cardio)
-    { anchor: 'start', dy: 0, radius: 120 },     // top-right (Inflammation)
-    { anchor: 'start', dy: 6, radius: 124 },     // bottom-right (Metabolism)
-    { anchor: 'end', dy: 6, radius: 124 },       // bottom-left (Immunity)
-    { anchor: 'end', dy: 0, radius: 120 },       // top-left (Aging)
-  ];
-
-  return (
-    <svg
-      viewBox="0 0 420 356"
-      style={{ width: '100%', maxWidth: '460px', height: 'auto', display: 'block', margin: '0 auto' }}
-      role="img"
-      aria-label={isEs ? 'Gráfico radar interactivo ProAge 5 áreas' : 'ProAge interactive 5-area proteomic radar'}
-    >
-      {zoneRings.map((z) => (
-        <polygon
-          key={z.value}
-          points={poly(z.value)}
-          fill={z.fill}
-          stroke={z.stroke}
-          strokeWidth={z.strokeWidth}
-          strokeDasharray={z.dash || undefined}
-        />
-      ))}
-      <polygon points={poly(20)} fill="none" stroke="#e2e8f0" strokeWidth="0.9" />
-      <polygon points={poly(85)} fill="none" stroke="#e2e8f0" strokeWidth="0.9" />
-
-      {PROAGE_SYSTEMS.map((_, i) => {
-        const [x, y] = pt(i, 100);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#cbd5e1" strokeWidth="1" />;
-      })}
-
-      {/* Subtle scale markers along top axis */}
-      {[40, 70, 100].map((v) => {
-        const [tx, ty] = pt(0, v);
-        return (
-          <text
-            key={v}
-            x={tx + 6}
-            y={ty + 3}
-            fontSize="8.5"
-            fontWeight={v === 70 ? '700' : '600'}
-            fill={v === 70 ? '#0f766e' : '#64748b'}
-          >
-            {v}
-          </text>
-        );
-      })}
-
-      {/* Score area */}
-      <polygon
-        points={PROAGE_SYSTEMS.map((s, i) => pt(i, s.score).join(',')).join(' ')}
-        fill="rgba(13, 148, 136, 0.22)"
-        stroke="#0d9488"
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-      />
-
-      {/* Active spoke highlight */}
-      {PROAGE_SYSTEMS.map((s, i) => {
-        if (s.id !== activeId) return null;
-        const [dx, dy] = pt(i, s.score);
-        return (
-          <line
-            key={`spoke-${s.id}`}
-            x1={cx}
-            y1={cy}
-            x2={dx}
-            y2={dy}
-            stroke={s.color}
-            strokeWidth="2.2"
-            strokeOpacity="0.55"
-          />
-        );
-      })}
-
-      {/* Interactive nodes & labels */}
-      {PROAGE_SYSTEMS.map((s, i) => {
-        const [dx, dy] = pt(i, s.score);
-        const cfg = labelOffsets[i];
-        const [lx, ly] = pt(i, cfg.radius);
-        const isActive = s.id === activeId;
-        return (
-          <g
-            key={s.id}
-            style={{ cursor: 'pointer', outline: 'none' }}
-            role="button"
-            tabIndex={0}
-            aria-label={`${isEs ? s.es : s.en}: ${s.score}/100`}
-            onClick={() => onSelect(s.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect(s.id);
-              }
-            }}
-          >
-            {isActive && (
-              <circle cx={dx} cy={dy} r="12" fill={s.color} fillOpacity="0.18" />
-            )}
-            <circle
-              cx={dx}
-              cy={dy}
-              r={isActive ? '6.5' : '4.5'}
-              fill={isActive ? s.color : '#003666'}
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-            <text
-              x={lx}
-              y={ly + cfg.dy - 5}
-              textAnchor={cfg.anchor}
-              fontSize="12"
-              fontWeight={isActive ? '800' : '700'}
-              fill={isActive ? s.color : '#0f172a'}
-            >
-              {isEs ? s.shortEs : s.shortEn}
-            </text>
-            <text
-              x={lx}
-              y={ly + cfg.dy + 10}
-              textAnchor={cfg.anchor}
-              fontSize="11"
-              fontWeight="800"
-              fill={isActive ? s.color : '#0f766e'}
-            >
-              {s.score}/100
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 function BioAgeComparisonBar({ isEs }) {
   // Visual replica of PDF p.2: Biological 50.83 vs Chronological 54.08 on 0–100 scale
   return (
@@ -348,70 +187,8 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
   return (
     <section
       aria-label={isEs ? 'Vista visual del informe ProAge' : 'ProAge visual report showcase'}
-      style={{
-        backgroundColor: '#ffffff',
-        border: '1px solid #dadce0',
-        borderRadius: '12px',
-        padding: '16px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-      }}
+      className="eterna-showcase-card"
     >
-      <style>{`
-        .proage-kpi-grid {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 8px;
-        }
-        .proage-main-split {
-          display: grid;
-          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-          gap: 14px;
-          align-items: stretch;
-        }
-        .proage-system-strip {
-          display: grid;
-          grid-template-columns: repeat(5, minmax(0, 1fr));
-          gap: 7px;
-        }
-        .proage-pdf-btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 7px;
-          min-height: 38px;
-          padding: 0 14px;
-          border-radius: 8px;
-          background-color: #003666;
-          color: #ffffff;
-          font-size: 0.78rem;
-          font-weight: 700;
-          text-decoration: none;
-          white-space: nowrap;
-        }
-        @media (max-width: 960px) {
-          .proage-main-split {
-            grid-template-columns: 1fr;
-          }
-        }
-        @media (max-width: 768px) {
-          .proage-system-strip {
-            grid-template-columns: repeat(5, minmax(122px, 1fr));
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            padding-bottom: 4px;
-          }
-          .proage-pdf-btn {
-            width: 100%;
-          }
-        }
-        @media (max-width: 640px) {
-          .proage-kpi-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-      `}</style>
 
       {/* Header + 12-page PDF CTA */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
@@ -430,7 +207,7 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
           </p>
         </div>
 
-        <a href={PROAGE_SAMPLE_PDF_URL} target="_blank" rel="noopener noreferrer" className="proage-pdf-btn">
+        <a href={PROAGE_SAMPLE_PDF_URL} target="_blank" rel="noopener noreferrer" className="eterna-pdf-btn">
           <FileText size={14} />
           <span>{isEs ? 'Ver informe real (PDF · 12 págs)' : 'View Sample Report (PDF · 12p)'}</span>
           <ExternalLink size={12} />
@@ -438,7 +215,7 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
       </div>
 
       {/* Headline Sample Result Cards (visual replica of PDF p.2 — 2x2 on mobile!) */}
-      <div className="proage-kpi-grid">
+      <div className="eterna-kpi-grid">
         <div style={{ backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '10px', padding: '10px 12px' }}>
           <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#0f766e', textTransform: 'uppercase' }}>
             {isEs ? 'Edad Biológica (ejemplo)' : 'Biological Age (sample)'}
@@ -481,167 +258,70 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
         </div>
       </div>
 
-      {/* Single Unified 5-System Selector Strip */}
-      <div
-        role="tablist"
-        aria-label={isEs ? 'Sistemas ProAge' : 'ProAge systems'}
-        className="proage-system-strip"
+      {/* Single Unified 5-System Selector Strip + 2-Column Hero Radar */}
+      <EternaRadarSplit
+        isEs={isEs}
+        items={PROAGE_SYSTEMS}
+        activeId={active.id}
+        onSelect={setSelectedId}
+        accentColor="#0d9488"
+        accentFill="rgba(13, 148, 136, 0.22)"
+        badgeTextColor="#0f766e"
+        badgeBg="#f0fdfa"
+        badgeBorder="#99f6e4"
+        tablistLabel={isEs ? 'Sistemas ProAge' : 'ProAge systems'}
+        radarTitle={isEs ? 'Tu salud en 5 áreas (toca un eje)' : 'Your health in 5 areas (tap any axis)'}
+        radarAriaLabel={isEs ? 'Gráfico radar interactivo ProAge 5 áreas' : 'ProAge interactive 5-area proteomic radar'}
       >
-        {PROAGE_SYSTEMS.map((s) => {
-          const Icon = s.icon;
-          const isSel = s.id === active.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              role="tab"
-              aria-selected={isSel}
-              onClick={() => setSelectedId(s.id)}
-              style={{
-                textAlign: 'left',
-                padding: '9px 11px',
-                borderRadius: '10px',
-                border: isSel ? `1.5px solid ${s.color}` : '1px solid #e2e8f0',
-                backgroundColor: isSel ? '#f0f9ff' : '#f8fafc',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '5px',
-                minHeight: '48px',
-                transition: 'border-color 140ms ease, background-color 140ms ease',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.74rem', fontWeight: isSel ? 800 : 700, color: '#0f172a', whiteSpace: 'nowrap' }}>
-                  <Icon size={13} color={s.color} />
-                  {isEs ? s.shortEs : s.shortEn}
-                </span>
-                <strong style={{ fontSize: '0.76rem', color: s.color }}>{s.score}</strong>
-              </div>
-              <div style={{ height: '6px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
-                <div style={{ width: `${s.score}%`, height: '100%', backgroundColor: s.color, borderRadius: '999px' }} />
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 2-Column Split: Large Hero Radar + Live System Detail */}
-      <div className="proage-main-split">
-        <div
-          style={{
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: '12px',
-            padding: '16px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '10px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-            <div>
-              <strong style={{ display: 'block', fontSize: '0.88rem', color: '#003666' }}>
-                {isEs ? 'Tu salud en 5 áreas (toca un eje)' : 'Your health in 5 areas (tap any axis)'}
-              </strong>
-              <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                {isEs ? 'Línea discontinua = objetivo Excelente (≥ 70)' : 'Dashed ring = Excellent target (≥ 70)'}
-              </span>
-            </div>
-            <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 9px' }}>
-              PDF p.4
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+          <div>
+            <span style={{ fontSize: '0.65rem', fontWeight: 800, color: active.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {isEs ? 'Sistema seleccionado' : 'Selected system'}
             </span>
+            <strong style={{ display: 'block', fontSize: '1.08rem', color: '#003666', marginTop: '1px' }}>
+              {isEs ? active.es : active.en}
+            </strong>
           </div>
-
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 0' }}>
-            <ProAgeRadarSvg isEs={isEs} activeId={active.id} onSelect={setSelectedId} />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '6px' }}>
-            {SCORE_BANDS.map((b) => (
-              <div
-                key={b.key}
-                style={{
-                  backgroundColor: b.bg,
-                  border: `1px solid ${b.border}`,
-                  borderRadius: '6px',
-                  padding: '5px 7px',
-                  fontSize: '0.66rem',
-                  color: b.color,
-                  fontWeight: 700,
-                  textAlign: 'center',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <span>{isEs ? b.es : b.en}</span> <span style={{ opacity: 0.85 }}>({b.range})</span>
-              </div>
-            ))}
-          </div>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              color: active.score >= 70 ? '#0f766e' : active.score >= 55 ? '#0369a1' : '#b45309',
+              backgroundColor: active.score >= 70 ? '#ccfbf1' : active.score >= 55 ? '#e0f2fe' : '#fef3c7',
+              borderRadius: '999px',
+              padding: '4px 10px',
+            }}
+          >
+            {active.score}/100 · {isEs ? active.statusEs : active.statusEn}
+          </span>
         </div>
 
-        <div
-          role="tabpanel"
-          style={{
-            backgroundColor: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: '12px',
-            padding: '16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
-            <div>
-              <span style={{ fontSize: '0.65rem', fontWeight: 800, color: active.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isEs ? 'Sistema seleccionado' : 'Selected system'}
-              </span>
-              <strong style={{ display: 'block', fontSize: '1.08rem', color: '#003666', marginTop: '1px' }}>
-                {isEs ? active.es : active.en}
-              </strong>
-            </div>
-            <span
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                color: active.score >= 70 ? '#0f766e' : active.score >= 55 ? '#0369a1' : '#b45309',
-                backgroundColor: active.score >= 70 ? '#ccfbf1' : active.score >= 55 ? '#e0f2fe' : '#fef3c7',
-                borderRadius: '999px',
-                padding: '4px 10px',
-              }}
-            >
-              {active.score}/100 · {isEs ? active.statusEs : active.statusEn}
-            </span>
-          </div>
+        <p style={{ margin: 0, fontSize: '0.78rem', color: '#334155', lineHeight: 1.48 }}>
+          {isEs ? active.descEs : active.descEn}
+        </p>
 
-          <p style={{ margin: 0, fontSize: '0.78rem', color: '#334155', lineHeight: 1.48 }}>
-            {isEs ? active.descEs : active.descEn}
-          </p>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '4px 0' }}>
-            {active.bars.map((b) => {
-              const barColor = b.val >= 70 ? '#0d9488' : b.val >= 45 ? '#0284c7' : '#f59e0b';
-              return (
-                <div key={b.labelEn} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
-                    <span style={{ color: '#1e293b', fontWeight: 600 }}>{isEs ? b.labelEs : b.labelEn}</span>
-                    <strong style={{ color: barColor }}>{b.val}/100</strong>
-                  </div>
-                  <div style={{ height: '10px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
-                    <div style={{ width: `${b.val}%`, height: '100%', borderRadius: '999px', backgroundColor: barColor }} />
-                  </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '4px 0' }}>
+          {active.bars.map((b) => {
+            const barColor = b.val >= 70 ? '#0d9488' : b.val >= 45 ? '#0284c7' : '#f59e0b';
+            return (
+              <div key={b.labelEn} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
+                  <span style={{ color: '#1e293b', fontWeight: 600 }}>{isEs ? b.labelEs : b.labelEn}</span>
+                  <strong style={{ color: barColor }}>{b.val}/100</strong>
                 </div>
-              );
-            })}
-          </div>
-
-          <div style={{ marginTop: 'auto', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px 12px', fontSize: '0.74rem', color: '#115e59', lineHeight: 1.42 }}>
-            <strong>{isEs ? 'Acción práctica: ' : 'Practical action: '}</strong>
-            {isEs ? active.actionEs : active.actionEn}
-          </div>
+                <div style={{ height: '10px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+                  <div style={{ width: `${b.val}%`, height: '100%', borderRadius: '999px', backgroundColor: barColor }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
+
+        <div style={{ marginTop: 'auto', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px 12px', fontSize: '0.74rem', color: '#115e59', lineHeight: 1.42 }}>
+          <strong>{isEs ? 'Acción práctica: ' : 'Practical action: '}</strong>
+          {isEs ? active.actionEs : active.actionEn}
+        </div>
+      </EternaRadarSplit>
 
       {/* 4-Step "From Snapshot to Evolution" Roadmap (PDF p.11) */}
       <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>

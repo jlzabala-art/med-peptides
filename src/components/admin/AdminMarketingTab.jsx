@@ -4,7 +4,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { Share2, FileText, Layers, AlertTriangle, Loader2, Camera, X, Settings2, ChevronDown } from '@/lib/icons';
 import PageHeader from '../ui/PageHeader';
-import FacebookSettingsPanel from './social/FacebookSettingsPanel';
+import SocialChannelCards from './social/SocialChannelCards';
+import SocialScheduleBar from './social/SocialScheduleBar';
 import { socialMediaRepository, resolvePublishedChannelUrl } from '@/repositories/socialMediaRepository';
 import MetricCard from '../ui/MetricCard';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
@@ -624,148 +625,28 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   );
 
   const channelsStrip = (
-    <>
-    <div
-      className="smx-channels-bar"
-      aria-label="Social channels and KPIs"
-      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}
-    >
-      {/* Card 1: Total Articles KPI */}
-      <button
-        type="button"
-        className="smx-channel-card"
-        onClick={() => { setChannelFilter('all'); setStatusFilter('all'); }}
-        style={{ textAlign: 'left', cursor: 'pointer', width: '100%' }}
-      >
-        <div className="smx-channel-head">
-          <span className="smx-li-chip" style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
-            <FileText size={14} color="#003666" />
-            <strong>Articles</strong>
-          </span>
-          <small>{loading ? '…' : `${kpis.publishedBlog ?? 0} live`}</small>
-        </div>
-        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
-          {loading ? '—' : kpis.total}
-        </div>
-        <div className="smx-channel-sub">
-          {filterCounts.missing_channel ?? 0} missing a channel
-        </div>
-      </button>
-
-      {/* Card 2: LinkedIn KPI + Auto Switch */}
-      <div className="smx-channel-card">
-        <div className="smx-channel-head">
-          <span className={`smx-li-chip ${chipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
-            <span className="dot" />
-            <strong>LinkedIn</strong>
-          </span>
-          <small>{linkedInStatus.connected && linkedInStatus.daysRemaining != null ? `${linkedInStatus.daysRemaining}d left` : linkedInStatus.isExpired ? 'Expired' : 'Offline'}</small>
-        </div>
-        <button
-          type="button"
-          onClick={() => { setChannelFilter('linkedin'); setStatusFilter('published'); }}
-          style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 8 }}
-        >
-          <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0a66c2', lineHeight: 1.1 }}>
-            {loading ? '—' : (kpis.sharedLinkedIn ?? 0)}
-          </span>
-          <span className="smx-channel-sub">{kpis.readyInQueue ?? 0} queued</span>
-        </button>
-        <div className="smx-channel-foot">
-          <button
-            type="button"
-            className="smx-switch"
-            role="switch"
-            aria-checked={linkedInStatus.autopilot}
-            disabled={ws.savingSettings}
-            onClick={ws.toggleAutopilot}
-          >
-            <span className="smx-switch-track" />
-            Auto <small>{linkedInStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
-          </button>
-          {(!linkedInStatus.connected || linkedInStatus.isExpiringSoon) && (
-            <button type="button" className="gcp-btn-secondary" disabled={authLoading} onClick={handleConnectLinkedIn} style={{ minHeight: 30, padding: '0 10px', fontSize: '0.75rem' }}>
-              {authLoading ? '…' : linkedInStatus.hasAccessToken ? 'Reconnect' : 'Connect'}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Card 3: Instagram KPI + Auto Switch + Settings */}
-      <div className="smx-channel-card">
-        <div className="smx-channel-head">
-          <span className={`smx-li-chip ${igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
-            <span className="dot" />
-            <strong>Instagram @{igHandle}</strong>
-          </span>
-          <small>{instagramStatus.connected && instagramStatus.daysRemaining != null ? `${instagramStatus.daysRemaining}d left` : instagramStatus.isExpired ? 'Expired' : 'Offline'}</small>
-        </div>
-        <button
-          type="button"
-          onClick={() => { setChannelFilter('instagram'); setStatusFilter('published'); }}
-          style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 8 }}
-        >
-          <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#be185d', lineHeight: 1.1 }}>
-            {loading ? '—' : (kpis.sharedInstagram ?? 0)}
-          </span>
-          <span className="smx-channel-sub">{kpis.readyInstagramQueue ?? 0} ready · 4:5</span>
-        </button>
-        <div className="smx-channel-foot">
-          <button
-            type="button"
-            className="smx-switch"
-            role="switch"
-            aria-checked={instagramStatus.autopilot}
-            disabled={savingIgSettings}
-            onClick={ws.toggleInstagramAutopilot}
-          >
-            <span className="smx-switch-track" />
-            Auto <small>{instagramStatus.autopilot ? 'Tue/Thu/Sat' : 'paused'}</small>
-          </button>
-          <button type="button" className="gcp-btn-secondary" onClick={openIgSetup} style={{ padding: '0 10px', fontSize: '0.74rem' }}>
-            {instagramStatus.connected ? 'Settings' : 'Connect'}
-          </button>
-        </div>
-      </div>
-
-      {/* Card 4: Facebook KPI + Accurate Amber/Green Dot + Settings */}
-      <div className="smx-channel-card">
-        <div className="smx-channel-head">
-          <span className={`smx-li-chip ${fbLiveStatus?.hasManagePosts ? 'is-connected' : 'is-warn'}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
-            <span className="dot" />
-            <strong>Facebook · {fbLiveStatus?.pageName || 'Mediluxe'}</strong>
-          </span>
-          <small>{fbLiveStatus?.hasManagePosts ? (fbLiveStatus?.isPermanentPageToken ? 'Permanent' : 'Ready') : (fbLiveStatus?.hasSeparateToken ? 'Missing scope' : 'Shared')}</small>
-        </div>
-        <button
-          type="button"
-          onClick={() => { setChannelFilter('facebook'); setStatusFilter('all'); }}
-          style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 8 }}
-        >
-          <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1d4ed8', lineHeight: 1.1 }}>
-            {loading ? '—' : (filterCounts.fb_shared ?? 0)}
-          </span>
-          <span className="smx-channel-sub">Page {fbLiveStatus?.pageId || '110754161447905'}</span>
-        </button>
-        <div className="smx-channel-foot">
-          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: fbLiveStatus?.hasManagePosts ? '#15803d' : '#b45309' }}>
-            {fbLiveStatus?.hasManagePosts ? 'API ready' : 'Needs pages_manage_posts'}
-          </span>
-          <button type="button" className="gcp-btn-secondary" onClick={() => setShowFbSettings((v) => !v)} style={{ padding: '0 12px', fontSize: '0.74rem' }}>
-            Settings
-          </button>
-        </div>
-      </div>
-    </div>
-    {showFbSettings && (
-      <div style={{ marginTop: '10px' }}>
-        <FacebookSettingsPanel
-          onClose={() => setShowFbSettings(false)}
-          onSaved={(s) => setFbLiveStatus(s)}
-        />
-      </div>
-    )}
-    </>
+    <SocialChannelCards
+      loading={loading}
+      kpis={kpis}
+      filterCounts={filterCounts}
+      linkedInStatus={linkedInStatus}
+      instagramStatus={instagramStatus}
+      igHandle={igHandle}
+      fbLiveStatus={fbLiveStatus}
+      chipClass={chipClass}
+      igChipClass={igChipClass}
+      savingSettings={ws.savingSettings}
+      savingIgSettings={savingIgSettings}
+      authLoading={authLoading}
+      showFbSettings={showFbSettings}
+      onSelectFilter={(ch, st) => { setChannelFilter(ch); setStatusFilter(st); }}
+      onToggleLinkedInAutopilot={ws.toggleAutopilot}
+      onToggleInstagramAutopilot={ws.toggleInstagramAutopilot}
+      onConnectLinkedIn={handleConnectLinkedIn}
+      onOpenIgSetup={openIgSetup}
+      onToggleFbSettings={() => setShowFbSettings((v) => !v)}
+      onFbSaved={(s) => setFbLiveStatus(s)}
+    />
   );
 
   const scopeLabel =
@@ -1113,141 +994,19 @@ export default function AdminMarketingTab({ isSubTab = false }) {
 
         {/* KPIs merged directly into the unified 4-card row above (zero duplicate vertical height) */}
 
-        {/* Symmetrical 3×2 Upcoming Schedule (Google Cloud UX — zero orphan cards, thumbnails, quick channel filter) */}
-        {(() => {
-          const allUpcoming = [];
-          for (const p of posts) {
-            if (!p.linkedInShared && p.linkedInScheduledAt) {
-              allUpcoming.push({
-                id: `li-${p.id}`,
-                postId: p.id,
-                channel: 'LI',
-                color: '#0a66c2',
-                bg: '#eff6ff',
-                when: p.linkedInScheduledAt,
-                timeLabel: '09:00 CET',
-                title: p.title,
-                thumb: resolvePreviewImage(p),
-              });
-            }
-            if (!p.instagramShared && p.instagramScheduledAt) {
-              allUpcoming.push({
-                id: `ig-${p.id}`,
-                postId: p.id,
-                channel: 'IG',
-                color: '#be185d',
-                bg: '#fdf2f8',
-                when: p.instagramScheduledAt,
-                timeLabel: '09:15 CET',
-                title: p.title,
-                thumb: p.instagramImageUrl || resolvePreviewImage(p),
-              });
-            }
-            if (!p.facebookShared && p.facebookScheduledAt) {
-              allUpcoming.push({
-                id: `fb-${p.id}`,
-                postId: p.id,
-                channel: 'FB',
-                color: '#1d4ed8',
-                bg: '#eff6ff',
-                when: p.facebookScheduledAt,
-                timeLabel: '09:30 CET',
-                title: p.title,
-                thumb: p.facebookImageUrl || resolvePreviewImage(p),
-              });
-            }
-          }
-          const filteredUpcoming = scheduleChannel === 'all'
-            ? allUpcoming
-            : allUpcoming.filter((u) => u.channel === scheduleChannel);
-          filteredUpcoming.sort((a, b) => new Date(a.when).getTime() - new Date(b.when).getTime());
-          const top6 = filteredUpcoming.slice(0, 6);
-          if (!allUpcoming.length) return null;
-          return (
-            <div style={{ background: '#ffffff', border: '1px solid #dadce0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: '0.78rem', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    {scheduleCollapsed ? 'Next' : `Upcoming Schedule (${top6.length})`}
-                  </strong>
-                  {scheduleCollapsed && top6.slice(0, 2).map((s) => (
-                    <span key={s.id} style={{ fontSize: '0.73rem', color: '#334155', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                      <span style={{ fontSize: '0.62rem', fontWeight: 800, color: s.color, background: s.bg, padding: '1px 5px', borderRadius: 4 }}>{s.channel}</span>
-                      <span>{new Date(s.when).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })} · {s.timeLabel.replace(' CET', '')}</span>
-                    </span>
-                  ))}
-                  <div className="smx-segmented" role="radiogroup" aria-label="Schedule channel filter">
-                    {[
-                      { id: 'all', label: 'All' },
-                      { id: 'LI', label: 'LI' },
-                      { id: 'IG', label: 'IG' },
-                      { id: 'FB', label: 'FB' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={scheduleChannel === opt.id}
-                        className={scheduleChannel === opt.id ? 'is-active' : ''}
-                        onClick={() => setScheduleChannel(opt.id)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: '0.71rem', color: '#64748b' }}>LI Tue/Thu · IG Tue/Thu/Sat · FB Mon/Wed/Fri</span>
-                  <button
-                    type="button"
-                    onClick={() => setScheduleCollapsed((v) => !v)}
-                    style={{ border: '1px solid #dadce0', background: '#f8fafc', color: '#334155', borderRadius: 6, padding: '3px 9px', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    {scheduleCollapsed ? `Show (${top6.length})` : 'Hide'}
-                  </button>
-                </div>
-              </div>
-              {!scheduleCollapsed && (
-                <div className="smx-schedule-grid">
-                  {top6.map((slot) => (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      className="smx-schedule-card"
-                      onClick={() => {
-                        setChannelFilter('all');
-                        setStatusFilter('all');
-                        setSearchQuery(slot.title.slice(0, 28));
-                      }}
-                    >
-                      {slot.thumb ? (
-                        <img
-                          src={slot.thumb}
-                          alt=""
-                          loading="lazy"
-                          style={{ width: 52, height: 34, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' }}
-                        />
-                      ) : (
-                        <div style={{ width: 52, height: 34, borderRadius: 6, flexShrink: 0, background: '#f1f5f9', border: '1px dashed #cbd5e1' }} />
-                      )}
-                      <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: slot.color, background: slot.bg, padding: '1px 6px', borderRadius: 999 }}>
-                            {slot.channel}
-                          </span>
-                          <span style={{ fontSize: '0.69rem', fontWeight: 600, color: '#475569' }}>
-                            {new Date(slot.when).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })} · {slot.timeLabel}
-                          </span>
-                        </div>
-                        <span className="smx-schedule-title">{slot.title}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })()}
+        <SocialScheduleBar
+          posts={posts}
+          scheduleChannel={scheduleChannel}
+          scheduleCollapsed={scheduleCollapsed}
+          onChangeChannel={setScheduleChannel}
+          onToggleCollapsed={() => setScheduleCollapsed((v) => !v)}
+          onSelectPost={(q) => {
+            setChannelFilter('all');
+            setStatusFilter('all');
+            setSearchQuery(q);
+          }}
+          resolvePreviewImage={resolvePreviewImage}
+        />
 
         {/* Search + filters (Rules #7, #24) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
