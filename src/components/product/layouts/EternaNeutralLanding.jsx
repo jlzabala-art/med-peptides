@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
@@ -8,7 +9,6 @@ import {
   CheckCircle2,
   Compass,
   Dna,
-  HelpCircle,
   ShieldCheck,
   Smartphone,
   Watch,
@@ -376,17 +376,10 @@ export default function EternaNeutralLanding({
                 key={layer.step}
                 type="button"
                 onClick={layer.onClick}
+                className="eterna-layer-card"
                 style={{
-                  textAlign: 'left',
                   backgroundColor: layer.bg,
                   border: `1px solid ${layer.border}`,
-                  borderRadius: '12px',
-                  padding: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
                 }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -413,20 +406,37 @@ export default function EternaNeutralLanding({
         </div>
       </section>
 
-      {/* 4 Core Modules & Add-Ons Visual Strip (Nano Banana 3 WebP Icons) */}
+      {/* Add-Ons & Guided Programs (Nano Banana 3 WebP Icons — avoids duplicating Layer 1-3 titles) */}
       <section
-        aria-label={isEs ? 'Módulos y complementos ETERNA' : 'ETERNA modules and add-ons'}
+        aria-label={isEs ? 'Complementos y programas guiados ETERNA' : 'ETERNA add-ons and guided programs'}
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-          gap: '10px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px',
         }}
       >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+          <strong style={{ fontSize: '0.82rem', color: '#0f172a', letterSpacing: '0.01em' }}>
+            {isEs ? 'Complementos y programas guiados' : 'Add-ons & guided programs'}
+          </strong>
+          {insightsCount > 0 && (
+            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+              {isEs ? `${insightsCount} guías clínicas disponibles` : `${insightsCount} clinical guides available`}
+            </span>
+          )}
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+            gap: '10px',
+          }}
+        >
         {[
           {
             id: 'agescan',
             img: '/images/products/eterna/eterna-icon-agescan.webp',
-            title: isEs ? 'Sangre (AgeScan)' : 'Blood (AgeScan)',
+            title: isEs ? 'Analítica AgeScan' : 'AgeScan Blood Panel',
             sub: isEs ? '35 / 48 biomarcadores · €54' : '35 / 48 biomarkers · €54',
             color: '#0284c7',
           },
@@ -441,7 +451,7 @@ export default function EternaNeutralLanding({
             id: 'smartrings',
             img: '/images/products/eterna/eterna-icon-smart-rings.webp',
             title: isEs ? 'Anillos Inteligentes' : 'Smart Rings',
-            sub: isEs ? 'Sueño, HRV y pulso 24/7' : 'Sleep, HRV & pulse 24/7',
+            sub: isEs ? 'Hardware propio · sueño y HRV' : 'Native ring · sleep & HRV',
             color: '#003666',
           },
           {
@@ -456,18 +466,7 @@ export default function EternaNeutralLanding({
             key={item.id}
             type="button"
             onClick={() => handleOpenModule('b2c', item.id)}
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #dadce0',
-              borderRadius: '12px',
-              padding: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              textAlign: 'left',
-              cursor: 'pointer',
-              minHeight: '72px',
-            }}
+            className="eterna-module-tile"
           >
             <img
               src={item.img}
@@ -483,9 +482,9 @@ export default function EternaNeutralLanding({
             </div>
           </button>
         ))}
+        </div>
       </section>
 
-      {/* 3 Universal Quick FAQs */}
       {/* 15-Second Kit Selector */}
       <section
         id="eterna-kit-selector"
@@ -528,16 +527,11 @@ export default function EternaNeutralLanding({
                   key={opt.id}
                   type="button"
                   onClick={() => setHasDna(opt.id)}
+                  className="eterna-selector-chip"
                   style={{
-                    minHeight: '38px',
-                    padding: '0 12px',
-                    borderRadius: '8px',
                     border: hasDna === opt.id ? '1.5px solid #003666' : '1px solid #cbd5e1',
                     backgroundColor: hasDna === opt.id ? '#003666' : '#ffffff',
                     color: hasDna === opt.id ? '#ffffff' : '#334155',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
                   }}
                 >
                   {opt.label}
@@ -560,16 +554,11 @@ export default function EternaNeutralLanding({
                   key={opt.id}
                   type="button"
                   onClick={() => setGoal(opt.id)}
+                  className="eterna-selector-chip"
                   style={{
-                    minHeight: '38px',
-                    padding: '0 12px',
-                    borderRadius: '8px',
                     border: goal === opt.id ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
                     backgroundColor: goal === opt.id ? '#0d9488' : '#ffffff',
                     color: goal === opt.id ? '#ffffff' : '#334155',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
                   }}
                 >
                   {opt.label}
@@ -579,51 +568,58 @@ export default function EternaNeutralLanding({
           </div>
         </div>
 
-        {recommendation && (
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1.5px solid #0284c7',
-              borderRadius: '10px',
-              padding: '12px 14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '10px',
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: '1 1 260px' }}>
-              <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#0284c7', letterSpacing: '0.04em' }}>
-                {isEs ? 'RECOMENDADO · ' : 'RECOMMENDED · '}{recommendation.tag}
-              </span>
-              <strong style={{ fontSize: '0.92rem', color: '#003666' }}>{recommendation.title}</strong>
-              <span style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.4 }}>{recommendation.desc}</span>
-            </div>
-            <button
-              type="button"
-              onClick={recommendation.action}
+        <AnimatePresence mode="wait">
+          {recommendation && (
+            <motion.div
+              key={recommendation.title}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
               style={{
-                minHeight: '40px',
-                padding: '0 14px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: '#003666',
-                color: '#ffffff',
-                fontSize: '0.8rem',
-                fontWeight: 750,
-                cursor: 'pointer',
-                display: 'inline-flex',
+                backgroundColor: '#ffffff',
+                border: '1.5px solid #0284c7',
+                borderRadius: '10px',
+                padding: '12px 14px',
+                display: 'flex',
                 alignItems: 'center',
-                gap: '5px',
-                whiteSpace: 'nowrap',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '10px',
               }}
             >
-              <span>{recommendation.cta}</span>
-              <ArrowRight size={14} />
-            </button>
-          </div>
-        )}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: '1 1 260px' }}>
+                <span style={{ fontSize: '0.64rem', fontWeight: 800, color: '#0284c7', letterSpacing: '0.04em' }}>
+                  {isEs ? 'RECOMENDADO · ' : 'RECOMMENDED · '}{recommendation.tag}
+                </span>
+                <strong style={{ fontSize: '0.92rem', color: '#003666' }}>{recommendation.title}</strong>
+                <span style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.4 }}>{recommendation.desc}</span>
+              </div>
+              <button
+                type="button"
+                onClick={recommendation.action}
+                style={{
+                  minHeight: '44px',
+                  padding: '0 16px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#003666',
+                  color: '#ffffff',
+                  fontSize: '0.8rem',
+                  fontWeight: 750,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>{recommendation.cta}</span>
+                <ArrowRight size={14} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       <section
@@ -657,70 +653,6 @@ export default function EternaNeutralLanding({
             </div>
           );
         })}
-      </section>
-
-      {/* Neutral Indicative Pricing Footer Strip */}
-      <section
-        aria-label={isEs ? 'Resumen orientativo de precios' : 'Indicative pricing summary'}
-        style={{
-          backgroundColor: '#f8fafc',
-          border: '1px solid #cbd5e1',
-          borderRadius: '12px',
-          padding: '14px 18px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <HelpCircle size={15} color="#003666" style={{ flexShrink: 0 }} />
-          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>
-            {isEs ? 'Precios orientativos (EUR · USD · AED):' : 'Indicative pricing (EUR · USD · AED):'}
-          </span>
-          <span style={{ fontSize: '0.76rem', color: '#475569' }}>
-            {isEs
-              ? `B2B Beta €0 · B2C desde ${minB2cPriceLabel}${insightsCount > 0 ? ` · ${insightsCount} guías clínicas` : ''}`
-              : `B2B Beta €0 · B2C from ${minB2cPriceLabel}${insightsCount > 0 ? ` · ${insightsCount} clinical guides` : ''}`}
-          </span>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => handleOpenView('b2b', 'pricing')}
-            style={{
-              minHeight: '36px',
-              padding: '0 12px',
-              borderRadius: '8px',
-              border: '1px solid #0284c7',
-              backgroundColor: '#ffffff',
-              color: '#003666',
-              fontSize: '0.75rem',
-              fontWeight: 750,
-              cursor: 'pointer',
-            }}
-          >
-            {isEs ? 'Planes B2B →' : 'B2B Pricing →'}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOpenView('b2c', 'pricing')}
-            style={{
-              minHeight: '36px',
-              padding: '0 12px',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              backgroundColor: '#ffffff',
-              color: '#0f172a',
-              fontSize: '0.75rem',
-              fontWeight: 750,
-              cursor: 'pointer',
-            }}
-          >
-            {isEs ? 'Planes B2C →' : 'B2C Pricing →'}
-          </button>
-        </div>
       </section>
     </div>
   );

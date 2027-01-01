@@ -429,3 +429,56 @@
   border-color: #0f766e;
   box-shadow: 0 2px 8px rgba(13, 148, 136, 0.24);
 }
+
+/* Interactive Layer & Module Cards (unified hover/focus UX) */
+.eterna-layer-card {
+  text-align: left;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.eterna-layer-card:hover,
+.eterna-layer-card:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  outline: none;
+}
+
+.eterna-module-tile {
+  background-color: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  min-height: 72px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.eterna-module-tile:hover,
+.eterna-module-tile:focus-visible {
+  transform: translateY(-1px);
+  border-color: #0284c7;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.09);
+  outline: none;
+}
+
+.eterna-selector-chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+.eterna-selector-chip:hover {
+  border-color: #0284c7;
+}
