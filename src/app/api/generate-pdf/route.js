@@ -14,7 +14,7 @@
 import { NextResponse } from 'next/server';
 import { PDFDocument, rgb, StandardFonts, degrees } from 'pdf-lib';
 import QRCode from 'qrcode';
-import { adminDb } from '../../../lib/firebaseAdmin';
+import { generatePdfRepo } from '@/repositories/generatePdfRepository.server';
 import { getStorage } from 'firebase-admin/storage';
 import { FieldPath } from 'firebase-admin/firestore';
 import { resolveVariantPrice } from '@/utils/resolvePrice';
@@ -76,7 +76,7 @@ async function saveQuotationMetadata({
   filename, url, configSnapshot, items = [], subtotal = 0, taxTotal = 0, grandTotal = 0, recipientType = 'clinic'
 }) {
   try {
-    await adminDb.collection('quotations').doc(refNumber).set({
+    await generatePdfRepo.quotations().doc(refNumber).set({
       refNumber,
       quotationNumber: refNumber,
       clientId: clientId || null,
@@ -296,10 +296,10 @@ export async function GET(request) {
     const type = searchParams.get('type');
     const id = searchParams.get('id');
     if (!type || !id) return NextResponse.json({ error: 'Missing type or id' }, { status: 400 });
-    if (!adminDb) return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
+    if (!generatePdfRepo.isReady()) return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     let collectionName = type === 'prescription' ? 'prescriptions' : type === 'protocol' ? 'protocols' : null;
     if (!collectionName) return NextResponse.json({ error: 'Invalid type' }, { status: 400 });
-    const docSnap = await adminDb.collection(collectionName).doc(id).get();
+    const docSnap = await generatePdfRepo.collection(collectionName).doc(id).get();
     if (!docSnap.exists) return NextResponse.json({ error: 'Document not found' }, { status: 404 });
     const data = docSnap.data();
     const pdfDoc = await PDFDocument.create();
@@ -393,7 +393,7 @@ export async function POST(request) {
   const hasSupplierFilter = (supplierFilter && supplierFilter.trim()) || (catalogueFilter && catalogueFilter.trim());
   if (allSearchIds.length === 0 && !hasSupplierFilter)
     return NextResponse.json({ error: 'Missing or invalid productIds' }, { status: 400 });
-  if (!adminDb)
+  if (!generatePdfRepo.isReady())
     return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
 
   // All headers and document labels strictly in English
@@ -439,7 +439,7 @@ export async function POST(request) {
         if (allSearchIds.length > 0) {
           for (let i = 0; i < allSearchIds.length; i += CHUNK) {
             const chunk = allSearchIds.slice(i, i + CHUNK);
-            const snap = await adminDb.collection('products').where(FieldPath.documentId(), 'in', chunk).get();
+            const snap = await generatePdfRepo.products().where(FieldPath.documentId(), 'in', chunk).get();
             snap.docs.forEach(d => productDocs.push(d));
           }
 
@@ -447,7 +447,7 @@ export async function POST(request) {
           if (productDocs.length === 0) {
             for (let i = 0; i < allSearchIds.length; i += CHUNK) {
               const chunk = allSearchIds.slice(i, i + CHUNK);
-              const varSnap = await adminDb.collectionGroup('variants').where(FieldPath.documentId(), 'in', chunk).get();
+              const varSnap = await generatePdfRepo.variantsGroup().where(FieldPath.documentId(), 'in', chunk).get();
               const parentRefs = new Map();
               varSnap.docs.forEach(vd => {
                 const parent = vd.ref.parent.parent;
@@ -460,7 +460,7 @@ export async function POST(request) {
             }
           }
         } else if (hasSupplierFilter) {
-          const allSnap = await adminDb.collection('products').get();
+          const allSnap = await generatePdfRepo.products().get();
           productDocs = allSnap.docs;
         }
         emit({ type: 'progress', step: 'products_loaded', message: `${productDocs.length} records loaded`, meta: { count: productDocs.length, ms: Date.now() - t0 } });
@@ -662,7 +662,7 @@ export async function POST(request) {
           
           const cachePromises = lookupKeys.map(async (key) => {
             try {
-              const snap = await adminDb.collection('pubmed_cache').doc(key).get();
+              const snap = await generatePdfRepo.pubmedCache().doc(key).get();
               if (snap.exists) {
                 const data = snap.data();
                 if (data.articles && data.articles.length > 0) {
@@ -684,7 +684,7 @@ export async function POST(request) {
         // Batch fetch clinical protocols from Firestore for interactive linking
         const productProtocolsMap = new Map();
         try {
-          const protocolsSnap = await adminDb.collection('protocols').where('status', '==', 'active').get();
+          const protocolsSnap = await generatePdfRepo.protocols().where('status', '==', 'active').get();
           protocolsSnap.forEach(d => {
             const pData = d.data();
             const protId = d.id;
@@ -1696,7 +1696,7 @@ export async function POST(request) {
         // Save historical audit & tracking log to catalog_generation_logs collection
         let logId = null;
         try {
-          const logDoc = await adminDb.collection('catalog_generation_logs').add({
+          const logDoc = await generatePdfRepo.catalogLogs().add({
             docType,
             docTitle: docType === 'quotation' ? `Quotation ${refNumber}` : docType === 'catalog' ? 'Product Catalog' : 'Price List',
             tier: canonicalTier,

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { trackingLogsRepo } from '@/repositories/trackingLogsRepository.server';
 import { renderClinicalInfoRequestEmail } from '@/emails/renderAtlasEmail';
 
 /**
@@ -9,7 +9,7 @@ import { renderClinicalInfoRequestEmail } from '@/emails/renderAtlasEmail';
  */
 export async function GET(request) {
   try {
-    if (!adminDb) {
+    if (!trackingLogsRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -18,7 +18,7 @@ export async function GET(request) {
     const status = searchParams.get('status') || 'all';
     const q = (searchParams.get('q') || '').toLowerCase().trim();
 
-    let query = adminDb.collection('catalog_generation_logs').orderBy('generatedAt', 'desc').limit(limitNum);
+    let query = trackingLogsRepo.catalogLogs().orderBy('generatedAt', 'desc').limit(limitNum);
 
     if (status && status !== 'all') {
       query = query.where('status', '==', status);
@@ -69,7 +69,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    if (!adminDb) {
+    if (!trackingLogsRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -79,7 +79,7 @@ export async function POST(request) {
     if (body.event === 'cart_update' && (body.catalogId || body.id)) {
       const targetId = body.catalogId || body.id;
       try {
-        const linkRef = adminDb.collection('shared_catalog_links').doc(targetId);
+        const linkRef = trackingLogsRepo.sharedCatalogLinks().doc(targetId);
         await linkRef.set({
           status: 'engaged',
           lastCartUpdateAt: new Date().toISOString(),
@@ -98,7 +98,7 @@ export async function POST(request) {
       const nowIso = body.viewedAt || new Date().toISOString();
       try {
         // Also update shared_catalog_links if exists
-        const linkRef = adminDb.collection('shared_catalog_links').doc(targetId);
+        const linkRef = trackingLogsRepo.sharedCatalogLinks().doc(targetId);
         const linkSnap = await linkRef.get();
         if (linkSnap.exists) {
           const lData = linkSnap.data() || {};
@@ -111,7 +111,7 @@ export async function POST(request) {
 
           const isNikolas = targetId === 'CAT-RX-7482' || lData.wholesalerId === 'np-labs-international' || lData.recipientUserId === 'nikolaos-psathas';
           if (isNikolas) {
-            const wRef = adminDb.collection('wholesaler_referrals').doc('np-labs-international');
+            const wRef = trackingLogsRepo.wholesalerReferrals().doc('np-labs-international');
             await wRef.set({
               wholesalerId: 'np-labs-international',
               wholesalerName: 'Nikolaos Psathas (NP Labs)',
@@ -140,7 +140,7 @@ export async function POST(request) {
         // Non-blocking
       }
 
-      const logRef = adminDb.collection('catalog_generation_logs').doc(targetId);
+      const logRef = trackingLogsRepo.catalogLogs().doc(targetId);
       const docSnap = await logRef.get();
       if (!docSnap.exists) {
         return NextResponse.json({ success: true, event: 'view_recorded_on_link' });
@@ -216,7 +216,7 @@ export async function POST(request) {
       views: [],
     };
 
-    const docRef = await adminDb.collection('catalog_generation_logs').add(newLog);
+    const docRef = await trackingLogsRepo.catalogLogs().add(newLog);
 
     // Attempt direct SMTP alert to jose@mediluxeme.com if credentials are available
     if (isInfoRequest) {
@@ -276,7 +276,7 @@ export async function POST(request) {
  */
 export async function PATCH(request) {
   try {
-    if (!adminDb) {
+    if (!trackingLogsRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -311,7 +311,7 @@ export async function PATCH(request) {
     if (followUpNotes !== undefined) updateData.followUpNotes = followUpNotes;
     if (followUpDate !== undefined) updateData.followUpDate = followUpDate;
 
-    await adminDb.collection('catalog_generation_logs').doc(id).update(updateData);
+    await trackingLogsRepo.catalogLogs().doc(id).update(updateData);
 
     return NextResponse.json({ success: true, id, updated: updateData });
   } catch (err) {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { shareRecipientsRepo } from '@/repositories/shareRecipientsRepository.server';
 
 /**
  * GET /api/shares/recipients?type=doctor|patient|wholeseller|supplier&q=term&limit=25
@@ -9,7 +9,7 @@ import { adminDb } from '@/lib/firebaseAdmin';
  */
 export async function GET(request) {
   try {
-    if (!adminDb) {
+    if (!shareRecipientsRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -21,7 +21,7 @@ export async function GET(request) {
     let items = [];
 
     if (type === 'supplier') {
-      const snap = await adminDb.collection('suppliers').limit(limitNum).get();
+      const snap = await shareRecipientsRepo.suppliers().limit(limitNum).get();
       items = snap.docs.map(doc => {
         const d = doc.data();
         return {
@@ -37,9 +37,9 @@ export async function GET(request) {
       });
     } else if (type === 'all') {
       const [usersSnap, suppSnap, patSnap] = await Promise.all([
-        adminDb.collection('users').limit(limitNum).get(),
-        adminDb.collection('suppliers').limit(15).get(),
-        adminDb.collection('patients').limit(25).get()
+        shareRecipientsRepo.users().limit(limitNum).get(),
+        shareRecipientsRepo.suppliers().limit(15).get(),
+        shareRecipientsRepo.patients().limit(25).get()
       ]);
       const userItems = usersSnap.docs.map(doc => {
         const d = doc.data();
@@ -84,8 +84,8 @@ export async function GET(request) {
       items = [...userItems, ...patItems, ...suppItems];
     } else if (type === 'patient') {
       const [usersSnap, patSnap] = await Promise.all([
-        adminDb.collection('users').where('role', '==', 'patient').limit(limitNum).get(),
-        adminDb.collection('patients').limit(limitNum).get(),
+        shareRecipientsRepo.users().where('role', '==', 'patient').limit(limitNum).get(),
+        shareRecipientsRepo.patients().limit(limitNum).get(),
       ]);
       const userItems = usersSnap.docs.map(doc => {
         const d = doc.data();
@@ -117,7 +117,7 @@ export async function GET(request) {
       items = [...userItems, ...patItems];
     } else {
       // Query users collection by role
-      let query = adminDb.collection('users');
+      let query = shareRecipientsRepo.users();
       if (type && type !== 'external') {
         query = query.where('role', '==', type);
       }

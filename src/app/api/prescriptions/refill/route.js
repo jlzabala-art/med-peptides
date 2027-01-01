@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { adminDb, admin } from '@/lib/firebaseAdmin';
+import { admin } from '@/lib/firebaseAdmin';
+import { prescriptionRefillRepo } from '@/repositories/prescriptionRefillRepository.server';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
 import { invalidateRxCache } from '@/lib/rxCache';
 import { resolvePrescriptionDocAdmin } from '@/lib/labels/resolvePrescriptionAdmin';
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * (Original, -R2, -R3, etc.) for direct management inside /labels.
  */
 export async function GET(request) {
-  if (!adminDb) {
+  if (!prescriptionRefillRepo.isReady()) {
     return NextResponse.json({ success: false, error: 'Database connection unavailable' }, { status: 503 });
   }
 
@@ -65,9 +66,9 @@ export async function GET(request) {
     });
 
     const queries = [
-      adminDb.collection('prescriptions').where('code', '==', cleanBaseCode).limit(5).get(),
-      adminDb.collection('prescriptions').where('refillOfCode', '==', cleanBaseCode).limit(15).get(),
-      adminDb.collection('prescriptions').where('refillOf', '==', currentData.refillOf || currentId).limit(15).get(),
+      prescriptionRefillRepo.prescriptions().where('code', '==', cleanBaseCode).limit(5).get(),
+      prescriptionRefillRepo.prescriptions().where('refillOfCode', '==', cleanBaseCode).limit(15).get(),
+      prescriptionRefillRepo.prescriptions().where('refillOf', '==', currentData.refillOf || currentId).limit(15).get(),
     ];
 
     const snaps = await Promise.allSettled(queries);
@@ -97,7 +98,7 @@ export async function GET(request) {
  * on an existing prescription without cloning a new cycle.
  */
 export async function PATCH(request) {
-  if (!adminDb) {
+  if (!prescriptionRefillRepo.isReady()) {
     return NextResponse.json({ success: false, error: 'Database connection unavailable' }, { status: 503 });
   }
 
@@ -187,7 +188,7 @@ export async function PATCH(request) {
  * }
  */
 export async function POST(request) {
-  if (!adminDb) {
+  if (!prescriptionRefillRepo.isReady()) {
     return NextResponse.json({ success: false, error: 'Database connection unavailable' }, { status: 503 });
   }
 
@@ -215,7 +216,7 @@ export async function POST(request) {
       origData = resolved.data;
     } catch {
       // Fallback direct get if not found by helper
-      const fallbackSnap = await adminDb.collection('prescriptions').doc(sourcePrescriptionId).get().catch(() => null);
+      const fallbackSnap = await prescriptionRefillRepo.prescriptions().doc(sourcePrescriptionId).get().catch(() => null);
       if (fallbackSnap && fallbackSnap.exists) {
         origDoc = fallbackSnap.ref;
         origData = fallbackSnap.data();
@@ -302,7 +303,7 @@ export async function POST(request) {
     delete newRxPayload.id;
 
     // 6. Write to Firestore `prescriptions` collection
-    const newRxRef = await adminDb.collection('prescriptions').add(newRxPayload);
+    const newRxRef = await prescriptionRefillRepo.prescriptions().add(newRxPayload);
     const newRxId = newRxRef.id;
 
     // 7. Update original prescription tracking status (origDoc is already a DocumentReference)
@@ -334,7 +335,7 @@ export async function POST(request) {
 
     try {
       // Notification for Doctor
-      await adminDb.collection('notifications').add({
+      await prescriptionRefillRepo.notifications().add({
         message: `Refill Cycle #${newCode}: New refill prescription issued for ${patientName}. Expected completion: ${exhaustionDateStr}.`,
         type: 'prescription_refill',
         prescriptionId: newRxId,
@@ -349,7 +350,7 @@ export async function POST(request) {
 
       // Notification for Patient
       if (origData.patientId) {
-        await adminDb.collection('notifications').add({
+        await prescriptionRefillRepo.notifications().add({
           message: `Your medical refill #${newCode} has been prepared by Atlas Health. Next review date: ${confirmedNextRefillDate}.`,
           type: 'patient_prescription_refill',
           prescriptionId: newRxId,

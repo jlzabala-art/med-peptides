@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { adminDb, admin } from '@/lib/firebaseAdmin';
+import { admin } from '@/lib/firebaseAdmin';
+import { labelsKpisRepo } from '@/repositories/labelsKpisRepository.server';
 import { isAdminServerSession } from '@/lib/serverAdminAuth';
 
 export const dynamic = 'force-dynamic';
@@ -28,15 +29,15 @@ export async function GET() {
     let totalPrintedA4Count = 0;
     let totalPrintedLabelsCount = 0;
 
-    if (adminDb) {
+    if (labelsKpisRepo.isReady()) {
       // 1. Total Count
-      const countSnap = await adminDb.collection('prescriptions').count().get().catch(() => null);
+      const countSnap = await labelsKpisRepo.prescriptions().count().get().catch(() => null);
       if (countSnap) {
         totalPrescriptions = countSnap.data().count;
       }
 
       // 2. Query printed prescriptions (bounded per Golden Rule #1)
-      const printedSnap = await adminDb.collection('prescriptions')
+      const printedSnap = await labelsKpisRepo.prescriptions()
         .where('a4PrintCount', '>', 0)
         .limit(500)
         .get()
@@ -77,7 +78,7 @@ export async function GET() {
 
       // 3. Query recent prescriptions (Last 100) to compute weekly upload volume
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const recentSnap = await adminDb.collection('prescriptions')
+      const recentSnap = await labelsKpisRepo.prescriptions()
         .orderBy('createdAt', 'desc')
         .limit(100)
         .get()
@@ -146,7 +147,7 @@ export async function POST(request) {
       });
     }
 
-    if (workItems.length === 0 || !adminDb) {
+    if (workItems.length === 0 || !labelsKpisRepo.isReady()) {
       return NextResponse.json({ success: true, updated: 0 });
     }
 
@@ -164,7 +165,7 @@ export async function POST(request) {
 
       // 1. Direct docId lookup if provided or cleanCode
       if (item.docId) {
-        const dRef = adminDb.collection('prescriptions').doc(item.docId);
+        const dRef = labelsKpisRepo.prescriptions().doc(item.docId);
         const snap = await dRef.get();
         if (snap.exists) {
           targetDocRef = dRef;
@@ -173,7 +174,7 @@ export async function POST(request) {
       }
 
       if (!targetDocRef) {
-        const dRef = adminDb.collection('prescriptions').doc(cleanCode);
+        const dRef = labelsKpisRepo.prescriptions().doc(cleanCode);
         const snap = await dRef.get();
         if (snap.exists) {
           targetDocRef = dRef;
@@ -183,7 +184,7 @@ export async function POST(request) {
 
       // 2. Query by prescriptionNumber or code
       if (!targetDocRef) {
-        const qSnap = await adminDb.collection('prescriptions')
+        const qSnap = await labelsKpisRepo.prescriptions()
           .where('prescriptionNumber', '==', cleanCode)
           .limit(1)
           .get();
@@ -259,7 +260,7 @@ export async function POST(request) {
         (acc, it) => acc + (Number(it.partsCount) || (Array.isArray(it.parts) ? it.parts.length : 1)),
         0
       );
-      await adminDb.collection('_meta').doc('labels_facets').set({
+      await labelsKpisRepo.meta().doc('labels_facets').set({
         totalPrintedA4Count: admin.firestore.FieldValue.increment(updated),
         totalPrintedLabelsCount: admin.firestore.FieldValue.increment(totalLabelsInc),
         updatedAt: now

@@ -210,7 +210,7 @@ const firestoreUiImports = srcFiles
 console.log(`Firestore-in-UI imports  : ${firestoreUiImports.length} (ratchet <= ${MAX_FIRESTORE_UI_IMPORTS})`);
 
 // 6a. Enforced uiDataRepository Ratchet (encourage domain repositories over low-level pass-through)
-const MAX_UI_DATA_REPO_IMPORTS = 180;
+const MAX_UI_DATA_REPO_IMPORTS = 176;
 const uiDataRepoImports = srcFiles
   .map((f) => path.relative(ROOT, f))
   .filter((rel) => !rel.startsWith('src/repositories/') && !rel.includes('__tests__/') && !/\.test\.[jt]sx?$/.test(rel))
@@ -218,8 +218,8 @@ const uiDataRepoImports = srcFiles
 console.log(`uiDataRepository imports : ${uiDataRepoImports.length} (ratchet <= ${MAX_UI_DATA_REPO_IMPORTS})`);
 
 // 6a-2. Enforced direct collection(db,) & adminDb.collection( Ratchets outside src/repositories/
-const MAX_DIRECT_CLIENT_COLLECTIONS = 187;
-const MAX_DIRECT_ADMIN_COLLECTIONS = 661;
+const MAX_DIRECT_CLIENT_COLLECTIONS = 171;
+const MAX_DIRECT_ADMIN_COLLECTIONS = 619;
 let directClientCollectionCalls = 0;
 let directAdminCollectionCalls = 0;
 for (const f of srcFiles) {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { verifyWorkstationRepo } from '@/repositories/verifyWorkstationRepository.server';
 import crypto from 'crypto';
 
 export async function POST(request) {
@@ -19,7 +19,7 @@ export async function POST(request) {
       );
     }
 
-    if (!adminDb) {
+    if (!verifyWorkstationRepo.isReady()) {
       return NextResponse.json(
         { authorized: false, error: 'Clinical database temporarily unavailable.' },
         { status: 503 }
@@ -31,7 +31,7 @@ export async function POST(request) {
     // 1. Check Workstation Persistent Token (90-day session)
     const norm = (s) => String(s || '').toLowerCase().replace(/^dr[-.]?/, '').trim();
     if (workstationToken) {
-      const wsDoc = await adminDb.collection('doctor_workstations').doc(workstationToken).get();
+      const wsDoc = await verifyWorkstationRepo.workstations().doc(workstationToken).get();
       if (wsDoc.exists) {
         const data = wsDoc.data();
         const matchesWs =
@@ -53,7 +53,7 @@ export async function POST(request) {
 
     // 2. Check Magic Token (24-hour / single-use)
     if (magicToken) {
-      const magicDocRef = adminDb.collection('doctor_magic_tokens').doc(magicToken);
+      const magicDocRef = verifyWorkstationRepo.magicTokens().doc(magicToken);
       const magicDoc = await magicDocRef.get();
 
       if (magicDoc.exists) {
@@ -79,7 +79,7 @@ export async function POST(request) {
           const newWsToken = `ws_${crypto.randomBytes(24).toString('hex')}`;
           const wsExpiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
 
-          await adminDb.collection('doctor_workstations').doc(newWsToken).set({
+          await verifyWorkstationRepo.workstations().doc(newWsToken).set({
             token: newWsToken,
             doctorSlug,
             phone: data.phone || '',
@@ -93,11 +93,11 @@ export async function POST(request) {
           try {
             let docUserRef = null;
             if (data.email) {
-              const uSnap = await adminDb.collection('users').where('email', '==', data.email.toLowerCase().trim()).limit(1).get();
+              const uSnap = await verifyWorkstationRepo.users().where('email', '==', data.email.toLowerCase().trim()).limit(1).get();
               if (!uSnap.empty) docUserRef = uSnap.docs[0].ref;
             }
             if (!docUserRef && doctorSlug) {
-              const uSnap2 = await adminDb.collection('users').where('slug', '==', doctorSlug).limit(1).get();
+              const uSnap2 = await verifyWorkstationRepo.users().where('slug', '==', doctorSlug).limit(1).get();
               if (!uSnap2.empty) docUserRef = uSnap2.docs[0].ref;
             }
             if (docUserRef) {
@@ -111,7 +111,7 @@ export async function POST(request) {
                 lastAssetReadStatus: 'read',
               }, { merge: true });
 
-              await adminDb.collection('notifications').add({
+              await verifyWorkstationRepo.notifications().add({
                 title: 'Acceso Clínico 1-Tap Activado',
                 message: `El Dr. ${userSnap.data()?.displayName || doctorSlug} ha activado su portal médico.`,
                 type: 'doctor_login',
@@ -153,8 +153,7 @@ export async function POST(request) {
 
     // 3. Check Admin Auth Token (issued upon claim approval)
     if (authToken) {
-      const claimQuery = await adminDb
-        .collection('doctor_claims')
+      const claimQuery = await verifyWorkstationRepo.doctorClaims()
         .where('claimToken', '==', authToken)
         .where('doctorSlug', '==', doctorSlug)
         .where('status', '==', 'approved')
@@ -166,7 +165,7 @@ export async function POST(request) {
         const newWsToken = `ws_${crypto.randomBytes(24).toString('hex')}`;
         const wsExpiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
 
-        await adminDb.collection('doctor_workstations').doc(newWsToken).set({
+        await verifyWorkstationRepo.workstations().doc(newWsToken).set({
           token: newWsToken,
           doctorSlug,
           createdAt: now.toISOString(),
