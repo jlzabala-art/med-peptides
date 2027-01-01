@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
 import './EternaShowcases.css';
 import {
   Activity,
@@ -16,9 +17,9 @@ import {
 /**
  * EternaFeatureCarousel
  * ─────────────────────────────────────────────────────────────────────────────
- * Manual, zero-autoplay Hero Feature Carousel replacing the static hero on
- * `/eterna`. Designed for calm, crisp rendering in Safari (no infinite animations
- * or backdrop-filter), with full touch swipe support on mobile.
+ * Manual, zero-autoplay Hero Feature Carousel powered by Embla Carousel for
+ * native iOS/Android swipe physics, crisp Safari rendering, and full keyboard
+ * + left-rail navigation sync.
  */
 export default function EternaFeatureCarousel({
   lang = 'en',
@@ -28,7 +29,7 @@ export default function EternaFeatureCarousel({
 }) {
   const isEs = lang === 'es';
   const [index, setIndex] = useState(0);
-  const touchStartX = useRef(null);
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start' });
 
   const slides = [
     {
@@ -117,23 +118,38 @@ export default function EternaFeatureCarousel({
     },
   ];
 
-  const current = slides[index] || slides[0];
-  const Icon = current.icon;
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    setIndex(emblaApi.selectedScrollSnap());
+  }, [emblaApi]);
 
-  const prev = () => setIndex((i) => (i - 1 + slides.length) % slides.length);
-  const next = () => setIndex((i) => (i + 1) % slides.length);
+  useEffect(() => {
+    if (!emblaApi) return undefined;
+    onSelect();
+    emblaApi.on('select', onSelect);
+    emblaApi.on('reInit', onSelect);
+    return () => {
+      emblaApi.off('select', onSelect);
+      emblaApi.off('reInit', onSelect);
+    };
+  }, [emblaApi, onSelect]);
+
+  const scrollTo = (i) => {
+    setIndex(i);
+    emblaApi?.scrollTo(i);
+  };
+  const prev = () => {
+    if (emblaApi) emblaApi.scrollPrev();
+    else setIndex((i) => (i - 1 + slides.length) % slides.length);
+  };
+  const next = () => {
+    if (emblaApi) emblaApi.scrollNext();
+    else setIndex((i) => (i + 1) % slides.length);
+  };
 
   return (
     <section
       aria-label={isEs ? 'Carrusel de funcionalidades ETERNA' : 'ETERNA key features carousel'}
-      onTouchStart={(e) => { touchStartX.current = e.touches[0]?.clientX ?? null; }}
-      onTouchEnd={(e) => {
-        if (touchStartX.current == null) return;
-        const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
-        touchStartX.current = null;
-        if (dx > 45) prev();
-        else if (dx < -45) next();
-      }}
       style={{
         backgroundColor: '#ffffff',
         border: '1px solid #cbd5e1',
@@ -170,7 +186,7 @@ export default function EternaFeatureCarousel({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setIndex(idx)}
+                onClick={() => scrollTo(idx)}
                 className="eterna-fc-tab"
               >
                 <span
@@ -199,177 +215,168 @@ export default function EternaFeatureCarousel({
           })}
         </div>
 
-        {/* Main Split Hero Slide (image + clear copy + CTAs) */}
-        <div className="eterna-fc-slide">
-        <div
-          style={{
-            position: 'relative',
-            backgroundColor: current.imageBg || '#00274c',
-            minHeight: '240px',
-            padding: current.imageFit === 'contain' ? '10px' : 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxSizing: 'border-box',
-          }}
-        >
-          <img
-            src={current.image}
-            alt={current.title}
-            style={{
-              width: '100%',
-              height: '100%',
-              maxHeight: '300px',
-              objectFit: current.imageFit || 'cover',
-              borderRadius: current.imageFit === 'contain' ? '8px' : 0,
-              display: 'block',
-            }}
-          />
-        </div>
+        {/* Embla Swipe Viewport */}
+        <div className="eterna-embla-viewport" ref={emblaRef}>
+          <div className="eterna-embla-container">
+            {slides.map((slide, sIdx) => {
+              const Icon = slide.icon;
+              return (
+                <div key={slide.id} className="eterna-embla-slide eterna-fc-slide">
+                  <div
+                    style={{
+                      position: 'relative',
+                      backgroundColor: slide.imageBg || '#00274c',
+                      minHeight: '240px',
+                      padding: slide.imageFit === 'contain' ? '10px' : 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <img
+                      src={slide.image}
+                      alt={slide.title}
+                      loading={sIdx === 0 ? 'eager' : 'lazy'}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        maxHeight: '300px',
+                        objectFit: slide.imageFit || 'cover',
+                        borderRadius: slide.imageFit === 'contain' ? '8px' : 0,
+                        display: 'block',
+                      }}
+                    />
+                  </div>
 
-        <div
-          style={{
-            padding: '22px 24px',
-            backgroundColor: '#00274c',
-            color: '#ffffff',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '14px',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                width: 'fit-content',
-                backgroundColor: 'rgba(13,148,136,0.95)',
-                color: '#ffffff',
-                fontSize: '0.65rem',
-                fontWeight: 800,
-                padding: '3px 10px',
-                borderRadius: '999px',
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-              }}
-            >
-              <Icon size={12} />
-              {current.badge}
-            </span>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 'clamp(1.35rem, 2.3vw, 1.85rem)',
-                fontWeight: 850,
-                lineHeight: 1.15,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              {current.title}
-            </h1>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '0.88rem',
-                color: 'rgba(255,255,255,0.9)',
-                lineHeight: 1.48,
-              }}
-            >
-              {current.subtitle}
-            </p>
+                  <div
+                    style={{
+                      padding: '22px 24px',
+                      backgroundColor: '#00274c',
+                      color: '#ffffff',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '14px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          width: 'fit-content',
+                          backgroundColor: 'rgba(13,148,136,0.95)',
+                          color: '#ffffff',
+                          fontSize: '0.65rem',
+                          fontWeight: 800,
+                          padding: '3px 10px',
+                          borderRadius: '999px',
+                          letterSpacing: '0.05em',
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        <Icon size={12} />
+                        {slide.badge}
+                      </span>
+                      <h1
+                        style={{
+                          margin: 0,
+                          fontSize: 'clamp(1.35rem, 2.3vw, 1.85rem)',
+                          fontWeight: 850,
+                          lineHeight: 1.15,
+                          letterSpacing: '-0.02em',
+                        }}
+                      >
+                        {slide.title}
+                      </h1>
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: '0.88rem',
+                          color: 'rgba(255,255,255,0.9)',
+                          lineHeight: 1.48,
+                        }}
+                      >
+                        {slide.subtitle}
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={slide.onCta}
+                          style={{
+                            minHeight: '44px',
+                            padding: '0 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: '#ffffff',
+                            color: '#00274c',
+                            fontSize: '0.8rem',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <span>{slide.ctaLabel}</span>
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.75)', marginRight: '2px' }}>
+                          {sIdx + 1} / {slides.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={prev}
+                          aria-label={isEs ? 'Anterior' : 'Previous slide'}
+                          style={{
+                            width: '40px',
+                            height: '40px',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(255,255,255,0.28)',
+                            backgroundColor: 'rgba(255,255,255,0.08)',
+                            color: '#ffffff',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <ChevronLeft size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={next}
+                          aria-label={isEs ? 'Siguiente' : 'Next slide'}
+                          style={{
+                            width: '40px',
+                            height: '40px',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(255,255,255,0.28)',
+                            backgroundColor: 'rgba(255,255,255,0.08)',
+                            color: '#ffffff',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <ChevronRight size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={current.onCta}
-                style={{
-                  minHeight: '40px',
-                  padding: '0 14px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#ffffff',
-                  color: '#00274c',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <span>{current.ctaLabel}</span>
-                <ArrowRight size={14} />
-              </button>
-              {current.secondaryLabel && (
-                <button
-                  type="button"
-                  onClick={current.onSecondary}
-                  style={{
-                    minHeight: '40px',
-                    padding: '0 12px',
-                    borderRadius: '8px',
-                    border: '1px solid rgba(255,255,255,0.35)',
-                    backgroundColor: 'transparent',
-                    color: '#ffffff',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {current.secondaryLabel}
-                </button>
-              )}
-            </div>
-
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.75)', marginRight: '2px' }}>
-                {index + 1} / {slides.length}
-              </span>
-              <button
-                type="button"
-                onClick={prev}
-                aria-label={isEs ? 'Anterior' : 'Previous slide'}
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255,255,255,0.28)',
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={next}
-                aria-label={isEs ? 'Siguiente' : 'Next slide'}
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255,255,255,0.28)',
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
         </div>
       </div>
     </section>

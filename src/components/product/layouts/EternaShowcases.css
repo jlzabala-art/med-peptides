@@ -355,3 +355,17 @@
     padding-bottom: 74px !important;
   }
 }
+
+/* Embla Carousel (Native Touch Swipe) */
+.eterna-embla-viewport {
+  overflow: hidden;
+  width: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+.eterna-embla-container {
+  display: flex;
+}
+.eterna-embla-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
