@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { X, Loader2 } from '@/lib/icons';
-import { auth } from '@/firebase';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import { socialMediaRepository } from '@/repositories/socialMediaRepository';
 
 /**
  * Independent Facebook Page settings panel (`settings/facebook`).
@@ -21,13 +21,8 @@ export default function FacebookSettingsPanel({ onClose, onSaved }) {
     let active = true;
     (async () => {
       try {
-        const token = await auth?.currentUser?.getIdToken?.();
-        const res = await fetch('/api/admin/social-media/facebook-settings', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          cache: 'no-store',
-        });
-        const json = await res.json();
-        if (active && json?.ok) {
+        const { ok, data: json } = await socialMediaRepository.getFacebookStatus();
+        if (active && ok && json?.ok) {
           setStatus(json);
           setPageId(json.pageId || '110754161447905');
           setPageName(json.pageName || 'Mediluxe');
@@ -48,21 +43,12 @@ export default function FacebookSettingsPanel({ onClose, onSaved }) {
     }
     setSaving(true);
     try {
-      const token = await auth?.currentUser?.getIdToken?.();
-      const res = await fetch('/api/admin/social-media/facebook-settings', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          pageId: pageId.trim(),
-          pageName: pageName.trim() || 'Mediluxe',
-          accessToken: accessToken.trim(),
-        }),
+      const { ok, data: json } = await socialMediaRepository.saveFacebookSettings({
+        pageId: pageId.trim(),
+        pageName: pageName.trim() || 'Mediluxe',
+        accessToken: accessToken.trim(),
       });
-      const json = await res.json();
-      if (!res.ok || !json?.ok) {
+      if (!ok || !json?.ok) {
         toast.error(json?.error || 'Could not save Facebook settings');
         return;
       }

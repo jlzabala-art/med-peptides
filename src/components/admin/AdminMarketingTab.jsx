@@ -5,6 +5,7 @@ import { safeReplaceState } from '@/hooks/useSafeUrlState';
 import { Share2, FileText, Layers, AlertTriangle, Loader2, Camera, X, Settings2, ChevronDown } from '@/lib/icons';
 import PageHeader from '../ui/PageHeader';
 import FacebookSettingsPanel from './social/FacebookSettingsPanel';
+import { socialMediaRepository, resolvePublishedChannelUrl } from '@/repositories/socialMediaRepository';
 import MetricCard from '../ui/MetricCard';
 import GlobalSearchBar from '../ui/GlobalSearchBar';
 import DataTable from '../ui/DataTable';
@@ -143,13 +144,8 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     let active = true;
     (async () => {
       try {
-        const token = await auth?.currentUser?.getIdToken?.();
-        const res = await fetch('/api/admin/social-media/facebook-settings', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          cache: 'no-store',
-        });
-        const json = await res.json();
-        if (active && json?.ok) setFbLiveStatus(json);
+        const { ok, data: json } = await socialMediaRepository.getFacebookStatus();
+        if (active && ok && json?.ok) setFbLiveStatus(json);
       } catch {
         // Non-blocking
       }
@@ -354,12 +350,26 @@ export default function AdminMarketingTab({ isSubTab = false }) {
         : isFailed
           ? 'Failed'
           : 'Pending';
+    const liveUrl = isLive ? resolvePublishedChannelUrl(post, ch) : null;
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-        <StatusBadge
-          status={isLive ? 'published' : isFailed ? 'error' : statusObj?.status || 'pending'}
-          customLabel={isLive ? 'Published' : shortLabel}
-        />
+        {liveUrl ? (
+          <a
+            href={liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            style={{ textDecoration: 'none' }}
+            title={`Open live ${ch} post`}
+          >
+            <StatusBadge status="published" customLabel="Published ↗" />
+          </a>
+        ) : (
+          <StatusBadge
+            status={isLive ? 'published' : isFailed ? 'error' : statusObj?.status || 'pending'}
+            customLabel={isLive ? 'Published' : shortLabel}
+          />
+        )}
         {canQuickPublish && (
           <button
             type="button"
