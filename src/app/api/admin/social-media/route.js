@@ -93,7 +93,7 @@ export const GET = withApiHandler(
     const [liSnap, igSnap, postsSnap] = await Promise.all([
       db.collection('settings').doc('linkedin').get(),
       db.collection('settings').doc('instagram').get(),
-      db.collection('blogPosts').orderBy('createdAt', 'desc').limit(100).get(),
+      db.collection('blogPosts').limit(150).get(),
     ]);
 
     const linkedinStatus = computeLinkedInStatus(liSnap.exists ? liSnap.data() : null);

@@ -224,7 +224,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const [channelFilter, setChannelFilter] = useState('all'); // 'all' | 'linkedin' | 'instagram' | 'facebook'
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'missing' | 'queued' | 'published' | 'failed' | 'drafts'
   const [scheduleChannel, setScheduleChannel] = useState('all'); // 'all' | 'LI' | 'IG'
-  const [scheduleCollapsed, setScheduleCollapsed] = useState(false);
+  const [scheduleCollapsed, setScheduleCollapsed] = useState(true);
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -586,7 +586,34 @@ export default function AdminMarketingTab({ isSubTab = false }) {
 
   const channelsStrip = (
     <>
-    <div className="smx-channels-bar" aria-label="Connected social channels">
+    <div
+      className="smx-channels-bar"
+      aria-label="Social channels and KPIs"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}
+    >
+      {/* Card 1: Total Articles KPI */}
+      <button
+        type="button"
+        className="smx-channel-card"
+        onClick={() => { setChannelFilter('all'); setStatusFilter('all'); }}
+        style={{ textAlign: 'left', cursor: 'pointer', width: '100%' }}
+      >
+        <div className="smx-channel-head">
+          <span className="smx-li-chip" style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
+            <FileText size={14} color="#003666" />
+            <strong>Articles</strong>
+          </span>
+          <small>{loading ? '…' : `${kpis.publishedBlog ?? 0} live`}</small>
+        </div>
+        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+          {loading ? '—' : kpis.total}
+        </div>
+        <div className="smx-channel-sub">
+          {filterCounts.missing_channel ?? 0} missing a channel
+        </div>
+      </button>
+
+      {/* Card 2: LinkedIn KPI + Auto Switch */}
       <div className="smx-channel-card">
         <div className="smx-channel-head">
           <span className={`smx-li-chip ${chipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
@@ -595,9 +622,16 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           </span>
           <small>{linkedInStatus.connected && linkedInStatus.daysRemaining != null ? `${linkedInStatus.daysRemaining}d left` : linkedInStatus.isExpired ? 'Expired' : 'Offline'}</small>
         </div>
-        <div className="smx-channel-sub">
-          {linkedInStatus.connected ? linkedInStatus.memberName || 'Connected account' : 'Connect to publish & schedule'}
-        </div>
+        <button
+          type="button"
+          onClick={() => { setChannelFilter('linkedin'); setStatusFilter('published'); }}
+          style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 8 }}
+        >
+          <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0a66c2', lineHeight: 1.1 }}>
+            {loading ? '—' : (kpis.sharedLinkedIn ?? 0)}
+          </span>
+          <span className="smx-channel-sub">{kpis.readyInQueue ?? 0} queued</span>
+        </button>
         <div className="smx-channel-foot">
           <button
             type="button"
@@ -618,6 +652,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
         </div>
       </div>
 
+      {/* Card 3: Instagram KPI + Auto Switch + Settings */}
       <div className="smx-channel-card">
         <div className="smx-channel-head">
           <span className={`smx-li-chip ${igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
@@ -626,9 +661,16 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           </span>
           <small>{instagramStatus.connected && instagramStatus.daysRemaining != null ? `${instagramStatus.daysRemaining}d left` : instagramStatus.isExpired ? 'Expired' : 'Offline'}</small>
         </div>
-        <div className="smx-channel-sub">
-          {instagramStatus.connected ? 'Business API · 4:5 auto-resize' : 'Meta Graph API not connected'}
-        </div>
+        <button
+          type="button"
+          onClick={() => { setChannelFilter('instagram'); setStatusFilter('published'); }}
+          style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 8 }}
+        >
+          <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#be185d', lineHeight: 1.1 }}>
+            {loading ? '—' : (kpis.sharedInstagram ?? 0)}
+          </span>
+          <span className="smx-channel-sub">{kpis.readyInstagramQueue ?? 0} ready · 4:5</span>
+        </button>
         <div className="smx-channel-foot">
           <button
             type="button"
@@ -639,28 +681,36 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             onClick={ws.toggleInstagramAutopilot}
           >
             <span className="smx-switch-track" />
-            Auto <small>{instagramStatus.autopilot ? 'Tue/Thu' : 'paused'}</small>
+            Auto <small>{instagramStatus.autopilot ? 'Tue/Thu/Sat' : 'paused'}</small>
           </button>
-          <button type="button" className="gcp-btn-secondary" onClick={openIgSetup} style={{ minHeight: 30, padding: '0 10px', fontSize: '0.75rem' }}>
+          <button type="button" className="gcp-btn-secondary" onClick={openIgSetup} style={{ padding: '0 10px', fontSize: '0.74rem' }}>
             {instagramStatus.connected ? 'Settings' : 'Connect'}
           </button>
         </div>
       </div>
 
+      {/* Card 4: Facebook KPI + Accurate Amber/Green Dot + Settings */}
       <div className="smx-channel-card">
         <div className="smx-channel-head">
-          <span className={`smx-li-chip ${fbLiveStatus?.hasManagePosts ? 'is-connected' : igChipClass}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
+          <span className={`smx-li-chip ${fbLiveStatus?.hasManagePosts ? 'is-connected' : 'is-warn'}`} style={{ border: 'none', padding: 0, minHeight: 'auto', background: 'transparent' }}>
             <span className="dot" />
             <strong>Facebook · {fbLiveStatus?.pageName || 'Mediluxe'}</strong>
           </span>
-          <small>{fbLiveStatus?.hasManagePosts ? 'Ready' : (fbLiveStatus?.hasSeparateToken ? 'Missing scope' : (instagramStatus.connected ? 'Shared token' : 'Offline'))}</small>
+          <small>{fbLiveStatus?.hasManagePosts ? 'Ready' : (fbLiveStatus?.hasSeparateToken ? 'Missing scope' : 'Shared')}</small>
         </div>
-        <div className="smx-channel-sub">
-          Page ID {fbLiveStatus?.pageId || '110754161447905'} · {fbLiveStatus?.hasSeparateToken ? 'Separate FB token' : 'Fallback to IG token'}
-        </div>
+        <button
+          type="button"
+          onClick={() => { setChannelFilter('facebook'); setStatusFilter('all'); }}
+          style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'baseline', gap: 8 }}
+        >
+          <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1d4ed8', lineHeight: 1.1 }}>
+            {loading ? '—' : (filterCounts.fb_shared ?? 0)}
+          </span>
+          <span className="smx-channel-sub">Page {fbLiveStatus?.pageId || '110754161447905'}</span>
+        </button>
         <div className="smx-channel-foot">
-          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: fbLiveStatus?.hasManagePosts ? '#15803d' : '#b45309' }}>
-            {fbLiveStatus?.hasManagePosts ? 'API ready (pages_manage_posts)' : 'Needs pages_manage_posts'}
+          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: fbLiveStatus?.hasManagePosts ? '#15803d' : '#b45309' }}>
+            {fbLiveStatus?.hasManagePosts ? 'API ready' : 'Needs pages_manage_posts'}
           </span>
           <button type="button" className="gcp-btn-secondary" onClick={() => setShowFbSettings((v) => !v)} style={{ padding: '0 12px', fontSize: '0.74rem' }}>
             Settings
@@ -689,7 +739,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
       {!isSubTab ? (
         <PageHeader
           title="Content & Social Media"
-          subtitle="Review, polish and publish your clinical articles on LinkedIn & Instagram"
+          subtitle="Review, polish and publish across LinkedIn, Instagram & Facebook"
           panel="admin"
           actions={headerActions}
         />
@@ -1022,13 +1072,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
           </form>
         )}
 
-        {/* KPIs aligned cleanly by channel (Rule #22) */}
-        <div className="smx-kpis">
-          <MetricCard title="Total Articles" value={kpis.total} subtitle={`${kpis.publishedBlog ?? 0} live on blog`} icon={FileText} color="#003666" loading={loading} onClick={() => { setChannelFilter('all'); setStatusFilter('all'); }} />
-          <MetricCard title="LinkedIn (B2B)" value={kpis.sharedLinkedIn ?? 0} subtitle={`${kpis.readyInQueue ?? 0} queued · Tue/Thu 09:00`} icon={Share2} color="#0a66c2" loading={loading} onClick={() => { setChannelFilter('linkedin'); setStatusFilter('published'); }} />
-          <MetricCard title={`Instagram @${igHandle}`} value={kpis.sharedInstagram ?? 0} subtitle={`${kpis.readyInstagramQueue ?? 0} ready · 4:5 card`} icon={Camera} color="#be185d" loading={loading} onClick={() => { setChannelFilter('instagram'); setStatusFilter('published'); }} />
-          <MetricCard title="Facebook · Mediluxe" value={filterCounts.fb_shared ?? 0} subtitle={`${filterCounts.missing_channel ?? 0} posts missing a channel`} icon={Layers} color="#1d4ed8" loading={loading} onClick={() => { setChannelFilter('all'); setStatusFilter('missing'); }} />
-        </div>
+        {/* KPIs merged directly into the unified 4-card row above (zero duplicate vertical height) */}
 
         {/* Symmetrical 3×2 Upcoming Schedule (Google Cloud UX — zero orphan cards, thumbnails, quick channel filter) */}
         {(() => {
@@ -1072,8 +1116,14 @@ export default function AdminMarketingTab({ isSubTab = false }) {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <strong style={{ fontSize: '0.78rem', color: '#003666', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Upcoming Schedule ({top6.length})
+                    {scheduleCollapsed ? 'Next' : `Upcoming Schedule (${top6.length})`}
                   </strong>
+                  {scheduleCollapsed && top6.slice(0, 2).map((s) => (
+                    <span key={s.id} style={{ fontSize: '0.73rem', color: '#334155', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 800, color: s.color, background: s.bg, padding: '1px 5px', borderRadius: 4 }}>{s.channel}</span>
+                      <span>{new Date(s.when).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })} · {s.timeLabel.replace(' CET', '')}</span>
+                    </span>
+                  ))}
                   <div className="smx-segmented" role="radiogroup" aria-label="Schedule channel filter">
                     {[
                       { id: 'all', label: 'All' },
@@ -1100,7 +1150,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                     onClick={() => setScheduleCollapsed((v) => !v)}
                     style={{ border: '1px solid #dadce0', background: '#f8fafc', color: '#334155', borderRadius: 6, padding: '3px 9px', fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
                   >
-                    {scheduleCollapsed ? 'Expand' : 'Collapse'}
+                    {scheduleCollapsed ? `Show (${top6.length})` : 'Hide'}
                   </button>
                 </div>
               </div>
@@ -1167,7 +1217,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                   onChange={(e) => setChannelFilter(e.target.value)}
                   style={{ minHeight: 36, padding: '0 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: '0.8rem', fontWeight: 600 }}
                 >
-                  <option value="all">All channels ({posts.length})</option>
+                  <option value="all">All channels</option>
                   <option value="linkedin">LinkedIn (B2B)</option>
                   <option value="instagram">Instagram (@{igHandle})</option>
                   <option value="facebook">Facebook (Mediluxe)</option>
