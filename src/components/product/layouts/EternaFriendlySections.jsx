@@ -83,22 +83,22 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
 
   // Real localized app & dashboard screenshots from `public/images/products/eterna/`
   const dashboardScreenshot = isEs
-    ? '/images/products/eterna/img_hero_eterna2.png'
+    ? '/images/products/eterna/img_hero_eterna2.webp'
     : '/images/products/eterna/img_hero_eterna2_en.png';
 
   const mobileScreenshots = [
     {
-      src: isEs ? '/images/products/eterna/biometrica1.jpeg' : '/images/products/eterna/biometrica1_en.jpg',
+      src: isEs ? '/images/products/eterna/biometrica1.jpeg' : '/images/products/eterna/biometrica1_en.webp',
       title: isEs ? 'Pulso semanal (1S)' : 'Weekly Heart Rate (1W)',
       sub: isEs ? 'Rango óptimo y tendencia' : 'Optimal band & trend',
     },
     {
-      src: isEs ? '/images/products/eterna/biometrica2.jpeg' : '/images/products/eterna/biometrica2_en.jpg',
+      src: isEs ? '/images/products/eterna/biometrica2.jpeg' : '/images/products/eterna/biometrica2_en.webp',
       title: isEs ? 'Evolución mensual (1M)' : 'Monthly Trends (1M)',
       sub: isEs ? 'Histórico mínimo / máximo' : 'Min / max baseline',
     },
     {
-      src: isEs ? '/images/products/eterna/biometrica5.jpeg' : '/images/products/eterna/biometrica5_en.jpg',
+      src: isEs ? '/images/products/eterna/biometrica5.jpeg' : '/images/products/eterna/biometrica5_en.webp',
       title: isEs ? 'Hábitos y Progreso' : 'Habits & Progress',
       sub: isEs ? 'Seguimiento diario en la app' : 'Daily streak & insights',
     },

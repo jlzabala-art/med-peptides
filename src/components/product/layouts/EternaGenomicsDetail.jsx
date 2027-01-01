@@ -915,13 +915,13 @@ export default function EternaGenomicsDetail({
                   {/* Left Mobile (-13deg) */}
                   <div 
                     className="eterna-floating-device-left"
-                    onClick={() => handleOpenModal('/images/products/eterna/img_hero_movil_2.png', 'Eterna Mobile App - Left View')}
+                    onClick={() => handleOpenModal('/images/products/eterna/img_hero_movil_2.webp', 'Eterna Mobile App - Left View')}
                     style={{ cursor: 'pointer' }}
                     title={isEs ? 'Ampliar pantalla móvil' : 'Inspect mobile screen'}
                   >
                     <div className="device-shell">
                       <img 
-                        src="/images/products/eterna/img_hero_movil_2.png" 
+                        src="/images/products/eterna/img_hero_movil_2.webp" 
                         alt="Eterna Mobile App Screen 2" 
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
@@ -1760,29 +1760,29 @@ export default function EternaGenomicsDetail({
               <div className="eterna-phones-showcase">
                 <div 
                   className="eterna-phone-card"
-                  onClick={() => handleOpenModal('/images/products/eterna/biometrica1_en.jpg', 'Eterna App - Heart Rate & Pace of Aging')}
+                  onClick={() => handleOpenModal('/images/products/eterna/biometrica1_en.webp', 'Eterna App - Heart Rate & Pace of Aging')}
                   title={isEs ? 'Ampliar pantalla' : 'Inspect screen'}
                   style={{ cursor: 'pointer' }}
                 >
-                  <img src="/images/products/eterna/biometrica1_en.jpg" alt="Eterna Telemetry - Heart Rate & Pace of Aging" />
+                  <img src="/images/products/eterna/biometrica1_en.webp" alt="Eterna Telemetry - Heart Rate & Pace of Aging" />
                 </div>
 
                 <div 
                   className="eterna-phone-card"
-                  onClick={() => handleOpenModal('/images/products/eterna/biometrica2_en.jpg', 'Eterna App - Longitudinal Heart Rate Clocks')}
+                  onClick={() => handleOpenModal('/images/products/eterna/biometrica2_en.webp', 'Eterna App - Longitudinal Heart Rate Clocks')}
                   title={isEs ? 'Ampliar pantalla' : 'Inspect screen'}
                   style={{ cursor: 'pointer' }}
                 >
-                  <img src="/images/products/eterna/biometrica2_en.jpg" alt="Eterna Telemetry - Longitudinal Clocks" />
+                  <img src="/images/products/eterna/biometrica2_en.webp" alt="Eterna Telemetry - Longitudinal Clocks" />
                 </div>
 
                 <div 
                   className="eterna-phone-card featured"
-                  onClick={() => handleOpenModal('/images/products/eterna/biometrica5_en.jpg', 'Eterna App - Habits & Longevity Dashboard')}
+                  onClick={() => handleOpenModal('/images/products/eterna/biometrica5_en.webp', 'Eterna App - Habits & Longevity Dashboard')}
                   title={isEs ? 'Ampliar pantalla destacada' : 'Inspect featured screen'}
                   style={{ cursor: 'pointer' }}
                 >
-                  <img src="/images/products/eterna/biometrica5_en.jpg" alt="Eterna Telemetry - Habits & Longevity Dashboard" />
+                  <img src="/images/products/eterna/biometrica5_en.webp" alt="Eterna Telemetry - Habits & Longevity Dashboard" />
                 </div>
               </div>
 

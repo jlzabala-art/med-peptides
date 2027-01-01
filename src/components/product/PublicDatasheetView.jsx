@@ -1980,7 +1980,7 @@ export default function PublicDatasheetView({
 
   // Official Product Packaging / Monograph Photo for Datasheet Hero
   const diagnosticHeroImage = isEternaDiagnostic
-    ? (product?.imageUrl || product?.image || '/images/products/eterna/eterna-kit-box.png')
+    ? (product?.imageUrl || product?.image || '/images/products/eterna/eterna-kit-box.webp')
     : (isDiagnosticKit || isBloodoDiagnostic)
       ? (product?.imageUrl || product?.image || (
         slug.includes('nad') ? '/images/products/bloodo/nad.jpg' :

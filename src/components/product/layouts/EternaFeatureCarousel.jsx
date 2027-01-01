@@ -62,7 +62,7 @@ export default function EternaFeatureCarousel({
       subtitle: isEs
         ? 'Saliva en casa o importa tu archivo .TXT/.CSV anterior. Nutrición, deporte, longevidad y farmacogenética (>400 fármacos) en 34 páginas.'
         : 'At-home saliva kit or import your raw .TXT/.CSV file. Nutrition, sport, longevity & pharmacogenetics (>400 drugs) in a 34-page PDF.',
-      image: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-dna-vs-agescan-biomarkers.jpg',
+      image: '/images/products/eterna/eterna-hero-dna.webp',
       ctaLabel: isEs ? 'Explorar GEN age' : 'Explore GEN age',
       onCta: () => onOpenModule?.('b2c', 'dna'),
     },
@@ -78,7 +78,7 @@ export default function EternaFeatureCarousel({
       subtitle: isEs
         ? 'Reloj proteómico GrimAge en 5 sistemas (Cardio, Inflamación, Metabolismo, Inmunidad, Envejecimiento). Repite cada 6–12 meses.'
         : 'GrimAge proteomic clock across 5 organ systems (Cardio, Inflammation, Metabolism, Immunity, Aging). Retest every 6–12 months.',
-      image: 'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg',
+      image: '/images/products/eterna/eterna-hero-proage.webp',
       ctaLabel: isEs ? 'Explorar ProAge™ (12p PDF)' : 'Explore ProAge™ (12p PDF)',
       onCta: () => onOpenModule?.('b2c', 'proage'),
     },

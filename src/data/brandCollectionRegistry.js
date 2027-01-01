@@ -109,7 +109,7 @@ export const BRAND_CONFIGS = {
     badge: 'EU Wellness Multi-Omics Platform',
     badgeColor: '#0284c7',
     subtitle: 'Integrated longevity ecosystem developed by Startquake, S.L. (Spain): saliva DNA genotyping (GEN age, ~700k variants), blood proteomics biological age (ProAge™), AgeScan 35/48 blood panels (Unilabs / Lab Dra. Marín), species-level gut microbiota, smart rings, and a white-label B2B dashboard.',
-    heroImage: '/images/products/eterna/eterna-kit-box.png',
+    heroImage: '/images/products/eterna/eterna-kit-box.webp',
     accentColor: '#0284c7',
     kpis: [
       { label: 'DNA Genotyping', value: '~700k Variants', sub: 'GEN age Saliva · .TXT Raw Export', icon: Dna, color: '#7c3aed' },
@@ -248,7 +248,7 @@ export const BRAND_CONFIGS = {
     badge: 'Biogerontology & Multi-Omics Architecture',
     badgeColor: '#0369a1',
     subtitle: 'Precision biogerontology platform combining telomerase-activating peptides (Epithalon), mitochondrial hormetins (MOTS-c), targeted senolytics (FOXO4-DRI), ETERNA® 700k Multi-Omics, and Bloodo™ intracellular NAD+ telemetry.',
-    heroImage: '/images/products/eterna/eterna-kit-box.png',
+    heroImage: '/images/products/eterna/eterna-kit-box.webp',
     accentColor: '#0369a1',
     isAreaCollection: true,
     kpis: [
@@ -433,7 +433,7 @@ export function resolveBrandProductImage(product, brandSlug) {
   }
 
   if (brandSlug === 'eterna') {
-    return '/images/products/eterna/eterna-kit-box.png';
+    return '/images/products/eterna/eterna-kit-box.webp';
   }
 
   if (brandSlug === 'weight-loss' || brandSlug === 'weight-management' || brandSlug === 'weight' || brandSlug === 'metabolic' || brandSlug === 'nutrigen') {

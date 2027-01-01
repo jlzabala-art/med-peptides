@@ -462,6 +462,78 @@ export default function EternaNeutralLanding({
         </div>
       </section>
 
+      {/* 4 Core Modules & Add-Ons Visual Strip (Nano Banana 3 WebP Icons) */}
+      <section
+        aria-label={isEs ? 'Módulos y complementos ETERNA' : 'ETERNA modules and add-ons'}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+          gap: '10px',
+        }}
+      >
+        {[
+          {
+            id: 'agescan',
+            img: '/images/products/eterna/eterna-icon-agescan.webp',
+            title: isEs ? 'Sangre (AgeScan)' : 'Blood (AgeScan)',
+            sub: isEs ? '35 / 48 biomarcadores · €54' : '35 / 48 biomarkers · €54',
+            color: '#0284c7',
+          },
+          {
+            id: 'microbiota',
+            img: '/images/products/eterna/eterna-icon-microbiota.webp',
+            title: 'Microbiota',
+            sub: isEs ? 'Ecosistema intestinal' : 'Gut balance & diversity',
+            color: '#0d9488',
+          },
+          {
+            id: 'smartrings',
+            img: '/images/products/eterna/eterna-icon-smart-rings.webp',
+            title: isEs ? 'Anillos Inteligentes' : 'Smart Rings',
+            sub: isEs ? 'Sueño, HRV y pulso 24/7' : 'Sleep, HRV & pulse 24/7',
+            color: '#003666',
+          },
+          {
+            id: 'eternai360',
+            img: '/images/products/eterna/eterna-icon-360.webp',
+            title: 'ETERNAi 360',
+            sub: isEs ? 'Plan guiado de 1 año' : 'All-in-one 1-year plan',
+            color: '#0f766e',
+          },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleOpenModule('b2c', item.id)}
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #dadce0',
+              borderRadius: '12px',
+              padding: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              textAlign: 'left',
+              cursor: 'pointer',
+              minHeight: '72px',
+            }}
+          >
+            <img
+              src={item.img}
+              alt={item.title}
+              width={52}
+              height={52}
+              loading="lazy"
+              style={{ width: 52, height: 52, objectFit: 'contain', borderRadius: '8px', flexShrink: 0, backgroundColor: '#ffffff' }}
+            />
+            <div style={{ minWidth: 0 }}>
+              <strong style={{ display: 'block', fontSize: '0.84rem', color: '#003666', lineHeight: 1.2 }}>{item.title}</strong>
+              <span style={{ display: 'block', fontSize: '0.7rem', color: '#475569', marginTop: '2px' }}>{item.sub}</span>
+            </div>
+          </button>
+        ))}
+      </section>
+
       {/* 3 Universal Quick FAQs */}
       {/* 15-Second Kit Selector */}
       <section

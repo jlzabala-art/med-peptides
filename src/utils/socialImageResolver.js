@@ -113,9 +113,9 @@ const COMPOUND_IMAGE_MAP = {
   'vitamin-d-test': '/images/products/bloodo/vitamin-d.jpg',
 
   // ETERNA DX Official Genomics & Longevity Packaging Assets
-  'eterna-epigenetic-age-test': '/images/products/eterna/eterna-kit-box.png',
-  'eterna-longevity-platform': '/images/products/eterna/eterna-kit-box.png',
-  'eterna': '/images/products/eterna/eterna-kit-box.png',
+  'eterna-epigenetic-age-test': '/images/products/eterna/eterna-kit-box.webp',
+  'eterna-longevity-platform': '/images/products/eterna/eterna-kit-box.webp',
+  'eterna': '/images/products/eterna/eterna-kit-box.webp',
 
   // Colway Official Bioactive Collagen & Dermocosmetics (PNG/JPG High-Res)
   'colway-colvita': '/images/products/colway/colvita.png',
