@@ -425,7 +425,7 @@ export async function POST(request) {
     });
 
     const batch = rxImportRepo.batch();
-    batch.set(rxRef, rxPayload, { merge: true });
+    batch.set(rxRef, rxImportRepo.validateImportPayload(rxPayload), { merge: true });
 
     if (cleanPatientName && cleanPatientName !== 'Unknown Patient') {
       batch.set(

@@ -196,7 +196,7 @@ export async function POST(request, { params }) {
     };
 
     try {
-      await rxInquiryRepo.clinicalTasks().doc(taskPayload.id).set(taskPayload);
+      await rxInquiryRepo.saveClinicalTask(taskPayload);
     } catch (taskErr) {
       console.warn('[POST /api/prescriptions/[code]/inquiry] clinical_tasks write note:', taskErr.message);
     }

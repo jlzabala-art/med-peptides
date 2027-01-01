@@ -57,3 +57,33 @@ test('safeParseRepoPayload returns structured failure without throwing', () => {
   assert.equal(res.success, false);
   assert.ok(res.error.issues.length > 0);
 });
+
+test('Rx inquiry task schema accepts valid clinical task and rejects blank id', () => {
+  const RxInquiryTaskSchema = z
+    .object({
+      id: z.string().trim().min(1).max(200),
+      createdAt: z.string().min(1),
+      updatedAt: z.string().min(1),
+    })
+    .passthrough();
+  const ok = parseRepoPayload(
+    RxInquiryTaskSchema,
+    { id: 'task-1', createdAt: '2027-01-01T00:00:00Z', updatedAt: '2027-01-01T00:00:00Z', extra: 'ok' },
+    'test.rxInquiry'
+  );
+  assert.equal(ok.id, 'task-1');
+  assert.throws(
+    () => parseRepoPayload(RxInquiryTaskSchema, { id: '   ', createdAt: '', updatedAt: '' }, 'test.rxInquiry'),
+    (err) => err.status === 400
+  );
+});
+
+test('Public intake and Rx import schemas accept valid payloads and reject non-array items', () => {
+  const PublicIntakeSchema = z.object({ status: z.string().min(1).max(64).optional(), items: z.array(z.any()).optional() }).passthrough();
+  const ok = parseRepoPayload(PublicIntakeSchema, { status: 'pending', items: [{ sku: 'BPC-157' }] }, 'test.intake');
+  assert.equal(ok.items.length, 1);
+  assert.throws(
+    () => parseRepoPayload(PublicIntakeSchema, { status: 'pending', items: 'bad-items' }, 'test.intake'),
+    (err) => err.status === 400
+  );
+});

@@ -346,7 +346,7 @@ export async function POST(request) {
         };
 
         // Save to Firestore
-        const docRef = await publicIntakeRepo.prescriptions().add(payload);
+        const docRef = await publicIntakeRepo.createIntakePrescription(payload);
         const directIdUrl = `${baseUrl}/rx/${docRef.id}`;
         await docRef.update({ directIdUrl }).catch(() => null);
         payload.directIdUrl = directIdUrl;
