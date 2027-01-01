@@ -71,6 +71,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const [blogDraftExcerpt, setBlogDraftExcerpt] = useState('');
   const [blogDraftHeroUrl, setBlogDraftHeroUrl] = useState('');
   const [blogDraftImageStyle, setBlogDraftImageStyle] = useState(0);
+  const [blogDraftInclude4x5, setBlogDraftInclude4x5] = useState(true);
   const [generatingHeroImage, setGeneratingHeroImage] = useState(false);
   const [blogDraftTakeaways, setBlogDraftTakeaways] = useState('');
   const [blogDraftPayload, setBlogDraftPayload] = useState(null);
@@ -97,11 +98,18 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             title: targetTitle,
             slug: targetSlug,
             styleIndex: blogDraftImageStyle,
+            includeSocial4x5: blogDraftInclude4x5,
           }),
         });
         if (data?.imageUrl) {
           setBlogDraftHeroUrl(data.imageUrl);
-          if (!silent) toast.success('16:9 editorial hero photo generated.');
+          if (!silent) {
+            toast.success(
+              data.social4x5Url
+                ? '16:9 hero + 4:5 IG/FB card generated.'
+                : '16:9 editorial hero photo generated.'
+            );
+          }
           return data.imageUrl;
         }
         return null;
@@ -724,8 +732,18 @@ export default function AdminMarketingTab({ isSubTab = false }) {
               disabled={generatingHeroImage || !blogDraftTitle.trim()}
               onClick={() => handleGenerateEditorialHero()}
             >
-              {generatingHeroImage ? 'Generating 16:9 Photo…' : 'Generate Editorial Photo (16:9)'}
+              {generatingHeroImage
+                ? (blogDraftInclude4x5 ? 'Generating 16:9 + 4:5…' : 'Generating 16:9 Photo…')
+                : (blogDraftInclude4x5 ? 'Generate Photo (16:9 + 4:5)' : 'Generate Editorial Photo (16:9)')}
             </button>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#475569', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={blogDraftInclude4x5}
+                onChange={(e) => setBlogDraftInclude4x5(e.target.checked)}
+              />
+              Also generate IG/FB 4:5 card
+            </label>
           </div>
           {blogDraftHeroUrl.trim() && (
             <div>
