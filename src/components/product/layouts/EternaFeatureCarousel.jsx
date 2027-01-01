@@ -158,29 +158,35 @@ export default function EternaFeatureCarousel({
         .eterna-fc-rail {
           display: flex;
           flex-direction: column;
+          justify-content: space-between;
           background-color: #f8fafc;
           border-right: 1px solid #e2e8f0;
-          padding: 8px 0;
+          padding: 4px 0;
         }
         .eterna-fc-tab {
           display: flex;
           align-items: center;
           gap: 10px;
+          flex: 1;
           width: 100%;
-          padding: 11px 14px;
+          padding: 10px 14px;
           border: none;
           border-left: 3px solid transparent;
+          border-bottom: 1px solid #f1f5f9;
           background: transparent;
           color: #334155;
           text-align: left;
           cursor: pointer;
           box-sizing: border-box;
         }
+        .eterna-fc-tab:last-child {
+          border-bottom: none;
+        }
         .eterna-fc-tab:hover {
           background-color: #f1f5f9;
         }
         .eterna-fc-tab[aria-selected="true"] {
-          background-color: #ffffff;
+          background-color: #eff6ff;
           border-left-color: #003666;
           color: #003666;
         }
