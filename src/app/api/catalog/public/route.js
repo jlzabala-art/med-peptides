@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { publicCatalogRepo } from '@/repositories/publicCatalogRepository.server';
 import { sanitizeForClient } from '@/utils/sanitizeForClient';
 import { calculateProductCompleteness } from '@/utils/calculateProductCompleteness';
 
@@ -19,14 +19,14 @@ export const revalidate = 60; // 60s ISR cache with instant revalidate capabilit
  */
 export async function GET(request) {
   try {
-    if (!adminDb) {
+    if (!publicCatalogRepo.isReady()) {
       return NextResponse.json({ error: 'Database service unavailable' }, { status: 503 });
     }
 
     const { searchParams } = new URL(request.url);
     const facetsParam = (searchParams.get('facets') || '').toLowerCase().trim();
     if (facetsParam === 'schedules') {
-      const facetSnap = await adminDb.collection('_meta').doc('price_schedules_facets').get();
+      const facetSnap = await publicCatalogRepo.meta().doc('price_schedules_facets').get();
       const facetData = facetSnap.exists ? (facetSnap.data() || {}) : {};
       return NextResponse.json({
         countsBySchedule: facetData.countsBySchedule || {},
@@ -44,20 +44,20 @@ export async function GET(request) {
     const limit = Math.min(parseInt(searchParams.get('limit') || '100', 10), 200);
 
     // Fetch active/published products (direct canonical `priceScheduleIds` query when `schedule` is specified)
-    let queryRef = adminDb.collection('products')
+    let queryRef = publicCatalogRepo.products()
       .where('status', 'in', ['active', 'published'])
       .limit(limit);
 
     if (schedule) {
-      queryRef = adminDb.collection('products')
+      queryRef = publicCatalogRepo.products()
         .where('priceScheduleIds', 'array-contains', schedule)
         .limit(limit);
     } else if (supplierIdParam) {
-      queryRef = adminDb.collection('products')
+      queryRef = publicCatalogRepo.products()
         .where('supplierId', '==', supplierIdParam)
         .limit(limit);
     } else if (category && category !== 'all') {
-      queryRef = adminDb.collection('products')
+      queryRef = publicCatalogRepo.products()
         .where('status', 'in', ['active', 'published'])
         .where('categoryId', '==', category)
         .limit(limit);
@@ -68,7 +68,7 @@ export async function GET(request) {
       snapshot = await queryRef.get();
     } catch {
       // Fallback without status filter if index missing
-      snapshot = await adminDb.collection('products').limit(limit).get();
+      snapshot = await publicCatalogRepo.products().limit(limit).get();
     }
 
     const products = [];

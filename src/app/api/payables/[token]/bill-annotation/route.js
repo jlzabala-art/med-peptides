@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { payableAnnotationRepo } from '@/repositories/payableAnnotationRepository.server';
 import { authorize, isAdminEmail } from '@/lib/access/payablesAccessGuard';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ async function handleSaveAnnotation(request, { params }) {
       return NextResponse.json({ error: 'Missing token parameter' }, { status: 400 });
     }
 
-    if (!adminDb) {
+    if (!payableAnnotationRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -39,7 +39,7 @@ async function handleSaveAnnotation(request, { params }) {
     let shareDoc = null;
     let wholesalerId = null;
 
-    const tokenQuery = await adminDb.collection('shared_payable_statements')
+    const tokenQuery = await payableAnnotationRepo.sharedStatements()
       .where('token', '==', token)
       .limit(1)
       .get();
@@ -48,7 +48,7 @@ async function handleSaveAnnotation(request, { params }) {
       shareDoc = tokenQuery.docs[0].data();
       wholesalerId = shareDoc.wholesalerId || tokenQuery.docs[0].id;
     } else {
-      const directDoc = await adminDb.collection('shared_payable_statements').doc(token).get();
+      const directDoc = await payableAnnotationRepo.sharedStatements().doc(token).get();
       if (directDoc.exists) {
         shareDoc = directDoc.data();
         wholesalerId = shareDoc.wholesalerId || directDoc.id;
@@ -96,7 +96,7 @@ async function handleSaveAnnotation(request, { params }) {
         })).filter(s => s.id || s.name)
       : [];
 
-    const billRef = adminDb.collection('payables_statements').doc(wholesalerId).collection('bills').doc(billId);
+    const billRef = payableAnnotationRepo.statements().doc(wholesalerId).collection('bills').doc(billId);
 
     const updatePayload = {
       adminDescription: description,
@@ -139,7 +139,7 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Missing token or billId' }, { status: 400 });
     }
 
-    const tokenQuery = await adminDb.collection('shared_payable_statements')
+    const tokenQuery = await payableAnnotationRepo.sharedStatements()
       .where('token', '==', token)
       .limit(1)
       .get();
@@ -150,7 +150,7 @@ export async function GET(request, { params }) {
       shareDoc = tokenQuery.docs[0].data();
       wholesalerId = shareDoc.wholesalerId || tokenQuery.docs[0].id;
     } else {
-      const directDoc = await adminDb.collection('shared_payable_statements').doc(token).get();
+      const directDoc = await payableAnnotationRepo.sharedStatements().doc(token).get();
       if (directDoc.exists) {
         shareDoc = directDoc.data();
         wholesalerId = shareDoc.wholesalerId || directDoc.id;
@@ -161,7 +161,7 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Statement not found' }, { status: 404 });
     }
 
-    const billSnap = await adminDb.collection('payables_statements').doc(wholesalerId).collection('bills').doc(billId).get();
+    const billSnap = await payableAnnotationRepo.statements().doc(wholesalerId).collection('bills').doc(billId).get();
     if (!billSnap.exists) {
       return NextResponse.json({ error: 'Bill not found' }, { status: 404 });
     }

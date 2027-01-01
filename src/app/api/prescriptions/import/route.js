@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getStorage } from 'firebase-admin/storage';
-import { adminDb, admin } from '@/lib/firebaseAdmin';
+import { admin } from '@/lib/firebaseAdmin';
+import { rxImportRepo } from '@/repositories/rxImportRepository.server';
 import { getServerSessionUser, isAdminServerSession } from '@/lib/serverAdminAuth';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { invalidateRxCache } from '@/lib/rxCache';
@@ -38,8 +39,8 @@ async function resolveImportActor() {
   if (!user) return { authorized: false, status: 401 };
 
   let role = String(user.role || user.customClaims?.role || '').toLowerCase().trim();
-  if (!role && adminDb && user.uid) {
-    const userSnap = await adminDb.collection('users').doc(user.uid).get().catch(() => null);
+  if (!role && rxImportRepo.isReady() && user.uid) {
+    const userSnap = await rxImportRepo.users().doc(user.uid).get().catch(() => null);
     if (userSnap?.exists) {
       role = String(userSnap.data()?.role || '').toLowerCase().trim();
     }
@@ -85,11 +86,10 @@ async function resolveDoctorAndClinicServer(rx = {}) {
   }
 
   // 2. Cross-reference Firestore `users` (role == 'doctor') by license -> email
-  if (adminDb && !doctorId) {
+  if (rxImportRepo.isReady() && !doctorId) {
     const cleanLic = String(doctorLicense || '').trim();
     if (cleanLic) {
-      const snapLic = await adminDb
-        .collection('users')
+      const snapLic = await rxImportRepo.users()
         .where('role', '==', 'doctor')
         .where('licenseNumber', '==', cleanLic)
         .limit(1)
@@ -108,8 +108,7 @@ async function resolveDoctorAndClinicServer(rx = {}) {
 
     const docEmail = String(rx.doctor?.email || '').trim().toLowerCase();
     if (!doctorId && docEmail) {
-      const snapEmail = await adminDb
-        .collection('users')
+      const snapEmail = await rxImportRepo.users()
         .where('email', '==', docEmail)
         .limit(1)
         .get()
@@ -145,22 +144,21 @@ async function resolvePatientDocRefServer(rx = {}, patientName = '') {
   const phone = String(rx.patient?.phone || '').trim();
   const dob = String(rx.patient?.dob || '').trim();
 
-  if (adminDb) {
+  if (rxImportRepo.isReady()) {
     if (idNumber) {
-      const snapId = await adminDb.collection('patients').where('idNumber', '==', idNumber).limit(1).get().catch(() => null);
+      const snapId = await rxImportRepo.patients().where('idNumber', '==', idNumber).limit(1).get().catch(() => null);
       if (snapId && !snapId.empty) return { ref: snapId.docs[0].ref, matchedBy: 'idNumber' };
     }
     if (email) {
-      const snapEm = await adminDb.collection('patients').where('email', '==', email).limit(1).get().catch(() => null);
+      const snapEm = await rxImportRepo.patients().where('email', '==', email).limit(1).get().catch(() => null);
       if (snapEm && !snapEm.empty) return { ref: snapEm.docs[0].ref, matchedBy: 'email' };
     }
     if (phone && phone.length >= 7) {
-      const snapPh = await adminDb.collection('patients').where('phone', '==', phone).limit(1).get().catch(() => null);
+      const snapPh = await rxImportRepo.patients().where('phone', '==', phone).limit(1).get().catch(() => null);
       if (snapPh && !snapPh.empty) return { ref: snapPh.docs[0].ref, matchedBy: 'phone' };
     }
     if (cleanName && dob) {
-      const snapDob = await adminDb
-        .collection('patients')
+      const snapDob = await rxImportRepo.patients()
         .where('name', '==', cleanName)
         .where('dob', '==', dob)
         .limit(1)
@@ -171,7 +169,7 @@ async function resolvePatientDocRefServer(rx = {}, patientName = '') {
   }
 
   const patientSlug = `patient-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || Date.now()}`;
-  return { ref: adminDb.collection('patients').doc(patientSlug), matchedBy: 'slug' };
+  return { ref: rxImportRepo.patients().doc(patientSlug), matchedBy: 'slug' };
 }
 
 /**
@@ -186,7 +184,7 @@ export async function GET(request) {
   if (!actor.authorized) {
     return NextResponse.json({ found: false, error: 'Unauthorized' }, { status: actor.status });
   }
-  if (!adminDb) {
+  if (!rxImportRepo.isReady()) {
     return NextResponse.json({ found: false }, { status: 200 });
   }
 
@@ -196,8 +194,7 @@ export async function GET(request) {
     return NextResponse.json({ found: false, error: 'Invalid sha256' }, { status: 400 });
   }
 
-  const snap = await adminDb
-    .collection('prescriptions')
+  const snap = await rxImportRepo.prescriptions()
     .where('sourceFileHash', '==', sha256)
     .limit(1)
     .get()
@@ -241,7 +238,7 @@ export async function POST(request) {
   if (!actor.authorized) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: actor.status });
   }
-  if (!adminDb) {
+  if (!rxImportRepo.isReady()) {
     return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
   }
 
@@ -270,8 +267,7 @@ export async function POST(request) {
     // 1. Server Idempotency Check (prevents double-click or network-retry twin records)
     const idempotencyKey = String(payloadObj.importIdempotencyKey || '').trim().slice(0, 128);
     if (idempotencyKey) {
-      const idemSnap = await adminDb
-        .collection('prescriptions')
+      const idemSnap = await rxImportRepo.prescriptions()
         .where('importIdempotencyKey', '==', idempotencyKey)
         .limit(1)
         .get()
@@ -312,8 +308,7 @@ export async function POST(request) {
     }
 
     if (fileHash && !allowDuplicateOverride) {
-      const hashSnap = await adminDb
-        .collection('prescriptions')
+      const hashSnap = await rxImportRepo.prescriptions()
         .where('sourceFileHash', '==', fileHash)
         .limit(1)
         .get()
@@ -349,7 +344,7 @@ export async function POST(request) {
 
     const now = admin.firestore.FieldValue.serverTimestamp();
     const nowIso = new Date().toISOString();
-    const rxRef = adminDb.collection('prescriptions').doc();
+    const rxRef = rxImportRepo.prescriptions().doc();
     const cleanCode = String(safe.code || safe.rxCode || safe.fileNumber || rxRef.id).replace(/^#/, '').trim();
     const cleanPatientName = String(safe.patientName || safe.patient?.name || 'Unknown Patient').trim();
 
@@ -429,7 +424,7 @@ export async function POST(request) {
       updatedAt: now,
     });
 
-    const batch = adminDb.batch();
+    const batch = rxImportRepo.batch();
     batch.set(rxRef, rxPayload, { merge: true });
 
     if (cleanPatientName && cleanPatientName !== 'Unknown Patient') {

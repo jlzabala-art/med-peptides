@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { syncProductUsageRepo } from '@/repositories/syncProductUsageRepository.server';
 import { generateCanonicalId } from '@/lib/canonicalId';
 
 export async function POST(request) {
   try {
     console.log('🚀 [Server API] Starting product usage auto-sync...');
 
-    const productsSnap = await adminDb.collection('products').get();
+    const productsSnap = await syncProductUsageRepo.products().get();
     const usageMap = new Map();
 
     productsSnap.forEach(doc => {
@@ -24,7 +24,7 @@ export async function POST(request) {
     });
 
     // 1. Scan Protocols
-    const protocolsSnap = await adminDb.collection('protocols').get();
+    const protocolsSnap = await syncProductUsageRepo.protocols().get();
     protocolsSnap.forEach(pDoc => {
       const pData = pDoc.data();
       if (pData.status && ['archived', 'draft', 'inactive'].includes(pData.status)) return;
@@ -55,7 +55,7 @@ export async function POST(request) {
     });
 
     // 2. Scan Prescriptions
-    const rxSnap = await adminDb.collection('prescriptions').get();
+    const rxSnap = await syncProductUsageRepo.prescriptions().get();
     rxSnap.forEach(rxDoc => {
       const rxData = rxDoc.data();
       if (rxData.status && ['archived', 'draft', 'cancelled'].includes(rxData.status)) return;
@@ -73,7 +73,7 @@ export async function POST(request) {
     });
 
     // 3. Scan Orders
-    const ordersSnap = await adminDb.collection('orders').get();
+    const ordersSnap = await syncProductUsageRepo.orders().get();
     ordersSnap.forEach(orderDoc => {
       const oData = orderDoc.data();
       const orderId = orderDoc.id;
@@ -90,14 +90,14 @@ export async function POST(request) {
 
     // 4. Batch commit
     let updatedCount = 0;
-    const batch = adminDb.batch();
+    const batch = syncProductUsageRepo.batch();
 
     for (const [canonicalId, record] of usageMap.entries()) {
       const protocolList = Array.from(record.protocols);
       const rxList = Array.from(record.prescriptions);
       const orderList = Array.from(record.orders);
 
-      const usageRef = adminDb.collection('product_usage').doc(canonicalId);
+      const usageRef = syncProductUsageRepo.productUsage().doc(canonicalId);
       batch.set(usageRef, {
         canonicalId,
         productId: record.productId,
@@ -111,7 +111,7 @@ export async function POST(request) {
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      const productRef = adminDb.collection('products').doc(record.productId);
+      const productRef = syncProductUsageRepo.products().doc(record.productId);
       batch.update(productRef, {
         protocolCount: protocolList.length,
         prescriptionCount: rxList.length,

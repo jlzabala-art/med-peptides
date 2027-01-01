@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '../../../../lib/firebaseAdmin';
+import { catalogSummaryRepo } from '@/repositories/catalogSummaryRepository.server';
 import { sanitizeForClient } from '../../../../utils/sanitizeForClient';
 import { searchAlgolia } from '../../../../services/algoliaSearch';
 import { getClinicalSynonyms } from '../../../../data/algoliaMedicalSynonyms';
@@ -23,7 +23,7 @@ function chunk(arr, n) {
 }
 
 export async function buildCatalogSummary(searchParams) {
-  if (!adminDb) throw new Error('Database unavailable.');
+  if (!catalogSummaryRepo.isReady()) throw new Error('Database unavailable.');
 
   // 1. Check L1 Server Cache
   const forceRefresh = searchParams.get('fresh') === 'true' || Boolean(searchParams.get('_t'));
@@ -140,7 +140,7 @@ export async function buildCatalogSummary(searchParams) {
 
     // ── 2. FETCH CATALOG FACETS (L1 Metadata read) ───────────────────────────
     try {
-      const metaDoc = await adminDb.collection('_meta').doc('catalog_facets').get();
+      const metaDoc = await catalogSummaryRepo.meta().doc('catalog_facets').get();
       if (metaDoc.exists) metaFacets = metaDoc.data();
     } catch (err) {
       console.warn('catalog_facets metaDoc read note:', err.message);
@@ -153,13 +153,13 @@ export async function buildCatalogSummary(searchParams) {
 
     let productsSnap;
     try {
-      productsSnap = await adminDb.collection('products')
+      productsSnap = await catalogSummaryRepo.products()
         .orderBy('updatedAt', 'desc')
         .limit(fetchLimit)
         .get()
-        .catch(() => adminDb.collection('products').limit(fetchLimit).get());
+        .catch(() => catalogSummaryRepo.products().limit(fetchLimit).get());
     } catch (e) {
-      productsSnap = await adminDb.collection('products').limit(fetchLimit).get();
+      productsSnap = await catalogSummaryRepo.products().limit(fetchLimit).get();
     }
 
     productsSnap.forEach(doc => {
@@ -174,9 +174,9 @@ export async function buildCatalogSummary(searchParams) {
         const fetchedMissing = await Promise.all(
           missingIds.slice(0, 30).map(async (mid) => {
             try {
-              const dSnap = await adminDb.collection('products').doc(mid).get();
+              const dSnap = await catalogSummaryRepo.products().doc(mid).get();
               if (dSnap.exists) return { id: dSnap.id, ref: dSnap.ref, data: dSnap.data() };
-              const sSnap = await adminDb.collection('products').where('slug', '==', mid).limit(1).get();
+              const sSnap = await catalogSummaryRepo.products().where('slug', '==', mid).limit(1).get();
               if (!sSnap.empty) return { id: sSnap.docs[0].id, ref: sSnap.docs[0].ref, data: sSnap.docs[0].data() };
             } catch {
               // ignore fetch failure for missing product

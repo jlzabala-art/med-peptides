@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import './EternaShowcases.css';
 import {
   Activity,
   ArrowRight,
@@ -826,87 +827,6 @@ export default function EternaEcosystemHub({
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
-      <style>{`
-        .eterna-shell {
-          width: 100%;
-          margin: 0;
-          padding: 0;
-          display: grid;
-          grid-template-columns: 260px minmax(0, 1fr);
-          align-items: start;
-          flex: 1;
-        }
-        .eterna-sidebar {
-          position: sticky;
-          top: 56px;
-          background: #ffffff;
-          border-right: 1px solid #dadce0;
-          min-height: calc(100vh - 56px);
-          max-height: calc(100vh - 56px);
-          overflow-y: auto;
-          padding: 16px 12px 24px;
-        }
-        .eterna-main {
-          display: flex;
-          flex-direction: column;
-          gap: 1.15rem;
-          min-width: 0;
-          width: 100%;
-          max-width: 1180px;
-          margin: 0 auto;
-          padding: 1.25rem 1.75rem 3rem;
-        }
-        .eterna-mobile-menu-btn {
-          display: none;
-        }
-        .eterna-mobile-subbar {
-          display: none;
-        }
-        .eterna-hide-xs {
-          display: inline;
-        }
-        .eterna-hide-xs-flex {
-          display: inline-flex;
-        }
-        .eterna-show-xs {
-          display: none;
-        }
-        @media (max-width: 960px) {
-          .eterna-shell {
-            grid-template-columns: minmax(0, 1fr);
-          }
-          .eterna-sidebar {
-            display: none;
-          }
-          .eterna-main {
-            padding: 0.9rem 0.85rem 3rem;
-          }
-          .eterna-mobile-menu-btn {
-            display: inline-flex;
-          }
-          .eterna-mobile-subbar {
-            display: flex;
-          }
-        }
-        @media (max-width: 640px) {
-          .eterna-hide-xs {
-            display: none;
-          }
-          .eterna-hide-xs-flex {
-            display: none !important;
-          }
-          .eterna-show-xs {
-            display: inline;
-          }
-          .eterna-mobile-bottom-bar {
-            display: grid !important;
-          }
-          .eterna-main {
-            padding-bottom: 74px !important;
-          }
-        }
-      `}</style>
-
       {/* Isolated Sticky Top Bar — single clean set of actions */}
       <nav
         aria-label="ETERNA Wellness Navigation"

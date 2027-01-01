@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { rxInquiryRepo } from '@/repositories/rxInquiryRepository.server';
 
 /**
  * GET /api/prescriptions/[code]/inquiry
@@ -14,16 +14,16 @@ export async function GET(request, { params }) {
       return NextResponse.json({ success: false, error: 'Prescription code required' }, { status: 400 });
     }
 
-    if (!adminDb) {
+    if (!rxInquiryRepo.isReady()) {
       return NextResponse.json({ success: true, inquiries: [] });
     }
 
     let targetDoc = null;
-    const docDirect = await adminDb.collection('prescriptions').doc(code).get();
+    const docDirect = await rxInquiryRepo.prescriptions().doc(code).get();
     if (docDirect.exists) {
       targetDoc = docDirect;
     } else {
-      const qSnap = await adminDb.collection('prescriptions')
+      const qSnap = await rxInquiryRepo.prescriptions()
         .where('code', '==', code)
         .limit(1)
         .get();
@@ -123,7 +123,7 @@ export async function POST(request, { params }) {
       updatedAt: nowIso
     };
 
-    if (!adminDb) {
+    if (!rxInquiryRepo.isReady()) {
       return NextResponse.json({
         success: true,
         inquiryId,
@@ -136,13 +136,13 @@ export async function POST(request, { params }) {
     let rxData = {};
     let resolvedRxId = code;
 
-    const directDoc = await adminDb.collection('prescriptions').doc(code).get();
+    const directDoc = await rxInquiryRepo.prescriptions().doc(code).get();
     if (directDoc.exists) {
       rxDocRef = directDoc.ref;
       rxData = directDoc.data();
       resolvedRxId = directDoc.id;
     } else {
-      const qSnap = await adminDb.collection('prescriptions')
+      const qSnap = await rxInquiryRepo.prescriptions()
         .where('code', '==', code)
         .limit(1)
         .get();
@@ -196,14 +196,14 @@ export async function POST(request, { params }) {
     };
 
     try {
-      await adminDb.collection('clinical_tasks').doc(taskPayload.id).set(taskPayload);
+      await rxInquiryRepo.clinicalTasks().doc(taskPayload.id).set(taskPayload);
     } catch (taskErr) {
       console.warn('[POST /api/prescriptions/[code]/inquiry] clinical_tasks write note:', taskErr.message);
     }
 
     // 4. Also store in central `institutional_inquiries`
     try {
-      await adminDb.collection('institutional_inquiries').doc(inquiryId).set({
+      await rxInquiryRepo.inquiries().doc(inquiryId).set({
         ...inquiryRecord,
         name: inquiryRecord.patientName,
         email: inquiryRecord.patientEmail || 'patient-dossier@atlas-rx.com',
