@@ -1,1 +1,1 @@
-export * from '@/repositories/recommendationRepository';
+export * from '@/repositories/recommendationServiceRepository';
