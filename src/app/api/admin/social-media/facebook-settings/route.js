@@ -45,17 +45,19 @@ export const GET = withApiHandler(
     const effectiveToken = fb.pageAccessToken || fb.accessToken || ig.accessToken || '';
 
     const check = effectiveToken ? await inspectMetaToken(effectiveToken, pageId) : null;
-    // Page Access Tokens do not support /me/permissions in Graph API; trust verified persisted token
+    // Page Access Tokens do not support /me/permissions in Graph API; trust ONLY if live Graph API check passes
     const isPersistedPageToken = Boolean(fb.pageAccessToken);
     const hasManagePosts =
-      Boolean(check?.hasManagePosts) ||
-      (isPersistedPageToken && Boolean(check?.valid) && fb.hasManagePosts !== false);
+      Boolean(check?.valid) &&
+      (Boolean(check?.hasManagePosts) || (isPersistedPageToken && fb.hasManagePosts !== false));
+    const isExpired = Boolean(check && !check.valid && /expired|190|463/i.test(String(check.error || '')));
     return NextResponse.json({
       ok: true,
       pageId,
       pageName: fb.pageName || check?.pageName || 'Mediluxe',
       hasSeparateToken,
-      isPermanentPageToken: isPersistedPageToken,
+      isPermanentPageToken: isPersistedPageToken && Boolean(check?.valid),
+      expired: isExpired,
       usingFallbackInstagramToken: !hasSeparateToken && Boolean(ig.accessToken),
       hasManagePosts,
       permissions: check?.permissions || (hasManagePosts ? ['pages_manage_posts'] : []),

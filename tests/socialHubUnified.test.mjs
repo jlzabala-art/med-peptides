@@ -162,3 +162,23 @@ test('Social Admin Hub & Blog Footer wire preview-og, AtlasSocialShareBar, trans
   assert.equal(jsonLdEs.headline, 'Título en Español');
   assert.equal(jsonLdEs.description, 'Resumen en español.');
 });
+
+test('Facebook integration maps live fields, rejects expired tokens honestly, and uses 4:5 card priority', () => {
+  const apiSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/admin/social-media/route.js'), 'utf8');
+  for (const field of ['facebookShared', 'facebookPostId', 'facebookPageId', 'facebookScheduledAt', 'facebookPublishStatus']) {
+    assert.ok(apiSrc.includes(field), `social-media API must map ${field}`);
+  }
+  assert.equal(/\.orderBy\(['"]createdAt['"]/.test(apiSrc), false, 'social-media API must not orderBy createdAt (silently drops docs missing createdAt)');
+
+  const fbSettingsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/app/api/admin/social-media/facebook-settings/route.js'), 'utf8');
+  assert.ok(fbSettingsSrc.includes('isPermanentPageToken'), 'facebook-settings API must recognize verified persisted Page Access Tokens');
+  assert.ok(fbSettingsSrc.includes('Boolean(check?.valid)'), 'facebook-settings API must verify live token validity before reporting ready');
+
+  const fbPubSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/social/facebookPublisher.server.js'), 'utf8');
+  assert.ok(fbPubSrc.includes('post.instagramImageUrl'), 'Facebook publisher must prefer 4:5 Instagram card image');
+  assert.ok(fbPubSrc.includes('pageAccessToken'), 'Facebook publisher must persist/reuse Page Access Token');
+
+  const mktSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin/AdminMarketingTab.jsx'), 'utf8');
+  assert.ok(mktSrc.includes('resolvePublishedChannelUrl'), 'AdminMarketingTab must link Published badges to live posts');
+  assert.ok(mktSrc.includes('socialMediaRepository.getFacebookStatus'), 'AdminMarketingTab must load Facebook status via socialMediaRepository on mount');
+});
