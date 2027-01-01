@@ -130,9 +130,9 @@ const PROAGE_SYSTEMS = [
 ];
 
 function ProAgeRadarSvg({ isEs, activeId, onSelect }) {
-  const cx = 140;
-  const cy = 114;
-  const maxR = 70;
+  const cx = 210;
+  const cy = 180;
+  const maxR = 116;
   const pt = (i, v) => {
     const a = (-Math.PI / 2) + (i * 2 * Math.PI) / 5;
     const r = (v / 100) * maxR;
@@ -140,32 +140,142 @@ function ProAgeRadarSvg({ isEs, activeId, onSelect }) {
   };
   const poly = (v) => PROAGE_SYSTEMS.map((_, i) => pt(i, v).join(',')).join(' ');
 
+  // Concentric semantic zones painted back-to-front (100 -> 70 -> 55 -> 40)
+  const zoneRings = [
+    { value: 100, fill: 'rgba(13, 148, 136, 0.06)', stroke: '#cbd5e1', strokeWidth: 1 },
+    { value: 70, fill: 'rgba(2, 132, 199, 0.05)', stroke: '#0d9488', strokeWidth: 1.25, dash: '4 3' },
+    { value: 55, fill: 'rgba(245, 158, 11, 0.05)', stroke: '#e2e8f0', strokeWidth: 1 },
+    { value: 40, fill: 'rgba(194, 65, 12, 0.06)', stroke: '#e2e8f0', strokeWidth: 1 },
+  ];
+
+  // Label anchor tweaks per vertex so nothing clips or crowds
+  const labelOffsets = [
+    { anchor: 'middle', dy: -8, radius: 130 },   // top (Cardio)
+    { anchor: 'start', dy: 0, radius: 120 },     // top-right (Inflammation)
+    { anchor: 'start', dy: 6, radius: 124 },     // bottom-right (Metabolism)
+    { anchor: 'end', dy: 6, radius: 124 },       // bottom-left (Immunity)
+    { anchor: 'end', dy: 0, radius: 120 },       // top-left (Aging)
+  ];
+
   return (
     <svg
-      viewBox="0 0 280 228"
-      style={{ width: '100%', maxWidth: '270px', height: 'auto', display: 'block', margin: '0 auto' }}
+      viewBox="0 0 420 356"
+      style={{ width: '100%', maxWidth: '460px', height: 'auto', display: 'block', margin: '0 auto' }}
       role="img"
       aria-label={isEs ? 'Gráfico radar interactivo ProAge 5 áreas' : 'ProAge interactive 5-area proteomic radar'}
     >
-      {[20, 40, 60, 80, 100].map((r) => (
-        <polygon key={r} points={poly(r)} fill="none" stroke="#e2e8f0" strokeWidth="1" />
+      {zoneRings.map((z) => (
+        <polygon
+          key={z.value}
+          points={poly(z.value)}
+          fill={z.fill}
+          stroke={z.stroke}
+          strokeWidth={z.strokeWidth}
+          strokeDasharray={z.dash || undefined}
+        />
       ))}
+      <polygon points={poly(20)} fill="none" stroke="#e2e8f0" strokeWidth="0.9" />
+      <polygon points={poly(85)} fill="none" stroke="#e2e8f0" strokeWidth="0.9" />
+
       {PROAGE_SYSTEMS.map((_, i) => {
         const [x, y] = pt(i, 100);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#e2e8f0" strokeWidth="1" />;
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#cbd5e1" strokeWidth="1" />;
       })}
-      <polygon points={PROAGE_SYSTEMS.map((s, i) => pt(i, s.score).join(',')).join(' ')} fill="rgba(13, 148, 136, 0.20)" stroke="#0d9488" strokeWidth="2" />
+
+      {/* Subtle scale markers along top axis */}
+      {[40, 70, 100].map((v) => {
+        const [tx, ty] = pt(0, v);
+        return (
+          <text
+            key={v}
+            x={tx + 6}
+            y={ty + 3}
+            fontSize="8.5"
+            fontWeight={v === 70 ? '700' : '600'}
+            fill={v === 70 ? '#0f766e' : '#64748b'}
+          >
+            {v}
+          </text>
+        );
+      })}
+
+      {/* Score area */}
+      <polygon
+        points={PROAGE_SYSTEMS.map((s, i) => pt(i, s.score).join(',')).join(' ')}
+        fill="rgba(13, 148, 136, 0.22)"
+        stroke="#0d9488"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+
+      {/* Active spoke highlight */}
+      {PROAGE_SYSTEMS.map((s, i) => {
+        if (s.id !== activeId) return null;
+        const [dx, dy] = pt(i, s.score);
+        return (
+          <line
+            key={`spoke-${s.id}`}
+            x1={cx}
+            y1={cy}
+            x2={dx}
+            y2={dy}
+            stroke={s.color}
+            strokeWidth="2.2"
+            strokeOpacity="0.55"
+          />
+        );
+      })}
+
+      {/* Interactive nodes & labels */}
       {PROAGE_SYSTEMS.map((s, i) => {
         const [dx, dy] = pt(i, s.score);
-        const [lx, ly] = pt(i, 128);
+        const cfg = labelOffsets[i];
+        const [lx, ly] = pt(i, cfg.radius);
         const isActive = s.id === activeId;
         return (
-          <g key={s.id} style={{ cursor: 'pointer' }} onClick={() => onSelect(s.id)}>
-            <circle cx={dx} cy={dy} r={isActive ? '5.5' : '3.8'} fill={isActive ? s.color : '#003666'} stroke="#ffffff" strokeWidth="1.5" />
-            <text x={lx} y={ly - 4} textAnchor="middle" fontSize="9.8" fontWeight={isActive ? '800' : '700'} fill={isActive ? s.color : '#0f172a'}>
+          <g
+            key={s.id}
+            style={{ cursor: 'pointer', outline: 'none' }}
+            role="button"
+            tabIndex={0}
+            aria-label={`${isEs ? s.es : s.en}: ${s.score}/100`}
+            onClick={() => onSelect(s.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect(s.id);
+              }
+            }}
+          >
+            {isActive && (
+              <circle cx={dx} cy={dy} r="12" fill={s.color} fillOpacity="0.18" />
+            )}
+            <circle
+              cx={dx}
+              cy={dy}
+              r={isActive ? '6.5' : '4.5'}
+              fill={isActive ? s.color : '#003666'}
+              stroke="#ffffff"
+              strokeWidth="2"
+            />
+            <text
+              x={lx}
+              y={ly + cfg.dy - 5}
+              textAnchor={cfg.anchor}
+              fontSize="12"
+              fontWeight={isActive ? '800' : '700'}
+              fill={isActive ? s.color : '#0f172a'}
+            >
               {isEs ? s.shortEs : s.shortEn}
             </text>
-            <text x={lx} y={ly + 8} textAnchor="middle" fontSize="9.5" fontWeight="800" fill={isActive ? s.color : '#0d9488'}>
+            <text
+              x={lx}
+              y={ly + cfg.dy + 10}
+              textAnchor={cfg.anchor}
+              fontSize="11"
+              fontWeight="800"
+              fill={isActive ? s.color : '#0f766e'}
+            >
               {s.score}/100
             </text>
           </g>
@@ -254,10 +364,16 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
           grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 8px;
         }
-        .proage-tabs {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
+        .proage-main-split {
+          display: grid;
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+          gap: 14px;
+          align-items: stretch;
+        }
+        .proage-system-strip {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 7px;
         }
         .proage-pdf-btn {
           display: inline-flex;
@@ -274,9 +390,14 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
           text-decoration: none;
           white-space: nowrap;
         }
+        @media (max-width: 960px) {
+          .proage-main-split {
+            grid-template-columns: 1fr;
+          }
+        }
         @media (max-width: 768px) {
-          .proage-tabs {
-            flex-wrap: nowrap;
+          .proage-system-strip {
+            grid-template-columns: repeat(5, minmax(122px, 1fr));
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
             padding-bottom: 4px;
@@ -360,8 +481,12 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
         </div>
       </div>
 
-      {/* All 5 Systems Snapshot Strip (see everything without 5 clicks!) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '7px' }}>
+      {/* Single Unified 5-System Selector Strip */}
+      <div
+        role="tablist"
+        aria-label={isEs ? 'Sistemas ProAge' : 'ProAge systems'}
+        className="proage-system-strip"
+      >
         {PROAGE_SYSTEMS.map((s) => {
           const Icon = s.icon;
           const isSel = s.id === active.id;
@@ -369,27 +494,31 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
             <button
               key={s.id}
               type="button"
+              role="tab"
+              aria-selected={isSel}
               onClick={() => setSelectedId(s.id)}
               style={{
                 textAlign: 'left',
-                padding: '8px 10px',
-                borderRadius: '9px',
+                padding: '9px 11px',
+                borderRadius: '10px',
                 border: isSel ? `1.5px solid ${s.color}` : '1px solid #e2e8f0',
                 backgroundColor: isSel ? '#f0f9ff' : '#f8fafc',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '4px',
+                gap: '5px',
+                minHeight: '48px',
+                transition: 'border-color 140ms ease, background-color 140ms ease',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 750, color: '#0f172a' }}>
-                  <Icon size={12} color={s.color} />
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.74rem', fontWeight: isSel ? 800 : 700, color: '#0f172a', whiteSpace: 'nowrap' }}>
+                  <Icon size={13} color={s.color} />
                   {isEs ? s.shortEs : s.shortEn}
                 </span>
-                <strong style={{ fontSize: '0.72rem', color: s.color }}>{s.score}</strong>
+                <strong style={{ fontSize: '0.76rem', color: s.color }}>{s.score}</strong>
               </div>
-              <div style={{ height: '5px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+              <div style={{ height: '6px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
                 <div style={{ width: `${s.score}%`, height: '100%', backgroundColor: s.color, borderRadius: '999px' }} />
               </div>
             </button>
@@ -397,92 +526,119 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
         })}
       </div>
 
-      {/* Full-Width Stacked: Radar on top, Interactive 5-System Detail below */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      {/* 2-Column Split: Large Hero Radar + Live System Detail */}
+      <div className="proage-main-split">
+        <div
+          style={{
+            backgroundColor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: '10px',
+          }}
+        >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-            <strong style={{ fontSize: '0.82rem', color: '#003666' }}>
-              {isEs ? 'Tu salud en 5 áreas (toca un eje)' : 'Your health in 5 areas (tap any axis)'}
-            </strong>
-            <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 8px' }}>
+            <div>
+              <strong style={{ display: 'block', fontSize: '0.88rem', color: '#003666' }}>
+                {isEs ? 'Tu salud en 5 áreas (toca un eje)' : 'Your health in 5 areas (tap any axis)'}
+              </strong>
+              <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                {isEs ? 'Línea discontinua = objetivo Excelente (≥ 70)' : 'Dashed ring = Excellent target (≥ 70)'}
+              </span>
+            </div>
+            <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#0f766e', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '999px', padding: '2px 9px' }}>
               PDF p.4
             </span>
           </div>
-          <div style={{ maxWidth: '320px', width: '100%', margin: '0 auto' }}>
+
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 0' }}>
             <ProAgeRadarSvg isEs={isEs} activeId={active.id} onSelect={setSelectedId} />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '6px' }}>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '6px' }}>
             {SCORE_BANDS.map((b) => (
-              <div key={b.key} style={{ backgroundColor: b.bg, border: `1px solid ${b.border}`, borderRadius: '6px', padding: '5px 8px', fontSize: '0.68rem', color: b.color, fontWeight: 700, textAlign: 'center' }}>
+              <div
+                key={b.key}
+                style={{
+                  backgroundColor: b.bg,
+                  border: `1px solid ${b.border}`,
+                  borderRadius: '6px',
+                  padding: '5px 7px',
+                  fontSize: '0.66rem',
+                  color: b.color,
+                  fontWeight: 700,
+                  textAlign: 'center',
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 <span>{isEs ? b.es : b.en}</span> <span style={{ opacity: 0.85 }}>({b.range})</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div role="tablist" aria-label={isEs ? 'Sistemas ProAge' : 'ProAge systems'} className="proage-tabs">
-            {PROAGE_SYSTEMS.map((s) => {
-              const Icon = s.icon;
-              const isSelected = s.id === active.id;
+        <div
+          role="tabpanel"
+          style={{
+            backgroundColor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+            <div>
+              <span style={{ fontSize: '0.65rem', fontWeight: 800, color: active.color, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                {isEs ? 'Sistema seleccionado' : 'Selected system'}
+              </span>
+              <strong style={{ display: 'block', fontSize: '1.08rem', color: '#003666', marginTop: '1px' }}>
+                {isEs ? active.es : active.en}
+              </strong>
+            </div>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                color: active.score >= 70 ? '#0f766e' : active.score >= 55 ? '#0369a1' : '#b45309',
+                backgroundColor: active.score >= 70 ? '#ccfbf1' : active.score >= 55 ? '#e0f2fe' : '#fef3c7',
+                borderRadius: '999px',
+                padding: '4px 10px',
+              }}
+            >
+              {active.score}/100 · {isEs ? active.statusEs : active.statusEn}
+            </span>
+          </div>
+
+          <p style={{ margin: 0, fontSize: '0.78rem', color: '#334155', lineHeight: 1.48 }}>
+            {isEs ? active.descEs : active.descEn}
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '4px 0' }}>
+            {active.bars.map((b) => {
+              const barColor = b.val >= 70 ? '#0d9488' : b.val >= 45 ? '#0284c7' : '#f59e0b';
               return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setSelectedId(s.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    padding: '5px 10px',
-                    borderRadius: '999px',
-                    border: isSelected ? `1.5px solid ${s.color}` : '1px solid #cbd5e1',
-                    backgroundColor: isSelected ? '#f0f9ff' : '#ffffff',
-                    color: isSelected ? '#003666' : '#334155',
-                    fontSize: '0.72rem',
-                    fontWeight: isSelected ? 800 : 600,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Icon size={12} color={s.color} />
-                  <span>{isEs ? s.shortEs : s.shortEn}</span>
-                </button>
+                <div key={b.labelEn} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
+                    <span style={{ color: '#1e293b', fontWeight: 600 }}>{isEs ? b.labelEs : b.labelEn}</span>
+                    <strong style={{ color: barColor }}>{b.val}/100</strong>
+                  </div>
+                  <div style={{ height: '10px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
+                    <div style={{ width: `${b.val}%`, height: '100%', borderRadius: '999px', backgroundColor: barColor }} />
+                  </div>
+                </div>
               );
             })}
           </div>
 
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '9px', flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-              <strong style={{ fontSize: '0.9rem', color: '#003666' }}>{isEs ? active.es : active.en}</strong>
-              <span style={{ fontSize: '0.68rem', fontWeight: 800, color: active.score >= 70 ? '#0f766e' : active.score >= 55 ? '#0369a1' : '#b45309', backgroundColor: active.score >= 70 ? '#ccfbf1' : active.score >= 55 ? '#e0f2fe' : '#fef3c7', borderRadius: '999px', padding: '2px 8px' }}>
-                {active.score}/100 · {isEs ? active.statusEs : active.statusEn}
-              </span>
-            </div>
-            <p style={{ margin: 0, fontSize: '0.74rem', color: '#334155', lineHeight: 1.4 }}>{isEs ? active.descEs : active.descEn}</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-              {active.bars.map((b) => {
-                const barColor = b.val >= 70 ? '#0d9488' : b.val >= 45 ? '#0284c7' : '#f59e0b';
-                return (
-                  <div key={b.labelEn} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                      <span style={{ color: '#1e293b', fontWeight: 600 }}>{isEs ? b.labelEs : b.labelEn}</span>
-                      <strong style={{ color: barColor }}>{b.val}/100</strong>
-                    </div>
-                    <div style={{ height: '9px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden' }}>
-                      <div style={{ width: `${b.val}%`, height: '100%', borderRadius: '999px', backgroundColor: barColor }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ marginTop: 'auto', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '7px', padding: '7px 9px', fontSize: '0.71rem', color: '#115e59', lineHeight: 1.35 }}>
-              <strong>{isEs ? 'Acción práctica: ' : 'Practical action: '}</strong>
-              {isEs ? active.actionEs : active.actionEn}
-            </div>
+          <div style={{ marginTop: 'auto', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4', borderRadius: '8px', padding: '10px 12px', fontSize: '0.74rem', color: '#115e59', lineHeight: 1.42 }}>
+            <strong>{isEs ? 'Acción práctica: ' : 'Practical action: '}</strong>
+            {isEs ? active.actionEs : active.actionEn}
           </div>
         </div>
       </div>
