@@ -517,16 +517,24 @@ export default function AdminMarketingTab({ isSubTab = false }) {
     {
       key: 'facebookShared',
       header: 'Facebook',
-      width: '100px',
+      width: '132px',
       render: (_val, post) => {
         if (!post) return null;
+        const fbStatus = post.facebookShared
+          ? null
+          : post.facebookScheduledAt
+            ? {
+                status: 'pending',
+                label: `Scheduled ${new Date(post.facebookScheduledAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`,
+              }
+            : null;
         return renderChannelCell(
           post,
           'facebook',
           Boolean(post.facebookShared),
           post.facebookPublishStatus === 'failed',
-          null,
-          false
+          fbStatus,
+          post.facebookPublishStatus === 'publishing'
         );
       },
     },
@@ -727,7 +735,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
             <span className="dot" />
             <strong>Facebook · {fbLiveStatus?.pageName || 'Mediluxe'}</strong>
           </span>
-          <small>{fbLiveStatus?.hasManagePosts ? 'Ready' : (fbLiveStatus?.hasSeparateToken ? 'Missing scope' : 'Shared')}</small>
+          <small>{fbLiveStatus?.hasManagePosts ? (fbLiveStatus?.isPermanentPageToken ? 'Permanent' : 'Ready') : (fbLiveStatus?.hasSeparateToken ? 'Missing scope' : 'Shared')}</small>
         </div>
         <button
           type="button"

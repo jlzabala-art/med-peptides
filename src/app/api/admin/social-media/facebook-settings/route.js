@@ -45,14 +45,20 @@ export const GET = withApiHandler(
     const effectiveToken = fb.pageAccessToken || fb.accessToken || ig.accessToken || '';
 
     const check = effectiveToken ? await inspectMetaToken(effectiveToken, pageId) : null;
+    // Page Access Tokens do not support /me/permissions in Graph API; trust verified persisted token
+    const isPersistedPageToken = Boolean(fb.pageAccessToken);
+    const hasManagePosts =
+      Boolean(check?.hasManagePosts) ||
+      (isPersistedPageToken && Boolean(check?.valid) && fb.hasManagePosts !== false);
     return NextResponse.json({
       ok: true,
       pageId,
       pageName: fb.pageName || check?.pageName || 'Mediluxe',
       hasSeparateToken,
+      isPermanentPageToken: isPersistedPageToken,
       usingFallbackInstagramToken: !hasSeparateToken && Boolean(ig.accessToken),
-      hasManagePosts: Boolean(check?.hasManagePosts),
-      permissions: check?.permissions || [],
+      hasManagePosts,
+      permissions: check?.permissions || (hasManagePosts ? ['pages_manage_posts'] : []),
       pageReachable: Boolean(check?.valid),
       error: check?.error || null,
     });
