@@ -138,6 +138,24 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const [igAdvancedOpen, setIgAdvancedOpen] = useState(false);
   const [showFbSettings, setShowFbSettings] = useState(false);
   const [fbLiveStatus, setFbLiveStatus] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const token = await auth?.currentUser?.getIdToken?.();
+        const res = await fetch('/api/admin/social-media/facebook-settings', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          cache: 'no-store',
+        });
+        const json = await res.json();
+        if (active && json?.ok) setFbLiveStatus(json);
+      } catch {
+        // Non-blocking
+      }
+    })();
+    return () => { active = false; };
+  }, []);
   const [igForm, setIgForm] = useState({
     igUserId: '',
     accessToken: '',
