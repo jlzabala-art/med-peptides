@@ -97,6 +97,8 @@ export default function EternaFeatureCarousel({
       image: isEs
         ? '/images/products/eterna/eterna-day-rhythm_es.jpg'
         : '/images/products/eterna/eterna-day-rhythm_en.jpg',
+      imageFit: 'contain',
+      imageBg: '#f8fafc',
       ctaLabel: isEs ? 'Ver App y Wearables' : 'Preview App & Wearables',
       onCta: () => onOpenView?.('b2c', 'app'),
     },
@@ -115,6 +117,8 @@ export default function EternaFeatureCarousel({
       image: isEs
         ? '/images/products/eterna/eterna-before-after_es.jpg'
         : '/images/products/eterna/eterna-before-after_en.jpg',
+      imageFit: 'contain',
+      imageBg: '#f8fafc',
       ctaLabel: isEs ? 'Ver demo B2B (7 pasos)' : 'Open B2B Demo (7 steps)',
       onCta: () => onSelectAudience?.('b2b'),
     },
@@ -189,7 +193,7 @@ export default function EternaFeatureCarousel({
         }
         .eterna-fc-slide {
           display: grid;
-          grid-template-columns: minmax(240px, 46%) minmax(0, 1fr);
+          grid-template-columns: minmax(280px, 50%) minmax(0, 1fr);
           align-items: stretch;
         }
         @media (max-width: 900px) {
@@ -291,11 +295,13 @@ export default function EternaFeatureCarousel({
         <div
           style={{
             position: 'relative',
-            backgroundColor: '#00274c',
-            minHeight: '230px',
+            backgroundColor: current.imageBg || '#00274c',
+            minHeight: '240px',
+            padding: current.imageFit === 'contain' ? '10px' : 0,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            boxSizing: 'border-box',
           }}
         >
           <img
@@ -305,7 +311,8 @@ export default function EternaFeatureCarousel({
               width: '100%',
               height: '100%',
               maxHeight: '300px',
-              objectFit: 'cover',
+              objectFit: current.imageFit || 'cover',
+              borderRadius: current.imageFit === 'contain' ? '8px' : 0,
               display: 'block',
             }}
           />

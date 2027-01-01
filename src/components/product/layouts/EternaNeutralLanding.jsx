@@ -408,7 +408,16 @@ export default function EternaNeutralLanding({
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
+          <div style={{ flex: '0 1 190px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}>
+            <img
+              src="/images/products/eterna/eterna-3-layer-ecosystem.webp"
+              alt={isEs ? 'Ecosistema ETERNA de 3 capas' : 'ETERNA 3-layer multiomic ecosystem'}
+              loading="lazy"
+              style={{ width: '100%', maxWidth: '185px', height: 'auto', mixBlendMode: 'multiply', display: 'block' }}
+            />
+          </div>
+          <div style={{ flex: '1 1 540px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
           {layers.map((layer) => {
             const Icon = layer.icon;
             return (
@@ -449,6 +458,7 @@ export default function EternaNeutralLanding({
               </button>
             );
           })}
+          </div>
         </div>
       </section>
 
