@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '../../../../lib/firebaseAdmin';
+import { regularizeCustomersRepo } from '@/repositories/regularizeCustomersRepository.server';
 import { verifyAdminAuth } from '../../../../lib/serverAuth';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function POST(request) {
       return authCheck.response;
     }
 
-    if (!adminDb) {
+    if (!regularizeCustomersRepo.isReady()) {
       return NextResponse.json({ error: 'Firestore Admin DB is not initialized.' }, { status: 500 });
     }
 
@@ -40,7 +40,7 @@ export async function POST(request) {
     };
 
     const batches = [];
-    let currentBatch = adminDb.batch();
+    let currentBatch = regularizeCustomersRepo.batch();
     let currentBatchCount = 0;
 
     const queueWrite = (ref, data) => {
@@ -49,7 +49,7 @@ export async function POST(request) {
       currentBatchCount++;
       if (currentBatchCount >= 450) {
         batches.push(currentBatch);
-        currentBatch = adminDb.batch();
+        currentBatch = regularizeCustomersRepo.batch();
         currentBatchCount = 0;
       }
     };
@@ -57,10 +57,10 @@ export async function POST(request) {
     const now = new Date().toISOString();
 
     // ── 1. Migrate Patients ─────────────────────────────────────────────────
-    const patientsSnap = await adminDb.collection('patients').get();
+    const patientsSnap = await regularizeCustomersRepo.patients().get();
     for (const doc of patientsSnap.docs) {
       const p = doc.data();
-      const customerRef = adminDb.collection('customers').doc(doc.id);
+      const customerRef = regularizeCustomersRepo.customers().doc(doc.id);
 
       const fullName = p.name || `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Unnamed Patient';
 
@@ -104,10 +104,10 @@ export async function POST(request) {
     }
 
     // ── 2. Migrate Clinics ──────────────────────────────────────────────────
-    const clinicsSnap = await adminDb.collection('clinics').get();
+    const clinicsSnap = await regularizeCustomersRepo.clinics().get();
     for (const doc of clinicsSnap.docs) {
       const c = doc.data();
-      const customerRef = adminDb.collection('customers').doc(doc.id);
+      const customerRef = regularizeCustomersRepo.customers().doc(doc.id);
 
       const customerData = {
         id: doc.id,
@@ -143,10 +143,10 @@ export async function POST(request) {
     }
 
     // ── 3. Migrate Wholesalers ──────────────────────────────────────────────
-    const wholesalersSnap = await adminDb.collection('wholesellers').get();
+    const wholesalersSnap = await regularizeCustomersRepo.wholesellers().get();
     for (const doc of wholesalersSnap.docs) {
       const w = doc.data();
-      const customerRef = adminDb.collection('customers').doc(doc.id);
+      const customerRef = regularizeCustomersRepo.customers().doc(doc.id);
 
       const customerData = {
         id: doc.id,
@@ -179,13 +179,13 @@ export async function POST(request) {
     }
 
     // ── 4. Migrate Doctors (from users where role is doctor/physician) ───────
-    const doctorsSnap = await adminDb.collection('users')
+    const doctorsSnap = await regularizeCustomersRepo.users()
       .where('role', 'in', ['doctor', 'physician'])
       .get();
 
     for (const doc of doctorsSnap.docs) {
       const d = doc.data();
-      const customerRef = adminDb.collection('customers').doc(doc.id);
+      const customerRef = regularizeCustomersRepo.customers().doc(doc.id);
 
       const fullName = d.displayName || d.name || `${d.firstName || ''} ${d.lastName || ''}`.trim() || 'Dr. Practitioner';
 

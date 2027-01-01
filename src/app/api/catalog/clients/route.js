@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '../../../../lib/firebaseAdmin';
+import { catalogClientsRepo } from '@/repositories/catalogClientsRepository.server';
 
 /**
  * GET /api/catalog/clients?q=searchTerm&limit=50
@@ -10,7 +10,7 @@ import { adminDb } from '../../../../lib/firebaseAdmin';
  */
 export async function GET(request) {
   try {
-    if (!adminDb) {
+    if (!catalogClientsRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
 
@@ -22,7 +22,7 @@ export async function GET(request) {
     const seen = new Set();
 
     // ── 1. Wholesellers ───────────────────────────────────────────────────
-    const wsSnap = await adminDb.collection('wholesellers').limit(limit).get().catch(() => ({ docs: [] }));
+    const wsSnap = await catalogClientsRepo.wholesellers().limit(limit).get().catch(() => ({ docs: [] }));
     const wholesellers = [];
     wsSnap.docs.forEach(doc => {
       const d = doc.data();
@@ -45,7 +45,7 @@ export async function GET(request) {
     });
 
     // ── 1b. Customers (Wholesalers, Clinics, Doctors) ──────────────────────
-    const custSnap = await adminDb.collection('customers')
+    const custSnap = await catalogClientsRepo.customers()
       .where('customerType', 'in', ['wholesaler', 'wholeseller', 'clinic', 'doctor'])
       .limit(limit)
       .get()
@@ -74,7 +74,7 @@ export async function GET(request) {
     });
 
     // ── 2. Clinics ────────────────────────────────────────────────────────
-    const clinicSnap = await adminDb.collection('clinics').limit(limit).get().catch(() => ({ docs: [] }));
+    const clinicSnap = await catalogClientsRepo.clinics().limit(limit).get().catch(() => ({ docs: [] }));
     const clinics = [];
     clinicSnap.docs.forEach(doc => {
       const d = doc.data();
@@ -97,8 +97,7 @@ export async function GET(request) {
     });
 
     // ── 3. Users with relevant roles ──────────────────────────────────────
-    const roleSnap = await adminDb
-      .collection('users')
+    const roleSnap = await catalogClientsRepo.users()
       .where('role', 'in', ['doctor', 'clinic', 'wholeseller', 'wholesaler', 'admin', 'manager', 'sales', 'superadmin'])
       .limit(limit)
       .get()
@@ -146,7 +145,7 @@ export async function GET(request) {
     });
 
     // ── 4. Patients ──────────────────────────────────────────────────────
-    const patientSnap = await adminDb.collection('patients').limit(limit).get().catch(() => ({ docs: [] }));
+    const patientSnap = await catalogClientsRepo.patients().limit(limit).get().catch(() => ({ docs: [] }));
     const patients = [];
     patientSnap.docs.forEach(doc => {
       const d = doc.data();
@@ -212,7 +211,7 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    if (!adminDb) {
+    if (!catalogClientsRepo.isReady()) {
       return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }
     const body = await request.json();
@@ -231,7 +230,7 @@ export async function POST(request) {
     let createdItem = null;
 
     if (type === 'clinic') {
-      const docRef = await adminDb.collection('clinics').add({
+      const docRef = await catalogClientsRepo.clinics().add({
         name: cleanName,
         email: cleanEmail,
         contactEmail: cleanEmail,
@@ -243,7 +242,7 @@ export async function POST(request) {
       });
       createdItem = { id: docRef.id, name: cleanName, email: cleanEmail, phone: cleanPhone, country: cleanCountry, type: 'clinic' };
     } else if (type === 'wholeseller') {
-      const docRef = await adminDb.collection('wholesellers').add({
+      const docRef = await catalogClientsRepo.wholesellers().add({
         companyName: cleanName,
         name: cleanName,
         email: cleanEmail,
@@ -256,7 +255,7 @@ export async function POST(request) {
       });
       createdItem = { id: docRef.id, name: cleanName, email: cleanEmail, phone: cleanPhone, country: cleanCountry, type: 'wholeseller' };
     } else if (type === 'doctor') {
-      const docRef = await adminDb.collection('users').add({
+      const docRef = await catalogClientsRepo.users().add({
         displayName: cleanName,
         name: cleanName,
         email: cleanEmail,
@@ -269,7 +268,7 @@ export async function POST(request) {
       });
       createdItem = { id: docRef.id, name: cleanName, email: cleanEmail, phone: cleanPhone, country: cleanCountry, type: 'doctor' };
     } else if (type === 'patient') {
-      const docRef = await adminDb.collection('patients').add({
+      const docRef = await catalogClientsRepo.patients().add({
         name: cleanName,
         email: cleanEmail,
         phone: cleanPhone,

@@ -85,7 +85,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
   // Real localized app & dashboard screenshots from `public/images/products/eterna/`
   const dashboardScreenshot = isEs
     ? '/images/products/eterna/img_hero_eterna2.webp'
-    : '/images/products/eterna/img_hero_eterna2_en.png';
+    : '/images/products/eterna/img_hero_eterna2_en.webp';
 
   const mobileScreenshots = [
     {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { publicIntakeRepo } from '@/repositories/publicIntakeRepository.server';
 import { checkRateLimit, rateLimitExceededResponse } from '@/utils/rateLimiter';
 import { invalidateRxCache } from '@/app/rx/[code]/page';
 import { syncPrescriptionToAlgolia } from '@/services/algoliaSyncService';
@@ -15,7 +15,7 @@ export async function POST(request) {
   }
 
   try {
-    if (!adminDb) {
+    if (!publicIntakeRepo.isReady()) {
       return NextResponse.json(
         { error: 'Database service is temporarily unavailable.' },
         { status: 503 }
@@ -52,7 +52,7 @@ export async function POST(request) {
 
         // 1. Check Fagron Box ID
         if (boxId) {
-          const snap = await adminDb.collection('prescriptions')
+          const snap = await publicIntakeRepo.prescriptions()
             .where('fagron.boxId', '==', boxId)
             .limit(1)
             .get()
@@ -65,7 +65,7 @@ export async function POST(request) {
 
         // 2. Check Patient Name + Date
         if (!existingDoc && patientName && dateVal) {
-          const snapDate = await adminDb.collection('prescriptions')
+          const snapDate = await publicIntakeRepo.prescriptions()
             .where('patient.name', '==', patientName)
             .where('prescriptionDate', '==', dateVal)
             .limit(1)
@@ -75,7 +75,7 @@ export async function POST(request) {
             existingDoc = snapDate.docs[0];
             matchReason = `Paciente "${patientName}" con fecha ${dateVal}`;
           } else {
-            const snapFagron = await adminDb.collection('prescriptions')
+            const snapFagron = await publicIntakeRepo.prescriptions()
               .where('patient.name', '==', patientName)
               .where('fagron.reportDate', '==', dateVal)
               .limit(1)
@@ -143,7 +143,7 @@ export async function POST(request) {
           try {
             const patientNameClean = String(rx.patient.name).trim();
             // Check if patient exists by name
-            const existingPatientSnap = await adminDb.collection('patients')
+            const existingPatientSnap = await publicIntakeRepo.patients()
               .where('name', '==', patientNameClean)
               .limit(1)
               .get()
@@ -154,7 +154,7 @@ export async function POST(request) {
               if (accountManager?.email || uploadedBy?.email) {
                 const existingPData = existingPatientSnap.docs[0].data();
                 if (!existingPData.accountManagerEmail) {
-                  await adminDb.collection('patients').doc(patientId).update({
+                  await publicIntakeRepo.patients().doc(patientId).update({
                     accountManager: {
                       email: accountManager?.email || uploadedBy?.email,
                       name: accountManager?.name || uploadedBy?.name || '',
@@ -187,7 +187,7 @@ export async function POST(request) {
                 newPatientDoc.accountManagerEmail = accountManager?.email || uploadedBy?.email;
               }
 
-              const newPatientRef = await adminDb.collection('patients').add(newPatientDoc);
+              const newPatientRef = await publicIntakeRepo.patients().add(newPatientDoc);
               patientId = newPatientRef.id;
             }
           } catch (pErr) {
@@ -324,7 +324,7 @@ export async function POST(request) {
         delete payload._isManuallyMapped;
 
         // Resolve/create canonical patient document before writing prescription
-        const resolvedPatient = await resolveOrCreateCanonicalPatient(adminDb, {
+        const resolvedPatient = await resolveOrCreateCanonicalPatient(publicIntakeRepo.rawDb(), {
           patientId: payload.patientId || payload.patient?.id,
           patientName: payload.patientName || payload.patient?.name,
           patientEmail: payload.patientEmail || payload.patient?.email,
@@ -346,7 +346,7 @@ export async function POST(request) {
         };
 
         // Save to Firestore
-        const docRef = await adminDb.collection('prescriptions').add(payload);
+        const docRef = await publicIntakeRepo.prescriptions().add(payload);
         const directIdUrl = `${baseUrl}/rx/${docRef.id}`;
         await docRef.update({ directIdUrl }).catch(() => null);
         payload.directIdUrl = directIdUrl;
@@ -397,7 +397,7 @@ export async function POST(request) {
 
 export async function DELETE(request) {
   try {
-    if (!adminDb) {
+    if (!publicIntakeRepo.isReady()) {
       return NextResponse.json({ error: 'Database service is temporarily unavailable.' }, { status: 503 });
     }
 
@@ -408,7 +408,7 @@ export async function DELETE(request) {
       return NextResponse.json({ error: 'Missing prescription ID in request.' }, { status: 400 });
     }
 
-    const docRef = adminDb.collection('prescriptions').doc(id);
+    const docRef = publicIntakeRepo.prescriptions().doc(id);
     const snap = await docRef.get();
 
     if (snap.exists) {

@@ -557,7 +557,7 @@ export default function EternaGenomicsDetail({
                   controls
                   preload="metadata"
                   className="eterna-video-element"
-                  poster="/images/products/eterna/img_hero_eterna2_en.png"
+                  poster="/images/products/eterna/img_hero_eterna2_en.webp"
                 >
                   <source src={ETERNA_VIDEO_CLOUD_URL} type="video/mp4" />
                   <source src={ETERNA_VIDEO_LOCAL_FALLBACK} type="video/mp4" />
@@ -931,12 +931,12 @@ export default function EternaGenomicsDetail({
                   {/* Center Web App Desktop Screen */}
                   <div 
                     className="eterna-floating-device-center"
-                    onClick={() => handleOpenModal('/images/products/eterna/img_hero_eterna2_en.png', 'Eterna DX Web Platform (English)')}
+                    onClick={() => handleOpenModal('/images/products/eterna/img_hero_eterna2_en.webp', 'Eterna DX Web Platform (English)')}
                     style={{ cursor: 'pointer' }}
                     title={isEs ? 'Ampliar plataforma web' : 'Inspect web platform'}
                   >
                     <img 
-                      src="/images/products/eterna/img_hero_eterna2_en.png" 
+                      src="/images/products/eterna/img_hero_eterna2_en.webp" 
                       alt="Eterna DX Web App Interface (English)" 
                     />
                   </div>
@@ -944,13 +944,13 @@ export default function EternaGenomicsDetail({
                   {/* Right Mobile (+13deg) */}
                   <div 
                     className="eterna-floating-device-right"
-                    onClick={() => handleOpenModal('/images/products/eterna/img_hero_movil.png', 'Eterna Mobile App - Right View')}
+                    onClick={() => handleOpenModal('/images/products/eterna/img_hero_movil.webp', 'Eterna Mobile App - Right View')}
                     style={{ cursor: 'pointer' }}
                     title={isEs ? 'Ampliar pantalla móvil' : 'Inspect mobile screen'}
                   >
                     <div className="device-shell">
                       <img 
-                        src="/images/products/eterna/img_hero_movil.png" 
+                        src="/images/products/eterna/img_hero_movil.webp" 
                         alt="Eterna Mobile App Screen 1" 
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />

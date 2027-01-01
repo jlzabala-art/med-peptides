@@ -10,7 +10,7 @@
 
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { adminDb } from '@/lib/firebaseAdmin';
+import { shortUrlRepo } from '@/repositories/shortUrlRepository.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -143,7 +143,7 @@ export async function POST(req) {
       role: sharedBy.role || 'admin',
     };
 
-    if (adminDb) {
+    if (shortUrlRepo.isReady()) {
       const docPayload = {
         code,
         shortUrl,
@@ -175,9 +175,9 @@ export async function POST(req) {
       };
 
       // 1. Primary datasheet lookup record (preserve metrics if already exists)
-      const existingSnap = await adminDb.collection('datasheet_short_links').doc(code).get().catch(() => null);
+      const existingSnap = await shortUrlRepo.shortLinks().doc(code).get().catch(() => null);
       if (existingSnap && existingSnap.exists) {
-        await adminDb.collection('datasheet_short_links').doc(code).set({
+        await shortUrlRepo.shortLinks().doc(code).set({
           targetUrl: cleanTargetUrl,
           assetType: resolvedAssetType,
           doctorName: body.doctorName || '',
@@ -193,7 +193,7 @@ export async function POST(req) {
           updatedAt: now
         }, { merge: true });
       } else {
-        await adminDb.collection('datasheet_short_links').doc(code).set(docPayload);
+        await shortUrlRepo.shortLinks().doc(code).set(docPayload);
       }
 
       // 2. Central cross-platform audit record (for CRM and User360Drawer tracking)
@@ -204,7 +204,7 @@ export async function POST(req) {
           ? `Medical Prescription · Patient Treatment Dossier`
           : `${variantData.productName} ${variantData.dose} ${variantData.format} — Technical Datasheet`.trim();
 
-        await adminDb.collection('shared_records').doc(code).set({
+        await shortUrlRepo.sharedRecords().doc(code).set({
           shareCode: code,
           shortUrl,
           assetType: resolvedAssetType,
@@ -238,7 +238,7 @@ export async function POST(req) {
       // 3. Mirror into shared_catalog_links for User360Drawer & recipient profile tracking
       if (recipientData.id || recipientData.phone || recipientData.email) {
         try {
-          await adminDb.collection('shared_catalog_links').doc(code).set({
+          await shortUrlRepo.sharedCatalogLinks().doc(code).set({
             catalogId: code,
             catalogCode: code,
             catalogType: 'variant_datasheet',
@@ -269,7 +269,7 @@ export async function POST(req) {
       // 4. Save directly into user profile subcollection users/{userId}/shared_datasheets
       if (recipientData.id) {
         try {
-          await adminDb.collection('users').doc(recipientData.id).collection('shared_datasheets').doc(code).set({
+          await shortUrlRepo.users().doc(recipientData.id).collection('shared_datasheets').doc(code).set({
             code,
             shortUrl,
             targetUrl: cleanTargetUrl,
@@ -291,7 +291,7 @@ export async function POST(req) {
             createdAt: now,
           });
 
-          await adminDb.collection('users').doc(recipientData.id).set({
+          await shortUrlRepo.users().doc(recipientData.id).set({
             lastDatasheetSentAt: now,
             lastDatasheetCode: code,
             lastDatasheetProduct: variantData.productName,
@@ -305,7 +305,7 @@ export async function POST(req) {
       if (recipientData.id || recipientData.email || recipientData.name) {
         try {
           const recipientKey = recipientData.id || (recipientData.email ? recipientData.email.replace(/[^a-zA-Z0-9]/g, '_') : 'guest');
-          await adminDb.collection('recipient_public_pages').doc(`${recipientKey}_${code}`).set({
+          await shortUrlRepo.recipientPublicPages().doc(`${recipientKey}_${code}`).set({
             recipientId: recipientData.id || null,
             recipientEmail: recipientData.email || null,
             recipientName: recipientData.name || 'Valued Partner',
@@ -355,10 +355,10 @@ export async function GET(req) {
     }
 
     if (code) {
-      if (!adminDb) {
+      if (!shortUrlRepo.isReady()) {
         return NextResponse.json({ error: 'Firestore Admin not initialized' }, { status: 500 });
       }
-      const snap = await adminDb.collection('datasheet_short_links').doc(code).get();
+      const snap = await shortUrlRepo.shortLinks().doc(code).get();
       if (!snap.exists) {
         return NextResponse.json({ error: 'Short link not found' }, { status: 404 });
       }
@@ -375,9 +375,8 @@ export async function GET(req) {
       });
     }
 
-    if (recipientId && adminDb) {
-      const snap = await adminDb
-        .collection('datasheet_short_links')
+    if (recipientId && shortUrlRepo.isReady()) {
+      const snap = await shortUrlRepo.shortLinks()
         .where('recipient.id', '==', recipientId)
         .limit(30)
         .get();
