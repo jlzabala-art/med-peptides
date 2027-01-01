@@ -137,12 +137,20 @@ export async function publishBlogPostToFacebook({ db, postId, facebookMessage })
   const esTr = post.translations?.es || {};
   const title = (isEs ? esTr.title || post.titleEs : null) || post.title || 'Atlas Clinical Journal';
   const excerpt = (isEs ? esTr.excerpt || esTr.summary || post.excerptEs : null) || post.excerpt || post.summary || '';
+  const igCaption = typeof post.instagramCaption === 'string' && post.instagramCaption.trim()
+    ? post.instagramCaption.trim()
+    : '';
   const message =
     typeof facebookMessage === 'string' && facebookMessage.trim()
       ? `${facebookMessage.trim()}\n\n${blogUrl}`
-      : `${title}\n\n${excerpt}\n\n${isEs ? 'Leer artículo completo:' : 'Read the full clinical brief:'} ${blogUrl}`;
+      : igCaption
+        ? `${igCaption}\n\n${isEs ? 'Leer artículo completo:' : 'Read the full guide:'} ${blogUrl}`
+        : `${title}\n\n${excerpt}\n\n${isEs ? 'Leer artículo completo:' : 'Read the full clinical brief:'} ${blogUrl}`;
 
-  const imageUrl = resolveAbsoluteImageUrl(post.heroImageUrl || post.imageUrl || post.coverImage);
+  // Prefer the self-explanatory 4:5 Instagram card (or custom FB image) over 16:9 blog hero
+  const imageUrl = resolveAbsoluteImageUrl(
+    post.facebookImageUrl || post.instagramImageUrl || post.heroImageUrl || post.imageUrl || post.coverImage
+  );
 
   await postRef.set(
     {

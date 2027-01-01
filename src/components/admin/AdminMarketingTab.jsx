@@ -392,22 +392,25 @@ export default function AdminMarketingTab({ isSubTab = false }) {
   const columns = [
     {
       key: 'title',
-      header: channelFilter === 'instagram' ? 'Article · IG 4:5' : channelFilter === 'facebook' ? 'Article · FB' : 'Article',
+      header: channelFilter === 'instagram' ? 'Article · IG 4:5' : channelFilter === 'facebook' ? 'Article · FB 4:5' : 'Article',
       render: (_val, post) => {
         if (!post) return null;
         const isIgView = channelFilter === 'instagram';
         const isFbView = channelFilter === 'facebook';
         const hasIgCard = Boolean(post.instagramImageUrl);
         const hasFbImg = Boolean(post.facebookImageUrl);
+        const isPortrait4x5 = (isIgView && hasIgCard) || (isFbView && (hasFbImg || hasIgCard));
         const img = isIgView
           ? (post.instagramImageUrl || resolvePreviewImage(post))
           : isFbView
-            ? (post.facebookImageUrl || resolvePreviewImage(post))
+            ? (post.facebookImageUrl || post.instagramImageUrl || resolvePreviewImage(post))
             : resolvePreviewImage(post);
-        const thumbStyle = isIgView
-          ? { width: 48, height: 60, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: hasIgCard ? '1px solid #c4b5fd' : '1px dashed #f59e0b' }
-          : { width: 64, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' };
-        const badgeLabel = isIgView ? (hasIgCard ? '4:5' : '16:9') : isFbView && hasFbImg ? 'FB' : null;
+        const thumbStyle = isPortrait4x5
+          ? { width: 48, height: 60, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #c4b5fd' }
+          : isIgView
+            ? { width: 48, height: 60, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px dashed #f59e0b' }
+            : { width: 64, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0, border: '1px solid #e2e8f0' };
+        const badgeLabel = isIgView ? (hasIgCard ? '4:5' : '16:9') : isFbView ? (hasFbImg ? 'FB' : hasIgCard ? '4:5' : '16:9') : null;
         const badgeStyle = isIgView
           ? { position: 'absolute', bottom: 2, right: 2, fontSize: '0.52rem', fontWeight: 800, padding: '1px 3px', borderRadius: 3, background: hasIgCard ? 'rgba(15,23,42,0.82)' : 'rgba(217,119,6,0.92)', color: '#fff', lineHeight: 1.1 }
           : { position: 'absolute', bottom: 2, right: 2, fontSize: '0.52rem', fontWeight: 800, padding: '1px 3px', borderRadius: 3, background: 'rgba(24,119,242,0.9)', color: '#fff', lineHeight: 1.1 };
