@@ -3,7 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Select from 'react-select';
-import { doc, updateDoc, collection, getDocs, query, addDoc, getDoc } from '@/repositories/uiDataRepository';
+import { doc, updateDoc, getDoc } from '@/repositories/uiDataRepository';
+import {
+  listSuppliersForVariantModal,
+  listVariantsForProductModal,
+  createWholesalerForVariantModal,
+} from '@/repositories/variantModalRepository';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import * as fb from '../../../firebase';
 const db = fb?.db;
@@ -60,7 +65,7 @@ export default function VariantDetailsModal({
     if (isOpen) {
       const fetchSuppliers = async () => {
         try {
-          const snap = await getDocs(collection(db, 'suppliers'));
+          const snap = await listSuppliersForVariantModal();
           const dataMap = {};
           const list = snap.docs.map((d) => {
             const data = d.data();
@@ -177,8 +182,7 @@ export default function VariantDetailsModal({
       }
 
       // We need to robustly find the variant doc reference.
-      const variantsRef = collection(db, 'products', product.id, 'variants');
-      const snapshot = await getDocs(query(variantsRef));
+      const snapshot = await listVariantsForProductModal(product.id);
 
       let variantDocId = variant.id;
       if (!snapshot.docs.some((d) => d.id === variant.id)) {
@@ -223,11 +227,7 @@ export default function VariantDetailsModal({
           const nameTrimmed = newSupplier.trim();
           if (!nameTrimmed) { toast.error('Please enter a supplier name.'); return; }
           try {
-            await addDoc(collection(db, 'wholesalers'), {
-              companyName: nameTrimmed,
-              createdAt: new Date().toISOString(),
-              status: 'active',
-            });
+            await createWholesalerForVariantModal(nameTrimmed);
             setSuppliersList((prev) => [...new Set([...prev, nameTrimmed])].sort());
             setForm({ ...form, supplier: nameTrimmed });
             toast.success('New supplier added successfully');

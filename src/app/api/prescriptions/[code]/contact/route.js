@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  findAndUpdatePrescriptionContact,
+  updatePatientMasterContact,
+  recordContactAuditLog,
+} from '@/repositories/rxContactRepository.server';
 
 /**
  * POST /api/prescriptions/[code]/contact
@@ -52,29 +57,12 @@ export async function POST(request, { params }) {
     }
 
     let resolvedPatientId = patientId;
-    let targetDocRef = null;
 
     // 1. Locate and update prescription
     if (code) {
-      const rxDoc = await adminDb.collection('prescriptions').doc(code).get();
-      if (rxDoc.exists) {
-        targetDocRef = rxDoc.ref;
-        await rxDoc.ref.set(updates, { merge: true });
-        if (!resolvedPatientId && rxDoc.data()?.patientId) {
-          resolvedPatientId = rxDoc.data().patientId;
-        }
-      } else {
-        const qSnap = await adminDb.collection('prescriptions')
-          .where('code', '==', code)
-          .limit(1)
-          .get();
-        if (!qSnap.empty) {
-          targetDocRef = qSnap.docs[0].ref;
-          await qSnap.docs[0].ref.set(updates, { merge: true });
-          if (!resolvedPatientId && qSnap.docs[0].data()?.patientId) {
-            resolvedPatientId = qSnap.docs[0].data().patientId;
-          }
-        }
+      const rxPatientId = await findAndUpdatePrescriptionContact(code, updates);
+      if (!resolvedPatientId && rxPatientId) {
+        resolvedPatientId = rxPatientId;
       }
     }
 
@@ -87,29 +75,21 @@ export async function POST(request, { params }) {
       patientMasterUpdates.email = cleanEmail;
     }
 
-    if (resolvedPatientId) {
+    if (resolvedPatientId || (patientName && !patientName.toLowerCase().startsWith('patient pt-') && patientName !== 'Paciente')) {
       try {
-        await adminDb.collection('patients').doc(resolvedPatientId).set(patientMasterUpdates, { merge: true });
+        await updatePatientMasterContact({
+          patientId: resolvedPatientId || null,
+          patientName: resolvedPatientId ? null : patientName,
+          updates: patientMasterUpdates,
+        });
       } catch (pErr) {
-        console.warn('[update-patient-contact] Direct patient update note:', pErr.message);
-      }
-    } else if (patientName && !patientName.toLowerCase().startsWith('patient pt-') && patientName !== 'Paciente') {
-      try {
-        const pSnap = await adminDb.collection('patients')
-          .where('name', '==', patientName)
-          .limit(1)
-          .get();
-        if (!pSnap.empty) {
-          await pSnap.docs[0].ref.set(patientMasterUpdates, { merge: true });
-        }
-      } catch (nameErr) {
-        console.warn('[update-patient-contact] Patient name search note:', nameErr.message);
+        console.warn('[update-patient-contact] Patient update note:', pErr.message);
       }
     }
 
     // 3. Asynchronously record audit log in clinical history
     try {
-      await adminDb.collection('audit_logs').add({
+      await recordContactAuditLog({
         action: 'patient_contact_enriched',
         resourceType: 'prescription',
         resourceId: code,

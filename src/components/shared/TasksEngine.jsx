@@ -2,18 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  collection,
-  query,
-  where,
-  orderBy,
-  onSnapshot,
-  addDoc,
-  updateDoc,
-  doc,
-  serverTimestamp,
-} from '@/repositories/uiDataRepository';
-import * as fb from '../../firebase';
-const db = fb?.db;
+  subscribeTasks,
+  createTaskRecord,
+  updateTaskStatusDoc,
+} from '@/repositories/tasksEngineRepository';
 
 import { formatDistanceToNow } from 'date-fns';
 import toast from '@/lib/toast';
@@ -37,19 +29,9 @@ export default function TasksEngine({ entityId = null }) {
   );
 
   useEffect(() => {
-    let q;
-    const tasksRef = collection(db, 'tasks');
-
-    if (entityId) {
-      q = query(tasksRef, where('relatedEntityId', '==', entityId), orderBy('createdAt', 'desc'));
-    } else {
-      // Global Tasks
-      q = query(tasksRef, orderBy('createdAt', 'desc'));
-    }
-
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
+    const unsubscribe = subscribeTasks({
+      entityId,
+      onNext: (snapshot) => {
         const fetchedTasks = snapshot.docs.map((doc) => ({
           id: doc.id,
           ...doc.data(),
@@ -63,11 +45,11 @@ export default function TasksEngine({ entityId = null }) {
         setTasks(fetchedTasks);
         setLoading(false);
       },
-      (err) => {
+      onError: (err) => {
         console.error('Error fetching tasks:', err);
         setLoading(false);
-      }
-    );
+      },
+    });
 
     return () => unsubscribe();
   }, [entityId]);
@@ -77,14 +59,13 @@ export default function TasksEngine({ entityId = null }) {
     if (!newTaskTitle.trim()) return;
 
     try {
-      await addDoc(collection(db, 'tasks'), {
+      await createTaskRecord({
         title: newTaskTitle,
         description: newTaskDesc,
         priority: newTaskPriority,
         status: 'Open',
         relatedEntityId: entityId || null,
         owner: 'Current User', // Replace with actual auth user
-        createdAt: serverTimestamp(),
       });
       setNewTaskTitle('');
       setNewTaskDesc('');
@@ -99,10 +80,7 @@ export default function TasksEngine({ entityId = null }) {
   const toggleTaskStatus = async (taskId, currentStatus) => {
     const newStatus = currentStatus === 'Completed' ? 'Open' : 'Completed';
     try {
-      await updateDoc(doc(db, 'tasks', taskId), {
-        status: newStatus,
-        completedAt: newStatus === 'Completed' ? serverTimestamp() : null,
-      });
+      await updateTaskStatusDoc(taskId, newStatus);
     } catch (err) {
       console.error('Failed to update task', err);
       toast.error('Failed to update task status');
@@ -111,14 +89,13 @@ export default function TasksEngine({ entityId = null }) {
 
   const importAlertAsTask = async (alert) => {
     try {
-      await addDoc(collection(db, 'tasks'), {
+      await createTaskRecord({
         title: `Follow up: ${alert.title}`,
         description: alert.desc || alert.message || '',
         priority: 'High',
         status: 'Open',
         relatedEntityId: entityId || alert.relatedEntityId || null,
         owner: 'Current User',
-        createdAt: serverTimestamp(),
         sourceNotificationId: alert.id,
       });
       await markAsRead(alert.id);

@@ -2,15 +2,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  collection,
-  query,
-  where,
-  getDocs,
-  orderBy,
-  limit,
-  onSnapshot
-} from '@/repositories/uiDataRepository';
-import { db } from '@/firebase';
+  subscribeLifecyclePrescriptions,
+  fetchOrdersByIds,
+} from '@/repositories/clinicalDispensingRepository';
 import DataTable from '../ui/DataTable';
 import StatusBadge from '../ui/StatusBadge';
 import CopyableId from '../ui/CopyableId';
@@ -69,30 +63,11 @@ export default function ClinicalDispensingLifecycleHub({
     const loadData = async () => {
       setLoading(true);
       try {
-        let q;
-        if (doctorId && doctorId !== 'all') {
-          q = query(
-            collection(db, 'prescriptions'),
-            where('doctorId', '==', doctorId),
-            limit(50)
-          );
-        } else if (clinicId) {
-          q = query(
-            collection(db, 'prescriptions'),
-            where('clinicId', '==', clinicId),
-            limit(50)
-          );
-        } else {
-          // Fallback: fetch active clinical cases
-          q = query(
-            collection(db, 'prescriptions'),
-            limit(50)
-          );
-        }
-
-        unsubscribe = onSnapshot(
-          q,
-          async (snapshot) => {
+        unsubscribe = subscribeLifecyclePrescriptions({
+          doctorId,
+          clinicId,
+          maxCount: 50,
+          onNext: async (snapshot) => {
             const rxList = snapshot.docs.map((doc) => ({
               id: doc.id,
               ...doc.data()
@@ -126,17 +101,7 @@ export default function ClinicalDispensingLifecycleHub({
             const orderIds = rxList.map(r => r.orderId).filter(Boolean);
             if (orderIds.length > 0) {
               try {
-                // Fetch up to 30 orders
-                const ordSnap = await getDocs(
-                  query(
-                    collection(db, 'orders'),
-                    where('__name__', 'in', orderIds.slice(0, 30))
-                  )
-                );
-                const oMap = {};
-                ordSnap.docs.forEach(d => {
-                  oMap[d.id] = { id: d.id, ...d.data() };
-                });
+                const oMap = await fetchOrdersByIds(orderIds);
                 setOrdersMap(oMap);
               } catch (ordErr) {
                 console.warn('[ClinicalLifecycleHub] Error fetching linked orders:', ordErr);
@@ -145,7 +110,7 @@ export default function ClinicalDispensingLifecycleHub({
 
             setLoading(false);
           },
-          (err) => {
+          onError: (err) => {
             if (err?.code === 'permission-denied') {
               console.warn('[ClinicalLifecycleHub] Prescriptions query not permitted for current credentials.');
             } else {
@@ -153,7 +118,7 @@ export default function ClinicalDispensingLifecycleHub({
             }
             setLoading(false);
           }
-        );
+        });
       } catch (err) {
         if (err?.code === 'permission-denied') {
           console.warn('[ClinicalLifecycleHub] Initialization not permitted for current credentials.');

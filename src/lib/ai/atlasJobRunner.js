@@ -13,6 +13,11 @@
 import { adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { generateWithResilientGemini, AI_TIER } from '@/lib/ai/geminiModelRouter';
+import {
+  updateAiJobDoc,
+  addAdminJobNotification,
+  sampleCollectionDocs,
+} from '@/repositories/atlasJobRepository.server';
 
 export const ALLOWED_JOB_TYPES = ['catalog_audit', 'protocol_enrichment_scan', 'ask_atlas_brief'];
 
@@ -38,31 +43,18 @@ export function buildInitialSteps(type) {
 }
 
 async function updateJob(jobId, patch) {
-  if (!adminDb || !jobId) return;
-  await adminDb
-    .collection('ai_jobs')
-    .doc(jobId)
-    .set({ ...patch, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  return updateAiJobDoc(jobId, patch);
 }
 
 async function notifyAdmins(message, link = '/admin') {
-  if (!adminDb) return;
-  await adminDb.collection('notifications').add({
-    message,
-    type: 'ai_job',
-    link,
-    targetRoles: ['admin'],
-    userId: null,
-    read: false,
-    createdAt: FieldValue.serverTimestamp(),
-  });
+  return addAdminJobNotification(message, link);
 }
 
 async function runCatalogAudit(jobId, steps) {
   steps[0] = { ...steps[0], status: 'processing' };
   await updateJob(jobId, { steps: [...steps], progress: 15 });
 
-  const snap = await adminDb.collection('products').limit(50).get();
+  const snap = await sampleCollectionDocs('products', 50);
   const products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   steps[0] = { ...steps[0], status: 'completed', detail: `${products.length} products sampled` };
 
@@ -122,7 +114,7 @@ async function runProtocolEnrichmentScan(jobId, steps) {
   steps[0] = { ...steps[0], status: 'processing' };
   await updateJob(jobId, { steps: [...steps], progress: 15 });
 
-  const snap = await adminDb.collection('protocols').limit(50).get();
+  const snap = await sampleCollectionDocs('protocols', 50);
   const protocols = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   steps[0] = { ...steps[0], status: 'completed', detail: `${protocols.length} protocols sampled` };
 
@@ -186,9 +178,9 @@ async function runAskAtlasBrief(jobId, steps, params = {}) {
   await updateJob(jobId, { steps: [...steps], progress: 25 });
 
   const [ordersSnap, rxSnap, protoSnap] = await Promise.all([
-    adminDb.collection('orders').limit(50).get().catch(() => ({ docs: [] })),
-    adminDb.collection('prescriptions').limit(50).get().catch(() => ({ docs: [] })),
-    adminDb.collection('protocols').limit(50).get().catch(() => ({ docs: [] })),
+    sampleCollectionDocs('orders', 50),
+    sampleCollectionDocs('prescriptions', 50),
+    sampleCollectionDocs('protocols', 50),
   ]);
 
   const countsByStatus = (docs) => {

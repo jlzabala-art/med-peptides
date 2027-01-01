@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import {
+  findWholesalerIdByZohoVendorId,
+  upsertWholesalerBill,
+  listWholesalerBillDocs,
+  updatePayableStatementSummary,
+} from '@/repositories/zohoBooksWebhookRepository.server';
 
 /**
  * POST /api/webhooks/zoho-books-bills
@@ -47,32 +53,14 @@ export async function POST(request) {
     }
 
     // Find wholesaler matching this vendorId
-    let wholesalerId = null;
-    const snapAED = await adminDb.collection('wholesellers')
-      .where('zohoBooksVendorId', '==', vendorId)
-      .limit(1)
-      .get();
-
-    if (!snapAED.empty) {
-      wholesalerId = snapAED.docs[0].id;
-    } else {
-      const snapEUR = await adminDb.collection('wholesellers')
-        .where('zohoBooksVendorIdEUR', '==', vendorId)
-        .limit(1)
-        .get();
-      if (!snapEUR.empty) {
-        wholesalerId = snapEUR.docs[0].id;
-      }
-    }
+    const wholesalerId = await findWholesalerIdByZohoVendorId(vendorId);
 
     if (!wholesalerId) {
       console.log(`[zoho-books-bills webhook] Vendor ID ${vendorId} not linked to any Atlas wholesaler. Skipping.`);
       return NextResponse.json({ success: true, linked: false });
     }
 
-    const billRef = adminDb.collection('payables_statements').doc(wholesalerId).collection('bills').doc(billId);
-
-    await billRef.set({
+    await upsertWholesalerBill(wholesalerId, billId, {
       id: billId,
       billId,
       billNumber: bill.bill_number || '',
@@ -86,16 +74,15 @@ export async function POST(request) {
       billType: bill.cf_cf_bill_type || 'Facilitator Commission',
       sourceInvoiceNumber: bill.cf_cf_source_invoice_number || '',
       updatedAt: now
-    }, { merge: true });
+    });
 
     // Recalculate summary totals
-    const billsSnap = await adminDb.collection('payables_statements').doc(wholesalerId).collection('bills').get();
+    const billDocs = await listWholesalerBillDocs(wholesalerId);
     let totalPending = 0;
     let openCount = 0;
     let paidCount = 0;
 
-    billsSnap.docs.forEach(d => {
-      const b = d.data();
+    billDocs.forEach((b) => {
       if (b.status === 'paid' || b.balance === 0) {
         paidCount++;
       } else {
@@ -104,12 +91,12 @@ export async function POST(request) {
       }
     });
 
-    await adminDb.collection('payables_statements').doc(wholesalerId).set({
+    await updatePayableStatementSummary(wholesalerId, {
       openBillsCount: openCount,
       paidBillsCount: paidCount,
       totalPendingAmount: Math.round(totalPending * 100) / 100,
       lastSyncedAt: now
-    }, { merge: true });
+    });
 
     return NextResponse.json({ success: true, updatedWholesaler: wholesalerId, billId, status });
   } catch (error) {
