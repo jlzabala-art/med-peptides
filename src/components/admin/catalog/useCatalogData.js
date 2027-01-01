@@ -1,27 +1,17 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { searchClient } from '../../../algolia';
 import { GOALS } from '../../../constants/catalogFilters';
-import {
-  collection,
-  query,
-  getDocs,
-  getDoc,
-  orderBy,
-  doc,
-  collectionGroup,
-  limit,
-  startAfter,
-  where,
-  getCountFromServer,
-} from '@/repositories/uiDataRepository';
-import { db } from '../../../firebase';
-
 import { useToast } from '../../../hooks/useToast';
 import {
   createProduct as repoCreateProduct,
   updateProduct as repoUpdateProduct,
   deleteProduct as repoDeleteProduct,
   createVariant as repoCreateVariant,
+  getProductsByIds as repoGetProductsByIds,
+  getCatalogMetadataStats as repoGetCatalogMetadataStats,
+  fetchVariantsForProductIds as repoFetchVariantsForProductIds,
+  fetchProductsWithVariantsBySupplier as repoFetchProductsWithVariantsBySupplier,
+  fetchCatalogProductsPage as repoFetchCatalogProductsPage,
 } from '../../../repositories/productRepository';
 
 const DEFAULT_ADVANCED_FILTERS = {};
@@ -188,58 +178,7 @@ export function useCatalogData(options = {}) {
     setError(null);
     try {
       if (supplierFilter) {
-        // Query variants by supplierId (canonical field)
-        const vQ = query(collectionGroup(db, 'variants'), where('supplierId', '==', supplierFilter));
-        const vSnap = await getDocs(vQ);
-        const variantsOfSupplier = vSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        
-        const productIds = [...new Set(variantsOfSupplier.map(v => v.productId).filter(Boolean))];
-        
-        // Also query products by supplierIds array (canonical field)
-        const pQ = query(collection(db, 'products'), where('supplierIds', 'array-contains', supplierFilter));
-        const pSnap = await getDocs(pQ);
-        pSnap.docs.forEach(d => {
-            if (!productIds.includes(d.id)) {
-                productIds.push(d.id);
-            }
-        });
-
-        if (productIds.length === 0) {
-          setProducts([]);
-          setVariants([]);
-          setHasMore(false);
-          setLoading(false);
-          return;
-        }
-
-        const chunkArray = (arr, size) => Array.from({ length: Math.ceil(arr.length / size) }, (v, i) => arr.slice(i * size, i * size + size));
-        const idChunks = chunkArray(productIds, 10);
-        let rawProducts = [];
-        
-        for (const chunk of idChunks) {
-           const chunkQ = query(collection(db, 'products'), where('__name__', 'in', chunk));
-           const chunkSnap = await getDocs(chunkQ);
-           rawProducts = rawProducts.concat(chunkSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-        }
-
-        let allVariants = [];
-        for (const chunk of idChunks) {
-            const vQ2 = query(collectionGroup(db, 'variants'), where('productId', 'in', chunk));
-            const vSnap2 = await getDocs(vQ2);
-            allVariants = allVariants.concat(vSnap2.docs.map(d => ({ id: d.id, ...d.data() })));
-        }
-
-        const variantsByProduct = {};
-        allVariants.forEach(v => {
-           if (!variantsByProduct[v.productId]) variantsByProduct[v.productId] = [];
-           variantsByProduct[v.productId].push(v);
-        });
-
-        const finalProducts = rawProducts.map(p => {
-           p.variants = variantsByProduct[p.id] || [];
-           return p;
-        });
-
+        const finalProducts = await repoFetchProductsWithVariantsBySupplier(supplierFilter);
         setProducts(finalProducts);
         const flatVars = buildFlatVariants(finalProducts);
         setVariants(flatVars);
@@ -327,34 +266,14 @@ export function useCatalogData(options = {}) {
           setHasMore(searchRes.page < searchRes.nbPages - 1);
 
           // Fetch the actual documents from Firestore based on Algolia's objectID
-          const promises = searchRes.hits.map((hit) => getDoc(doc(db, 'products', hit.objectID)));
-          const docsSnap = await Promise.all(promises);
-          
-          // Filter out missing docs and construct the snapshot-like array
-          const validDocs = docsSnap.filter(d => d.exists());
-          const rawProducts = validDocs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+          const rawProducts = await repoGetProductsByIds(searchRes.hits.map((hit) => hit.objectID));
 
           // Check which products need variants fetched (i.e. those where p.variants is missing or empty)
           const productsNeedingVariants = rawProducts.filter(p => !p.variants || !Array.isArray(p.variants) || p.variants.length === 0);
           
-          let allFetchedVariants = [];
-          if (productsNeedingVariants.length > 0) {
-            const chunkArray = (arr, size) => Array.from({ length: Math.ceil(arr.length / size) }, (v, i) => arr.slice(i * size, i * size + size));
-            const idChunks = chunkArray(productsNeedingVariants.map(p => p.id), 10);
-            try {
-              for (const chunk of idChunks) {
-                const vQ = query(collectionGroup(db, 'variants'), where('productId', 'in', chunk));
-                const vSnap = await getDocs(vQ);
-                allFetchedVariants = allFetchedVariants.concat(vSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
-              }
-            } catch (err) {
-              const vPromises = productsNeedingVariants.map(p => getDocs(collection(db, 'products', p.id, 'variants')));
-              const vSnaps = await Promise.all(vPromises);
-              vSnaps.forEach(vSnap => {
-                allFetchedVariants = allFetchedVariants.concat(vSnap.docs.map(vDoc => ({ id: vDoc.id, ...vDoc.data() })));
-              });
-            }
-          }
+          const allFetchedVariants = productsNeedingVariants.length > 0
+            ? await repoFetchVariantsForProductIds(productsNeedingVariants.map(p => p.id))
+            : [];
 
           const variantsByProduct = {};
           allFetchedVariants.forEach((v) => {
@@ -384,7 +303,9 @@ export function useCatalogData(options = {}) {
       }
 
       // --- FIRESTORE FALLBACK / DEFAULT PATH ---
-      let q = query(collection(db, 'products'), orderBy('name', 'asc'));
+      let categoryValues = null;
+      let categoryExact = null;
+      let namePrefix = null;
 
       if (searchQuery) {
         const lowerQ = searchQuery.toLowerCase();
@@ -395,64 +316,44 @@ export function useCatalogData(options = {}) {
         );
 
         if (matchedGoal) {
-          const searchValues = [matchedGoal.label, ...(matchedGoal.dbKeys || [])].slice(0, 10);
-          q = query(
-            collection(db, 'products'),
-            where('category', 'in', searchValues),
-            orderBy('name', 'asc')
-          );
+          categoryValues = [matchedGoal.label, ...(matchedGoal.dbKeys || [])].slice(0, 10);
         } else {
-          // Prefix search trick for Firestore
-          // Capitalize first letter to help with Title Case names
-          const capSearch = searchQuery.charAt(0).toUpperCase() + searchQuery.slice(1).toLowerCase();
-          q = query(
-            collection(db, 'products'),
-            where('name', '>=', capSearch),
-            where('name', '<=', capSearch + '\uf8ff'),
-            orderBy('name', 'asc')
-          );
+          namePrefix = searchQuery.charAt(0).toUpperCase() + searchQuery.slice(1).toLowerCase();
         }
       } else if (categoryFilter && categoryFilter !== 'All Categories') {
         const goalObj = GOALS.find(g => g.id === categoryFilter);
-        
         if (goalObj) {
-          const searchValues = [goalObj.label, ...(goalObj.dbKeys || [])].slice(0, 10);
-          q = query(
-            collection(db, 'products'),
-            where('category', 'in', searchValues),
-            orderBy('name', 'asc')
-          );
+          categoryValues = [goalObj.label, ...(goalObj.dbKeys || [])].slice(0, 10);
         } else {
-          q = query(
-            collection(db, 'products'),
-            where('category', '==', categoryFilter),
-            orderBy('name', 'asc')
-          );
+          categoryExact = categoryFilter;
         }
       }
 
-      q = query(q, limit(pageSize));
-
+      let cursor = null;
       if (!reset) {
         if (direction === 'next' && lastVisible) {
-          q = query(q, startAfter(lastVisible));
+          cursor = lastVisible;
         } else if (direction === 'prev' && pageHistory.length > 1) {
           const history = [...pageHistory];
-          history.pop(); // pop current
-          const prevCursor = history.pop(); // pop previous to use as startAfter
+          history.pop();
+          cursor = history.pop() || null;
           setPageHistory(history);
-          if (prevCursor) {
-            q = query(q, startAfter(prevCursor));
-          }
         }
       } else {
         setPageHistory([]);
         setCurrentPage(1);
       }
 
-      const snapshot = await getDocs(q);
+      const { docs: pageDocs, products: pageProducts, lastVisible: newLastVisible } =
+        await repoFetchCatalogProductsPage({
+          pageSize,
+          cursor,
+          categoryValues,
+          categoryExact,
+          namePrefix,
+        });
 
-      if (snapshot.empty) {
+      if (pageDocs.length === 0) {
         setHasMore(false);
         if (reset || pageHistory.length === 0) {
           setProducts([]);
@@ -462,8 +363,7 @@ export function useCatalogData(options = {}) {
         return;
       }
 
-      setHasMore(snapshot.docs.length === pageSize);
-      const newLastVisible = snapshot.docs[snapshot.docs.length - 1];
+      setHasMore(pageDocs.length === pageSize);
       setLastVisible(newLastVisible);
 
       if (direction === 'next' || reset) {
@@ -478,36 +378,7 @@ export function useCatalogData(options = {}) {
         setCurrentPage((c) => Math.max(1, c - 1));
       }
 
-      // Fetch variants for the current page of products
-      const productIds = snapshot.docs.map((d) => d.id);
-      
-      const chunkArray = (arr, size) =>
-        Array.from({ length: Math.ceil(arr.length / size) }, (v, i) =>
-          arr.slice(i * size, i * size + size)
-        );
-      const idChunks = chunkArray(productIds, 10);
-
-      let allVariants = [];
-      // Attempt to query via collectionGroup if productId is indexed
-      try {
-        for (const chunk of idChunks) {
-          const vQ = query(collectionGroup(db, 'variants'), where('productId', 'in', chunk));
-          const vSnap = await getDocs(vQ);
-          allVariants = allVariants.concat(vSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        }
-      } catch (err) {
-        // Fallback: manually fetch subcollections if index is missing or productId not populated
-        const promises = snapshot.docs.map((p) =>
-          getDocs(collection(db, 'products', p.id, 'variants'))
-        );
-        const vSnaps = await Promise.all(promises);
-        vSnaps.forEach((vSnap, idx) => {
-          const parentId = snapshot.docs[idx].id;
-          vSnap.docs.forEach((d) => {
-            allVariants.push({ id: d.id, productId: parentId, ...d.data() });
-          });
-        });
-      }
+      const allVariants = await repoFetchVariantsForProductIds(pageProducts.map((p) => p.id));
 
       const variantsByProduct = {};
       allVariants.forEach((v) => {
@@ -518,11 +389,10 @@ export function useCatalogData(options = {}) {
         }
       });
 
-      const rawProducts = snapshot.docs.map((docSnap) => {
-        const productData = { id: docSnap.id, ...docSnap.data() };
-        productData.variants = variantsByProduct[docSnap.id] || [];
-        return productData;
-      });
+      const rawProducts = pageProducts.map((p) => ({
+        ...p,
+        variants: variantsByProduct[p.id] || [],
+      }));
 
       setProducts(rawProducts);
 
@@ -530,17 +400,16 @@ export function useCatalogData(options = {}) {
       setVariants(flatVars);
 
       // Fetch real global metrics from the Cloud Function updated document
-      getDoc(doc(db, 'catalog_metadata', 'stats')).then((snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          setMetrics((m) => ({ 
-            ...m, 
+      repoGetCatalogMetadataStats().then((data) => {
+        if (data) {
+          setMetrics((m) => ({
+            ...m,
             totalProducts: data.totalProducts || 0,
-            globalKpis: data.globalKpis || {}
+            globalKpis: data.globalKpis || {},
           }));
         }
       }).catch((e) => {
-         console.warn("Failed to load catalog_metadata/stats", e);
+        console.warn("Failed to load catalog_metadata/stats", e);
       });
 
     } catch (err) {

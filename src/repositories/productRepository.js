@@ -31,6 +31,7 @@
 
 import {
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
@@ -1212,6 +1213,133 @@ export async function listProductsByProductType(productType = 'all', maxLimit = 
       : query(colRef, where('productType', '==', productType), limit(safeLimit));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Fetches pre-aggregated global catalog metrics from catalog_metadata/stats.
+ */
+export async function getCatalogMetadataStats() {
+  if (!db) return null;
+  const snap = await getDoc(doc(db, 'catalog_metadata', 'stats'));
+  return snap.exists() ? snap.data() : null;
+}
+
+/**
+ * Fetches variants for a list of productIds using chunked collectionGroup queries,
+ * falling back to per-product subcollection reads if the index is unavailable.
+ */
+export async function fetchVariantsForProductIds(productIds = []) {
+  if (!db || !Array.isArray(productIds) || productIds.length === 0) return [];
+  const uniqueIds = [...new Set(productIds.filter(Boolean))];
+  const chunkSize = 10;
+  let allVariants = [];
+  try {
+    for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+      const chunk = uniqueIds.slice(i, i + chunkSize);
+      const vQ = query(collectionGroup(db, 'variants'), where('productId', 'in', chunk));
+      const vSnap = await getDocs(vQ);
+      allVariants = allVariants.concat(vSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    }
+  } catch {
+    const vSnaps = await Promise.all(
+      uniqueIds.map((pid) => getDocs(collection(db, 'products', pid, 'variants')))
+    );
+    vSnaps.forEach((vSnap, idx) => {
+      const parentId = uniqueIds[idx];
+      vSnap.docs.forEach((d) => {
+        allVariants.push({ id: d.id, productId: parentId, ...d.data() });
+      });
+    });
+  }
+  return allVariants;
+}
+
+/**
+ * Fetches all products and their variants linked to a supplierId.
+ */
+export async function fetchProductsWithVariantsBySupplier(supplierId) {
+  if (!db || !supplierId) return [];
+  const vQ = query(collectionGroup(db, 'variants'), where('supplierId', '==', supplierId));
+  const vSnap = await getDocs(vQ);
+  const productIds = [...new Set(vSnap.docs.map((d) => d.data()?.productId).filter(Boolean))];
+
+  const pQ = query(collection(db, 'products'), where('supplierIds', 'array-contains', supplierId));
+  const pSnap = await getDocs(pQ);
+  pSnap.docs.forEach((d) => {
+    if (!productIds.includes(d.id)) productIds.push(d.id);
+  });
+
+  if (productIds.length === 0) return [];
+
+  const chunkSize = 10;
+  let rawProducts = [];
+  for (let i = 0; i < productIds.length; i += chunkSize) {
+    const chunk = productIds.slice(i, i + chunkSize);
+    const chunkQ = query(collection(db, 'products'), where('__name__', 'in', chunk));
+    const chunkSnap = await getDocs(chunkQ);
+    rawProducts = rawProducts.concat(chunkSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }
+
+  const allVariants = await fetchVariantsForProductIds(productIds);
+  const variantsByProduct = {};
+  allVariants.forEach((v) => {
+    if (!v.productId) return;
+    if (!variantsByProduct[v.productId]) variantsByProduct[v.productId] = [];
+    variantsByProduct[v.productId].push(v);
+  });
+
+  return rawProducts.map((p) => ({
+    ...p,
+    variants: variantsByProduct[p.id] || [],
+  }));
+}
+
+/**
+ * Fetches a paginated slice of products for the Admin Catalog table.
+ */
+export async function fetchCatalogProductsPage({
+  pageSize = 20,
+  cursor = null,
+  categoryValues = null,
+  categoryExact = null,
+  namePrefix = null,
+} = {}) {
+  if (!db) return { docs: [], products: [], lastVisible: null };
+  let q = query(collection(db, 'products'), orderBy('name', 'asc'));
+
+  if (Array.isArray(categoryValues) && categoryValues.length > 0) {
+    q = query(
+      collection(db, 'products'),
+      where('category', 'in', categoryValues.slice(0, 10)),
+      orderBy('name', 'asc')
+    );
+  } else if (namePrefix) {
+    q = query(
+      collection(db, 'products'),
+      where('name', '>=', namePrefix),
+      where('name', '<=', `${namePrefix}\uf8ff`),
+      orderBy('name', 'asc')
+    );
+  } else if (categoryExact) {
+    q = query(
+      collection(db, 'products'),
+      where('category', '==', categoryExact),
+      orderBy('name', 'asc')
+    );
+  }
+
+  q = query(q, limit(pageSize));
+  if (cursor) {
+    q = query(q, startAfter(cursor));
+  }
+
+  const snapshot = await getDocs(q);
+  const docs = snapshot.docs;
+  return {
+    docs,
+    products: docs.map((d) => ({ id: d.id, ...d.data() })),
+    lastVisible: docs.length > 0 ? docs[docs.length - 1] : null,
+  };
 }
 
 // ── Legacy compatibility shim ─────────────────────────────────────────────────
