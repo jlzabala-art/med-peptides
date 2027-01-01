@@ -68,6 +68,16 @@ async function resolveFacebookCredentials(db) {
   );
   const directJson = await directRes.json().catch(() => ({}));
   if (directRes.ok && directJson?.id && directJson?.access_token) {
+    // Auto-persist derived Page Access Token so Facebook stays connected permanently
+    db.collection('settings').doc('facebook').set({
+      pageId: String(directJson.id),
+      pageName: directJson.name || 'Mediluxe',
+      pageAccessToken: directJson.access_token,
+      separateTokenConfigured: true,
+      hasManagePosts: true,
+      tokenPersistedAt: new Date(),
+      updatedAt: new Date(),
+    }, { merge: true }).catch(() => {});
     return {
       pageId: String(directJson.id),
       pageName: directJson.name || 'Mediluxe',

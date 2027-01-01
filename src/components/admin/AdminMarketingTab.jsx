@@ -1122,6 +1122,19 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                 thumb: p.instagramImageUrl || resolvePreviewImage(p),
               });
             }
+            if (!p.facebookShared && p.facebookScheduledAt) {
+              allUpcoming.push({
+                id: `fb-${p.id}`,
+                postId: p.id,
+                channel: 'FB',
+                color: '#1d4ed8',
+                bg: '#eff6ff',
+                when: p.facebookScheduledAt,
+                timeLabel: '09:30 CET',
+                title: p.title,
+                thumb: p.facebookImageUrl || resolvePreviewImage(p),
+              });
+            }
           }
           const filteredUpcoming = scheduleChannel === 'all'
             ? allUpcoming
@@ -1147,6 +1160,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                       { id: 'all', label: 'All' },
                       { id: 'LI', label: 'LI' },
                       { id: 'IG', label: 'IG' },
+                      { id: 'FB', label: 'FB' },
                     ].map((opt) => (
                       <button
                         key={opt.id}
@@ -1162,7 +1176,7 @@ export default function AdminMarketingTab({ isSubTab = false }) {
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: '0.71rem', color: '#64748b' }}>LI Tue/Thu · IG Tue/Thu/Sat</span>
+                  <span style={{ fontSize: '0.71rem', color: '#64748b' }}>LI Tue/Thu · IG Tue/Thu/Sat · FB Mon/Wed/Fri</span>
                   <button
                     type="button"
                     onClick={() => setScheduleCollapsed((v) => !v)}
