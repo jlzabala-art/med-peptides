@@ -765,6 +765,11 @@ El footer sticky del bottom sheet SIEMPRE debe tener:
 - **Excepción única**: Enlaces con ancla explícita en la URL (`#seccion`) dentro de la página destino.
 - **Implementación global y prohibición**: `GlobalClientWrapper.jsx` resetea automáticamente `window`, `documentElement`, `body` y contenedores `<main>` / `.gcp-shell-main` en cada cambio de `pathname`. Queda prohibido usar `scroll={false}` en `<Link>` o `router.push(..., { scroll: false })` para navegación entre pantallas distintas.
 
+## 81. Uso Estratégico de Capacidades Antigravity (Gemini Helium, Nano Banana 3 & MCP Apps) (Golden Rule)
+- **Activos visuales de marca con Nano Banana 3**: Toda nueva ilustración, icono, hero editorial `16:9` (`blog-assets/atlas-v2/`) o tarjeta social `4:5` generada para Atlas Health / ETERNA® debe especificar los **códigos hex exactos de marca** (`#003666` Atlas Navy, `#0d9488` Teal médico, `#00274c` Deep Navy), **fondo transparente** cuando se superponga sobre UI y **tipografía limpia nombrada**, manteniendo compatibilidad con la skill `atlas-social-metadata`.
+- **Velocidad y eficiencia con Gemini Helium**: En migraciones repetitivas de repositorios (`collection(db,)`, `uiDataRepository`), auditorías de código y lotes paralelos de archivos independientes, priorizar ejecuciones ligeras y rápidas (`invoke_subagent` / `Orchestrator`, o `/swarm` cuando el usuario lo invoque explícitamente).
+- **MCP Apps interactivos para operaciones internas**: Cuando un flujo interno recurrente (comparador de cotizaciones `JYMed vs. Lotusland`, cola editorial `LI / IG / FB`, o control de payables/comisiones) se beneficie de una interfaz interactiva en chat o panel lateral en lugar de JSON crudo, evaluar su empaquetado como **MCP App** (`/mcp-app-development`).
+
 
 
 
