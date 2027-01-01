@@ -57,6 +57,25 @@ async function resolveFacebookCredentials(db) {
   }
 
   const targetPageId = String(fbData.pageId || process.env.FACEBOOK_PAGE_ID || DEFAULT_FB_PAGE_ID);
+
+  // 1. Direct Page node lookup (works for Meta Business Portfolio pages hidden from /me/accounts)
+  const directRes = await fetch(
+    `${GRAPH_API_BASE}/${encodeURIComponent(targetPageId)}?fields=id,name,access_token`,
+    {
+      headers: { Authorization: `Bearer ${userToken}` },
+      signal: AbortSignal.timeout(10000),
+    }
+  );
+  const directJson = await directRes.json().catch(() => ({}));
+  if (directRes.ok && directJson?.id && directJson?.access_token) {
+    return {
+      pageId: String(directJson.id),
+      pageName: directJson.name || 'Mediluxe',
+      pageAccessToken: directJson.access_token,
+    };
+  }
+
+  // 2. Fallback: /me/accounts listing
   const accRes = await fetch(
     `${GRAPH_API_BASE}/me/accounts?fields=id,name,access_token`,
     {
