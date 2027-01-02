@@ -610,16 +610,73 @@
   }
 }
 @media (max-width: 600px) {
+  .eterna-b2b-est-card {
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+  .eterna-b2b-est-box {
+    padding: 10px !important;
+    gap: 6px !important;
+  }
   .eterna-b2b-est-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .eterna-b2b-est-tiers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .eterna-b2b-est-tier-btn {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px 4px;
+    gap: 2px;
+    min-height: 48px;
+  }
+  .eterna-b2b-est-rec {
+    display: none;
   }
   .eterna-b2b-est-summary {
     flex-direction: column;
     align-items: stretch;
+    padding: 12px;
+    gap: 10px;
   }
   .eterna-b2b-est-actions {
     flex-direction: column;
+    gap: 6px;
   }
+}
+
+.eterna-b2b-est-patients {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.eterna-b2b-est-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.eterna-b2b-est-tier-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.eterna-b2b-est-kits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 2px;
 }
 
 /* Google Cloud UX B2B Pricing Grid (zero orphan cards) */

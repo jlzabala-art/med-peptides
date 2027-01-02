@@ -154,6 +154,7 @@ export default function EternaB2bEstimatorCard({
 
   return (
     <section
+      className="eterna-b2b-est-card"
       aria-label={isEs ? 'Configurador rápido de plan B2B' : 'Quick B2B clinic plan configurator'}
       style={{
         backgroundColor: '#f8fafc',
@@ -162,38 +163,41 @@ export default function EternaB2bEstimatorCard({
         padding: '16px 18px',
         display: 'flex',
         flexDirection: 'column',
-        gap: '14px',
+        gap: '12px',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Building2 size={16} color="#003666" />
-          <strong style={{ fontSize: '0.94rem', color: '#003666' }}>
-            {isEs ? 'Configura tu plan de clínica (B2B)' : 'Configure your clinic plan (B2B)'}
+      <div className="eterna-b2b-est-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+          <Building2 size={15} color="#003666" style={{ flexShrink: 0 }} />
+          <strong style={{ fontSize: '0.9rem', color: '#003666', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {isEs ? 'Configura tu plan (B2B)' : 'Configure clinic plan (B2B)'}
           </strong>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap' }}>
           <button
             type="button"
             onClick={handleCopyEstimateLink}
+            aria-label={isEs ? 'Copiar enlace de estimación' : 'Copy estimate link'}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '5px',
-              minHeight: '40px',
-              padding: '0 12px',
+              gap: '4px',
+              minHeight: '34px',
+              padding: '0 10px',
               borderRadius: '999px',
               border: '1px solid #cbd5e1',
               backgroundColor: copiedLink ? '#f0fdf4' : '#ffffff',
               color: copiedLink ? '#15803d' : '#334155',
-              fontSize: '0.72rem',
+              fontSize: '0.7rem',
               fontWeight: 700,
               cursor: 'pointer',
               touchAction: 'manipulation',
+              whiteSpace: 'nowrap',
             }}
           >
             {copiedLink ? <Check size={12} /> : <Link2 size={12} />}
-            <span>{copiedLink ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Copiar enlace' : 'Copy link')}</span>
+            <span className="eterna-hide-xs">{copiedLink ? (isEs ? 'Copiado' : 'Copied') : (isEs ? 'Copiar enlace' : 'Copy link')}</span>
+            <span className="eterna-show-xs">{copiedLink ? '✓' : 'Link'}</span>
           </button>
           <div style={{ display: 'inline-flex', backgroundColor: '#ffffff', borderRadius: '999px', padding: '2px', border: '1px solid #cbd5e1' }}>
             {['EUR', 'USD', 'AED'].map((c) => {
@@ -206,9 +210,9 @@ export default function EternaB2bEstimatorCard({
                   style={{
                     border: 'none',
                     borderRadius: '999px',
-                    minHeight: '36px',
-                    padding: '4px 12px',
-                    fontSize: '0.72rem',
+                    minHeight: '30px',
+                    padding: '2px 9px',
+                    fontSize: '0.68rem',
                     fontWeight: act ? 750 : 600,
                     backgroundColor: act ? '#003666' : 'transparent',
                     color: act ? '#ffffff' : '#475569',
@@ -226,30 +230,31 @@ export default function EternaB2bEstimatorCard({
 
       <div className="eterna-b2b-est-grid">
         {/* Step 1: Volume & Seats */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ fontSize: '0.72rem', fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <div className="eterna-b2b-est-box" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ fontSize: '0.68rem', fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {isEs ? '1. Tamaño de clínica' : '1. Clinic size'}
           </div>
           <div>
-            <div style={{ fontSize: '0.74rem', color: '#334155', fontWeight: 600, marginBottom: '5px' }}>
+            <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, marginBottom: '4px' }}>
               {isEs ? 'Pacientes activos / mes' : 'Active patients / month'}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
+            <div className="eterna-b2b-est-patients">
               {['1-25', '26-100', '100-300', '300+'].map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setPatients(opt)}
                   style={{
-                    minHeight: '40px',
-                    padding: '4px 9px',
+                    minHeight: '38px',
+                    padding: '4px 6px',
                     borderRadius: '7px',
                     border: patients === opt ? '1px solid #003666' : '1px solid #cbd5e1',
                     backgroundColor: patients === opt ? '#003666' : '#ffffff',
                     color: patients === opt ? '#ffffff' : '#334155',
-                    fontSize: '0.75rem',
+                    fontSize: '0.72rem',
                     fontWeight: 650,
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {opt}
@@ -258,7 +263,7 @@ export default function EternaB2bEstimatorCard({
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '0.74rem', color: '#334155', fontWeight: 600, marginBottom: '5px' }}>
+            <div style={{ fontSize: '0.72rem', color: '#334155', fontWeight: 600, marginBottom: '4px' }}>
               {isEs ? 'Profesionales / usuarios' : 'Clinicians / seats'}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
@@ -268,13 +273,13 @@ export default function EternaB2bEstimatorCard({
                   type="button"
                   onClick={() => setSeats(opt)}
                   style={{
-                    minHeight: '40px',
-                    padding: '4px 10px',
+                    minHeight: '38px',
+                    padding: '4px 8px',
                     borderRadius: '7px',
                     border: seats === opt ? '1px solid #003666' : '1px solid #cbd5e1',
                     backgroundColor: seats === opt ? '#003666' : '#ffffff',
                     color: seats === opt ? '#ffffff' : '#334155',
-                    fontSize: '0.75rem',
+                    fontSize: '0.72rem',
                     fontWeight: 650,
                     cursor: 'pointer',
                   }}
@@ -287,11 +292,11 @@ export default function EternaB2bEstimatorCard({
         </div>
 
         {/* Step 2: Tier & Starter Kits */}
-        <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ fontSize: '0.72rem', fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <div className="eterna-b2b-est-box" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ fontSize: '0.68rem', fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             {isEs ? '2. Nivel y kits iniciales' : '2. Tier & starter kits'}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+          <div className="eterna-b2b-est-tiers">
             {Object.values(tiers).map((t) => {
               const act = activeTier === t.id;
               const isRec = recommendedTier === t.id;
@@ -300,36 +305,29 @@ export default function EternaB2bEstimatorCard({
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedTier(t.id)}
+                  className="eterna-b2b-est-tier-btn"
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    padding: '7px 10px',
-                    borderRadius: '8px',
                     border: act ? '1.5px solid #003666' : '1px solid #e2e8f0',
                     backgroundColor: act ? '#eff6ff' : '#ffffff',
-                    cursor: 'pointer',
-                    textAlign: 'left',
                   }}
                 >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: act ? 800 : 650, color: '#0f172a' }}>
-                    {act && <CheckCircle2 size={13} color="#003666" />}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: act ? 800 : 650, color: '#0f172a' }}>
+                    {act && <CheckCircle2 size={12} color="#003666" style={{ flexShrink: 0 }} />}
                     <span>{t.label}</span>
                     {isRec && (
-                      <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#e0f2fe', padding: '1px 5px', borderRadius: '999px' }}>
-                        {isEs ? 'Sugerido' : 'Suggested'}
+                      <span className="eterna-b2b-est-rec" style={{ fontSize: '0.56rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#e0f2fe', padding: '1px 5px', borderRadius: '999px' }}>
+                        {isEs ? 'Rec.' : 'Rec.'}
                       </span>
                     )}
                   </span>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#003666' }}>
+                  <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#003666', whiteSpace: 'nowrap' }}>
                     {fmtMo(t.eurMo)}/mo
                   </span>
                 </button>
               );
             })}
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', paddingTop: '2px' }}>
+          <div className="eterna-b2b-est-kits">
             {[
               { key: 'gen', label: 'GEN age' },
               { key: 'proage', label: 'ProAge™' },
@@ -342,16 +340,20 @@ export default function EternaB2bEstimatorCard({
                   type="button"
                   onClick={() => setStarterKits((prev) => ({ ...prev, [k.key]: !prev[k.key] }))}
                   style={{
-                    minHeight: '40px',
-                    padding: '4px 12px',
+                    minHeight: '38px',
+                    padding: '4px 6px',
                     borderRadius: '999px',
                     border: on ? '1px solid #0d9488' : '1px solid #cbd5e1',
                     backgroundColor: on ? '#f0fdfa' : '#ffffff',
                     color: on ? '#0f766e' : '#475569',
-                    fontSize: '0.74rem',
+                    fontSize: '0.71rem',
                     fontWeight: 700,
                     cursor: 'pointer',
                     touchAction: 'manipulation',
+                    whiteSpace: 'nowrap',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
                   {on ? '✓ ' : '+ '}{k.label}
