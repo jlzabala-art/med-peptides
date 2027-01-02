@@ -82,45 +82,60 @@ export async function generateMetadata({ searchParams }) {
     imageAlt = 'AgeScan 35/48 Blood Biomarker Panel';
     canonicalPath = isEsMeta ? '/eterna?audience=b2c&module=agescan&lang=es' : '/eterna?audience=b2c&module=agescan';
   } else if (view === 'wearables') {
-    title = 'ETERNA® Open Wearables — 8 Platforms & Smart Rings';
-    description =
-      'Zero hardware lock-in: sync Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings & Dexcom CGM alongside native ETERNA smart rings.';
+    title = isEsMeta
+      ? 'ETERNA® Wearables Abiertos — 8 Plataformas y Anillos Inteligentes'
+      : 'ETERNA® Open Wearables — 8 Platforms & Smart Rings';
+    description = isEsMeta
+      ? 'Sin bloqueo de marca: sincroniza Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings y Dexcom CGM junto a los anillos inteligentes ETERNA.'
+      : 'Zero hardware lock-in: sync Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings & Dexcom CGM alongside native ETERNA smart rings.';
     imageUrl =
       'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-open-wearables-smart-rings.jpg';
-    imageAlt = 'ETERNA® Compatible Wearables and Smart Rings';
-    canonicalPath = '/eterna?view=wearables';
+    imageAlt = isEsMeta ? 'Wearables y Anillos Inteligentes Compatibles con ETERNA®' : 'ETERNA® Compatible Wearables and Smart Rings';
+    canonicalPath = isEsMeta ? '/eterna?view=wearables&lang=es' : '/eterna?view=wearables';
   } else if (view === 'insights') {
-    title = 'ETERNA® Insights — Clinic Guides & LinkedIn Posts';
-    description =
-      'Official Atlas research notes and LinkedIn posts on ETERNA® longevity clinics, biomarkers and open wearables.';
+    title = isEsMeta
+      ? 'ETERNA® Insights — Guías Clínicas y Posts de LinkedIn'
+      : 'ETERNA® Insights — Clinic Guides & LinkedIn Posts';
+    description = isEsMeta
+      ? 'Notas oficiales de Atlas y publicaciones de LinkedIn sobre clínicas de longevidad ETERNA®, biomarcadores y wearables abiertos.'
+      : 'Official Atlas research notes and LinkedIn posts on ETERNA® longevity clinics, biomarkers and open wearables.';
     imageUrl =
       'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
-    imageAlt = 'ETERNA® B2B Clinic Insights';
-    canonicalPath = '/eterna?view=insights';
+    imageAlt = isEsMeta ? 'Insights Clínicos B2B de ETERNA®' : 'ETERNA® B2B Clinic Insights';
+    canonicalPath = isEsMeta ? '/eterna?view=insights&lang=es' : '/eterna?view=insights';
   } else if (view === 'app') {
-    title = 'ETERNA® App & Web Dashboard — Mobile (iOS/Android) & Laptop';
-    description =
-      'One synced wellness account on both laptop web browser and mobile app (iOS Apple Health & Android Health Connect). Morning Briefing, habit log, lab vault & Eternity AI.';
+    title = isEsMeta
+      ? 'ETERNA® App y Panel Web — Móvil (iOS/Android) y Portátil'
+      : 'ETERNA® App & Web Dashboard — Mobile (iOS/Android) & Laptop';
+    description = isEsMeta
+      ? 'Una sola cuenta de bienestar sincronizada en navegador web y app móvil (Apple Health y Health Connect). Resumen matinal, hábitos, bóveda de analíticas e IA.'
+      : 'One synced wellness account on both laptop web browser and mobile app (iOS Apple Health & Android Health Connect). Morning Briefing, habit log, lab vault & Eternity AI.';
     imageUrl = 'https://www.atlashealth-services.com/images/products/eterna/eterna-day-rhythm_en.jpg';
-    imageAlt = 'ETERNA® Mobile App and Web Dashboard Overview';
-    canonicalPath = '/eterna?audience=b2c&view=app';
+    imageAlt = isEsMeta ? 'Vista General de la App Móvil y Panel Web ETERNA®' : 'ETERNA® Mobile App and Web Dashboard Overview';
+    canonicalPath = isEsMeta ? '/eterna?audience=b2c&view=app&lang=es' : '/eterna?audience=b2c&view=app';
   } else if (view === 'pricing') {
     if (audience === 'b2c') {
-      title = 'ETERNA® Plan Configurator — Build Your Kit (EUR / USD / AED)';
-      description =
-        'Start with GEN age DNA and customize your ETERNA® wellness plan with AgeScan 35/48, ProAge™ biological age & App + 8 Wearables sync. Live breakdown in EUR, USD & AED.';
+      title = isEsMeta
+        ? 'Configurador de Plan ETERNA® — Crea tu Kit (EUR / USD / AED)'
+        : 'ETERNA® Plan Configurator — Build Your Kit (EUR / USD / AED)';
+      description = isEsMeta
+        ? 'Empieza con ADN GEN age y personaliza tu plan ETERNA® con AgeScan 35/48, edad biológica ProAge™ y App + 8 Wearables. Desglose en vivo en EUR, USD y AED.'
+        : 'Start with GEN age DNA and customize your ETERNA® wellness plan with AgeScan 35/48, ProAge™ biological age & App + 8 Wearables sync. Live breakdown in EUR, USD & AED.';
       imageUrl =
         'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg';
-      imageAlt = 'ETERNA® Personal Plan Configurator (EUR / USD / AED)';
-      canonicalPath = '/eterna?audience=b2c&view=pricing';
+      imageAlt = isEsMeta ? 'Configurador de Plan Personal ETERNA® (EUR / USD / AED)' : 'ETERNA® Personal Plan Configurator (EUR / USD / AED)';
+      canonicalPath = isEsMeta ? '/eterna?audience=b2c&view=pricing&lang=es' : '/eterna?audience=b2c&view=pricing';
     } else {
-      title = 'ETERNA® Pricing — B2B Clinics & Individual Plans (EUR / USD / AED)';
-      description =
-        'Official indicative pricing for ETERNA® B2B clinic tiers (Free Beta until 31 Jan 2027) and individual wellness tests (GEN age, AgeScan 35/48, App sync) in EUR, USD & AED.';
+      title = isEsMeta
+        ? 'Tarifas ETERNA® — Clínicas B2B y Planes Individuales (EUR / USD / AED)'
+        : 'ETERNA® Pricing — B2B Clinics & Individual Plans (EUR / USD / AED)';
+      description = isEsMeta
+        ? 'Precios indicativos oficiales para planes B2B de clínicas ETERNA® (Beta gratuita hasta 31 ene 2027) y tests individuales (GEN age, AgeScan 35/48, App) en EUR, USD y AED.'
+        : 'Official indicative pricing for ETERNA® B2B clinic tiers (Free Beta until 31 Jan 2027) and individual wellness tests (GEN age, AgeScan 35/48, App sync) in EUR, USD & AED.';
       imageUrl =
         'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-b2b-clinic-platform.jpg';
-      imageAlt = 'ETERNA® B2B & B2C Pricing (EUR / USD / AED)';
-      canonicalPath = '/eterna?view=pricing';
+      imageAlt = isEsMeta ? 'Tarifas B2B y B2C de ETERNA® (EUR / USD / AED)' : 'ETERNA® B2B & B2C Pricing (EUR / USD / AED)';
+      canonicalPath = isEsMeta ? '/eterna?audience=b2b&view=pricing&lang=es' : '/eterna?audience=b2b&view=pricing';
     }
   }
 
@@ -129,6 +144,7 @@ export async function generateMetadata({ searchParams }) {
       title,
       description,
       canonicalPath,
+      lang: reqLang,
       type: 'website',
       imageUrl,
       imageAlt,

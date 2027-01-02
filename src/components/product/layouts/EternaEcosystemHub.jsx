@@ -470,6 +470,8 @@ export default function EternaEcosystemHub({
         activeView === 'overview' && !audience
           ? new URL(lang === 'es' ? '/eterna?lang=es' : '/eterna', window.location.origin)
           : new URL(window.location.href);
+      if (lang === 'es') shareUrl.searchParams.set('lang', 'es');
+      else shareUrl.searchParams.delete('lang');
       if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '8');
       await navigator.clipboard.writeText(shareUrl.toString());
       toast.success(isEs ? 'Enlace listo para compartir copiado' : 'Shareable link copied');
@@ -484,6 +486,8 @@ export default function EternaEcosystemHub({
       activeView === 'overview' && !audience
         ? new URL(lang === 'es' ? '/eterna?lang=es' : '/eterna', window.location.origin)
         : new URL(window.location.href);
+    if (lang === 'es') shareUrl.searchParams.set('lang', 'es');
+    else shareUrl.searchParams.delete('lang');
     if (!shareUrl.searchParams.has('v')) shareUrl.searchParams.set('v', '8');
     if (!shareUrl.searchParams.has('utm_source')) {
       shareUrl.searchParams.set('utm_source', 'whatsapp');
