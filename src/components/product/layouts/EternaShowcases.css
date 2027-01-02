@@ -796,6 +796,21 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 600px) {
+  .eterna-addons-grid .eterna-module-tile {
+    min-height: 64px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .eterna-addons-grid .eterna-module-tile img {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .eterna-kit-selector-card {
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+}
 @media (max-width: 380px) {
   .eterna-addons-grid {
     grid-template-columns: 1fr;

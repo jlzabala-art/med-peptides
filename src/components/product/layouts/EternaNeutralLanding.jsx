@@ -482,15 +482,17 @@ export default function EternaNeutralLanding({
       {/* 15-Second Kit Selector */}
       <section
         id="eterna-kit-selector"
+        className="eterna-kit-selector-card"
         aria-label={isEs ? 'Selector rápido en 15 segundos' : '15-second kit selector'}
         style={{
-          backgroundColor: '#f0f9ff',
-          border: '1px solid #bae6fd',
-          borderRadius: '14px',
-          padding: '18px',
+          backgroundColor: '#ffffff',
+          border: '1px solid #dadce0',
+          borderTop: '3px solid #003666',
+          borderRadius: '12px',
+          padding: '16px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
+          gap: '10px',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
@@ -507,12 +509,12 @@ export default function EternaNeutralLanding({
             </button>
           )}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155' }}>
+        <div className="eterna-grid-2" style={{ gap: '10px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>
               {isEs ? 'Paso 1 · ¿Ya te hiciste un test de ADN?' : 'Step 1 · Have you done a DNA test before?'}
             </span>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
               {[
                 { id: 'no', label: isEs ? 'No, empezar de cero' : 'No, starting fresh' },
                 { id: 'yes', label: isEs ? 'Sí, ya tengo mi archivo' : 'Yes, I have my file' },
@@ -523,9 +525,12 @@ export default function EternaNeutralLanding({
                   onClick={() => setHasDna(opt.id)}
                   className="eterna-selector-chip"
                   style={{
-                    border: hasDna === opt.id ? '1.5px solid #003666' : '1px solid #cbd5e1',
+                    width: '100%',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    border: hasDna === opt.id ? '1.5px solid #003666' : '1px solid #dadce0',
                     backgroundColor: hasDna === opt.id ? '#003666' : '#ffffff',
-                    color: hasDna === opt.id ? '#ffffff' : '#334155',
+                    color: hasDna === opt.id ? '#ffffff' : '#3c4043',
                   }}
                 >
                   {opt.label}
@@ -534,11 +539,11 @@ export default function EternaNeutralLanding({
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-            <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#334155' }}>
               {isEs ? 'Paso 2 · ¿Qué buscas ahora?' : 'Step 2 · What is your main goal?'}
             </span>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
               {[
                 { id: 'baseline', label: isEs ? 'Mapa inicial' : 'Baseline map', sub: isEs ? '1 vez · ADN' : '1× DNA' },
                 { id: 'progress', label: isEs ? 'Edad biológica' : 'Aging pace', sub: isEs ? 'Cada 6–12 m' : '6–12 mo' },
@@ -552,13 +557,16 @@ export default function EternaNeutralLanding({
                     onClick={() => setGoal(opt.id)}
                     className="eterna-goal-chip"
                     style={{
-                      border: active ? '1.5px solid #0d9488' : '1px solid #cbd5e1',
-                      backgroundColor: active ? '#0d9488' : '#ffffff',
-                      color: active ? '#ffffff' : '#0f172a',
+                      width: '100%',
+                      alignItems: 'center',
+                      textAlign: 'center',
+                      border: active ? '1.5px solid #003666' : '1px solid #dadce0',
+                      backgroundColor: active ? '#003666' : '#ffffff',
+                      color: active ? '#ffffff' : '#3c4043',
                     }}
                   >
-                    <span style={{ fontSize: '0.78rem', fontWeight: 750, lineHeight: 1.15 }}>{opt.label}</span>
-                    <span style={{ fontSize: '0.66rem', fontWeight: 600, opacity: active ? 0.92 : 0.65, lineHeight: 1.1 }}>{opt.sub}</span>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 750, lineHeight: 1.15 }}>{opt.label}</span>
+                    <span style={{ fontSize: '0.64rem', fontWeight: 600, opacity: active ? 0.9 : 0.65, lineHeight: 1.1 }}>{opt.sub}</span>
                   </button>
                 );
               })}
@@ -575,8 +583,9 @@ export default function EternaNeutralLanding({
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
               style={{
-                backgroundColor: '#ffffff',
-                border: '1.5px solid #0284c7',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #dadce0',
+                borderLeft: '3px solid #003666',
                 borderRadius: '10px',
                 padding: '12px 14px',
                 display: 'flex',
