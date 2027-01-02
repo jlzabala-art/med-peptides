@@ -53,6 +53,7 @@ import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
 import EternaB2bMockup from './EternaB2bMockup';
+import EternaB2bWorkspace from './EternaB2bWorkspace';
 const EternaPricingSection = dynamic(() => import('./EternaPricingSection'), { ssr: true });
 const EternaB2bEstimatorCard = dynamic(() => import('./EternaB2bEstimatorCard'), { ssr: true });
 import EternaProGenShowcase from './EternaProGenShowcase';
@@ -2387,91 +2388,17 @@ export default function EternaEcosystemHub({
                             gap: '10px',
                           }}
                         >
-                          <div style={{ width: '100%', maxWidth: '720px', display: 'flex', justifyContent: 'flex-end' }}>
-                            <button
-                              type="button"
-                              onClick={() => setIsB2bZoomOpen(true)}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                padding: '4px 10px',
-                                borderRadius: '999px',
-                                border: '1px solid #cbd5e1',
-                                backgroundColor: '#ffffff',
-                                color: '#003666',
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <Maximize2 size={12} />
-                              {isEs ? 'Ampliar demo' : 'Expand demo'}
-                            </button>
-                          </div>
-                          <div style={{ width: '100%', maxWidth: '720px' }}>
-                            <EternaB2bMockup
-                              stepId={currentStep.id}
-                              lang={lang}
-                              onSelectStep={(id) => {
-                                const idx = B2B_WORKFLOW_STEPS.findIndex((s) => s.id === id);
-                                if (idx >= 0) setB2bStep(idx);
-                              }}
-                            />
-                          </div>
-                          <div style={{ width: '100%', maxWidth: '620px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 240px' }}>
-                              <strong style={{ fontSize: '0.86rem', color: '#0f172a' }}>{stepCopy.title}</strong>
-                              <span style={{ fontSize: '0.78rem', color: '#475569', lineHeight: 1.4 }}>{stepCopy.desc}</span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                              <button
-                                type="button"
-                                disabled={isFirst}
-                                onClick={() => setB2bStep((s) => Math.max(0, s - 1))}
-                                className="gcp-btn-secondary"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  padding: '6px 12px',
-                                  fontSize: '0.78rem',
-                                  borderRadius: '8px',
-                                  border: '1px solid #dadce0',
-                                  backgroundColor: isFirst ? '#f1f5f9' : '#ffffff',
-                                  color: isFirst ? '#94a3b8' : '#1e293b',
-                                  cursor: isFirst ? 'not-allowed' : 'pointer',
-                                  minHeight: '36px',
-                                }}
-                              >
-                                <ChevronLeft size={14} />
-                                {isEs ? 'Anterior' : 'Prev'}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isLast}
-                                onClick={() => setB2bStep((s) => Math.min(B2B_WORKFLOW_STEPS.length - 1, s + 1))}
-                                className="gcp-btn-primary"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  padding: '6px 12px',
-                                  fontSize: '0.78rem',
-                                  fontWeight: 600,
-                                  borderRadius: '8px',
-                                  border: 'none',
-                                  backgroundColor: isLast ? '#94a3b8' : '#003666',
-                                  color: '#ffffff',
-                                  cursor: isLast ? 'not-allowed' : 'pointer',
-                                  minHeight: '36px',
-                                }}
-                              >
-                                {isEs ? 'Siguiente' : 'Next'}
-                                <ChevronRight size={14} />
-                              </button>
-                            </div>
-                          </div>
+                          <EternaB2bWorkspace
+                            lang={lang}
+                            steps={B2B_WORKFLOW_STEPS}
+                            b2bStep={b2bStep}
+                            setB2bStep={setB2bStep}
+                            currentStep={currentStep}
+                            stepCopy={stepCopy}
+                            isZoomOpen={isB2bZoomOpen}
+                            setIsZoomOpen={setIsB2bZoomOpen}
+                            onOpenPricing={() => switchView('pricing')}
+                          />
                         </div>
                       </section>
                     );
@@ -2868,77 +2795,6 @@ export default function EternaEcosystemHub({
                       ))}
                     </div>
                   </section>
-
-                  {isB2bZoomOpen && (
-                    <div
-                      role="dialog"
-                      aria-modal="true"
-                      aria-label={isEs ? 'Vista ampliada del Portal Clínico ETERNA' : 'Expanded ETERNA Clinic Portal view'}
-                      onClick={() => setIsB2bZoomOpen(false)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') setIsB2bZoomOpen(false);
-                      }}
-                      tabIndex={-1}
-                      style={{
-                        position: 'fixed',
-                        inset: 0,
-                        zIndex: 1200,
-                        backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '16px',
-                      }}
-                    >
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                          width: '100%',
-                          maxWidth: '960px',
-                          maxHeight: '92vh',
-                          overflowY: 'auto',
-                          backgroundColor: '#f8fafc',
-                          borderRadius: '14px',
-                          padding: '14px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '10px',
-                          boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                          <strong style={{ fontSize: '0.92rem', color: '#003666' }}>{stepCopy.title}</strong>
-                          <button
-                            type="button"
-                            aria-label={isEs ? 'Cerrar vista ampliada' : 'Close expanded view'}
-                            onClick={() => setIsB2bZoomOpen(false)}
-                            style={{
-                              width: '40px',
-                              height: '40px',
-                              borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
-                              backgroundColor: '#ffffff',
-                              color: '#0f172a',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <X size={18} />
-                          </button>
-                        </div>
-                        <EternaB2bMockup
-                          stepId={currentStep.id}
-                          lang={lang}
-                          onSelectStep={(id) => {
-                            const idx = B2B_WORKFLOW_STEPS.findIndex((s) => s.id === id);
-                            if (idx >= 0) setB2bStep(idx);
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
 
                   <EternaFriendlySections
                     lang={lang}
