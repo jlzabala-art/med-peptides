@@ -36,6 +36,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'ecosystem',
       tabLabel: isEs ? 'Ecosistema' : 'Ecosystem',
+      mobileLabel: isEs ? 'Inicio' : 'Home',
       tabMeta: isEs ? 'Vista general' : 'Overview',
       badge: isEs ? 'ECOSISTEMA MULTIÓMICO · 18+' : 'MULTIOMIC ECOSYSTEM · 18+',
       icon: Sparkles,
@@ -56,6 +57,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'dna',
       tabLabel: isEs ? 'ADN (GEN age)' : 'DNA (GEN age)',
+      mobileLabel: isEs ? 'ADN' : 'DNA',
       tabMeta: isEs ? '~700K SNPs · 34p' : '~700K SNPs · 34p',
       badge: isEs ? '1. MAPA FIJO · 1 VEZ EN LA VIDA' : '1. FIXED MAP · ONCE IN A LIFETIME',
       icon: Dna,
@@ -72,6 +74,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'proage',
       tabLabel: 'ProAge™',
+      mobileLabel: 'ProAge™',
       tabMeta: 'GrimAge · 12p',
       badge: isEs ? '2. EDAD BIOLÓGICA REAL · >1.000 PROTEÍNAS' : '2. TRUE BIOLOGICAL AGE · >1,000 PROTEINS',
       icon: Activity,
@@ -88,6 +91,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'app',
       tabLabel: isEs ? 'App + Wearables' : 'App + Wearables',
+      mobileLabel: 'App',
       tabMeta: isEs ? '8 wearables' : '8 wearables',
       badge: isEs ? '3. BRÚJULA DIARIA · SIN BLOQUEO DE MARCA' : '3. DAILY COMPASS · ZERO LOCK-IN',
       icon: Smartphone,
@@ -104,6 +108,7 @@ export default function EternaFeatureCarousel({
     {
       id: 'b2b',
       tabLabel: isEs ? 'Portal B2B' : 'B2B Portal',
+      mobileLabel: 'B2B',
       tabMeta: isEs ? 'Beta gratis €0' : 'Free Beta',
       badge: isEs ? 'CLÍNICAS Y PROFESIONALES · BETA €0' : 'CLINICS & PROFESSIONALS · FREE BETA',
       icon: Building2,
@@ -216,8 +221,11 @@ export default function EternaFeatureCarousel({
                   <TabIcon size={14} />
                 </span>
                 <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: '0.78rem', fontWeight: active ? 800 : 650, lineHeight: 1.2 }}>
+                  <span className="eterna-fc-label-desktop" style={{ fontSize: '0.78rem', fontWeight: active ? 800 : 650, lineHeight: 1.2 }}>
                     {s.tabLabel}
+                  </span>
+                  <span className="eterna-fc-label-mobile" style={{ fontSize: '0.67rem', fontWeight: active ? 800 : 650, lineHeight: 1.15 }}>
+                    {s.mobileLabel || s.tabLabel}
                   </span>
                   <span className="eterna-fc-tab-meta">{s.tabMeta}</span>
                 </span>

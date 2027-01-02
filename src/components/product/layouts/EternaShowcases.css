@@ -216,6 +216,55 @@
   }
 }
 
+.eterna-fc-label-desktop {
+  display: block;
+}
+.eterna-fc-label-mobile {
+  display: none;
+}
+@media (max-width: 640px) {
+  .eterna-fc-rail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding: 0;
+    gap: 0;
+    background-color: #ffffff;
+    border-bottom: 1px solid #dadce0;
+  }
+  .eterna-fc-tab {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 2px;
+    gap: 3px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background-color: transparent;
+    color: #5f6368;
+    text-align: center;
+  }
+  .eterna-fc-tab[aria-selected="true"] {
+    background-color: #f8fafc;
+    border-color: transparent;
+    border-bottom-color: #003666;
+    color: #003666;
+  }
+  .eterna-fc-label-desktop {
+    display: none;
+  }
+  .eterna-fc-label-mobile {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
 /* Friendly Sections */
 .eterna-goals-grid {
   display: grid;
