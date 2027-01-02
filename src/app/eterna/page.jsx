@@ -41,12 +41,46 @@ export async function generateMetadata({ searchParams }) {
   let canonicalPath = isEsMeta ? '/eterna?lang=es' : '/eterna';
 
   if (mod === 'b2b' || (audience === 'b2b' && !view && !mod)) {
-    title = 'ETERNA® B2B Clinic Platform — 7-Step Interactive Demo';
-    description =
-      'Unified light-mode portal for longevity clinics: Clients & Alerts, Genetics, Blood Labs, Sleep, Activity, Glucose (CGM) & Plans. Free Clinic Beta until 31 Jan 2027.';
+    title = isEsMeta
+      ? 'ETERNA® Portal Clínico B2B — Demo interactiva de 7 pasos'
+      : 'ETERNA® B2B Clinic Platform — 7-Step Interactive Demo';
+    description = isEsMeta
+      ? 'Portal unificado para clínicas de longevidad: Clientes y Alertas, Genética, Analíticas, Sueño, Actividad, Glucosa (CGM) y Planes. Beta gratuita hasta el 31 ene 2027.'
+      : 'Unified light-mode portal for longevity clinics: Clients & Alerts, Genetics, Blood Labs, Sleep, Activity, Glucose (CGM) & Plans. Free Clinic Beta until 31 Jan 2027.';
     imageUrl = 'https://www.atlashealth-services.com/images/products/eterna/eterna-before-after_en.jpg';
     imageAlt = 'ETERNA® B2B Clinic Portal — Before and After';
-    canonicalPath = '/eterna?module=b2b';
+    canonicalPath = isEsMeta ? '/eterna?audience=b2b&module=b2b&lang=es' : '/eterna?audience=b2b&module=b2b';
+  } else if (mod === 'proage') {
+    title = isEsMeta
+      ? 'ProAge™ — Edad Biológica Proteómica (>1.000 proteínas · PDF 12p)'
+      : 'ProAge™ — Biological Age & GrimAge Proteomics (12p PDF)';
+    description = isEsMeta
+      ? 'Mide tu velocidad real de envejecimiento en 5 sistemas (Cardio, Inflamación, Metabolismo, Inmunidad y Envejecimiento) con el reloj proteómico GrimAge. Retest cada 6–12 meses.'
+      : 'Measure your true aging pace across 5 organ systems (Cardio, Inflammation, Metabolism, Immunity, Aging) calibrated with the GrimAge proteomic clock. Retest every 6–12 months.';
+    imageUrl = 'https://www.atlashealth-services.com/images/products/eterna/eterna-map-4layers_en.jpg';
+    imageAlt = 'ProAge™ Biological Age & ETERNA® 4-Layer Ecosystem';
+    canonicalPath = isEsMeta ? '/eterna?audience=b2c&module=proage&lang=es' : '/eterna?audience=b2c&module=proage';
+  } else if (mod === 'dna' || mod === 'progen') {
+    title = isEsMeta
+      ? 'GEN age / ProGen — Mapa Genético (~700K SNPs · PDF 34p)'
+      : 'GEN age / ProGen — Lifetime DNA Map (~700K SNPs · 34p PDF)';
+    description = isEsMeta
+      ? 'Test de saliva en casa o importa tu archivo .TXT/.CSV anterior. Nutrición, deporte, longevidad y farmacogenética (>400 fármacos) bajo RGPD (UE).'
+      : 'At-home saliva kit or import your raw .TXT/.CSV file. Nutrition, sport, longevity & pharmacogenetics (>400 drugs) under EU-GDPR standards.';
+    imageUrl =
+      'https://storage.googleapis.com/med-peptides-app.firebasestorage.app/blog-assets/atlas-v2/eterna-unified-wellness-ecosystem.jpg';
+    imageAlt = 'GEN age / ProGen DNA Map';
+    canonicalPath = isEsMeta ? '/eterna?audience=b2c&module=dna&lang=es' : '/eterna?audience=b2c&module=dna';
+  } else if (mod === 'agescan') {
+    title = isEsMeta
+      ? 'AgeScan — Panel de Biomarcadores en Sangre (35 / 48)'
+      : 'AgeScan — Blood Biomarker Panel (35 / 48 Markers)';
+    description = isEsMeta
+      ? 'Analítica cuantitativa de longevidad (35 biomarcadores base o 48 avanzados) conectada a tu panel ETERNA®.'
+      : 'Quantitative longevity blood panel (35 base or 48 advanced biomarkers) integrated directly into your ETERNA® dashboard.';
+    imageUrl = 'https://www.atlashealth-services.com/images/products/eterna/eterna-map-4layers_en.jpg';
+    imageAlt = 'AgeScan 35/48 Blood Biomarker Panel';
+    canonicalPath = isEsMeta ? '/eterna?audience=b2c&module=agescan&lang=es' : '/eterna?audience=b2c&module=agescan';
   } else if (view === 'wearables') {
     title = 'ETERNA® Open Wearables — 8 Platforms & Smart Rings';
     description =
