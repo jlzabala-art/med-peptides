@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import './EternaShowcases.css';
 import {
@@ -29,6 +29,7 @@ export default function EternaFeatureCarousel({
 }) {
   const isEs = lang === 'es';
   const [index, setIndex] = useState(0);
+  const tabRefs = useRef([]);
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: 'start' });
 
   const slides = [
@@ -134,6 +135,13 @@ export default function EternaFeatureCarousel({
     };
   }, [emblaApi, onSelect]);
 
+  useEffect(() => {
+    const activeTab = tabRefs.current[index];
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [index]);
+
   const scrollTo = (i) => {
     setIndex(i);
     emblaApi?.scrollTo(i);
@@ -183,6 +191,9 @@ export default function EternaFeatureCarousel({
             return (
               <button
                 key={s.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={active}

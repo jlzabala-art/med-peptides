@@ -52,12 +52,25 @@ import dynamic from 'next/dynamic';
 import EternaEcosystemInfographics from './EternaEcosystemInfographics';
 import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
-import EternaB2bMockup from './EternaB2bMockup';
-import EternaB2bWorkspace from './EternaB2bWorkspace';
-const EternaPricingSection = dynamic(() => import('./EternaPricingSection'), { ssr: true });
-const EternaB2bEstimatorCard = dynamic(() => import('./EternaB2bEstimatorCard'), { ssr: true });
-import EternaProGenShowcase from './EternaProGenShowcase';
-import EternaProAgeShowcase from './EternaProAgeShowcase';
+const EternaSectionSkeleton = () => (
+  <div
+    aria-busy="true"
+    style={{
+      width: '100%',
+      minHeight: '220px',
+      borderRadius: '14px',
+      border: '1px solid #e2e8f0',
+      background: 'linear-gradient(90deg, #f8fafc 25%, #f1f5f9 50%, #f8fafc 75%)',
+      padding: '20px',
+    }}
+  />
+);
+const EternaB2bMockup = dynamic(() => import('./EternaB2bMockup'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaB2bWorkspace = dynamic(() => import('./EternaB2bWorkspace'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaPricingSection = dynamic(() => import('./EternaPricingSection'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaB2bEstimatorCard = dynamic(() => import('./EternaB2bEstimatorCard'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaProGenShowcase = dynamic(() => import('./EternaProGenShowcase'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaProAgeShowcase = dynamic(() => import('./EternaProAgeShowcase'), { ssr: true, loading: EternaSectionSkeleton });
 import EternaComparisonCards from './EternaComparisonCards';
 import EternaProGenVsProAgeCard from './EternaProGenVsProAgeCard';
 import EternaNeutralLanding from './EternaNeutralLanding';

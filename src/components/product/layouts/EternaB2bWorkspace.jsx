@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   ArrowRight,
@@ -36,6 +36,16 @@ export default function EternaB2bWorkspace({
   const totalSteps = steps.length || 7;
   const isFirst = b2bStep === 0;
   const isLast = b2bStep === totalSteps - 1;
+  const chipRefs = useRef([]);
+
+  useEffect(() => {
+    const activeChip = chipRefs.current[b2bStep];
+    if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+      activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [b2bStep]);
+
+  const progressPct = Math.round(((b2bStep + 1) / totalSteps) * 100);
 
   const handleSelectStepId = (id) => {
     const idx = steps.findIndex((s) => s.id === id);
@@ -156,6 +166,78 @@ export default function EternaB2bWorkspace({
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+      </div>
+
+      {/* Numbered quick-jump stepper + progress bar */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div
+          role="tablist"
+          aria-label={isEs ? 'Pasos de la demo B2B' : 'B2B demo steps'}
+          style={{
+            display: 'flex',
+            gap: '6px',
+            overflowX: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            scrollbarWidth: 'none',
+            padding: '2px 2px 4px 2px',
+          }}
+        >
+          {steps.map((s, idx) => {
+            const active = idx === b2bStep;
+            const label = isEs ? (s.labelEs || s.label || s.id) : (s.labelEn || s.label || s.id);
+            return (
+              <button
+                key={s.id}
+                ref={(el) => {
+                  chipRefs.current[idx] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setB2bStep(idx)}
+                style={{
+                  flex: '0 0 auto',
+                  minHeight: '36px',
+                  padding: '0 11px',
+                  borderRadius: '999px',
+                  border: active ? '1px solid #003666' : '1px solid #cbd5e1',
+                  backgroundColor: active ? '#003666' : '#ffffff',
+                  color: active ? '#ffffff' : '#334155',
+                  fontSize: '0.73rem',
+                  fontWeight: active ? 750 : 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                <span style={{ opacity: active ? 0.85 : 0.6 }}>{idx + 1}.</span>
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          style={{
+            width: '100%',
+            height: '4px',
+            borderRadius: '999px',
+            backgroundColor: '#e2e8f0',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              width: `${progressPct}%`,
+              height: '100%',
+              backgroundColor: '#0d9488',
+              borderRadius: '999px',
+              transition: 'width 220ms ease',
+            }}
+          />
+        </div>
       </div>
 
       {/* Wide interactive dashboard mockup */}

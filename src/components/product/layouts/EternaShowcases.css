@@ -178,8 +178,10 @@
     scrollbar-width: none;
     border-right: none;
     border-bottom: 1px solid #e2e8f0;
-    padding: 8px 10px;
+    padding: 8px 20px 8px 10px;
     gap: 8px;
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   }
   .eterna-fc-rail::-webkit-scrollbar {
     display: none;
