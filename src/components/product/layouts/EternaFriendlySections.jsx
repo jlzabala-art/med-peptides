@@ -430,14 +430,14 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
         </div>
 
         {/* Native rings highlight */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+        <div className="eterna-grid-2" style={{ marginBottom: '14px' }}>
           {[
             {
               varId: 'mic',
               name: 'ETERNAi Ring',
-              badge: isEs ? 'Voz + Micrófono' : 'Voice + Mic',
-              badgeBg: '#e0f2fe',
-              badgeColor: '#0369a1',
+              badge: isEs ? 'Voz + Mic' : 'Voice + Mic',
+              badgeBg: '#f1f5f9',
+              badgeColor: '#003666',
               sub: isEs
                 ? 'Botón táctil y micrófono para notas de voz · Sueño, pulso y SpO2.'
                 : 'Tactile button & mic for voice notes · Sleep, HR & SpO2.',
@@ -446,8 +446,8 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
             {
               varId: 'health',
               name: 'ETERNA Health Ring',
-              badge: isEs ? 'Slim 7 mm · En Stock' : 'Slim 7 mm · In Stock',
-              badgeBg: '#dcfce7',
+              badge: isEs ? 'En Stock · 7 mm' : 'In Stock · 7 mm',
+              badgeBg: '#f0fdf4',
               badgeColor: '#15803d',
               sub: isEs
                 ? 'Diseño ligero sin micrófono · Seguimiento continuo 24/7.'
@@ -461,25 +461,37 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
               onClick={() => pick('rings', r.varId)}
               style={{
                 textAlign: 'left',
-                backgroundColor: '#f0fdfa',
-                border: '1px solid #99f6e4',
-                borderRadius: '10px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #dadce0',
+                borderTop: '3px solid #003666',
+                borderRadius: '12px',
                 padding: '12px 14px',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 gap: '8px',
+                touchAction: 'manipulation',
               }}
             >
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                  <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f766e' }}>{r.name}</span>
-                  <span style={{ fontSize: '0.64rem', fontWeight: 800, color: r.badgeColor, backgroundColor: r.badgeBg, borderRadius: '999px', padding: '2px 7px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '0.88rem', fontWeight: 800, color: '#0f172a' }}>
+                    <img
+                      src="/images/products/eterna/eterna-icon-smart-rings.webp"
+                      alt=""
+                      aria-hidden="true"
+                      width={26}
+                      height={26}
+                      style={{ width: 26, height: 26, objectFit: 'contain', borderRadius: '6px', border: '1px solid #e2e8f0' }}
+                    />
+                    {r.name}
+                  </span>
+                  <span style={{ fontSize: '0.64rem', fontWeight: 750, color: r.badgeColor, backgroundColor: r.badgeBg, border: '1px solid #dadce0', borderRadius: '999px', padding: '2px 8px', whiteSpace: 'nowrap' }}>
                     {r.badge}
                   </span>
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#115e59', marginTop: '4px', lineHeight: 1.4 }}>{r.sub}</div>
+                <div style={{ fontSize: '0.75rem', color: '#5f6368', marginTop: '6px', lineHeight: 1.4 }}>{r.sub}</div>
               </div>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 700, color: '#003666' }}>
                 <span>{r.cta}</span>
@@ -497,6 +509,8 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
             display: 'flex',
             gap: '6px',
             overflowX: 'auto',
+            scrollbarWidth: 'none',
+            flexWrap: 'nowrap',
             paddingBottom: '8px',
             marginBottom: '6px',
             WebkitOverflowScrolling: 'touch',
@@ -513,14 +527,17 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
                 onClick={() => setWearableFilter(f.id)}
                 style={{
                   flexShrink: 0,
-                  padding: '5px 11px',
+                  minHeight: '36px',
+                  padding: '5px 12px',
                   borderRadius: '999px',
                   fontSize: '0.74rem',
-                  fontWeight: active ? 700 : 500,
+                  fontWeight: active ? 750 : 600,
                   border: active ? '1px solid #003666' : '1px solid #dadce0',
-                  backgroundColor: active ? '#e8f0fe' : '#ffffff',
-                  color: active ? '#003666' : '#475569',
+                  backgroundColor: active ? '#003666' : '#ffffff',
+                  color: active ? '#ffffff' : '#3c4043',
                   cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  touchAction: 'manipulation',
                 }}
               >
                 {isEs ? f.es : f.en}

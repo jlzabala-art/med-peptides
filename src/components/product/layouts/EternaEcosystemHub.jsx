@@ -73,6 +73,7 @@ const EternaB2bEstimatorCard = dynamic(() => import('./EternaB2bEstimatorCard'),
 const EternaProGenShowcase = dynamic(() => import('./EternaProGenShowcase'), { ssr: true, loading: EternaSectionSkeleton });
 const EternaProAgeShowcase = dynamic(() => import('./EternaProAgeShowcase'), { ssr: true, loading: EternaSectionSkeleton });
 const EternaMicrobiotaShowcase = dynamic(() => import('./EternaMicrobiotaShowcase'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaRingsShowcase = dynamic(() => import('./EternaRingsShowcase'), { ssr: true, loading: EternaSectionSkeleton });
 import EternaComparisonCards from './EternaComparisonCards';
 import EternaProGenVsProAgeCard from './EternaProGenVsProAgeCard';
 import EternaNeutralLanding from './EternaNeutralLanding';
@@ -2002,6 +2003,16 @@ export default function EternaEcosystemHub({
                     onOpenPricing={() => switchView('pricing')}
                     onOpenAi={() => setIsAiOpen(true)}
                     onSelectModule={(target) => selectModule(target)}
+                  />
+                )}
+
+                {activeModule.id === 'rings' && (
+                  <EternaRingsShowcase
+                    lang={lang}
+                    initialVariant={activeVariantId === 'health' ? 'health' : 'mic'}
+                    onSelectVariant={(nextVar) => selectModule('rings', nextVar, false)}
+                    onOpenPricing={() => switchView('pricing')}
+                    onOpenAi={() => setIsAiOpen(true)}
                   />
                 )}
 
