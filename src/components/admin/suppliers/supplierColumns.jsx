@@ -191,6 +191,20 @@ function arraysEqual(a, b) {
   return sorted1.every((v, i) => v === sorted2[i]);
 }
 
+/**
+ * Compute lightweight onboarding completeness from fields already on the supplier doc.
+ * Checks 4 operational pillars: Regulatory PDFs, Zoho Bigin link, Email, and IBAN.
+ */
+export function computeSupplierOnboarding(item = {}) {
+  const hasDocs = Number(item.documentsCount || 0) > 0;
+  const hasBigin = Boolean(item.zohoBiginAccountId);
+  const contacts = Array.isArray(item.contacts) ? item.contacts : [];
+  const hasEmail = Boolean(item.email || contacts.some((c) => c?.email));
+  const hasIban = Boolean(item.iban || item.bankDetails?.iban);
+  const doneCount = [hasDocs, hasBigin, hasEmail, hasIban].filter(Boolean).length;
+  return { hasDocs, hasBigin, hasEmail, hasIban, doneCount, pct: Math.round((doneCount / 4) * 100) };
+}
+
 export const getSupplierColumns = ({
   sortConfig,
   setSortConfig,
@@ -306,6 +320,38 @@ export const getSupplierColumns = ({
                 +B2C
               </span>
             )}
+          </div>
+        );
+      },
+    },
+
+    {
+      key: 'onboarding',
+      width: '14%',
+      header: <span>Onboarding</span>,
+      render: (val, row) => {
+        const item = resolveRecord(val, row);
+        const { hasDocs, hasBigin, hasEmail, hasIban, pct } = computeSupplierOnboarding(item);
+        const pctColor = pct === 100 ? '#16a34a' : pct >= 50 ? '#d97706' : '#dc2626';
+        const pillStyle = (ok) => ({
+          fontSize: '0.6rem',
+          fontWeight: 700,
+          padding: '1px 4px',
+          borderRadius: '4px',
+          lineHeight: 1.3,
+          backgroundColor: ok ? '#f0fdf4' : '#f1f5f9',
+          color: ok ? '#15803d' : '#94a3b8',
+          border: `1px solid ${ok ? '#bbf7d0' : '#e2e8f0'}`,
+        });
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }} title={`Onboarding ${pct}% — PDF · Bigin · Email · IBAN`}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: pctColor }}>{pct}% ready</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
+              <span style={pillStyle(hasDocs)}>PDF</span>
+              <span style={pillStyle(hasBigin)}>CRM</span>
+              <span style={pillStyle(hasEmail)}>Mail</span>
+              <span style={pillStyle(hasIban)}>IBAN</span>
+            </div>
           </div>
         );
       },

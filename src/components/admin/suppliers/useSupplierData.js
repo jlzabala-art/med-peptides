@@ -29,6 +29,7 @@ export function useSupplierData({ initialData } = {}) {
     supplierIds: [],          // Multi-select: array of canonical IDs (e.g. ['supplier-bloodo'])
     hasProducts: false,       // Default: show all suppliers without blocking unlinked suppliers
     productCategory: [],      // Filter by product category (Peptides, DNA Test, etc.)
+    onboardingGap: [],        // Quick onboarding filters: missing_docs | missing_bigin | missing_email | missing_iban
   });
 
   // Sorting
@@ -465,6 +466,20 @@ export function useSupplierData({ initialData } = {}) {
     const algoliaIds = algoliaSuppliers ? algoliaSuppliers.map(s => s.id) : [];
     if (filters.hasProducts) {
       result = result.filter(s => (s.productsSupplied || 0) > 0 || (s.variantsSupplied || 0) > 0 || (searchTerm && algoliaIds.includes(s.id)));
+    }
+
+    // Onboarding gap filter — quickly surface suppliers missing PDFs, Bigin ID, Email, or IBAN
+    if (filters.onboardingGap && filters.onboardingGap.length > 0) {
+      result = result.filter((s) => {
+        const contacts = Array.isArray(s.contacts) ? s.contacts : [];
+        const checks = {
+          missing_docs: Number(s.documentsCount || 0) === 0,
+          missing_bigin: !s.zohoBiginAccountId,
+          missing_email: !(s.email || contacts.some((c) => c?.email)),
+          missing_iban: !(s.iban || s.bankDetails?.iban),
+        };
+        return filters.onboardingGap.every((gap) => Boolean(checks[gap]));
+      });
     }
 
     // 4. Sort

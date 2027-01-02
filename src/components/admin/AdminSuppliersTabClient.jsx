@@ -282,6 +282,17 @@ export default function AdminSuppliersTabClient({ initialData }) {
           })),
           ...(filters?.status || []).map(val => ({ key: `status-${val}`, label: 'Status', value: val, onRemove: () => setFilters(prev => ({ ...prev, status: prev.status.filter(v => v !== val) })) })),
           ...(filters?.productCategory || []).map(val => ({ key: `pcat-${val}`, label: 'Product Category', value: getCategoryLabel(val), onRemove: () => setFilters(prev => ({ ...prev, productCategory: prev.productCategory.filter(v => v !== val) })) })),
+          ...(filters?.onboardingGap || []).map(val => ({
+            key: `gap-${val}`,
+            label: 'Onboarding',
+            value: {
+              missing_docs: 'Missing PDFs',
+              missing_bigin: 'Missing CRM Link',
+              missing_email: 'Missing Email',
+              missing_iban: 'Missing IBAN',
+            }[val] || val,
+            onRemove: () => setFilters(prev => ({ ...prev, onboardingGap: prev.onboardingGap.filter(v => v !== val) }))
+          })),
         ].filter(Boolean)}
         filterOptions={[
           {
@@ -326,6 +337,19 @@ export default function AdminSuppliersTabClient({ initialData }) {
               { label: 'Inactive', value: 'inactive' },
             ],
             onChange: (vals) => setFilters(prev => ({ ...prev, status: vals }))
+          },
+          {
+            key: 'onboardingGap',
+            label: 'Onboarding Gaps',
+            multiSelect: true,
+            values: filters?.onboardingGap || [],
+            options: [
+              { label: 'Missing PDFs',     value: 'missing_docs' },
+              { label: 'Missing CRM Link', value: 'missing_bigin' },
+              { label: 'Missing Email',    value: 'missing_email' },
+              { label: 'Missing IBAN',     value: 'missing_iban' },
+            ],
+            onChange: (vals) => setFilters(prev => ({ ...prev, onboardingGap: Array.isArray(vals) ? vals : [] }))
           }
         ]}
         selectedIds={selectedIds}
