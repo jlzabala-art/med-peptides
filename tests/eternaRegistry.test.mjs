@@ -105,3 +105,29 @@ test('/eterna uses dynamic 16:9 OG metadata (never square og-eterna.jpg or dead 
   assert.ok(!/window\.history\.replaceState\s*\(\s*null/.test(hubSrc), 'EternaEcosystemHub must never call replaceState(null, ...)');
   assert.ok(hubSrc.includes('safeReplaceState('), 'EternaEcosystemHub must use safeReplaceState()');
 });
+
+test('ETERNA Inquiry Drawer is strictly isolated from peptides/Arthregen and Spanish OG passes lang', () => {
+  const drawerSrc = fs.readFileSync('src/components/shared/PublicInstitutionalInquiryDrawer.jsx', 'utf8');
+  assert.ok(drawerSrc.includes('INQUIRY_TOPICS_ETERNA'), 'PublicInstitutionalInquiryDrawer must define INQUIRY_TOPICS_ETERNA');
+  assert.ok(!drawerSrc.includes("|| 'Dr. Haytham Salem'"), 'Inquiry drawer must not silently default to Dr. Haytham Salem');
+  assert.ok(!drawerSrc.includes("|| 'Arthregen Clinic'"), 'Inquiry drawer must not silently default to Arthregen Clinic');
+
+  for (const file of [
+    'src/components/product/layouts/EternaEcosystemHub.jsx',
+    'src/components/product/layouts/EternaUnifiedProductDetail.jsx',
+    'src/components/product/layouts/EternaGenomicsDetail.jsx',
+  ]) {
+    const src = fs.readFileSync(file, 'utf8');
+    assert.ok(src.includes('contextType="eterna"'), `${file} must pass contextType="eterna" to inquiry drawer`);
+    assert.ok(src.includes('brandType="eterna"'), `${file} must pass brandType="eterna" to inquiry drawer`);
+  }
+
+  const pageSrc = fs.readFileSync('src/app/eterna/page.jsx', 'utf8');
+  assert.ok(pageSrc.includes('lang: reqLang'), '/eterna generateMetadata must pass lang: reqLang for og:locale es_ES');
+  assert.ok(pageSrc.includes("mod === 'proage'"), '/eterna generateMetadata must include dedicated proage branch');
+
+  const aiRouteSrc = fs.readFileSync('src/app/api/eterna/ai/route.js', 'utf8');
+  assert.ok(aiRouteSrc.includes('31 January 2027'), 'Eterna AI prompt must document Free Clinic Beta deadline');
+  assert.ok(aiRouteSrc.includes('Starter €39/mo'), 'Eterna AI prompt must document Starter pricing tier');
+  assert.ok(aiRouteSrc.includes('23andMe'), 'Eterna AI prompt must document raw DNA file import providers');
+});

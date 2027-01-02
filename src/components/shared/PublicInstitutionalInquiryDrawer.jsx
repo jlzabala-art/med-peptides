@@ -34,6 +34,49 @@ import InternationalPhoneInput from '@/components/ui/InternationalPhoneInput';
 import { getCachedDetectedCountry, getDetectedCountry } from '@/utils/geoIp';
 import '@/styles/publicDesignSystem.css';
 
+const INQUIRY_TOPICS_ETERNA = [
+  {
+    id: 'eterna_b2b_beta',
+    labelEn: 'Free Clinic Beta & B2B Portal Onboarding (until 31 Jan 2027)',
+    labelEs: 'Beta Clínica Gratuita y Alta Portal B2B (hasta 31 ene 2027)',
+    icon: Building2,
+    placeholderEn: 'Share your clinic name, estimated active patients/month, number of clinicians, and preferred onboarding timeline...',
+    placeholderEs: 'Indique el nombre de su clínica, pacientes activos/mes estimados, número de profesionales y fecha preferida...'
+  },
+  {
+    id: 'eterna_dna_genage',
+    labelEn: 'GEN age / ProGen (DNA ~700K SNPs) & Raw File Import',
+    labelEs: 'GEN age / ProGen (ADN ~700K SNPs) e Importación de Archivo',
+    icon: Dna,
+    placeholderEn: 'Ask about at-home saliva kits, importing raw .TXT/.CSV files (23andMe, Ancestry, MyHeritage, TellmeGen), or pharmacogenetics (>400 drugs)...',
+    placeholderEs: 'Consulte sobre kits de saliva, importación de archivos .TXT/.CSV (23andMe, Ancestry, MyHeritage, TellmeGen) o farmacogenética (>400 fármacos)...'
+  },
+  {
+    id: 'eterna_proage_agescan',
+    labelEn: 'ProAge™ Biological Age & AgeScan 35/48 Panels',
+    labelEs: 'Edad Biológica ProAge™ y Paneles AgeScan 35/48',
+    icon: Sparkles,
+    placeholderEn: 'Ask about the GrimAge proteomic clock (>1,000 proteins, 12p PDF), AgeScan 35/48 blood biomarkers, or retest cadence...',
+    placeholderEs: 'Consulte sobre el reloj proteómico GrimAge (>1.000 proteínas, PDF 12p), biomarcadores AgeScan 35/48 o frecuencia de repetición...'
+  },
+  {
+    id: 'eterna_wearables',
+    labelEn: 'Open Wearables (8 platforms) & Smart Rings',
+    labelEs: 'Wearables Abiertos (8 plataformas) y Anillos Inteligentes',
+    icon: RefreshCw,
+    placeholderEn: 'Ask about Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings, Dexcom CGM, or native ETERNA smart rings...',
+    placeholderEs: 'Consulte sobre Apple Health, Health Connect, Garmin, Oura, Fitbit, Polar, Withings, Dexcom CGM o anillos ETERNA...'
+  },
+  {
+    id: 'eterna_gdpr_general',
+    labelEn: 'EU GDPR Privacy & General ETERNA® Inquiry',
+    labelEs: 'Privacidad RGPD (UE) y Consulta General ETERNA®',
+    icon: ShieldCheck,
+    placeholderEn: 'Ask about EU-GDPR pseudonymization, partner EU labs, pricing in EUR/USD/AED, or anything else about ETERNA®...',
+    placeholderEs: 'Consulte sobre seudonimización RGPD europeo, laboratorios UE, tarifas en EUR/USD/AED o cualquier otra duda sobre ETERNA®...'
+  }
+];
+
 const INQUIRY_TOPICS_PEPTIDES = [
   {
     id: 'coa_specs',
@@ -703,10 +746,21 @@ export default function PublicInstitutionalInquiryDrawer({
     ) {
       return 'bloodo';
     }
+    if (
+      contextType === 'eterna' ||
+      propBrandType === 'eterna' ||
+      rawName.includes('eterna') ||
+      rawName.includes('proage') ||
+      rawName.includes('gen age') ||
+      rawName.includes('agescan')
+    ) {
+      return 'eterna';
+    }
     return 'peptides';
   }, [initialEntity, contextType, propBrandType]);
 
   const activeTopics = useMemo(() => {
+    if (brandType === 'eterna' || contextType === 'eterna') return INQUIRY_TOPICS_ETERNA;
     if (brandType === 'pellets_schedule' || contextType === 'pellets_b2b_schedule') return INQUIRY_TOPICS_PELLETS_B2B_SCHEDULE;
     if (brandType === 'peptides_b2b') return INQUIRY_TOPICS_PEPTIDES_B2B_SCHEDULE;
     if (brandType === 'ultraperson' || brandType === 'ultraman') return INQUIRY_TOPICS_ULTRAPERSON;
@@ -722,6 +776,7 @@ export default function PublicInstitutionalInquiryDrawer({
   const [topic, setTopic] = useState(() => {
     if (initialEntity?.inquiryGoal === 'renewal') return 'prescription_renewal';
     if (initialEntity?.inquiryGoal === 'quotation') return 'quotation_request';
+    if (brandType === 'eterna') return 'eterna_b2b_beta';
     if (brandType === 'peptides_b2b') return 'b2b_pack10_volume_quote';
     if (brandType === 'ultraperson' || brandType === 'ultraman') return 'wholesale_clinic';
     if (brandType === 'trichotest') return 'genomics_correlation';
@@ -754,6 +809,9 @@ export default function PublicInstitutionalInquiryDrawer({
     if (initialEntity?.inquiryGoal === 'quotation') {
       return lang === 'es' ? 'Solicitud de Cotización de Prescripción' : 'Prescription Quotation Request';
     }
+    if (brandType === 'eterna') {
+      return lang === 'es' ? 'Consulta ETERNA® Bienestar y Clínicas' : 'ETERNA® Wellness & Clinic Inquiry';
+    }
     if (brandType === 'peptides_b2b') {
       return lang === 'es' ? 'Consulta Institucional · Tarifario B2B Péptidos' : 'B2B Peptide Schedule · Institutional Inquiry';
     }
@@ -785,9 +843,17 @@ export default function PublicInstitutionalInquiryDrawer({
   }, [brandType, lang, initialEntity?.inquiryGoal]);
 
   const drawerHeaderSubtitle = useMemo(() => {
-    const docName = initialEntity?.doctorName || 'Dr. Haytham Salem';
-    const clinicName = initialEntity?.clinic || 'Arthregen Clinic';
+    const docName = initialEntity?.doctorName || '';
+    const clinicName = initialEntity?.clinic || '';
+    const deskAttribution = docName && clinicName
+      ? `${docName} (${clinicName}) & Atlas Services`
+      : 'Atlas Health Services';
 
+    if (brandType === 'eterna') {
+      return lang === 'es'
+        ? 'ETERNA® Bienestar Preventivo Informativo (18+) • RGPD UE Seudonimizado'
+        : 'ETERNA® Informational Preventive Wellness Desk (18+) • EU GDPR Pseudonymized';
+    }
     if (brandType === 'peptides_b2b') {
       return lang === 'es'
         ? 'Mesa Mayorista B2B & Asuntos Regulatorios • Viales Liofilizados ≥99.0% HPLC'
@@ -800,28 +866,28 @@ export default function PublicInstitutionalInquiryDrawer({
     }
     if (brandType === 'trichotest') {
       return lang === 'es'
-        ? `Mesa Oficial TrichoTest™ • ${docName} (${clinicName}) & Atlas Services`
-        : `Official TrichoTest™ Clinical Desk • ${docName} (${clinicName}) & Atlas Services`;
+        ? `Mesa Oficial TrichoTest™ • ${deskAttribution}`
+        : `Official TrichoTest™ Clinical Desk • ${deskAttribution}`;
     }
     if (brandType === 'nutrigen') {
       return lang === 'es'
-        ? `Mesa Oficial NutriGen™ • ${docName} (${clinicName}) & Atlas Services`
-        : `Official NutriGen™ Clinical Desk • ${docName} (${clinicName}) & Atlas Services`;
+        ? `Mesa Oficial NutriGen™ • ${deskAttribution}`
+        : `Official NutriGen™ Clinical Desk • ${deskAttribution}`;
     }
     if (brandType === 'hormone' || brandType === 'hormones') {
       return lang === 'es'
-        ? `Mesa Clínica de Endocrinología y BHRT • ${docName} (${clinicName}) & Atlas Services`
-        : `Official Hormone & BHRT Clinical Desk • ${docName} (${clinicName}) & Atlas Services`;
+        ? `Mesa Clínica de Endocrinología y BHRT • ${deskAttribution}`
+        : `Official Hormone & BHRT Clinical Desk • ${deskAttribution}`;
     }
     if (brandType === 'peptides') {
       return lang === 'es'
-        ? `Mesa Oficial de Péptidos & Medicina Regenerativa • ${docName} (${clinicName}) & Atlas Services`
-        : `Official Peptides & Regenerative Affairs Desk • ${docName} (${clinicName}) & Atlas Services`;
+        ? `Mesa Oficial de Péptidos & Medicina Regenerativa • ${deskAttribution}`
+        : `Official Peptides & Regenerative Affairs Desk • ${deskAttribution}`;
     }
     if (brandType === 'prescription') {
       return lang === 'es'
-        ? `Mesa Oficial de Asuntos Clínicos • ${docName} (${clinicName}) & Atlas Services`
-        : `Official Clinical Affairs Desk • ${docName} (${clinicName}) & Atlas Services`;
+        ? `Mesa Oficial de Asuntos Clínicos • ${deskAttribution}`
+        : `Official Clinical Affairs Desk • ${deskAttribution}`;
     }
     if (brandType === 'colway') {
       return lang === 'es' ? 'Mesa Oficial Colway • Cosmética Clínica y Tricología' : 'Official Colway Clinical & Trichology Desk';
@@ -1316,7 +1382,7 @@ export default function PublicInstitutionalInquiryDrawer({
                     >
                       {lang === 'es' ? 'Desvincular' : 'Detach'}
                     </button>
-                  ) : (
+                  ) : brandType !== 'eterna' ? (
                     <button
                       type="button"
                       onClick={() => setIsSearchingEntity(!isSearchingEntity)}
@@ -1337,7 +1403,7 @@ export default function PublicInstitutionalInquiryDrawer({
                         ? (lang === 'es' ? 'Cerrar Buscador' : 'Close Search') 
                         : (lang === 'es' ? '+ Buscar Péptido / Protocolo con Algolia' : '+ Attach Compound / Protocol via Algolia')}
                     </button>
-                  )}
+                  ) : null}
                 </div>
 
                 {attachedEntity ? (

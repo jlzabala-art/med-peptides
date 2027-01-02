@@ -3094,6 +3094,9 @@ export default function EternaEcosystemHub({
       <PublicInstitutionalInquiryDrawer
         isOpen={isInquiryOpen}
         onClose={() => setIsInquiryOpen(false)}
+        contextType="eterna"
+        brandType="eterna"
+        lang={lang}
         initialProduct={{ name: view.canonicalName, slug: view.slug }}
       />
 

@@ -317,6 +317,9 @@ export default function EternaUnifiedProductDetail({ product = {}, slug = '' }) 
       <PublicInstitutionalInquiryDrawer
         isOpen={isInquiryOpen}
         onClose={() => setIsInquiryOpen(false)}
+        contextType="eterna"
+        brandType="eterna"
+        lang={lang}
         initialProduct={{ name: entry.canonicalName, slug: entry.slug }}
       />
     </div>

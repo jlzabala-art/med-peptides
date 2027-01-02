@@ -2633,6 +2633,8 @@ export default function EternaGenomicsDetail({
         <PublicInstitutionalInquiryDrawer
           isOpen={isInquiryDrawerOpen}
           onClose={() => setIsInquiryDrawerOpen(false)}
+          contextType="eterna"
+          brandType="eterna"
           product={{
             name,
             slug,
