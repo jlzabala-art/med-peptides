@@ -369,7 +369,7 @@ export default function EternaNeutralLanding({
               style={{ width: '100%', maxWidth: '185px', height: 'auto', mixBlendMode: 'multiply', display: 'block' }}
             />
           </div>
-          <div style={{ flex: '1 1 540px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+          <div className="eterna-layers-grid">
           {layers.map((layer) => {
             const Icon = layer.icon;
             return (
@@ -379,17 +379,16 @@ export default function EternaNeutralLanding({
                 onClick={layer.onClick}
                 className="eterna-layer-card"
                 style={{
-                  backgroundColor: layer.bg,
-                  border: `1px solid ${layer.border}`,
+                  borderTop: `3px solid ${layer.color}`,
                 }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.66rem', fontWeight: 800, color: layer.color, letterSpacing: '0.04em' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.66rem', fontWeight: 800, color: layer.color, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
                       <Icon size={13} />
                       {layer.step}. {layer.tag}
                     </span>
-                    <span style={{ fontSize: '0.64rem', fontWeight: 700, color: '#475569', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 7px', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.64rem', fontWeight: 600, color: '#5f6368', backgroundColor: '#f8fafc', border: '1px solid #dadce0', borderRadius: '999px', padding: '2px 7px', whiteSpace: 'nowrap' }}>
                       {layer.cadence}
                     </span>
                   </div>
@@ -426,13 +425,7 @@ export default function EternaNeutralLanding({
             </span>
           )}
         </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
-            gap: '10px',
-          }}
-        >
+        <div className="eterna-addons-grid">
         {[
           {
             id: 'agescan',

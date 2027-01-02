@@ -678,3 +678,63 @@
     flex: 1 1 auto;
   }
 }
+
+/* Google Cloud UX Landing Grids: 3 Layers + 4 Add-ons (zero orphan cards) */
+.eterna-layers-grid {
+  flex: 1 1 540px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.eterna-layers-grid .eterna-layer-card {
+  background-color: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  touch-action: manipulation;
+  transition: border-color 140ms ease;
+}
+.eterna-layers-grid .eterna-layer-card:hover {
+  border-color: #94a3b8;
+}
+@media (max-width: 900px) {
+  .eterna-layers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eterna-layers-grid .eterna-layer-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .eterna-layers-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.eterna-addons-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+.eterna-addons-grid .eterna-module-tile {
+  background-color: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  min-height: 76px;
+  touch-action: manipulation;
+  transition: border-color 140ms ease;
+}
+.eterna-addons-grid .eterna-module-tile:hover {
+  border-color: #94a3b8;
+}
+@media (max-width: 900px) {
+  .eterna-addons-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .eterna-addons-grid {
+    grid-template-columns: 1fr;
+  }
+}
