@@ -736,6 +736,12 @@
   }
 }
 
+@media (max-width: 640px) {
+  .eterna-ai-drawer-panel {
+    width: 100vw !important;
+  }
+}
+
 /* Google Cloud UX Landing Grids: 3 Layers + 4 Add-ons (zero orphan cards) */
 .eterna-layers-grid {
   flex: 1 1 540px;

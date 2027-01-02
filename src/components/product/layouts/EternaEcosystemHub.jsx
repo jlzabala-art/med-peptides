@@ -3102,6 +3102,8 @@ export default function EternaEcosystemHub({
         onClose={() => setIsAiOpen(false)}
         lang={lang}
         activeModule={activeView === 'module' ? activeModule.id : activeView}
+        activeView={activeView}
+        audience={audience}
         onNavigate={(kind, target) => {
           setIsAiOpen(false);
           if (kind === 'view') switchView(target);
