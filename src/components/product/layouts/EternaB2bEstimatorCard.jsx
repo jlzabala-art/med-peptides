@@ -307,20 +307,21 @@ export default function EternaB2bEstimatorCard({
                   onClick={() => setSelectedTier(t.id)}
                   className="eterna-b2b-est-tier-btn"
                   style={{
-                    border: act ? '1.5px solid #003666' : '1px solid #e2e8f0',
-                    backgroundColor: act ? '#eff6ff' : '#ffffff',
+                    border: act ? '1.5px solid #003666' : '1px solid #dadce0',
+                    backgroundColor: act ? '#003666' : '#ffffff',
+                    color: act ? '#ffffff' : '#3c4043',
                   }}
                 >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: act ? 800 : 650, color: '#0f172a' }}>
-                    {act && <CheckCircle2 size={12} color="#003666" style={{ flexShrink: 0 }} />}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', fontWeight: act ? 800 : 650, color: act ? '#ffffff' : '#0f172a' }}>
+                    {act && <CheckCircle2 size={12} color="#ffffff" style={{ flexShrink: 0 }} />}
                     <span>{t.label}</span>
                     {isRec && (
-                      <span className="eterna-b2b-est-rec" style={{ fontSize: '0.56rem', fontWeight: 800, color: '#0369a1', backgroundColor: '#e0f2fe', padding: '1px 5px', borderRadius: '999px' }}>
+                      <span className="eterna-b2b-est-rec" style={{ fontSize: '0.56rem', fontWeight: 800, color: act ? '#003666' : '#0369a1', backgroundColor: act ? '#ffffff' : '#e0f2fe', padding: '1px 5px', borderRadius: '999px' }}>
                         {isEs ? 'Rec.' : 'Rec.'}
                       </span>
                     )}
                   </span>
-                  <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#003666', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: '0.76rem', fontWeight: 800, color: act ? '#e0f2fe' : '#003666', whiteSpace: 'nowrap' }}>
                     {fmtMo(t.eurMo)}/mo
                   </span>
                 </button>
@@ -343,9 +344,9 @@ export default function EternaB2bEstimatorCard({
                     minHeight: '38px',
                     padding: '4px 6px',
                     borderRadius: '999px',
-                    border: on ? '1px solid #0d9488' : '1px solid #cbd5e1',
-                    backgroundColor: on ? '#f0fdfa' : '#ffffff',
-                    color: on ? '#0f766e' : '#475569',
+                    border: on ? '1.5px solid #003666' : '1px solid #dadce0',
+                    backgroundColor: on ? '#f1f5f9' : '#ffffff',
+                    color: on ? '#003666' : '#3c4043',
                     fontSize: '0.71rem',
                     fontWeight: 700,
                     cursor: 'pointer',
