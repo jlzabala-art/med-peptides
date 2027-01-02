@@ -373,8 +373,13 @@
 .eterna-mobile-menu-btn {
   display: none;
 }
-.eterna-mobile-subbar {
-  display: none;
+.eterna-main section,
+.eterna-main [id] {
+  scroll-margin-top: 72px;
+}
+.eterna-ai-drawer-panel,
+.gcp-p-sheet-body {
+  overscroll-behavior-y: contain;
 }
 .eterna-hide-xs {
   display: inline;
@@ -398,9 +403,6 @@
   }
   .eterna-mobile-menu-btn {
     display: inline-flex;
-  }
-  .eterna-mobile-subbar {
-    display: flex;
   }
 }
 @media (max-width: 640px) {

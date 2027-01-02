@@ -7,6 +7,13 @@ import { buildAtlasSocialMetadata } from '@/lib/social/socialMetadataBuilder';
 
 export const revalidate = 300;
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#003666',
+};
+
 const ETERNA_KEYWORDS = [
   'ETERNA wellness',
   'ETERNA longevity ecosystem',
