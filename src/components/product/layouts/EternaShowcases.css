@@ -344,7 +344,8 @@
     display: none;
   }
   .eterna-main {
-    padding: 0.9rem 0.85rem 3rem;
+    padding: 0.9rem 0.85rem calc(3rem + env(safe-area-inset-bottom, 0px));
+    overflow-x: clip;
   }
   .eterna-mobile-menu-btn {
     display: inline-flex;
@@ -367,7 +368,7 @@
     display: grid !important;
   }
   .eterna-main {
-    padding-bottom: 88px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
@@ -568,6 +569,13 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   align-items: stretch;
+}
+.eterna-fc-tab,
+.eterna-axis-btn,
+.eterna-b2b-est-grid button,
+.eterna-b2b-est-grid a,
+.eterna-mobile-bottom-bar button {
+  touch-action: manipulation;
 }
 .eterna-b2b-est-summary {
   background-color: #00274c;

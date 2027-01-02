@@ -40,6 +40,7 @@ import PublicInstitutionalInquiryDrawer from '@/components/shared/PublicInstitut
 import CopyableId from '@/components/ui/CopyableId';
 import DataTable from '@/components/ui/DataTable';
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
+import { GcpMobileSheet, GcpMobileSheetContent } from '@/components/ui/primitives/GcpMobileSheet';
 import { useSyncedLanguage } from '@/hooks/useSyncedLanguage';
 import { trackEvent } from '@/hooks/useAnalytics';
 import {
@@ -1102,40 +1103,26 @@ export default function EternaEcosystemHub({
         </span>
       </button>
 
-      {/* Mobile Slide-Over Drawer */}
-      {isMobileMenuOpen && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 60, backgroundColor: 'rgba(15,23,42,0.52)', display: 'flex' }}
-          onClick={() => setIsMobileMenuOpen(false)}
+      {/* Mobile Navigation Bottom Sheet (Vaul swipe-to-close) */}
+      <GcpMobileSheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+        <GcpMobileSheetContent
+          title={isEs ? 'Navegación ETERNA®' : 'ETERNA® Navigation'}
+          description={isEs ? 'Elige un módulo, audiencia o vista' : 'Select a module, audience, or view'}
         >
-          <div
-            style={{ width: '300px', maxWidth: '86vw', height: '100%', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', boxShadow: '0 12px 32px rgba(0,0,0,0.22)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ padding: '10px 10px 10px 16px', backgroundColor: '#00274c', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 800, fontSize: '0.94rem' }}>ETERNA® Navigation</span>
-              <button
-                type="button"
-                onClick={() => setIsMobileMenuOpen(false)}
-                aria-label="Close menu"
-                style={{ minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: '#ffffff' }}
-              >
-                <X size={19} />
-              </button>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '14px 12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+            <div style={{ maxHeight: '62vh', overflowY: 'auto', paddingRight: '2px' }}>
               {renderSidebarContent()}
             </div>
-            <div style={{ padding: '10px 12px', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            <div style={{ paddingTop: '10px', borderTop: '1px solid #e2e8f0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
               <button
                 type="button"
                 onClick={() => {
                   setIsMobileMenuOpen(false);
                   handleWhatsAppShare();
                 }}
-                style={{ minHeight: '38px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f766e', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#0f766e', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', touchAction: 'manipulation' }}
               >
-                <MessageCircle size={14} />
+                <MessageCircle size={15} />
                 <span>WhatsApp</span>
               </button>
               <button
@@ -1144,15 +1131,15 @@ export default function EternaEcosystemHub({
                   setIsMobileMenuOpen(false);
                   handleCopyShareLink();
                 }}
-                style={{ minHeight: '38px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#003666', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#003666', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', touchAction: 'manipulation' }}
               >
-                <Share2 size={14} />
+                <Share2 size={15} />
                 <span>{isEs ? 'Compartir' : 'Share'}</span>
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </GcpMobileSheetContent>
+      </GcpMobileSheet>
 
       {/* Main Docked Left Rail + Content Shell (sidebar hidden on neutral landing for focus) */}
       <div

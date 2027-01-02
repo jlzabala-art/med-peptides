@@ -180,15 +180,16 @@ export default function EternaB2bEstimatorCard({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '5px',
-              minHeight: '32px',
-              padding: '0 10px',
+              minHeight: '40px',
+              padding: '0 12px',
               borderRadius: '999px',
               border: '1px solid #cbd5e1',
               backgroundColor: copiedLink ? '#f0fdf4' : '#ffffff',
               color: copiedLink ? '#15803d' : '#334155',
-              fontSize: '0.68rem',
+              fontSize: '0.72rem',
               fontWeight: 700,
               cursor: 'pointer',
+              touchAction: 'manipulation',
             }}
           >
             {copiedLink ? <Check size={12} /> : <Link2 size={12} />}
@@ -205,12 +206,14 @@ export default function EternaB2bEstimatorCard({
                   style={{
                     border: 'none',
                     borderRadius: '999px',
-                    padding: '3px 9px',
-                    fontSize: '0.68rem',
+                    minHeight: '36px',
+                    padding: '4px 12px',
+                    fontSize: '0.72rem',
                     fontWeight: act ? 750 : 600,
                     backgroundColor: act ? '#003666' : 'transparent',
                     color: act ? '#ffffff' : '#475569',
                     cursor: 'pointer',
+                    touchAction: 'manipulation',
                   }}
                 >
                   {c}
@@ -339,14 +342,16 @@ export default function EternaB2bEstimatorCard({
                   type="button"
                   onClick={() => setStarterKits((prev) => ({ ...prev, [k.key]: !prev[k.key] }))}
                   style={{
-                    padding: '3px 9px',
+                    minHeight: '40px',
+                    padding: '4px 12px',
                     borderRadius: '999px',
                     border: on ? '1px solid #0d9488' : '1px solid #cbd5e1',
                     backgroundColor: on ? '#f0fdfa' : '#ffffff',
                     color: on ? '#0f766e' : '#475569',
-                    fontSize: '0.71rem',
+                    fontSize: '0.74rem',
                     fontWeight: 700,
                     cursor: 'pointer',
+                    touchAction: 'manipulation',
                   }}
                 >
                   {on ? '✓ ' : '+ '}{k.label}
