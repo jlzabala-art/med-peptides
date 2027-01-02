@@ -450,7 +450,7 @@ export default function EternaB2bEstimatorCard({
                   whiteSpace: 'nowrap',
                 }}
               >
-                <span>{isEs ? 'Ver demo B2B (7 pasos)' : 'Open B2B Demo (7 steps)'}</span>
+                <span>{isEs ? 'Ver demo B2B' : 'Open B2B Demo'}</span>
                 <ArrowRight size={14} />
               </button>
             )}
