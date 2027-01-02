@@ -176,6 +176,7 @@ export default function EternaPricingSection({
       price: fmt(0, 0),
       period: moUnit,
       desc: isEs ? 'Para profesionales independientes que empiezan.' : 'Entry-level orchestration for solo practitioners.',
+      ctaLabel: isEs ? 'Empezar Free Beta' : 'Start Free Beta',
       features: isEs
         ? ['Panel multiómico y fichas individuales', 'Agenda y mensajería básica', 'Hasta 5 clientes de prueba']
         : ['Multiomic dashboard & patient profiles', 'Basic calendar & messaging', 'Up to 5 trial clients'],
@@ -184,10 +185,11 @@ export default function EternaPricingSection({
     {
       id: 'starter',
       name: 'Starter',
-      badge: isEs ? 'Más Popular' : 'Most Popular',
+      badge: isEs ? 'Recomendado' : 'Recommended',
       price: billing === 'annual' ? fmt(39, 250) : fmt(49, 320),
       period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : moUnit,
       desc: isEs ? 'Optimización de consulta con branding propio.' : 'Practice optimization with custom branding.',
+      ctaLabel: isEs ? 'Activar Starter Beta' : 'Start Starter Beta',
       features: isEs
         ? ['Hasta 50 pacientes activos', 'Pre-interpretación IA (100/mes)', 'Logo y paleta de colores propios']
         : ['Up to 50 active patients', 'AI file pre-interpretation (100/mo)', 'Custom logo & brand colors'],
@@ -200,6 +202,7 @@ export default function EternaPricingSection({
       price: billing === 'annual' ? fmt(199, 1300) : fmt(249, 1600),
       period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : moUnit,
       desc: isEs ? 'Marca blanca completa para clínicas con equipo.' : 'Full white-label scalability for multi-clinician teams.',
+      ctaLabel: isEs ? 'Contactar Ventas (Beta)' : 'Contact Sales (Beta)',
       features: isEs
         ? ['5 profesionales · 250 pacientes activos', 'Agente IA clínico ilimitado', 'Permisos por rol (Médico/Coach/Nutrición)']
         : ['5 clinicians · 250 active patients', 'Unlimited AI clinical briefing agent', 'Role-based permissions'],
@@ -257,9 +260,9 @@ export default function EternaPricingSection({
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {mode === 'b2b' && (
-            <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '2px', border: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '2px', border: '1px solid #dadce0' }}>
               {[
                 { id: 'annual', en: 'Annual', es: 'Anual' },
                 { id: 'monthly', en: 'Monthly', es: 'Mensual' },
@@ -273,12 +276,14 @@ export default function EternaPricingSection({
                     style={{
                       border: 'none',
                       borderRadius: '999px',
-                      padding: '4px 10px',
-                      fontSize: '0.7rem',
+                      minHeight: '36px',
+                      padding: '4px 12px',
+                      fontSize: '0.72rem',
                       fontWeight: act ? 750 : 600,
                       backgroundColor: act ? '#003666' : 'transparent',
-                      color: act ? '#ffffff' : '#475569',
+                      color: act ? '#ffffff' : '#5f6368',
                       cursor: 'pointer',
+                      touchAction: 'manipulation',
                     }}
                   >
                     {isEs ? b.es : b.en}
@@ -287,7 +292,7 @@ export default function EternaPricingSection({
               })}
             </div>
           )}
-          <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '2px', border: '1px solid #e2e8f0' }}>
+          <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '999px', padding: '2px', border: '1px solid #dadce0' }}>
             {['EUR', 'USD', 'AED'].map((c) => {
               const act = currency === c;
               return (
@@ -298,12 +303,14 @@ export default function EternaPricingSection({
                   style={{
                     border: 'none',
                     borderRadius: '999px',
-                    padding: '4px 10px',
-                    fontSize: '0.7rem',
+                    minHeight: '36px',
+                    padding: '4px 12px',
+                    fontSize: '0.72rem',
                     fontWeight: act ? 750 : 600,
-                    backgroundColor: act ? '#0284c7' : 'transparent',
-                    color: act ? '#ffffff' : '#475569',
+                    backgroundColor: act ? '#003666' : 'transparent',
+                    color: act ? '#ffffff' : '#5f6368',
                     cursor: 'pointer',
+                    touchAction: 'manipulation',
                   }}
                 >
                   {c}
@@ -316,36 +323,27 @@ export default function EternaPricingSection({
 
       {mode === 'b2b' ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+          <div className="eterna-b2b-pricing-grid">
             {clinicTiers.map((tier) => (
               <div
                 key={tier.id}
-                style={{
-                  backgroundColor: tier.highlight ? '#f0f9ff' : '#f8fafc',
-                  border: tier.highlight ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
-                  borderRadius: '10px',
-                  padding: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                }}
+                className={`eterna-b2b-tier-card${tier.highlight ? ' eterna-b2b-tier-card--recommended' : ''}${tier.id === 'growth' ? ' eterna-b2b-tier-card--scale' : ''}`}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div className="eterna-b2b-tier-body" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                    <strong style={{ fontSize: '0.92rem', color: '#003666' }}>{tier.name}</strong>
-                    <span style={{ fontSize: '0.62rem', fontWeight: 800, color: tier.highlight ? '#0369a1' : '#475569', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '999px', padding: '1px 7px' }}>
+                    <strong style={{ fontSize: '0.94rem', color: '#0f172a' }}>{tier.name}</strong>
+                    <span style={{ fontSize: '0.64rem', fontWeight: 700, color: tier.highlight ? '#003666' : '#5f6368', backgroundColor: tier.highlight ? '#f1f5f9' : '#f8fafc', border: '1px solid #dadce0', borderRadius: '999px', padding: '2px 8px' }}>
                       {tier.badge}
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 850, color: '#0f172a' }}>{tier.price}</span>
-                    <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>{tier.period}</span>
+                    <span style={{ fontSize: '1.4rem', fontWeight: 850, color: '#0f172a' }}>{tier.price}</span>
+                    <span style={{ fontSize: '0.72rem', color: '#5f6368', fontWeight: 600 }}>{tier.period}</span>
                   </div>
-                  <span style={{ fontSize: '0.74rem', color: '#475569', lineHeight: 1.4 }}>{tier.desc}</span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#5f6368', lineHeight: 1.4 }}>{tier.desc}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginTop: '4px' }}>
                     {tier.features.map((f) => (
-                      <div key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#334155' }}>
+                      <div key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.75rem', color: '#334155' }}>
                         <CheckCircle2 size={13} color="#15803d" style={{ flexShrink: 0, marginTop: '2px' }} />
                         <span>{f}</span>
                       </div>
@@ -356,30 +354,32 @@ export default function EternaPricingSection({
                   <button
                     type="button"
                     onClick={onRequestBeta}
+                    className={`eterna-b2b-tier-cta ${tier.highlight ? 'gcp-btn-primary' : 'gcp-btn-secondary'}`}
                     style={{
                       width: '100%',
-                      minHeight: '34px',
+                      minHeight: '44px',
                       borderRadius: '8px',
-                      border: tier.highlight ? 'none' : '1px solid #cbd5e1',
+                      border: tier.highlight ? 'none' : '1px solid #dadce0',
                       backgroundColor: tier.highlight ? '#003666' : '#ffffff',
-                      color: tier.highlight ? '#ffffff' : '#003666',
-                      fontSize: '0.76rem',
+                      color: tier.highlight ? '#ffffff' : '#3c4043',
+                      fontSize: '0.78rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                     }}
                   >
-                    {isEs ? 'Probar Beta Gratis' : 'Start Free Beta'}
+                    {tier.ctaLabel}
                   </button>
                 )}
               </div>
             ))}
           </div>
 
-          <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {isEs ? 'Ampliaciones opcionales (Add-ons)' : 'Optional Scalability Add-ons'}
-            </span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '6px' }}>
+          <details className="eterna-faq-item" style={{ backgroundColor: '#f8fafc', border: '1px solid #dadce0', borderRadius: '10px', padding: '10px 12px' }}>
+            <summary style={{ fontSize: '0.76rem', fontWeight: 750, color: '#3c4043', cursor: 'pointer', listStyle: 'none', minHeight: '28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>{isEs ? 'Ampliaciones opcionales (Add-ons)' : 'Optional Scalability Add-ons'}</span>
+              <span style={{ fontSize: '0.7rem', color: '#5f6368' }}>{isEs ? 'Ver tarifas ▾' : 'View rates ▾'}</span>
+            </summary>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '6px', marginTop: '10px' }}>
               {addons.map((a) => (
                 <div key={a.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '7px', padding: '6px 9px', fontSize: '0.74rem' }}>
                   <span style={{ color: '#334155', fontWeight: 500 }}>{a.label}</span>
@@ -387,7 +387,7 @@ export default function EternaPricingSection({
                 </div>
               ))}
             </div>
-          </div>
+          </details>
 
           {/* Official B2B Feature Matrix (from ETERNA Clinics PDF) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

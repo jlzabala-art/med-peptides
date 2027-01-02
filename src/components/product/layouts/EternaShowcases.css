@@ -621,3 +621,60 @@
     flex-direction: column;
   }
 }
+
+/* Google Cloud UX B2B Pricing Grid (zero orphan cards) */
+.eterna-b2b-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.eterna-b2b-tier-card {
+  background-color: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 140ms ease;
+}
+.eterna-b2b-tier-card:hover {
+  border-color: #94a3b8;
+}
+.eterna-b2b-tier-card--recommended {
+  border-top: 3px solid #003666;
+}
+.eterna-b2b-tier-card button {
+  touch-action: manipulation;
+}
+@media (max-width: 900px) {
+  .eterna-b2b-pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eterna-b2b-tier-card--scale {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .eterna-b2b-tier-card--scale .eterna-b2b-tier-body {
+    flex: 1 1 280px;
+  }
+  .eterna-b2b-tier-card--scale .eterna-b2b-tier-cta {
+    flex: 0 0 220px;
+  }
+}
+@media (max-width: 600px) {
+  .eterna-b2b-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+  .eterna-b2b-tier-card--scale {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .eterna-b2b-tier-card--scale .eterna-b2b-tier-cta {
+    flex: 1 1 auto;
+  }
+}
