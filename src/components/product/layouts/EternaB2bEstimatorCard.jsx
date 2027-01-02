@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, Building2, CheckCircle2, MessageCircle } from 'lucide-react';
 import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
 import { ETERNA_B2B_TIERS } from '@/constants/eternaPlans';
+import './EternaShowcases.css';
 
 /**
  * EternaB2bEstimatorCard
@@ -132,14 +133,7 @@ export default function EternaB2bEstimatorCard({
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-          gap: '14px',
-          alignItems: 'start',
-        }}
-      >
+      <div className="eterna-b2b-est-grid">
         {/* Step 1: Volume & Seats */}
         <div style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 750, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -149,19 +143,20 @@ export default function EternaB2bEstimatorCard({
             <div style={{ fontSize: '0.74rem', color: '#334155', fontWeight: 600, marginBottom: '5px' }}>
               {isEs ? 'Pacientes activos / mes' : 'Active patients / month'}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
               {['1-25', '26-100', '100-300', '300+'].map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setPatients(opt)}
                   style={{
+                    minHeight: '40px',
                     padding: '4px 9px',
                     borderRadius: '7px',
                     border: patients === opt ? '1px solid #003666' : '1px solid #cbd5e1',
                     backgroundColor: patients === opt ? '#003666' : '#ffffff',
                     color: patients === opt ? '#ffffff' : '#334155',
-                    fontSize: '0.74rem',
+                    fontSize: '0.75rem',
                     fontWeight: 650,
                     cursor: 'pointer',
                   }}
@@ -175,19 +170,20 @@ export default function EternaB2bEstimatorCard({
             <div style={{ fontSize: '0.74rem', color: '#334155', fontWeight: 600, marginBottom: '5px' }}>
               {isEs ? 'Profesionales / usuarios' : 'Clinicians / seats'}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
               {['1-2', '3-5', '6+'].map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setSeats(opt)}
                   style={{
+                    minHeight: '40px',
                     padding: '4px 10px',
                     borderRadius: '7px',
                     border: seats === opt ? '1px solid #003666' : '1px solid #cbd5e1',
                     backgroundColor: seats === opt ? '#003666' : '#ffffff',
                     color: seats === opt ? '#ffffff' : '#334155',
-                    fontSize: '0.74rem',
+                    fontSize: '0.75rem',
                     fontWeight: 650,
                     cursor: 'pointer',
                   }}
@@ -273,18 +269,7 @@ export default function EternaB2bEstimatorCard({
         </div>
 
         {/* Step 3: Summary & Proposal CTA */}
-        <div
-          style={{
-            backgroundColor: '#00274c',
-            color: '#ffffff',
-            borderRadius: '10px',
-            padding: '14px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '12px',
-          }}
-        >
+        <div className="eterna-b2b-est-summary">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#5eead4', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               {isEs ? 'Estimación mensual' : 'Monthly estimate'}
@@ -301,27 +286,29 @@ export default function EternaB2bEstimatorCard({
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div className="eterna-b2b-est-actions">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onRequestProposal?.({ tier: activeTier, patients, seats, kits: selectedKitLabels })}
               style={{
-                minHeight: '38px',
+                minHeight: '44px',
+                padding: '0 16px',
                 borderRadius: '8px',
                 backgroundColor: '#ffffff',
                 color: '#00274c',
-                fontSize: '0.78rem',
+                fontSize: '0.8rem',
                 fontWeight: 800,
                 textDecoration: 'none',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
+                whiteSpace: 'nowrap',
               }}
             >
-              <MessageCircle size={14} />
+              <MessageCircle size={15} />
               <span>{isEs ? 'Pedir propuesta B2B' : 'Request B2B Proposal'}</span>
             </a>
             {typeof onOpenDemo === 'function' && (
@@ -329,22 +316,24 @@ export default function EternaB2bEstimatorCard({
                 type="button"
                 onClick={onOpenDemo}
                 style={{
-                  minHeight: '34px',
+                  minHeight: '44px',
+                  padding: '0 14px',
                   borderRadius: '8px',
-                  border: '1px solid rgba(255,255,255,0.32)',
+                  border: '1px solid rgba(255,255,255,0.38)',
                   backgroundColor: 'transparent',
                   color: '#ffffff',
-                  fontSize: '0.74rem',
+                  fontSize: '0.78rem',
                   fontWeight: 650,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '5px',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <span>{isEs ? 'Ver demo B2B (7 pasos)' : 'Open B2B Demo (7 steps)'}</span>
-                <ArrowRight size={13} />
+                <ArrowRight size={14} />
               </button>
             )}
           </div>

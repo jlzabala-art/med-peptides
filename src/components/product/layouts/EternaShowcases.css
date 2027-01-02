@@ -171,22 +171,31 @@
   }
   .eterna-fc-rail {
     flex-direction: row;
+    justify-content: flex-start;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
     border-right: none;
     border-bottom: 1px solid #e2e8f0;
     padding: 8px 10px;
-    gap: 6px;
+    gap: 8px;
+  }
+  .eterna-fc-rail::-webkit-scrollbar {
+    display: none;
   }
   .eterna-fc-tab {
+    flex: 0 0 auto;
     width: auto;
+    min-width: max-content;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 14px;
     border-left: none;
     border: 1px solid #cbd5e1;
     border-radius: 999px;
     background-color: #ffffff;
     white-space: nowrap;
-    flex-shrink: 0;
+    scroll-snap-align: start;
   }
   .eterna-fc-tab[aria-selected="true"] {
     background-color: #003666;
@@ -198,6 +207,10 @@
   }
   .eterna-fc-slide {
     grid-template-columns: 1fr;
+  }
+  .eterna-fc-slide img {
+    max-height: 220px;
+    object-fit: cover;
   }
 }
 
@@ -352,7 +365,7 @@
     display: grid !important;
   }
   .eterna-main {
-    padding-bottom: 74px !important;
+    padding-bottom: 88px !important;
   }
 }
 
@@ -545,4 +558,56 @@
   font-size: 0.77rem;
   color: #475569;
   line-height: 1.48;
+}
+
+/* B2B Estimator Responsive Grid (eliminates orphaned 3rd card on tablet/mobile) */
+.eterna-b2b-est-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.eterna-b2b-est-summary {
+  background-color: #00274c;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.eterna-b2b-est-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .eterna-b2b-est-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eterna-b2b-est-summary {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .eterna-b2b-est-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex: 1 1 260px;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 600px) {
+  .eterna-b2b-est-grid {
+    grid-template-columns: 1fr;
+  }
+  .eterna-b2b-est-summary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .eterna-b2b-est-actions {
+    flex-direction: column;
+  }
 }
