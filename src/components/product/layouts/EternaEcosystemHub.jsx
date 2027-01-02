@@ -50,7 +50,7 @@ import {
   ETERNA_LEGAL_ENTITY,
 } from '@/data/eternaRegistry';
 import dynamic from 'next/dynamic';
-import EternaEcosystemInfographics from './EternaEcosystemInfographics';
+const EternaEcosystemInfographics = dynamic(() => import('./EternaEcosystemInfographics'), { ssr: true });
 import EternaFriendlySections from './EternaFriendlySections';
 import EternaAtlasAiDrawer from './EternaAtlasAiDrawer';
 const EternaSectionSkeleton = () => (
@@ -2267,12 +2267,9 @@ export default function EternaEcosystemHub({
                 <>
                   {/* 4 GCP-style B2B Clinic KPIs */}
                   <section
+                    className="eterna-grid-4"
                     aria-label={isEs ? 'Métricas clave para clínicas' : 'Clinic platform key metrics'}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                      gap: '10px',
-                    }}
+                    style={{ gap: '10px' }}
                   >
                     {[
                       { label: isEs ? 'Vistas de paciente' : 'Patient views', value: '7', sub: isEs ? 'Triaje a pautas' : 'Triage to plans' },

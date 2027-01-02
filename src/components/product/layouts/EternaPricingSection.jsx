@@ -12,6 +12,7 @@ import {
 import { gcpToast as toast } from '@/components/ui/primitives/GcpToaster';
 import DataTable from '@/components/ui/DataTable';
 import { FX_RATES_FROM_EUR } from '@/constants/fxRates';
+import { ETERNA_B2B_TIERS } from '@/constants/eternaPlans';
 
 /**
  * EternaPricingSection
@@ -170,10 +171,10 @@ export default function EternaPricingSection({
 
   const clinicTiers = [
     {
-      id: 'free',
+      id: ETERNA_B2B_TIERS.free.id,
       name: 'Free',
       badge: isEs ? 'Individual' : 'Solo',
-      price: fmt(0, 0),
+      price: fmt(ETERNA_B2B_TIERS.free.eurMo, ETERNA_B2B_TIERS.free.aedMo),
       period: moUnit,
       desc: isEs ? 'Para profesionales independientes que empiezan.' : 'Entry-level orchestration for solo practitioners.',
       ctaLabel: isEs ? 'Empezar Free Beta' : 'Start Free Beta',
@@ -183,10 +184,12 @@ export default function EternaPricingSection({
       highlight: false,
     },
     {
-      id: 'starter',
-      name: 'Starter',
+      id: ETERNA_B2B_TIERS.starter.id,
+      name: ETERNA_B2B_TIERS.starter.label,
       badge: isEs ? 'Recomendado' : 'Recommended',
-      price: billing === 'annual' ? fmt(39, 250) : fmt(49, 320),
+      price: billing === 'annual'
+        ? fmt(ETERNA_B2B_TIERS.starter.eurMo, ETERNA_B2B_TIERS.starter.aedMo)
+        : fmt(ETERNA_B2B_TIERS.starter.eurMoMonthly, ETERNA_B2B_TIERS.starter.aedMoMonthly),
       period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : moUnit,
       desc: isEs ? 'Optimización de consulta con branding propio.' : 'Practice optimization with custom branding.',
       ctaLabel: isEs ? 'Activar Starter Beta' : 'Start Starter Beta',
@@ -196,10 +199,12 @@ export default function EternaPricingSection({
       highlight: true,
     },
     {
-      id: 'growth',
-      name: 'Growth',
+      id: ETERNA_B2B_TIERS.growth.id,
+      name: ETERNA_B2B_TIERS.growth.label,
       badge: isEs ? 'Escala Clínica' : 'Clinic Scale',
-      price: billing === 'annual' ? fmt(199, 1300) : fmt(249, 1600),
+      price: billing === 'annual'
+        ? fmt(ETERNA_B2B_TIERS.growth.eurMo, ETERNA_B2B_TIERS.growth.aedMo)
+        : fmt(ETERNA_B2B_TIERS.growth.eurMoMonthly, ETERNA_B2B_TIERS.growth.aedMoMonthly),
       period: billing === 'annual' ? (isEs ? '/ mes (anual)' : '/ mo (annual)') : moUnit,
       desc: isEs ? 'Marca blanca completa para clínicas con equipo.' : 'Full white-label scalability for multi-clinician teams.',
       ctaLabel: isEs ? 'Contactar Ventas (Beta)' : 'Contact Sales (Beta)',
