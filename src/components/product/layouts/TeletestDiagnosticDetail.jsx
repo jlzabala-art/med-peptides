@@ -622,6 +622,8 @@ export default function TeletestDiagnosticDetail({
         <PublicInstitutionalInquiryDrawer
           isOpen={isInquiryDrawerOpen}
           onClose={() => setIsInquiryDrawerOpen(false)}
+          contextType="bloodo"
+          brandType="bloodo"
           product={{
             id: testData.id || slug,
             name: testData.name,

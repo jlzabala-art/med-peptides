@@ -522,7 +522,7 @@ export default function EternaEcosystemInfographics({
                   <span>·</span>
                   <span>{layer.title}</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: '8px' }}>
+                <div className="eterna-grid-2">
                   {layer.nodes.map((node) => {
                     const isActive = activeModuleId === node.id;
                     return (
@@ -608,7 +608,7 @@ export default function EternaEcosystemInfographics({
           </h2>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px' }}>
+        <div className="eterna-grid-4" style={{ gap: '10px' }}>
           {timeline.map((step) => (
             <div
               key={step.month}

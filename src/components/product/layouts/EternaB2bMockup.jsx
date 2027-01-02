@@ -92,7 +92,7 @@ function MiniSleepChart({ isEs, attention = false }) {
           <div key={st.labelEn} style={{ width: `${st.pct}%`, backgroundColor: st.color }} />
         ))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: '6px' }}>
+      <div className="eterna-grid-4" style={{ gap: '6px' }}>
         {stages.map((st) => (
           <div key={st.labelEn} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', color: '#475569', fontWeight: 600 }}>
@@ -366,7 +366,7 @@ export default function EternaB2bMockup({
               </div>
 
               {/* 4 Panel Eterna Patient KPIs */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(115px, 1fr))', gap: '6px' }}>
+              <div className="eterna-grid-4" style={{ gap: '6px' }}>
                 {[
                   { label: 'SCORE', val: `${patient.score}/100`, color: patient.status === 'optimal' ? '#15803d' : '#b45309' },
                   { label: isEs ? 'EDAD BIO' : 'BIO AGE', val: `${patient.bioAge} (${patient.bioDelta})`, color: '#003666' },
