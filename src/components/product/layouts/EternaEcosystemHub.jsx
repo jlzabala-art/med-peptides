@@ -72,6 +72,7 @@ const EternaPricingSection = dynamic(() => import('./EternaPricingSection'), { s
 const EternaB2bEstimatorCard = dynamic(() => import('./EternaB2bEstimatorCard'), { ssr: true, loading: EternaSectionSkeleton });
 const EternaProGenShowcase = dynamic(() => import('./EternaProGenShowcase'), { ssr: true, loading: EternaSectionSkeleton });
 const EternaProAgeShowcase = dynamic(() => import('./EternaProAgeShowcase'), { ssr: true, loading: EternaSectionSkeleton });
+const EternaMicrobiotaShowcase = dynamic(() => import('./EternaMicrobiotaShowcase'), { ssr: true, loading: EternaSectionSkeleton });
 import EternaComparisonCards from './EternaComparisonCards';
 import EternaProGenVsProAgeCard from './EternaProGenVsProAgeCard';
 import EternaNeutralLanding from './EternaNeutralLanding';
@@ -1993,6 +1994,15 @@ export default function EternaEcosystemHub({
                       onSelectModule={(target) => (target === 'pricing' ? switchView('pricing') : selectModule(target))}
                     />
                   </>
+                )}
+
+                {activeModule.id === 'microbiota' && (
+                  <EternaMicrobiotaShowcase
+                    lang={lang}
+                    onOpenPricing={() => switchView('pricing')}
+                    onOpenAi={() => setIsAiOpen(true)}
+                    onSelectModule={(target) => selectModule(target)}
+                  />
                 )}
 
                 <EternaComparisonCards
