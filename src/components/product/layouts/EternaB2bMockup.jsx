@@ -392,7 +392,7 @@ export default function EternaB2bMockup({
               </div>
 
               {/* Inner Portal Tabs */}
-              <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
+              <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
                 {TABS.map(({ id, en, es, Icon }) => {
                   const active = stepId === id;
                   return (

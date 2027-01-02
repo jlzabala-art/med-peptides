@@ -337,7 +337,7 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
             {isEs ? '13 genes clave analizados en profundidad (págs. 25–30 del PDF)' : '13 key polymorphisms profiled in depth (PDF pp. 25–30)'}
           </strong>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '6px' }}>
+        <div className="eterna-grid-4" style={{ gap: '6px' }}>
           {KEY_GENES.map((g) => (
             <div key={g.gene} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '7px', padding: '6px 8px' }}>
               <strong style={{ display: 'block', fontSize: '0.73rem', color: '#0284c7' }}>{g.gene}</strong>

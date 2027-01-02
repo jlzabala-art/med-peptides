@@ -2911,7 +2911,7 @@ export default function EternaEcosystemHub({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px', WebkitOverflowScrolling: 'touch' }}>
+                <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: '4px', WebkitOverflowScrolling: 'touch' }}>
                   {filters.map((f) => {
                     const active = insightsFilter === f.id;
                     return (
