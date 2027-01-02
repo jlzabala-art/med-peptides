@@ -1068,47 +1068,6 @@ export default function EternaEcosystemHub({
         </div>
       </nav>
 
-      {/* Google Cloud UX Mobile Contextual Section Bar (<960px) */}
-      <button
-        type="button"
-        className="eterna-mobile-subbar"
-        onClick={() => setIsMobileMenuOpen(true)}
-        style={{
-          width: '100%',
-          minHeight: '44px',
-          padding: '0 14px',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          backgroundColor: '#ffffff',
-          border: 'none',
-          borderBottom: '1px solid #dadce0',
-          cursor: 'pointer',
-          textAlign: 'left',
-        }}
-      >
-        <span style={{ fontSize: '0.82rem', fontWeight: 750, color: '#003666', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {activeView === 'overview'
-            ? (isEs ? 'Inicio (Simple)' : 'Start Here')
-            : activeView === 'app'
-              ? (isEs ? 'App y Panel Web' : 'App & Dashboard')
-              : activeView === 'wearables'
-                ? (isEs ? 'Wearables (8 logos)' : 'Wearables (8)')
-                : activeView === 'compare'
-                  ? (isEs ? 'Comparar y Mapa' : 'Compare & Map')
-                  : activeView === 'pricing'
-                    ? (isEs ? 'Precios (EUR/USD/AED)' : 'Pricing (EUR/USD/AED)')
-                    : activeView === 'insights'
-                    ? (isEs ? 'Artículos y Posts' : 'Insights & Posts')
-                    : activeView === 'faq'
-                    ? (isEs ? 'Preguntas frecuentes' : 'Wellness FAQ (18+)')
-                    : (isEs ? activeModule.labelEs : activeModule.labelEn)}
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, color: '#0284c7', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '3px 9px', flexShrink: 0 }}>
-          <span>{isEs ? 'Secciones' : 'Sections'}</span>
-          <ChevronDown size={13} />
-        </span>
-      </button>
-
       {/* Mobile Navigation Bottom Sheet (Vaul swipe-to-close) */}
       <GcpMobileSheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
         <GcpMobileSheetContent
