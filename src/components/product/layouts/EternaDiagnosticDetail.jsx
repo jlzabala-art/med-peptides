@@ -366,13 +366,8 @@ export default function EternaDiagnosticDetail({
         </div>
 
         {/* Two-Column Showcase Area */}
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', 
-          gap: '4rem', 
-          alignItems: 'center',
-          marginBottom: '5.5rem'
-        }}>
+        <div className="eterna-grid-2" style={{ gap: '4rem', alignItems: 'center',
+          marginBottom: '5.5rem' }}>
           {/* Left Column: Product Info & Core Value Prop */}
           <motion.div
             initial={{ opacity: 0, x: -30 }}

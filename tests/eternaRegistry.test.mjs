@@ -131,3 +131,14 @@ test('ETERNA Inquiry Drawer is strictly isolated from peptides/Arthregen and Spa
   assert.ok(aiRouteSrc.includes('Starter €39/mo'), 'Eterna AI prompt must document Starter pricing tier');
   assert.ok(aiRouteSrc.includes('23andMe'), 'Eterna AI prompt must document raw DNA file import providers');
 });
+
+test('No Eterna layout component uses orphan-prone repeat(auto-fit) CSS grids', () => {
+  const dir = 'src/components/product/layouts';
+  const eternaFiles = fs.readdirSync(dir).filter((f) => f.startsWith('Eterna') && f.endsWith('.jsx'));
+  const offenders = [];
+  for (const file of eternaFiles) {
+    const src = fs.readFileSync(`${dir}/${file}`, 'utf8');
+    if (/repeat\(auto-fit/.test(src)) offenders.push(file);
+  }
+  assert.deepEqual(offenders, [], `Orphan-prone repeat(auto-fit) found in: ${offenders.join(', ')}`);
+});

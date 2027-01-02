@@ -160,7 +160,7 @@ export default function EternaProGenVsProAgeCard({
         showPagination={false}
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '9px' }}>
+      <div className="eterna-grid-3" style={{ gap: '9px' }}>
         {choices.map((c) => {
           const Icon = c.icon;
           const isCurrent = c.id === currentTest;

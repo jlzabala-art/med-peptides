@@ -2078,7 +2078,7 @@ export default function EternaGenomicsDetail({
                       : 'Raw quantitative data from the Eurofins sequencing pipeline are normalized against a validated European cohort (n=120,000). Below is a demonstration of how Atlas renders these risk percentiles natively within physician charts to guide targeted peptide regimens:'}
                   </p>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+                  <div className="eterna-grid-2" style={{ gap: '1.5rem' }}>
                     {/* Risk Card 1 */}
                     <div style={{ padding: '1.15rem', background: 'var(--gcp-surface-card)', border: '1px solid var(--gcp-border)', borderRadius: '6px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>

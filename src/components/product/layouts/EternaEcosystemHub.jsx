@@ -1353,7 +1353,7 @@ export default function EternaEcosystemHub({
                   {isEs ? '¿Por dónde empiezo? (2 clics)' : 'Where Should I Start? (2 Clicks)'}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div className="eterna-grid-3" style={{ gap: '12px' }}>
                   <div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
                       {isEs ? '1. ¿Ya usas reloj o anillo?' : '1. Do you wear a watch or ring?'}
@@ -1491,7 +1491,7 @@ export default function EternaEcosystemHub({
                     {isEs ? 'Todas funcionan con tu reloj o anillo actual. Pulsa cualquiera para ver el detalle.' : 'Every option works with your current watch or ring. Tap one to inspect details.'}
                   </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                <div className="eterna-grid-3" style={{ gap: '10px' }}>
                   {[
                     {
                       tag: isEs ? 'PASO 1 RECOMENDADO · €199' : 'RECOMMENDED FIRST STEP · €199',
@@ -1614,7 +1614,7 @@ export default function EternaEcosystemHub({
                       : 'DNA, blood labs, gut microbiota and your daily watch unified into simple trends — no scattered lab PDFs.'}
                   </p>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+                <div className="eterna-grid-4" style={{ gap: '8px' }}>
                   {[
                     { title: isEs ? 'Tu puntuación' : 'Your Wellness Score', desc: isEs ? 'Evolución clara mes a mes.' : 'Clear trend tracking over time.' },
                     { title: isEs ? 'Hábitos diarios' : 'Daily Habits', desc: isEs ? 'Pautas simples de sueño y nutrición.' : 'Simple sleep & nutrition plans.' },
@@ -1741,7 +1741,7 @@ export default function EternaEcosystemHub({
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                <div className="eterna-grid-2" style={{ gap: '12px' }}>
                   {[
                     {
                       stepId: 'sleep',
@@ -1827,7 +1827,7 @@ export default function EternaEcosystemHub({
                   borderRadius: '10px',
                   padding: '12px 16px',
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
                   gap: '10px',
                 }}
               >
@@ -1857,7 +1857,7 @@ export default function EternaEcosystemHub({
                 <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '10px' }}>
                   {isEs ? '¿Cuándo veo resultados?' : 'When Do I See Results?'}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+                <div className="eterna-grid-4" style={{ gap: '8px' }}>
                   {[
                     { eta: isEs ? 'Día 1' : 'Day 1', label: isEs ? 'Wearables en vivo' : 'Live wearables', color: '#0d9488' },
                     { eta: isEs ? 'Tras lab' : 'Lab release', label: 'AgeScan · ProAge™', color: '#0284c7' },
@@ -1956,7 +1956,7 @@ export default function EternaEcosystemHub({
                   {isEs ? bestForCopy.es : bestForCopy.en}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                <div className="eterna-grid-3" style={{ gap: '10px' }}>
                   {[
                     { icon: FlaskConical, label: isEs ? 'Muestra / Formato' : 'Sample / Format', value: view.sampleType },
                     { icon: Clock, label: isEs ? 'Plazo / Frecuencia' : 'Turnaround / Cadence', value: view.turnaround },
@@ -2023,12 +2023,12 @@ export default function EternaEcosystemHub({
                   onSelectVariant={activeModule.id === 'agescan' ? (v) => selectModule('agescan', v) : null}
                 />
 
-                {activeModule.id !== 'b2b' && activeModule.id !== 'proage' && activeModule.id !== 'agescan' && !(activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom')) && (
+                {activeModule.id !== 'b2b' && activeModule.id !== 'proage' && activeModule.id !== 'agescan' && activeModule.id !== 'microbiota' && activeModule.id !== 'rings' && !(activeModule.id === 'dna' && !String(activeVariantId || '').toLowerCase().includes('exom')) && (
                   <div>
                     <h2 style={{ margin: '4px 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
                       {isEs ? 'Qué mide / incluye' : 'What It Measures / Includes'}
                     </h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                    <div className="eterna-grid-3" style={{ gap: '10px' }}>
                       {view.featuredMarkers.map((m) => {
                         const plainKey = Object.keys(SIMPLE_GLOSSARY).find((k) => m.name.includes(k));
                         const plainNote = plainKey ? (isEs ? SIMPLE_GLOSSARY[plainKey].es : SIMPLE_GLOSSARY[plainKey].en) : null;
@@ -2187,12 +2187,12 @@ export default function EternaEcosystemHub({
                   );
                 })()}
 
-                {activeModule.id !== 'b2b' && (
+                {activeModule.id !== 'b2b' && activeModule.id !== 'microbiota' && activeModule.id !== 'rings' && (
                   <div style={{ paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
                     <h2 style={{ margin: '0 0 10px', fontSize: '0.96rem', fontWeight: 800, color: '#003666' }}>
                       {isEs ? 'Cómo funciona (3 pasos)' : 'How It Works (3 Steps)'}
                     </h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                    <div className="eterna-grid-3" style={{ gap: '10px' }}>
                       {view.steps.map((step, i) => (
                         <div key={i} style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
                           <span style={{ fontWeight: 850, fontSize: '0.76rem', color: '#ffffff', backgroundColor: '#003666', borderRadius: '999px', width: '24px', height: '24px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -2427,11 +2427,7 @@ export default function EternaEcosystemHub({
                   })()}
                   <section
                     aria-label={isEs ? 'Beneficios para tu clínica' : 'Benefits for your clinic'}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                      gap: '10px',
-                    }}
+                    className="eterna-grid-3" style={{ gap: '10px' }}
                   >
                     {[
                       {
@@ -2493,7 +2489,7 @@ export default function EternaEcosystemHub({
                     <strong style={{ fontSize: '0.9rem', color: '#003666' }}>
                       {isEs ? 'Cómo opera tu clínica en 3 pasos' : 'How your clinic operates in 3 steps'}
                     </strong>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                    <div className="eterna-grid-3" style={{ gap: '10px' }}>
                       {[
                         { n: '1', title: isEs ? 'Conectar reloj o kit (1 min)' : 'Connect watch or kit (1 min)', desc: isEs ? 'El paciente vincula su wearable o recibe un kit ETERNA con código pseudonimizado.' : 'Client links their own wearable or receives an ETERNA kit with a pseudonymized code.' },
                         { n: '2', title: isEs ? 'Lab UE + IA cruzan capas (auto)' : 'EU Lab + AI cross-layers (auto)', desc: isEs ? 'ADN, analíticas, microbiota y telemetría se unifican sin hojas de cálculo.' : 'DNA, blood labs, gut & daily telemetry unify automatically without spreadsheets.' },
@@ -2535,7 +2531,7 @@ export default function EternaEcosystemHub({
                         { before: isEs ? 'Obligar al cliente a comprar otro reloj' : 'Forcing clients onto proprietary hardware', after: isEs ? 'Compatible con 8 wearables ya existentes' : 'Works with 8 wearables clients already own' },
                         { before: isEs ? 'Recomendaciones perdidas en un correo' : 'Plans buried in static emails', after: isEs ? 'Pautas enviadas directo a la app en 1 clic' : 'Plans synced straight to the app in 1 click' },
                       ].map((row) => (
-                        <div key={row.before} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                        <div key={row.before} className="eterna-grid-3" style={{ gap: '8px' }}>
                           <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 11px', fontSize: '0.76rem', color: '#64748b' }}>
                             {row.before}
                           </div>
@@ -2626,7 +2622,7 @@ export default function EternaEcosystemHub({
                         </div>
 
                         {pitchTab === 'clinic' ? (
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '8px' }}>
+                          <div className="eterna-grid-3" style={{ gap: '8px' }}>
                             {[
                               {
                                 q: isEs ? 'Ahorra 15–20 min por revisión' : 'Save 15–20 min per review',
@@ -2941,7 +2937,7 @@ export default function EternaEcosystemHub({
                   })}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                <div className="eterna-grid-2" style={{ gap: '14px' }}>
                   {filteredPosts.map((post) => {
                     const catKey = classifyPost(post);
                     const catLabel = catKey === 'b2b'

@@ -316,7 +316,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
             </div>
 
             {/* 4 Key Mobile App Capabilities (from official User Manual Mobile App) */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
+            <div className="eterna-grid-4" style={{ gap: '8px' }}>
               {[
                 { title: isEs ? 'Readiness + Radar 5 áreas' : 'Readiness + 5-axis radar', desc: isEs ? 'Puntos de energía /100 en Actividad, Sueño, Circulación, Respiración y Anti-estrés.' : 'Daily Health Points /100 across Activity, Sleep, Circulation, Respiration & Anti-stress.' },
                 { title: isEs ? 'Velocidad de envejecimiento' : 'Aging Speed gauge', desc: isEs ? 'Indicador Lento / Normal / Acelerado con tendencia semanal.' : 'Slow / Normal / Fast indicator with weekly evolution chart.' },
@@ -333,7 +333,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
         )}
 
         {/* Included Ecosystem Capabilities (verified from eternadx.com / App Store / Google Play) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
+        <div className="eterna-grid-3" style={{ gap: '8px' }}>
           {[
             { icon: Sparkles, color: '#7c3aed', title: isEs ? 'Asistente IA “Eternity”' : '“Eternity” AI Assistant', desc: isEs ? 'Resuelve dudas sobre tus métricas y admite notas de voz (ETERNAi Ring).' : 'Answers questions on your metrics & supports voice notes (ETERNAi Ring).' },
             { icon: BookOpen, color: '#0284c7', title: isEs ? 'Píldoras de expertos' : 'Expert knowledge pills', desc: isEs ? 'Vídeos breves y guías de sueño, nutrición, epigenética y suplementación.' : 'Short videos & guides on sleep, nutrition, epigenetics & supplementation.' },

@@ -352,7 +352,7 @@ export default function EternaProGenShowcase({ lang = 'en' }) {
         <strong style={{ fontSize: '0.8rem', color: '#003666' }}>
           {isEs ? 'Metodología científica y 6 Hallmarks del envejecimiento' : 'Scientific methodology & 6 Hallmarks of Aging'}
         </strong>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '7px' }}>
+        <div className="eterna-grid-4" style={{ gap: '7px' }}>
           {[
             { k: 'Illumina GSA', v: isEs ? '~700.000 SNPs' : '~700,000 SNPs' },
             { k: 'GWAS Catalog (EBI)', v: isEs ? '891.135+ asociaciones' : '891,135+ associations' },

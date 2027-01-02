@@ -328,7 +328,7 @@ export default function EternaProAgeShowcase({ lang = 'en' }) {
         <strong style={{ fontSize: '0.8rem', color: '#003666' }}>
           {isEs ? 'De la foto a la evolución (plan de 4 pasos del informe)' : 'From snapshot to evolution (4-step plan in the PDF)'}
         </strong>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+        <div className="eterna-grid-4" style={{ gap: '8px' }}>
           {roadmap.map((r) => (
             <div key={r.num} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
               <span style={{ width: '20px', height: '20px', borderRadius: '999px', backgroundColor: '#003666', color: '#ffffff', fontSize: '0.68rem', fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>

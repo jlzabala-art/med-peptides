@@ -384,7 +384,7 @@ export default function EternaPricingSection({
               <span>{isEs ? 'Ampliaciones opcionales (Add-ons)' : 'Optional Scalability Add-ons'}</span>
               <span style={{ fontSize: '0.7rem', color: '#5f6368' }}>{isEs ? 'Ver tarifas ▾' : 'View rates ▾'}</span>
             </summary>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '6px', marginTop: '10px' }}>
+            <div className="eterna-grid-4" style={{ gap: '6px', marginTop: '10px' }}>
               {addons.map((a) => (
                 <div key={a.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '7px', padding: '6px 9px', fontSize: '0.74rem' }}>
                   <span style={{ color: '#334155', fontWeight: 500 }}>{a.label}</span>
@@ -478,7 +478,7 @@ export default function EternaPricingSection({
           </div>
 
           {b2cMode === '360' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', alignItems: 'start' }}>
+            <div className="eterna-grid-2" style={{ gap: '14px', alignItems: 'start' }}>
               <div style={{ backgroundColor: '#f0f9ff', border: '1.5px solid #0284c7', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                   <div>
@@ -504,7 +504,7 @@ export default function EternaPricingSection({
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '7px' }}>
+                <div className="eterna-grid-3" style={{ gap: '7px' }}>
                   {[
                     { target: 'rings', text: isEs ? '1× Anillo ETERNAi (micrófono y voz)' : '1× ETERNAi Smart Ring (voice mic)' },
                     { target: 'app', text: isEs ? '12 meses App ETERNA® Pro (8 wearables)' : '12 mos ETERNA® App Pro (8 wearables)' },
@@ -575,7 +575,7 @@ export default function EternaPricingSection({
               </div>
             </div>
           ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px', alignItems: 'start' }}>
+        <div className="eterna-grid-2" style={{ gap: '16px', alignItems: 'start' }}>
           {/* LEFT: 4-step Apple-style configurator */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             {/* Step 1: Base DNA */}

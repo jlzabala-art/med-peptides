@@ -137,7 +137,7 @@ export default function EternaUnifiedProductDetail({ product = {}, slug = '' }) 
             </div>
 
             {/* 4 Key Specs Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+            <div className="eterna-grid-3" style={{ gap: '10px' }}>
               {[
                 { icon: FlaskConical, label: isEs ? 'Muestra / Formato' : 'Sample / Format', value: isEs ? entry.sampleTypeEs : entry.sampleTypeEn },
                 { icon: Clock, label: isEs ? 'Plazo / Frecuencia' : 'Turnaround / Cadence', value: isEs ? entry.turnaroundEs : entry.turnaroundEn },
@@ -180,7 +180,7 @@ export default function EternaUnifiedProductDetail({ product = {}, slug = '' }) 
             <h2 style={{ margin: '0 0 12px', fontSize: '1.02rem', fontWeight: 800, color: '#003666' }}>
               {isEs ? 'Qué analiza y destaca' : 'What It Measures'}
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+            <div className="eterna-grid-3" style={{ gap: '10px' }}>
               {entry.featuredMarkers.map((m) => (
                 <div
                   key={m.name}
@@ -207,7 +207,7 @@ export default function EternaUnifiedProductDetail({ product = {}, slug = '' }) 
                     ? (isEs ? 'Lista completa: 48 biomarcadores (35 base + 13 Advanced)' : 'Full Panel: 48 Biomarkers (35 base + 13 Advanced)')
                     : (isEs ? 'Lista base: 35 biomarcadores en sangre' : 'Core Panel: 35 Blood Biomarkers')}
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                <div className="eterna-grid-3" style={{ gap: '10px' }}>
                   {ETERNA_AGESCAN_BIOMARKERS.map((grp) => {
                     const list = isAgeScanAdvanced
                       ? [...grp.markers, ...(grp.advancedMarkers || []).map((x) => `${x} ★`)]
@@ -237,7 +237,7 @@ export default function EternaUnifiedProductDetail({ product = {}, slug = '' }) 
             <h2 style={{ margin: '0 0 12px', fontSize: '1.02rem', fontWeight: 800, color: '#003666' }}>
               {isEs ? 'Cómo funciona (3 pasos)' : 'How It Works (3 Steps)'}
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+            <div className="eterna-grid-3" style={{ gap: '10px' }}>
               {(isEs ? entry.stepsEs : entry.stepsEn).map((step, i) => (
                 <div
                   key={i}

@@ -188,11 +188,7 @@ export default function EternaNeutralLanding({
       {/* Two Symmetrical Entry Doors: B2B Clinics vs B2C Individual */}
       <section
         aria-label={isEs ? 'Elige tu recorrido ETERNA' : 'Choose your ETERNA path'}
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-          gap: '14px',
-        }}
+        className="eterna-grid-2" style={{ gap: '14px' }}
       >
         {/* B2B Clinics Door */}
         <div className="eterna-audience-card eterna-audience-card--b2b">
@@ -320,13 +316,12 @@ export default function EternaNeutralLanding({
       {/* Scientific Credibility Strip (fits completely above the fold on laptop) */}
       <section
         aria-label={isEs ? 'Respaldo científico y estándares' : 'Scientific backing and standards'}
+        className="eterna-grid-4"
         style={{
           backgroundColor: '#ffffff',
           border: '1px solid #dadce0',
           borderRadius: '12px',
           padding: '14px 16px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
           gap: '10px',
         }}
       >

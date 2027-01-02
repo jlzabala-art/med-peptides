@@ -827,6 +827,23 @@
   }
 }
 
+/* Note: .eterna-grid-3 uses repeat(3) desktop, 2+1 full-width tablet, 1 mobile */
+.eterna-grid-auto-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .eterna-grid-auto-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .eterna-grid-auto-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Reusable Google Cloud UX Responsive Grids (zero orphan cards) */
 .eterna-grid-4 {
   display: grid;
