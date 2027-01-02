@@ -49,13 +49,20 @@ export async function POST(req) {
     const question = String(body?.question || '').trim().slice(0, 600);
     const lang = body?.lang === 'es' ? 'es' : 'en';
     const activeModule = body?.activeModule ? String(body.activeModule).slice(0, 40) : null;
+    const activeView = body?.activeView ? String(body.activeView).slice(0, 40) : null;
+    const audience = body?.audience === 'b2b' || body?.audience === 'b2c' ? body.audience : null;
 
     if (!question) {
       return NextResponse.json({ error: 'Missing question' }, { status: 400 });
     }
 
-    const userPrompt = activeModule
-      ? `[Active module on screen: ${activeModule}] ${question}`
+    const contextTags = [
+      audience ? `audience: ${audience.toUpperCase()}` : null,
+      activeView ? `view: ${activeView}` : null,
+      activeModule ? `module: ${activeModule}` : null,
+    ].filter(Boolean);
+    const userPrompt = contextTags.length > 0
+      ? `[Screen context: ${contextTags.join(', ')}] ${question}`
       : question;
 
     const result = await generateWithMultiProviderFallback({

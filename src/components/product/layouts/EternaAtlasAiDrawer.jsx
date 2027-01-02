@@ -96,6 +96,42 @@ const CONTEXT_PROMPTS = {
       '¿Cuánto historial de wearables se guarda?',
     ],
   },
+  agescan: {
+    labelEn: 'AgeScan Blood Panel',
+    labelEs: 'Analítica AgeScan',
+    introEn: 'Ask about the 35 base vs. 48 advanced blood biomarkers:',
+    introEs: 'Pregunta sobre los 35 biomarcadores base o 48 avanzados:',
+    en: [
+      'What is included in AgeScan 48 vs. AgeScan 35?',
+      'Where is the blood draw done (home vs. EU lab)?',
+      'How long do lab results take?',
+      'How is my sample anonymized under EU GDPR?',
+    ],
+    es: [
+      '¿Qué incluye AgeScan 48 frente a AgeScan 35?',
+      '¿Dónde se hace la extracción (casa vs. lab UE)?',
+      '¿Cuánto tardan los resultados del laboratorio?',
+      '¿Cómo se anonimiza mi muestra bajo RGPD?',
+    ],
+  },
+  microbiota: {
+    labelEn: 'Gut Microbiota',
+    labelEs: 'Microbiota Intestinal',
+    introEn: 'Ask about gut diversity, collection kit, and insights:',
+    introEs: 'Pregunta sobre diversidad intestinal, kit de recogida e informes:',
+    en: [
+      'How does the at-home gut microbiota kit work?',
+      'How long do microbiota results take?',
+      'Can it be combined with GEN age and AgeScan?',
+      'How is my privacy protected under EU GDPR?',
+    ],
+    es: [
+      '¿Cómo funciona el kit de microbiota en casa?',
+      '¿Cuánto tardan los resultados de microbiota?',
+      '¿Se puede combinar con GEN age y AgeScan?',
+      '¿Cómo se protege mi privacidad bajo RGPD?',
+    ],
+  },
   default: {
     labelEn: 'Ecosystem',
     labelEs: 'Ecosistema',
@@ -123,6 +159,8 @@ function resolvePromptGroup(activeModule, activeView, audience) {
   if ((view === 'pricing' || mod === 'pricing') && aud === 'b2b') return CONTEXT_PROMPTS.b2bPricing;
   if (mod === 'b2b' || (aud === 'b2b' && !mod)) return CONTEXT_PROMPTS.b2b;
   if (mod === 'proage') return CONTEXT_PROMPTS.proage;
+  if (mod === 'agescan') return CONTEXT_PROMPTS.agescan;
+  if (mod === 'microbiota') return CONTEXT_PROMPTS.microbiota;
   if (mod === 'dna' || mod === 'progen') return CONTEXT_PROMPTS.dna;
   if (view === 'wearables' || mod === 'wearables' || mod === 'smartrings') return CONTEXT_PROMPTS.wearables;
   return CONTEXT_PROMPTS.default;
@@ -132,6 +170,10 @@ function getFollowUps(isEs, text, ask, onNavigate, audience) {
   const lower = String(text || '').toLowerCase();
   const chips = [];
   if ((audience === 'b2b' || /(beta|starter|growth|white-label|marca blanca|clinic|clínica)/i.test(lower)) && onNavigate) {
+    chips.push({
+      label: isEs ? 'Solicitar Free Beta →' : 'Request Free Beta →',
+      onClick: () => onNavigate('inquiry', 'eterna_b2b_beta'),
+    });
     chips.push({
       label: isEs ? 'Ver demo B2B (7 pasos) →' : 'Open B2B Demo (7 steps) →',
       onClick: () => onNavigate('module', 'b2b'),
@@ -213,6 +255,8 @@ export default function EternaAtlasAiDrawer({
         question: q,
         lang: isEs ? 'es' : 'en',
         activeModule,
+        activeView,
+        audience,
       });
       setMessages((prev) => [
         ...prev,

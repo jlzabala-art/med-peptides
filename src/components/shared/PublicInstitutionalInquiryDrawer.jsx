@@ -598,9 +598,10 @@ const INQUIRY_TOPICS_ULTRAPERSON = [
 export default function PublicInstitutionalInquiryDrawer({
   isOpen = false,
   onClose,
-  contextType = 'general', // 'product' | 'protocol' | 'catalog' | 'protocols_directory' | 'prescription' | 'general'
+  contextType = 'general', // 'product' | 'protocol' | 'catalog' | 'protocols_directory' | 'prescription' | 'eterna' | 'general'
   initialEntity = null,    // { name, slug, code, strength, category, supplier, rxId }
   brandType: propBrandType = null,
+  initialTopic = null,
   lang = 'en'
 }) {
   const brandType = useMemo(() => {
@@ -774,6 +775,7 @@ export default function PublicInstitutionalInquiryDrawer({
   }, [brandType]);
 
   const [topic, setTopic] = useState(() => {
+    if (initialTopic) return initialTopic;
     if (initialEntity?.inquiryGoal === 'renewal') return 'prescription_renewal';
     if (initialEntity?.inquiryGoal === 'quotation') return 'quotation_request';
     if (brandType === 'eterna') return 'eterna_b2b_beta';
@@ -793,14 +795,16 @@ export default function PublicInstitutionalInquiryDrawer({
   });
 
   useEffect(() => {
-    if (initialEntity?.inquiryGoal === 'renewal') {
+    if (isOpen && initialTopic && activeTopics.some(t => t.id === initialTopic)) {
+      setTopic(initialTopic);
+    } else if (initialEntity?.inquiryGoal === 'renewal') {
       setTopic('prescription_renewal');
     } else if (initialEntity?.inquiryGoal === 'quotation') {
       setTopic('quotation_request');
     } else if (!activeTopics.some(t => t.id === topic)) {
       setTopic(activeTopics[0]?.id || 'general_inquiry');
     }
-  }, [activeTopics, topic, initialEntity?.inquiryGoal]);
+  }, [isOpen, initialTopic, activeTopics, topic, initialEntity?.inquiryGoal]);
 
   const drawerHeaderTitle = useMemo(() => {
     if (initialEntity?.inquiryGoal === 'renewal') {

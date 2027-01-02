@@ -3096,6 +3096,17 @@ export default function EternaEcosystemHub({
         onClose={() => setIsInquiryOpen(false)}
         contextType="eterna"
         brandType="eterna"
+        initialTopic={
+          audience === 'b2b' || activeView === 'pricing'
+            ? 'eterna_b2b_beta'
+            : activeView === 'wearables' || activeModule?.id === 'rings'
+              ? 'eterna_wearables'
+              : activeModule?.id === 'dna'
+                ? 'eterna_dna_genage'
+                : activeModule?.id === 'proage' || activeModule?.id === 'agescan'
+                  ? 'eterna_proage_agescan'
+                  : 'eterna_gdpr_general'
+        }
         lang={lang}
         initialProduct={{ name: view.canonicalName, slug: view.slug }}
       />
@@ -3109,7 +3120,8 @@ export default function EternaEcosystemHub({
         audience={audience}
         onNavigate={(kind, target) => {
           setIsAiOpen(false);
-          if (kind === 'view') switchView(target);
+          if (kind === 'inquiry') setIsInquiryOpen(true);
+          else if (kind === 'view') switchView(target);
           else if (kind === 'module') selectModule(target, target === 'agescan' ? '48' : null);
         }}
       />

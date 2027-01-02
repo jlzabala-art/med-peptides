@@ -801,3 +801,50 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Reusable Google Cloud UX Responsive Grids (zero orphan cards) */
+.eterna-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .eterna-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .eterna-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.eterna-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .eterna-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eterna-grid-3 > *:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 600px) {
+  .eterna-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.eterna-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .eterna-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

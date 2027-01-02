@@ -262,7 +262,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
             </div>
 
             {/* 4 Key Web Dashboard Capabilities */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
+            <div className="eterna-grid-4">
               {[
                 { title: isEs ? '4 pilares multiómicos' : '4 multiomic pillars', desc: isEs ? 'Genética, Biometría, Bioquímica y Proteómica.' : 'Genetics, Biometrics, Biochemistry & Proteomics.' },
                 { title: isEs ? 'Comparativa poblacional' : 'Population benchmarks', desc: isEs ? 'Mira cómo te sitúas frente a tu grupo de edad.' : 'Compare your baseline against demographic peers.' },
@@ -363,7 +363,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
               {isEs ? 'HISTORIAL 30 DÍAS' : '30-DAY HISTORY'}
             </span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }}>
+          <div className="eterna-grid-4">
             {[
               { title: isEs ? 'Basadas en tus datos' : 'Based on your data', desc: isEs ? 'Actividad, sueño, recuperación y biomarcadores reales.' : 'Generated from your activity, sleep, recovery & biomarkers.' },
               { title: isEs ? 'Historial de 30 días' : '30-day rolling history', desc: isEs ? 'Revisa día a día qué te recomendó la app.' : 'Go back day by day and compare what was advised.' },
@@ -590,7 +590,7 @@ export default function EternaFriendlySections({ lang = 'en', onSelectModule = n
 
       {/* 4. 3 Real-Life Use Cases */}
       {show('usecases') && (
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
+      <section className="eterna-grid-3">
         {useCases.map((u) => (
           <div key={u.title} style={{ backgroundColor: '#ffffff', border: '1px solid #dadce0', borderTop: `3px solid ${u.color}`, borderRadius: '10px', padding: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '6px' }}>

@@ -33,14 +33,12 @@ export default function EternaComparisonCards({
     return (
       <section
         aria-label={isEs ? 'Comparativa AgeScan Basic vs Advanced' : 'AgeScan Basic vs Advanced comparison'}
+        className="eterna-grid-2"
         style={{
           backgroundColor: '#f8fafc',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dadce0',
           borderRadius: '12px',
           padding: '14px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-          gap: '10px',
         }}
       >
         <BasicEl
@@ -112,14 +110,12 @@ export default function EternaComparisonCards({
     return (
       <section
         aria-label={isEs ? 'Comparativa Anillos ETERNA' : 'ETERNA Smart Rings comparison'}
+        className="eterna-grid-2"
         style={{
           backgroundColor: '#f8fafc',
-          border: '1px solid #e2e8f0',
+          border: '1px solid #dadce0',
           borderRadius: '12px',
           padding: '14px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-          gap: '10px',
         }}
       >
         <div style={{ backgroundColor: '#f0f9ff', border: '1.5px solid #0284c7', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -195,7 +191,7 @@ export default function EternaComparisonCards({
             {isEs ? 'Cadencia ideal: Mes 0 y Mes 12' : 'Ideal cadence: Month 0 & Month 12'}
           </span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px' }}>
+        <div className="eterna-grid-4">
           {pillars.map((p) => (
             <div key={p.title} style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '9px', padding: '9px 11px' }}>
               <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: '#003666', marginBottom: '2px' }}>
